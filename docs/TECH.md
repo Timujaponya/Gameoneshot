@@ -52,6 +52,11 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 
 - `GameWorld.step(girdiler)` bölgenin tamamıdır: `CombatWorld`, yaratıklar, yerdeki nesneler, envanter, ölüm, yeniden
   doğuş. Sunucu bunu çalıştırır. İstemci yalnızca kendi hareketini tahmin eder.
+- `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
+  Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez.
+- `Climate` (gün, sıcaklık, üşüme), `Campsites` (kamp ömrü), `Cartography` (keşif) ve `Domains` ayrı kural sınıflarıdır;
+  değerleri `world.json`'dadır. `Interaction.Scene` etkileşimin baktığı çevredir, iki taraf aynı hesabı yapar.
+- Sandık gibi açılan her şey (kamp, depo, banka) `Economy`'nin STORE ve FETCH işlerini kullanır.
 - Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı
   bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir.
 - Savaşçının tanımı türünden ve kuşandıklarından çıkar (`FighterDef.for_gear`); iki taraf aynı sonucu bulur.
@@ -85,6 +90,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir.
 - **Görüş:** istemciye 48 m içindeki savaşçılar ve 40 m içindeki en yakın 24 nesne gider. Çanta içeriği yalnızca
   sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
+- Yanan kamp ateşi 140 m'den gider; kişisel harita (`CHART`) bağlanınca bütün, sonra yalnızca değişen kareleriyle gider.
 - İş yeri içeriği (`STALL`), takas (`TRADE`) ve haberler (`NOTES`) yalnızca ilgilisine, güvenilir paketle gider.
 - Parola ve şifreleme yoktur, karakter anahtarı açık gider; tanımadığın ağlara açık sunucu için uygun değildir.
 
