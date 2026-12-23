@@ -5,7 +5,7 @@
 | 0. Hazırlık | Bitti (23 Aralık 2026) | commit `7058096` |
 | 1. Savaş hissi | Bitti (23 Aralık 2026), his testi Arda'da | commit `4845c82` |
 | 1B. Asset denemesi | Başlamadı | |
-| 2. Çevrimiçi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.2, commit aşağıda |
+| 2. Çevrimiçi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.2, commit `2c59ba0` |
 | 3. Küçük döngü | Başlamadı | |
 | 4. Üretim ve ekonomi | Başlamadı | |
 | 5. Dünya | Başlamadı | |
@@ -43,7 +43,7 @@ Etiket atılamadı: bu ortamdan etiket push isteği 403 ile reddediliyor. Aşama
 
 ## Aşama 2
 
-**Ölçüt:** iki istemci bağlanıp dövüşebiliyor, gecikme altında test edildi. **Sağlandı.** Sürüm commit'i: `SURUM2`
+**Ölçüt:** iki istemci bağlanıp dövüşebiliyor, gecikme altında test edildi. **Sağlandı.** Sürüm commit'i: `2c59ba0`
 
 - Açılış ekranından sunucu kurulur veya adrese bağlanılır; ekransız ayrı sunucu da çalışır. En çok 4 oyuncu.
 - Ayrı süreçlerde bir sunucu ve iki bot istemci 30'ar saniye dövüştü (UDP, 127.0.0.1, benzetilmiş hat):
