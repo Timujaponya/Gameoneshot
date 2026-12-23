@@ -27,7 +27,7 @@ func start_server(zone: String = "red", same_party: bool = false) -> void:
 	if hub:
 		hub.close()
 	hub = LoopbackTransport.new()
-	server = MatchServer.new(hub, balance, ArenaLayouts.training(), ArenaLayouts.training_spawns(), zone, same_party)
+	server = MatchServer.new(hub, balance, RegionLayouts.training().arena, RegionLayouts.training().bind_points[0].spawns, zone, same_party)
 	clients.clear()
 	links.clear()
 	seen_events.clear()
@@ -39,7 +39,7 @@ func start_server(zone: String = "red", same_party: bool = false) -> void:
 func add_client(round_trip: float = 0.0, jitter: float = 0.0, loss: float = 0.0, token: PackedByteArray = []) -> MatchClient:
 	var link := hub.connect_client(100 + links.size())
 	var transport := BadLink.new(link, round_trip / 1000.0, jitter / 1000.0, loss / 100.0, 7 + links.size())
-	var client := MatchClient.new(transport, balance, ArenaLayouts.training(), token)
+	var client := MatchClient.new(transport, balance, RegionLayouts.training().arena, token)
 	links.append(link)
 	clients.append(client)
 	seen_events.append([])

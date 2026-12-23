@@ -24,7 +24,7 @@ var _down_ticks: Dictionary[int, int] = {}
 func _ready() -> void:
 	player_id = PLAYER
 	rules = CombatRules.load_from(Balance)
-	world = CombatWorld.new(rules, ArenaLayouts.training())
+	world = CombatWorld.new(rules, RegionLayouts.training().arena)
 	brain = DummyBrain.new(Balance, DUMMY_START)
 	_set_up_stage(world.arena)
 	_add_fighter(PLAYER, "player", PLAYER_START, 0.0, FighterView.new())

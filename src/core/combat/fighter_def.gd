@@ -1,48 +1,122 @@
 class_name FighterDef
 extends RefCounted
-## Bir savaşçı türünün değişmeyen değerleri: can, zırh, silah.
+## Bir savaşçının değişmeyen değerleri: tür (can, poise, boy) ile kuşanılan eşyaların (silah, zırh) birleşimi.
 
+## Ağda giden tür numarası bu listedeki yerdir.
+const KINDS: Array[String] = ["player", "dummy"]
+
+var kind := 0
+## ItemDef.Slot sırasıyla kuşanılan eşya numaraları; 0 boş.
+var gear: PackedInt32Array = [0, 0, 0, 0, 0]
 var health := 0.0
 var stamina := 0.0
 var poise := 0.0
 ## 0 zırhsız, 1 en ağır zırh (B3 Kaçış: zırh seçimi mobilite seçimidir).
 var armor_weight := 0.0
 var mass := 1.0
+## Can 0'da hemen ölmez, yere düşüp kan kaybeder ve bölgesel yara alır (B9).
+var bleeds := false
+var bleed_ticks := 0
 ## BodyZones.Zone sırasıyla zırh değerleri.
 var armor: PackedFloat32Array = []
-## Hasar türü -> zırhın o türe karşı etkinliği (9.26).
-var armor_vs: Dictionary[String, float] = {}
+## Bölge başına hasar türü -> zırhın o türe karşı etkinliği (9.26). Çıplak bölge boştur.
+var armor_vs: Array[Dictionary] = []
+## Silahsız savaşçı saldıramaz; yumruk (9.40) sonraki iştir.
+var weapon := ""
 var attacks: Array[AttackDef] = []
 var light_chain: PackedInt32Array = []
-var heavy_index := 0
+var heavy_index := -1
 var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
 
+static var _cache: Dictionary[String, FighterDef] = {}
 
+
+## Durumdaki tür ve kuşanılanlara göre tanım. Sunucu ve istemci aynı sonucu bulur; sonuç paylaşılır,
+## değiştirilmemelidir. Bilinmeyen numarada null.
+static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> FighterDef:
+	var key := "%d:%s" % [kind_id, worn]
+	if not _cache.has(key):
+		if kind_id < 0 or kind_id >= KINDS.size() or worn.size() != Inventory.SLOTS:
+			return null
+		for slot in worn.size():
+			var item := ItemCatalog.shared(balance).by_id(worn[slot])
+			if worn[slot] != 0 and (item == null or item.slot != slot):
+				return null
+		_cache[key] = _build(balance, KINDS[kind_id], worn)
+	return _cache[key]
+
+
+## Türün kendi başlangıç takımıyla yeni bir tanım.
 static func load_from(balance: Node, name: String) -> FighterDef:
+	var worn: PackedInt32Array = [0, 0, 0, 0, 0]
+	for item in starter_gear(balance, name):
+		worn[item.slot] = item.id
+	return _build(balance, name, worn)
+
+
+static func starter_gear(balance: Node, name: String) -> Array[ItemDef]:
+	var items: Array[ItemDef] = []
+	if balance.has_value("fighters.%s.gear" % name):
+		for key: String in balance.list("fighters.%s.gear" % name):
+			items.append(ItemCatalog.shared(balance).by_key(key))
+	return items
+
+
+static func _build(balance: Node, name: String, worn: PackedInt32Array) -> FighterDef:
 	var def := FighterDef.new()
 	var path := "fighters.%s." % name
-	for key: String in ["health", "stamina", "poise", "armor_weight", "mass"]:
+	def.kind = KINDS.find(name)
+	def.gear = worn.duplicate()
+	for key: String in ["health", "stamina", "poise", "mass"]:
 		def.set(key, balance.num(path + key))
+	def.bleeds = balance.has_value(path + "bleeds")
+	def.bleed_ticks = CombatRules.to_ticks(balance.num("downed.bleed_s"))
+	# Eşya kuşanmayan türlerin silahı ve zırhı kendi bedenidir.
 	for zone: String in BodyZones.KEYS:
-		def.armor.append(balance.num(path + "armor." + zone))
-	var material := "armor_materials." + (balance.text(path + "armor_material") as String)
-	for type: String in balance.keys(material):
-		def.armor_vs[type] = balance.num("%s.%s" % [material, type])
-
-	var weapon := "weapons.%s." % balance.text(path + "weapon")
-	for key: String in ["blade_length", "blade_radius", "cancel_cost"]:
-		def.set(key, balance.num(weapon + key))
-	var names: PackedStringArray = balance.keys(weapon + "attacks")
-	for attack_name in names:
-		var attack := AttackDef.load_from(balance, weapon + "attacks." + attack_name, balance.num(path + "windup_factor"))
-		if not def.armor_vs.has(attack.damage_type):
-			push_error("Bilinmeyen hasar türü: %s" % attack.damage_type)
-		def.attacks.append(attack)
-	for attack_name: String in balance.list(weapon + "light_chain"):
-		def.light_chain.append(names.find(attack_name))
-	def.heavy_index = names.find(balance.text(weapon + "heavy"))
-	if def.heavy_index < 0 or def.light_chain.is_empty() or def.light_chain.has(-1):
-		push_error("Silahın saldırı listesi bozuk: %s" % weapon)
+		var is_natural: bool = balance.has_value(path + "armor")
+		def.armor.append(balance.num(path + "armor." + zone) if is_natural else 0.0)
+		def.armor_vs.append(_material(balance, balance.text(path + "armor_material")) if is_natural else {})
+	if balance.has_value(path + "armor_weight"):
+		def.armor_weight = balance.num(path + "armor_weight")
+	if balance.has_value(path + "weapon"):
+		def.weapon = balance.text(path + "weapon")
+	var damage_factor := 1.0
+	for id in worn:
+		var item := ItemCatalog.shared(balance).by_id(id)
+		if item == null:
+			continue
+		if item.slot == ItemDef.Slot.WEAPON:
+			def.weapon = item.weapon
+			damage_factor = item.damage_factor
+		else:
+			var zone := item.slot - ItemDef.Slot.HEAD
+			def.armor[zone] = item.armor
+			def.armor_vs[zone] = _material(balance, item.material)
+			def.armor_weight = minf(1.0, def.armor_weight + item.weight)
+	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
 	return def
+
+
+func _load_weapon(balance: Node, windup_factor: float, damage_factor: float) -> void:
+	if weapon.is_empty():
+		return
+	var path := "weapons.%s." % weapon
+	for key: String in ["blade_length", "blade_radius", "cancel_cost"]:
+		set(key, balance.num(path + key))
+	var names: PackedStringArray = balance.keys(path + "attacks")
+	for attack_name in names:
+		attacks.append(AttackDef.load_from(balance, path + "attacks." + attack_name, windup_factor, damage_factor))
+	for attack_name: String in balance.list(path + "light_chain"):
+		light_chain.append(names.find(attack_name))
+	heavy_index = names.find(balance.text(path + "heavy"))
+	if heavy_index < 0 or light_chain.is_empty() or light_chain.has(-1):
+		push_error("Silahın saldırı listesi bozuk: %s" % path)
+
+
+static func _material(balance: Node, name: String) -> Dictionary:
+	var effect := {}
+	for type: String in balance.keys("armor_materials." + name):
+		effect[type] = balance.num("armor_materials.%s.%s" % [name, type])
+	return effect

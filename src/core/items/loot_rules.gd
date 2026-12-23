@@ -1,0 +1,36 @@
+class_name LootRules
+extends RefCounted
+## Yaratığın düşürdükleri (B10). Havuz yaratığa aittir: hesap katılımcı sayısını almaz, bu yüzden
+## kalabalıkla büyüyemez (B10 Sabit havuz, B18).
+
+
+## pool: loot_pools altındaki ad. zone_damage: BodyZones.Zone sırasıyla o bölgeye verilen can hasarı.
+static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: PackedFloat32Array,
+		random: RandomNumberGenerator) -> Array[Item]:
+	var catalog := ItemCatalog.shared(balance)
+	var found: Array[Item] = []
+	var path := "loot_pools.%s." % pool
+	for entry: Array in balance.list(path + "items"):
+		if random.randf() < entry[1]:
+			found.append(Item.create(catalog.by_key(entry[0])))
+	if not balance.has_value(path + "gear_chance"):
+		return found
+	var chance: float = balance.num(path + "gear_chance")
+	var toughness: float = balance.num(path + "gear_toughness") * def.health
+	for id in def.gear:
+		if id == 0:
+			continue
+		var item := catalog.by_id(id)
+		var left := part_durability(item, zone_damage, toughness)
+		# Zar her parça için atılır ki bir parçanın kırılması ötekilerin sonucunu değiştirmesin.
+		var drops := random.randf() < chance
+		if drops and left > 0.0:
+			found.append(Item.create(item, left))
+	return found
+
+
+## Hasar almamış parça %100 sağlamdır; bölgesine gelen hasar azaltır, 0 parçalanmıştır (B10 Bölgesel hasar).
+static func part_durability(item: ItemDef, zone_damage: PackedFloat32Array, toughness: float) -> float:
+	if item.slot == ItemDef.Slot.WEAPON:
+		return 1.0
+	return clampf(1.0 - zone_damage[item.slot - ItemDef.Slot.HEAD] / toughness, 0.0, 1.0)

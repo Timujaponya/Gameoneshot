@@ -28,7 +28,7 @@ var turn_active := 0.0
 var turn_recovery := 0.0
 
 
-static func load_from(balance: Node, path: String, windup_factor: float) -> AttackDef:
+static func load_from(balance: Node, path: String, windup_factor: float, damage_factor: float) -> AttackDef:
 	var def := AttackDef.new()
 	def.name = path.get_slice(".", path.get_slice_count(".") - 1)
 	def.windup = CombatRules.to_ticks(balance.num(path + ".windup_s") * windup_factor)
@@ -39,6 +39,7 @@ static func load_from(balance: Node, path: String, windup_factor: float) -> Atta
 	def.damage_type = balance.text(path + ".type")
 	for key: String in ["damage", "penetration", "poise_damage", "knockback", "stamina_cost", "block_cost", "lunge"]:
 		def.set(key, balance.num("%s.%s" % [path, key]))
+	def.damage *= damage_factor
 	for key: String in ["turn_windup", "turn_active", "turn_recovery"]:
 		def.set(key, deg_to_rad(balance.num("%s.%s" % [path, key])))
 	def.cancel_windup_ticks = roundi(def.windup * balance.num(path + ".cancel_windup_until"))

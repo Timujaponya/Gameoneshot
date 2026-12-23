@@ -5,6 +5,7 @@ extends RefCounted
 enum Type {
 	ATTACK_STARTED, SWING, HIT, BLOCKED, GUARD_BROKEN, PARRIED, STAGGERED,
 	DODGED, JUMPED, HIT_WALL, DOWNED, DENIED,
+	DIED, REVIVED, RESPAWNED, PICKED_UP, BAG_FULL, TREATED, BOUND,
 }
 
 var type: Type
@@ -16,6 +17,8 @@ var position := Vector3.ZERO
 var damage := 0.0
 var zone := -1
 var band := -1
+## Alınan veya kullanılan eşyanın numarası; yoksa 0.
+var item := 0
 var critical := false
 ## Ağır his veren olaylar için 0..1 kuvvet.
 var power := 0.0
