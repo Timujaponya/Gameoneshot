@@ -8,6 +8,8 @@ var source := 0
 var ability := 0
 ## Fırlatılan okun eşya numarası; geri alınamayansa 0 (9.31).
 var arrow := 0
+## Fırlatılan silahın eşya numarası; silah değilse 0 (9.49).
+var item := 0
 var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var gravity := 0.0
@@ -29,6 +31,8 @@ var hit_ids: PackedInt32Array = []
 
 ## Olaylarda görünen CombatEvent.ability.
 func code() -> int:
+	if item != 0:
+		return CombatEvent.THROW
 	return CombatEvent.SIEGE if engine != 0 else (ability if ability else CombatEvent.ARROW)
 
 

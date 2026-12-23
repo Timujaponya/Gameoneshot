@@ -7,6 +7,9 @@
     "worn_bow": { "name": "Eski yay", "slot": "weapon", "weapon": "bow", "damage_factor": 0.85, "kg": 1.0, "grid": [1, 3], "value": 8, "toughness": 120, "station": "bench" },
     "hunting_bow": { "name": "Av yayı", "slot": "weapon", "weapon": "bow", "damage_factor": 1.1, "kg": 1.2, "grid": [1, 3], "value": 80, "toughness": 170, "station": "bench" },
     "guard_sword": { "name": "Kılıç ve kalkan", "slot": "weapon", "weapon": "sword_shield", "damage_factor": 1.0, "kg": 5.0, "grid": [2, 3], "value": 110, "toughness": 220, "station": "forge" },
+    "throwing_axe": { "name": "Fırlatma baltası", "slot": "weapon", "weapon": "hatchet", "damage_factor": 1.0, "kg": 0.8, "grid": [1, 2], "value": 26, "toughness": 70, "station": "forge" },
+    "branch": { "name": "Kalın dal", "slot": "weapon", "weapon": "branch", "damage_factor": 1.0, "kg": 1.4, "grid": [1, 3], "value": 1, "toughness": 18 },
+    "rock": { "name": "Yumruk kaya", "slot": "weapon", "weapon": "rock", "damage_factor": 1.0, "kg": 1.2, "grid": [1, 1], "value": 1, "toughness": 24 },
     "wood_arrow": { "name": "Tahta ok", "arrow": true, "kg": 0.05, "grid": [1, 1], "stack": 40, "value": 1 },
     "iron_arrow": { "name": "Demir uçlu ok", "arrow": true, "kg": 0.08, "grid": [1, 1], "stack": 40, "value": 2 },
     "ember_arrow": { "name": "Kor ok", "arrow": true, "kg": 0.07, "grid": [1, 1], "stack": 40, "value": 5 },
@@ -76,6 +79,7 @@
     "hit_wear": 1.0,
     "blocked_wear": 1.5,
     "wall_wear": 3.0,
+    "throw_wear": 2.5,
     "guard_wear": 1.5,
     "armor_wear_per_damage": 0.2,
     "gather_wear": 1.0,
@@ -106,9 +110,17 @@
     "_kural": "4.1-2 ömür ve bölge sınırı (AÇIK, varsayım V-22). item ömrü loot.despawn_s aralığıdır",
     "item_limit": 60,
     "corpse_limit": 12,
+    "prop_limit": 120,
     "corpse_life_s": 180.0,
     "seen_range": 30.0,
     "reach": 1.9
+  },
+  "scatter": {
+    "_kural": "9.50 (ÖNERİ). Kaynak türü -> yanında duran doğaçlama silah; her every kaynaktan birinde, distance m ötede. Alınan, regrow_s sonra yeniden belirir",
+    "near": { "timber": "branch", "iron": "rock" },
+    "every": 3,
+    "distance": 2.8,
+    "regrow_s": 240.0
   },
   "loot_pools": {
     "_kural": "B10 Sabit havuz (ÖNERİ). items: [eşya, olasılık]. gear_chance: kendi zırh ve silahının düşme olasılığı; quality: düşen takımın kalitesi; ödül risk bölgesiyle artar (B17), katılımcıyla artmaz. gear_toughness: canın bu oranı kadar bölgesel hasar parçayı parçalar",

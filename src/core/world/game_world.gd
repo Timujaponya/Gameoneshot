@@ -68,6 +68,8 @@ var society: Society
 var senses: Senses
 var buildings: Buildings
 var engines: Engines
+var flying: FlyingWeapons
+var scatter: Scatter
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -112,6 +114,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		return experience.book.level_of(players[id].growth.companion) if players.has(id) else 0
 	objects = WorldObjects.new(balance, random)
 	creatures = Creatures.new(balance, region, combat, objects, random)
+	flying = FlyingWeapons.new(balance)
+	scatter = Scatter.new(balance, region)
 	nodes = ResourceNodes.new(balance, region, risk, random)
 	economy = Economy.new(balance, region)
 	climate = Climate.new(balance)
@@ -297,6 +301,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			disturbed[event.target] = true
 	servants.after_step(events)
 	_tend_weapons(events)
+	flying.step(self, events, _balance)
 	_wear_down(events)
 	experience.step(self, events)
 	for id: int in players:
@@ -321,6 +326,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			if not combat.fighters[id].is_down():
 				maps.walk(players[id], combat.fighters[id].position)
 	camps.step(combat.fighters)
+	scatter.step(objects, combat.tick)
 	objects.clean(combat.tick, people)
 	return events
 
@@ -657,7 +663,9 @@ func _loot(id: int, object: WorldObject, events: Array[CombatEvent]) -> void:
 	var s := combat.fighters[id]
 	var event := CombatEvent.create(Type.PICKED_UP, id, object.position)
 	event.item = object.items[0].def.id
-	if give(id, object.items[0], not s.in_combat()):
+	# 9.48: eli boş olan yerdeki silahı dövüşün ortasında da kapıp kullanır.
+	var is_grabbed := object.items[0].def.slot == ItemDef.Slot.WEAPON and player.inventory.worn[ItemDef.Slot.WEAPON] == null
+	if give(id, object.items[0], is_grabbed or not s.in_combat()):
 		objects.take_from(object)
 	else:
 		event.type = Type.BAG_FULL

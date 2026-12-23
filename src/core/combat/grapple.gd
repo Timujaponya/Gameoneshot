@@ -38,6 +38,14 @@ static func craft(s: FighterState, rules: CombatRules) -> float:
 	return clampf(float(s.brawl) / rules.brawl_master, 0.0, 1.0)
 
 
+## Yorulanın eli gevşer; becerisi üstün olan daha erken alır (9.45). Şansa bağlı değildir.
+static func can_disarm(world: CombatWorld, s: FighterState, target: FighterState) -> bool:
+	var rules := world.rules
+	var def := world.defs[target.id]
+	var limit := rules.disarm_stamina + rules.disarm_craft * (craft(s, rules) - craft(target, rules))
+	return def.can_be_disarmed() and target.stamina <= def.stamina * limit
+
+
 static func _seize(world: CombatWorld, sight: Callable, events: Array[CombatEvent]) -> void:
 	var rules := world.rules
 	# Önce herkesin tuttuğu bulunur: sonuç savaşçıların sırasına bağlı kalmaz.
@@ -120,6 +128,15 @@ static func _wrestle(world: CombatWorld, s: FighterState, held: FighterState, st
 			var attack := rules.slam if s.brawl >= rules.brawl_expert else rules.toss
 			FighterStep.spend_stamina(s, attack.stamina_cost, rules)
 			strikes.append(_strike(world, s, held, attack, CombatEvent.BRAWL))
+		Press.PARRY when s.grip_wait == 0 and world.defs[held.id].can_be_disarmed():
+			s.grip_wait = rules.knee_ticks
+			FighterStep.spend_stamina(s, rules.disarm_cost, rules)
+			if can_disarm(world, s, held):
+				events.append(CombatEvent.create(Type.DISARMED, s.id, held.position, held.id))
+			else:
+				var event := CombatEvent.create(Type.DENIED, s.id, s.position)
+				event.zone = CombatEvent.Lack.STILL_STRONG
+				events.append(event)
 		Press.GRAPPLE, Press.BLOCK, Press.DODGE:
 			release(world, s, events)
 

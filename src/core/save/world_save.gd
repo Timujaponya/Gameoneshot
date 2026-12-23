@@ -15,8 +15,16 @@ static func write(world: GameWorld) -> Dictionary:
 		people[account] = _write_player(world.away[account], tick, world)
 	var objects: Array = []
 	for object: WorldObject in world.objects.all.values():
+		if object.kind == WorldObject.Kind.PROP:
+			continue
 		objects.append({"kind": object.kind, "at": _numbers(object.position), "yaw": object.yaw,
 				"left": object.expires_tick - tick, "items": ItemData.write_all(object.items)})
+	for flight in world.flying.flights:
+		# Havadaki silah düşmüş sayılır.
+		var at := flight.shot.position
+		at.y = world.layout.arena.ground_height(at)
+		objects.append({"kind": WorldObject.Kind.ITEM, "at": _numbers(at), "yaw": 0.0,
+				"left": world.objects.longest_life(), "items": ItemData.write_all([flight.item] as Array[Item])})
 	var creatures: Array = []
 	for spot in world.creatures.spots:
 		creatures.append(0 if spot.is_alive else maxi(1, spot.born_at - tick))

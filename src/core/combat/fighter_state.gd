@@ -4,7 +4,7 @@ extends RefCounted
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
 enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
-enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD }
+enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD, THROW }
 
 const FIELDS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"stamina", &"poise_taken",

@@ -15,6 +15,7 @@
     "iron_ingot": { "station": "forge", "trade": "smithing", "in": [["iron_ore", 2], ["wood", 1]], "count": 1 },
     "steel_sword": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 4], ["wood", 1], ["hide", 1]], "count": 1 },
     "guard_sword": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 4], ["wood", 4], ["hide", 1]], "count": 1 },
+    "throwing_axe": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 1], ["wood", 1]], "count": 1 },
     "iron_arrow": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 1], ["wood", 1]], "count": 15 },
     "hunting_bow": { "station": "bench", "trade": "leatherwork", "in": [["wood", 6], ["hide", 2]], "count": 1 },
     "wood_arrow": { "station": "bench", "trade": "leatherwork", "in": [["wood", 1]], "count": 12 },

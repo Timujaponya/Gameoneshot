@@ -26,6 +26,7 @@ const PREDICTED: Array[CombatEvent.Type] = [
 	CombatEvent.Type.ATTACK_STARTED, CombatEvent.Type.SWING, CombatEvent.Type.DODGED,
 	CombatEvent.Type.JUMPED, CombatEvent.Type.HIT_WALL, CombatEvent.Type.DENIED,
 	CombatEvent.Type.CAST_STARTED, CombatEvent.Type.CAST, CombatEvent.Type.SHOT, CombatEvent.Type.SWAPPED,
+	CombatEvent.Type.THROWN,
 ]
 
 class Pending:
@@ -361,6 +362,7 @@ func _move_shots() -> void:
 		shot.source = seen.source
 		shot.ability = seen.ability
 		shot.engine = seen.engine
+		shot.item = seen.item
 		shot.gravity = seen.gravity
 		shot.velocity = seen.velocity + Vector3.DOWN * seen.gravity * ahead
 		shot.position = seen.position + (seen.velocity + shot.velocity) * 0.5 * ahead

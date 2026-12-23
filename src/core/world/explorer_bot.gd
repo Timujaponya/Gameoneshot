@@ -119,7 +119,7 @@ func _nearest_loot(me: FighterState, objects: Dictionary[int, WorldObject]) -> W
 	var best: WorldObject = null
 	for id in objects:
 		var one := objects[id]
-		if one.items.is_empty() or one.position.distance_to(me.position) > 12.0:
+		if one.items.is_empty() or one.kind == WorldObject.Kind.PROP or one.position.distance_to(me.position) > 12.0:
 			continue
 		if best == null or one.position.distance_to(me.position) < best.position.distance_to(me.position):
 			best = one

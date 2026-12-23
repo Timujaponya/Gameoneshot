@@ -145,7 +145,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
   Plaguebringer, Assassin, Shadowdancer, Celestial, Demonologist, Engineer, Alchemist. Altyapı hazır; her biri bir yetenek,
   bir pasif ve test ister
 - [x] K.4a Yumruk, tekme, itme, boğuşma (9.40–9.44)
-- [ ] K.4b Silah düşürme, saklama, fırlatma, doğaçlama (9.45–9.50)
+- [x] K.4b Silah düşürme, saklama, fırlatma, doğaçlama (9.45–9.50)
 - [ ] K.5 Arbalet (9.35, 9.36)
 - [ ] K.6 Kayıtlı dizilimler (9.16), zanaat dönüm noktası ödülleri (B8)
 - [ ] K.7 Karakter yaratımı ve oyuncu adı (B8, V-62), hesap (V-41)

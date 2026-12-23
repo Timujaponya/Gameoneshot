@@ -51,3 +51,25 @@ func test_kick_is_judged_once_by_the_server() -> void:
 	var hits := server_events.filter(func(e: CombatEvent) -> bool: return e.type == Type.HIT)
 	check_eq(hits.size(), 1, "tekme sayısı")
 	check_eq(hits[0].ability, CombatEvent.BRAWL, "tekme kodu")
+
+
+func test_thrown_sword_flies_on_both_screens_and_leaves_the_hand() -> void:
+	_meet()
+	real(clients[1]).position = Vector3(0, 0, -4)
+	run(30, _look)
+	var seen := [false, false]
+	var left := [6]
+	for i in 100:
+		run(1, func(k: int) -> CombatInput:
+			var input := _look(k)
+			if k == 0 and left[0] > 0:
+				left[0] -= 1
+				input.buttons = Press.THROW
+			return input)
+		for k in 2:
+			seen[k] = seen[k] or clients[k].shots.values().any(func(shot: Projectile) -> bool: return shot.item != 0)
+	check_eq(seen, [true, true], "havadaki silah")
+	for k in 2:
+		check_eq(clients[k].world.defs[clients[0].id].weapon if k == 0 else server.world.defs[clients[0].id].weapon, "fists", "el boşalmadı %d" % k)
+		check(clients[k].objects.values().any(func(one: WorldObject) -> bool: return one.items[0].def.slot == ItemDef.Slot.WEAPON), "yerdeki silah %d" % k)
+	check(real(clients[1]).health < 100.0, "isabet")

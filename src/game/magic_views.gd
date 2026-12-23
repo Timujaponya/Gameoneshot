@@ -104,11 +104,28 @@ func _show_shots(shots: Dictionary[int, Projectile], book: AbilityBook) -> void:
 	for id in shots:
 		var shot := shots[id]
 		if not _shots.has(id):
-			_shots[id] = _build_siege_shot(shot.engine) if shot.engine else _build_shot(book.by_id(shot.ability))
+			_shots[id] = _build_shot_of(shot, book)
 		_shots[id].global_position = shot.position
 		if shot.velocity.length() > 0.1:
 			var up := Vector3.UP if absf(shot.velocity.normalized().y) < 0.99 else Vector3.RIGHT
 			_shots[id].global_basis = Basis.looking_at(shot.velocity, up)
+			if shot.item:
+				# Fırlatılan silah öne takla atar.
+				_shots[id].get_child(0).rotation.x = -Time.get_ticks_msec() * 0.016
+
+
+func _build_shot_of(shot: Projectile, book: AbilityBook) -> Node3D:
+	if shot.item:
+		var root := Node3D.new()
+		add_child(root)
+		var spin := Node3D.new()
+		root.add_child(spin)
+		var model := WeaponProps.weapon(ItemCatalog.shared(Balance).by_id(shot.item).weapon)
+		if model:
+			model.position.z = 0.25
+			spin.add_child(model)
+		return root
+	return _build_siege_shot(shot.engine) if shot.engine else _build_shot(book.by_id(shot.ability))
 
 
 func _build_siege_shot(engine: int) -> Node3D:

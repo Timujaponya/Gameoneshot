@@ -22,6 +22,7 @@ const PRESSES: Dictionary[StringName, int] = {
 	&"focus": CombatInput.Press.FOCUS,
 	&"kick": CombatInput.Press.KICK,
 	&"grapple": CombatInput.Press.GRAPPLE,
+	&"throw_weapon": CombatInput.Press.THROW,
 }
 const KEYS: Dictionary[StringName, Key] = {
 	&"move_forward": KEY_W, &"move_back": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
@@ -34,11 +35,11 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"swap_weapon": KEY_TAB, &"focus": KEY_Z, &"toggle_path": KEY_K,
 	&"dummy_fight": KEY_F1, &"dummy_still": KEY_F2, &"dummy_guard": KEY_F3, &"dummy_swing": KEY_F4,
 	&"next_class": KEY_C, &"next_mastery": KEY_M, &"next_weapon": KEY_F5,
-	&"kick": KEY_CTRL, &"grapple": KEY_N,
+	&"kick": KEY_CTRL, &"grapple": KEY_N, &"throw_weapon": KEY_7,
 }
 const MOUSE: Dictionary[StringName, MouseButton] = {
 	&"attack_light": MOUSE_BUTTON_LEFT, &"block": MOUSE_BUTTON_RIGHT, &"attack_heavy": MOUSE_BUTTON_MIDDLE,
-	&"grapple": MOUSE_BUTTON_XBUTTON1,
+	&"grapple": MOUSE_BUTTON_XBUTTON1, &"throw_weapon": MOUSE_BUTTON_XBUTTON2,
 	&"zoom_in": MOUSE_BUTTON_WHEEL_UP, &"zoom_out": MOUSE_BUTTON_WHEEL_DOWN,
 }
 

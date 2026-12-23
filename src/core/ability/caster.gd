@@ -64,6 +64,21 @@ static func shoot(world: CombatWorld, s: FighterState, yaw: float, draw: float) 
 	_launch(world, s, shot, yaw, world.rules.shot_rise, lerpf(def.shot_speed.x, def.shot_speed.y, draw))
 
 
+## Elden çıkan silah (9.49). Eşyanın kendisini FlyingWeapons taşır.
+static func throw_weapon(world: CombatWorld, s: FighterState, item: int) -> void:
+	var def := world.defs[s.id]
+	if def.throw == null or item == 0:
+		return
+	var shot := Projectile.new()
+	shot.item = item
+	shot.attack = def.throw
+	shot.gravity = def.throw_gravity
+	shot.radius = 0.12
+	shot.left = world.rules.throw_life
+	shot.power = Edges.gain(s, Edges.Kind.WEAPON)
+	_launch(world, s, shot, s.yaw, world.rules.throw_rise, def.throw_speed)
+
+
 ## Uçan mermileri ilerletir; çarptıkları vuruş olur.
 static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]:
 	var strikes: Array[Strike] = []
@@ -81,6 +96,7 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 			contact = _first_touch(world, shot, from, to, events)
 		if contact:
 			world.projectiles.erase(id)
+			shot.position = contact.point
 			_land(world, shot, contact.point)
 			if shot.burst > 0.0:
 				_burst(world, shot.source, contact.point, shot.burst, shot.attack, shot.power, shot.code(), strikes, events)
@@ -88,12 +104,14 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 				strikes.append(_direct(shot, contact))
 		elif wall != null:
 			world.projectiles.erase(id)
+			shot.position = wall
 			_land(world, shot, wall)
 			if shot.burst > 0.0:
 				_burst(world, shot.source, wall, shot.burst, shot.attack, shot.power, shot.code(), strikes, events)
 				continue
 			var event := CombatEvent.create(Type.HIT_WALL, shot.source, wall)
 			event.ability = shot.code()
+			event.item = shot.item
 			events.append(event)
 			var on_ground := (wall as Vector3).y <= world.arena.ground_height(wall + Vector3.UP * 0.1) + 0.15
 			world.land_arrow(shot, wall, "ground" if on_ground else "wall")

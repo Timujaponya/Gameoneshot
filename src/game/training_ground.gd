@@ -14,7 +14,7 @@ const MODES: Dictionary[StringName, DummyBrain.Mode] = {
 }
 const MODE_NAMES: Array[String] = ["F1 Dövüş", "F2 Durur", "F3 Bloklar", "F4 Düzenli saldırır"]
 ## Denenebilen silahlar: [elde, yedekte].
-const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["", "steel_sword"]]
+const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["throwing_axe", "branch"], ["rock", ""], ["", "steel_sword"]]
 
 var rules: CombatRules
 var world: CombatWorld
@@ -24,6 +24,8 @@ var servants: Servants
 var _down_ticks: Dictionary[int, int] = {}
 var _telegraphs := Telegraphs.new()
 var _weapons := 0
+## Elden çıkan silah, bu kadar adım sonra geri gelir; antrenmanda yerden alınmaz.
+var _rearm_ticks := 0
 
 
 func _ready() -> void:
@@ -101,7 +103,7 @@ func _take_weapons(index: int) -> void:
 	var gear := world.defs[PLAYER].gear.duplicate()
 	var catalog := ItemCatalog.shared(Balance)
 	gear[ItemDef.Slot.WEAPON] = catalog.by_key(WEAPONS[index][0]).id if WEAPONS[index][0] else 0
-	gear[Inventory.SPARE] = catalog.by_key(WEAPONS[index][1]).id
+	gear[Inventory.SPARE] = catalog.by_key(WEAPONS[index][1]).id if WEAPONS[index][1] else 0
 	world.change_def(PLAYER, FighterDef.for_gear(Balance, 0, gear))
 	_match_views()
 
@@ -118,6 +120,14 @@ func advance(inputs: Dictionary[int, CombatInput]) -> void:
 			gear[ItemDef.Slot.WEAPON] = gear[Inventory.SPARE]
 			gear[Inventory.SPARE] = held
 			world.change_def(event.source, FighterDef.for_gear(Balance, 0, gear))
+		elif event.type == CombatEvent.Type.THROWN:
+			var gear := world.defs[event.source].gear.duplicate()
+			gear[ItemDef.Slot.WEAPON] = 0
+			world.change_def(event.source, FighterDef.for_gear(Balance, 0, gear))
+			_rearm_ticks = 90
+	_rearm_ticks -= 1
+	if _rearm_ticks == 0:
+		_take_weapons(_weapons)
 	world.spent_arrows.clear()
 	world.landed_arrows.clear()
 	_match_views()

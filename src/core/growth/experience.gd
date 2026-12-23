@@ -7,6 +7,7 @@ const Type := CombatEvent.Type
 const Note := WorldPlayer.Note
 
 var book: SkillBook
+var _catalog: ItemCatalog
 var _amount: Dictionary[String, float] = {}
 var _threat := Vector2.ZERO
 ## (oyuncu, karşısındaki oyuncu) -> yakın zamanda birbirinden alınan XP.
@@ -17,6 +18,7 @@ var _anchors: Dictionary[int, Vector3] = {}
 
 func _init(balance: Node) -> void:
 	book = SkillBook.shared(balance)
+	_catalog = ItemCatalog.shared(balance)
 	for key: String in balance.keys("growth_xp"):
 		_amount[key] = balance.num("growth_xp." + key)
 	_threat = Vector2(_amount.threat_min, _amount.threat_max)
@@ -107,6 +109,8 @@ func _skill_of(world: GameWorld, id: int, event: CombatEvent) -> String:
 	var ability := world.combat.rules.book.by_id(event.ability) if event.ability != CombatEvent.ARROW else null
 	if event.ability == CombatEvent.SIEGE:
 		return ""
+	if event.ability == CombatEvent.THROW:
+		return _catalog.by_id(event.item).weapon
 	if event.ability == CombatEvent.BRAWL and event.source == id:
 		return "fists"
 	if event.source != id or (ability and not ability.with_weapon):
