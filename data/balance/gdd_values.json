@@ -1,0 +1,46 @@
+{
+  "dodge": {
+    "_kural": "Bölüm 3, Kaçış (ÖNERİ)",
+    "iframe_s": 0.25,
+    "recovery_s": 0.30,
+    "stamina_fraction": 0.30,
+    "max_chain": 3
+  },
+  "friendly_fire": {
+    "_kural": "Bölüm 4, Dost ateşi ve Bölüm 17, Risk bölgeleri (ÖNERİ). Sarı aralığı %20-30, başlangıç: orta nokta",
+    "green": 0.0,
+    "yellow": 0.25,
+    "red": 1.0,
+    "black": 1.0
+  },
+  "equipment_loss": {
+    "_kural": "Bölüm 9, Ekipman kaybı (ÖNERİ). [en az, en çok] oran",
+    "green": [0.10, 0.20],
+    "yellow": [0.30, 0.50],
+    "red": [0.60, 0.80],
+    "black": [1.0, 1.0]
+  },
+  "loot": {
+    "_kural": "Bölüm 10, Sabit havuz (ÖNERİ 45-60 sn); 4.1-2",
+    "despawn_s": [45.0, 60.0]
+  },
+  "insurance": {
+    "_kural": "Bölüm 9, Sigorta (karar: beşte bir)",
+    "fee_fraction": 0.20
+  },
+  "market": {
+    "_kural": "Bölüm 11, Para giderleri (ÖNERİ %3-8)",
+    "sales_commission": 0.05
+  },
+  "mastery": {
+    "_kural": "Bölüm 8, Sınıflar ve mastery (ÖNERİ)",
+    "max_passive_stat_bonus": 0.08,
+    "ability_damage_band": 0.10
+  },
+  "crafting_points": {
+    "_kural": "Bölüm 8, Zanaatkârlık puanları (karar)",
+    "first_level": 10,
+    "last_level": 100,
+    "level_step": 10
+  }
+}

@@ -1,0 +1,50 @@
+# Teknoloji seçimi
+
+Karar tarihi: 23 Aralık 2026. Bu seçim proje boyunca değişmez.
+
+| Konu | Seçim |
+|---|---|
+| Motor | Godot 4.7.2 (standart sürüm) |
+| Dil | GDScript, tür bildirimli |
+| Çizim | Forward+ (Vulkan / Direct3D 12) |
+| Fizik | Jolt, 60 Hz sabit adım |
+| Ağ | Godot'nun ENet (UDP) katmanı, yetkili sunucu |
+| Kalıcı veri | Sunucuda sürüm numaralı JSON dosyası, geçici dosyaya yazıp yeniden adlandırma |
+| Test | Depodaki küçük çalıştırıcı (`tests/run_tests.gd`), dış bağımlılık yok |
+| CI | GitHub Actions, Linux ve Windows |
+
+## Neden Godot
+
+- Ücretsiz ve MIT lisanslı; hesap veya ücretli servis istemez.
+- Sahne ve ayar dosyaları metin olduğu için kod incelemesine ve birleştirmeye uygundur.
+- Aynı proje ekransız çalışır: sunucu, testler ve CI ayrı bir uygulama gerektirmez.
+- Linux'tan Windows derlemesi alınabilir.
+
+Unreal ve Unity bu ortamda elenmiştir: ikisi de hesap veya lisans etkinleştirmesi ister, kurulumları CI için ağırdır.
+Tarayıcı tabanlı çözümler PC hedefi ve UDP ihtiyacı nedeniyle seçilmedi.
+
+## Neden 4.7.2, neden GDScript
+
+4.8 on üç gün önce çıktı ve henüz düzeltme sürümü yok. 4.7.2 iki düzeltme almış son sürümdür.
+GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça ayrıca ele alınır.
+
+## Mimari
+
+1. **Kurallar sahneden ayrıdır.** `src/core/` girdi olarak durum ve komut alır, yeni durum üretir. Düğüm, kamera ve
+   çizim bilmez. Bu ayrım kuralları test edilebilir kılar ve nişanın kameradan bağımsızlığını (4.1-4) kodda zorlar.
+2. **Sabit adım.** Savaş 60 Hz fizik adımında ilerler. Süreler saniye olarak yazılır, adım sayısına kod çevirir.
+3. **Yetkili sunucu.** İstemci yalnızca girdi (hareket, bakış yönü, eylem) gönderir; isabet, hasar ve ganimete sunucu
+   karar verir. Tek oyunculu kip aynı sunucu kodunu yerelde çalıştırır.
+4. **Denge veride durur.** ÖNERİ değerleri `data/balance/*.json` içindedir, `Balance` ile okunur.
+
+## Bilinen sınırlar
+
+- Bu mimari prototip ölçeğindedir: tek sunucu süreci. Binlerce oyunculu ortak dünya ayrı bir ölçekleme işidir.
+- JSON kayıt küçük dünya için yeterlidir; büyürse veritabanı gerekir. Kayıt tek bir arayüzün arkasında tutulur.
+- Bulut ortamında ekran kartı yoktur. Görüntü yazılımsal Vulkan ile alınır; gerçek kare hızı orada ölçülemez.
+
+## CI ve kota
+
+Depo herkese açık olduğu için standart çalıştırıcılar ücretsizdir. Depo özel yapılırsa Windows dakikaları iki kat
+sayılır; o durumda `tests.yml` içinden `windows-latest` çıkarılmalıdır. Aynı dala yeni push eski çalışmayı iptal eder,
+Godot ve LFS dosyaları önbellekten gelir.

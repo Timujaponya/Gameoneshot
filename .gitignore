@@ -14,3 +14,12 @@ desktop.ini
 .idea/
 *.tmp
 *.log
+
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Derleme çıktısı ve yerel test çıktıları
+build/
+out/
