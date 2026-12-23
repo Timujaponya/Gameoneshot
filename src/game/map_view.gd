@@ -58,6 +58,7 @@ func _draw() -> void:
 	if _client == null or _fog == null or not _client.shown.has(_client.id):
 		return
 	var me := _client.shown[_client.id]
+	var is_outside := not _client.layout.arena.is_in_room(me.position)
 	var middle := Vector2.ZERO if is_big else Vector2(me.position.x, me.position.z)
 	var scale := size.x / across
 	var to_map := func(at: Vector3) -> Vector2: return (Vector2(at.x, at.z) - middle) * scale + size * 0.5
@@ -78,7 +79,8 @@ func _draw() -> void:
 		for id in _client.shown:
 			if id != _client.id and id < Creatures.FIRST_ID:
 				draw_circle(to_map.call(_client.shown[id].position), 3.5, PARTY)
-	_draw_me(me, to_map)
+	if is_outside:
+		_draw_me(me, to_map)
 	draw_rect(Rect2(Vector2.ZERO, size), UiKit.FRAME, false, 1.5)
 
 

@@ -42,11 +42,14 @@ class Site:
 
 
 class Station:
-	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1).
+	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı).
+	## Inner Domain odasında ayrıca "vault" ve "door".
 	var kind := ""
 	var name := ""
 	## Yerleşimin adı: tüccarın kasası ve teslimatlar yerleşime aittir (4.1-1).
 	var town := ""
+	## Inner Domain odasındaysa rooms sırası, değilse -1.
+	var room := -1
 	var position := Vector3.ZERO
 
 
@@ -65,6 +68,8 @@ var camps: Array[Camp] = []
 var places: Array[Place] = []
 var sites: Array[Site] = []
 var stations: Array[Station] = []
+## Inner Domain'lerin açıldığı odalar; arena.rooms ile aynıdır.
+var rooms: Array[Vector3] = []
 
 
 func slices_or(zone: String) -> PackedInt32Array:
@@ -168,6 +173,8 @@ func terminal_in(town: String) -> int:
 
 ## Bulunulan yerin adı; adsız araziyse bölgenin adı.
 func place_name_at(at: Vector3) -> String:
+	if arena.is_in_room(at):
+		return "Inner Domain"
 	for place in places:
 		if Vector2(at.x - place.position.x, at.z - place.position.z).length() < place.radius:
 			return place.name

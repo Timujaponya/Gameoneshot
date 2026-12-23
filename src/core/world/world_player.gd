@@ -11,8 +11,9 @@ enum Note {
 	INSURED, INSURANCE_PAID, INSURANCE_SHORT, INSURANCE_LOW,
 	TRADE_ASKED, TRADE_DONE, TRADE_CANCELLED, TRADE_NO_ROOM,
 	POTION_WAIT, STARTER_GIVEN, STARTER_HAS_ALL,
-	CAMP_PITCHED, CAMP_BAD_GROUND, CAMP_LIMIT, CAMP_ALARM, CAMP_FORCED, CAMP_NOT_EMPTY, CHEST_FULL, NO_FUEL, FIRE_FULL,
+	CAMP_PITCHED, CAMP_BAD_GROUND, CAMP_LIMIT, CAMP_ALARM, CAMP_FORCED, CAMP_NOT_EMPTY, CHEST_FULL, CHEST_LOCKED, NO_FUEL, FIRE_FULL,
 	PLACE_REACHED, PLACE_RESEARCHED, SECRET_FOUND, FIRST_FOUND,
+	DOMAIN_INVITED, DOMAIN_INVITE_SENT, DOMAIN_INVITE_ENDED, DOMAIN_ENTERED, DOMAIN_LEFT, DOMAIN_NONE_FREE, DOMAIN_KEEP,
 }
 
 class Message:
@@ -41,6 +42,9 @@ var money := 0
 var fund := 0
 var parcels: Array[Parcel] = []
 var chart: Chart
+## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
+var vault: Inventory
+var depots: Dictionary[String, Inventory] = {}
 ## Meslek -> yapılan üretim sayısı (B12 ustalık).
 var practice: Dictionary[String, int] = {}
 ## İksir kategorisi -> bekleme bitişi ve tolerans (9.20).
@@ -62,6 +66,12 @@ var drink: Potions.Drink
 var open_station := -1
 ## Baktığı kampın numarası; yoksa 0.
 var open_tent := 0
+## İçinde olduğu Inner Domain odası; dışarıdaysa -1. outside: girdiği yer.
+var room := -1
+var outside := Vector3.ZERO
+var outside_yaw := 0.0
+## Alanına davet ettiği oyuncular.
+var guests: Dictionary[int, bool] = {}
 ## İstemciye yeniden gönderilmesi gerekenler.
 var is_changed := true
 var is_stall_changed := false

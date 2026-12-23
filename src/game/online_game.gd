@@ -4,6 +4,8 @@ extends CombatStage
 ## Bağlantı koparsa aynı karaktere dönmeyi dener.
 
 const RETRY_S := 2.0
+## Bir adımda bundan uzağa giden yürümemiş, yer değiştirmiştir (Inner Domain).
+const JUMP := 20.0
 const MAX_RETRIES := 8
 const MAX_FIRST_TRIES := 2
 ## Aynı bilgisayardan açılabilecek pencere sayısı kadar kimlik yeri denenir.
@@ -18,8 +20,10 @@ F  zıpla        V  kamera değiştir
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
 I  çanta        C  elde üretim
-M  harita
-T  takas        1, 2  can, soluk iksiri
+M  harita       T  takas
+B (basılı)  Inner Domain ritüeli
+Y  yanındakini alanına davet et
+1, 2  can, soluk iksiri
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -37,6 +41,7 @@ var _has_waited := false
 var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
+var _last_at := Vector3.ZERO
 var _had_panel := false
 var _bot: DummyBrain
 var _explorer: ExplorerBot
@@ -107,8 +112,9 @@ func _physics_process(delta: float) -> void:
 	_play_events(events, client.shown, client.world.defs)
 	var me := client.shown[player_id]
 	_play_footsteps(me)
-	if _was_down and not me.is_down():
+	if (_was_down and not me.is_down()) or me.position.distance_to(_last_at) > JUMP:
 		_camera.snap_to(me.position, me.yaw)
+	_last_at = me.position
 	_was_down = me.is_down()
 	_show_status()
 
@@ -120,7 +126,9 @@ func _process(delta: float) -> void:
 		_telegraphs.show_attacks(client.shown, client.world.defs)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_tents.show_tents(client.tents, delta)
-		if client.layout.arena.terrain:
+		if client.layout.arena.is_in_room(client.shown[player_id].position):
+			DaySky.apply_inside($Sun, $WorldEnvironment.environment)
+		elif client.layout.arena.terrain:
 			DaySky.apply($Sun, $WorldEnvironment.environment, client.climate)
 
 
@@ -154,6 +162,10 @@ func _ask_by_key(event: InputEvent) -> bool:
 		if other != 0:
 			client.request(GameWorld.Op.TRADE_ASK, -1, 0, other)
 			_hud.add_news("Takas isteği gönderildi")
+	elif event.is_action_pressed(&"invite"):
+		var other := _player_near(me)
+		if other != 0:
+			client.request(GameWorld.Op.INVITE, -1, 0, other)
 	elif event.is_action_pressed(&"quick_heal") or event.is_action_pressed(&"quick_stamina"):
 		var category := "heal" if event.is_action_pressed(&"quick_heal") else "stamina"
 		client.request(GameWorld.Op.USE, client.belongings.bag.find_custom(func(item: Item) -> bool:
@@ -357,6 +369,10 @@ func _show_status() -> void:
 	if me.is_down() and _hud.has_open_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
+	if client.layout.arena.is_in_room(me.position):
+		_hud.show_safe_place(client.layout.place_name_at(me.position))
+		_hud.show_prompt(_prompt(me))
+		return
 	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position), _weather_at(me.position))
 	var zone := client.risk.at(me.position)
 	if zone != _zone and _zone >= 0:
@@ -407,5 +423,5 @@ func _prompt(me: FighterState) -> String:
 			return "E (basılı): topla, %s%s  (%d kaldı)" % ["iyi " if vein.is_rich else "",
 					ItemCatalog.shared(Balance).by_key(Balance.text("nodes.%s.item" % kind)).name.to_lower(), vein.left]
 	if _player_near(me) != 0 and not me.in_combat():
-		return "T: takas iste"
+		return "T: takas iste" if client.layout.rooms.is_empty() else "T: takas iste     Y: Inner Domain'ine davet et"
 	return ""

@@ -18,6 +18,7 @@ const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
 const RISKS: Array[String] = ["Yeşil Bölge — Düşük Risk", "Sarı Bölge — Orta Risk", "Kırmızı Bölge — Yüksek Risk",
 		"Siyah Bölge — En Yüksek Risk"]
 const RISK_COLORS: Array[Color] = [Color(0.55, 0.68, 0.42), Color(0.85, 0.72, 0.36), Color(0.82, 0.32, 0.24), Color(0.6, 0.55, 0.62)]
+const SAFE := Color(0.72, 0.68, 0.86)
 const MINI_MAP := 176.0
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
@@ -211,7 +212,14 @@ func announce_zone(zone: int) -> void:
 	_announce(RISKS[zone])
 
 
+func show_safe_place(place: String) -> void:
+	_region.text = "%s\nTam güvenli alan" % place
+	_region.add_theme_color_override("font_color", SAFE)
+	mini_map.visible = false
+
+
 func show_region(place: String, zone: int, weather: String = "") -> void:
+	mini_map.visible = _has_map and not has_open_panel()
 	_region.text = "%s\n%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)], weather]
 	_region.add_theme_color_override("font_color", RISK_COLORS[clampi(zone, 0, RISKS.size() - 1)])
 

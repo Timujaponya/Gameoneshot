@@ -79,6 +79,24 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			world.economy.merchants[station].apply_data(merchants[town])
 
 
+static func _write_depots(player: WorldPlayer) -> Dictionary:
+	var rows := {}
+	for town in player.depots:
+		rows[town] = ItemData.write_all(player.depots[town].bag)
+	return rows
+
+
+## Depo küçültüldüyse sığmayan eşya teslimata düşer; hiçbir şey kaybolmaz.
+static func _fill_chest(chest: Inventory, rows: Array, player: WorldPlayer, tick: int, catalog: ItemCatalog, world: GameWorld) -> void:
+	for item in ItemData.read_all(rows, catalog):
+		if item == null:
+			continue
+		if chest.fits(item.def, item.cell):
+			chest.bag.append(item)
+		elif not chest.take(item, false):
+			player.parcels.append(_parcel(item, _town("", world), tick))
+
+
 static func _blank_chart(world: GameWorld, xp: int) -> Chart:
 	var chart := world.maps.new_chart()
 	chart.xp = xp
@@ -133,6 +151,7 @@ static func _write_player(player: WorldPlayer, tick: int, layout: RegionLayout) 
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
+		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player),
 		"dead": player.is_dead_away, "xp": player.chart.xp,
 		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, layout),
 	}
@@ -161,6 +180,11 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.chart.cells = known
 	for i in world.layout.places.size():
 		player.chart.stages[i] = int(data.get("places", {}).get(world.layout.places[i].name, 0))
+	player.vault = world.new_chest("domain.vault")
+	_fill_chest(player.vault, data.get("vault", []), player, tick, catalog, world)
+	for town: String in data.get("depots", {}):
+		player.depots[town] = world.new_chest("domain.depot")
+		_fill_chest(player.depots[town], data.depots[town], player, tick, catalog, world)
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)

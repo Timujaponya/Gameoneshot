@@ -12,12 +12,13 @@ const PRESSES: Dictionary[StringName, int] = {
 	&"jump": CombatInput.Press.JUMP,
 	&"interact": CombatInput.Press.INTERACT,
 	&"finish": CombatInput.Press.FINISH,
+	&"ritual": CombatInput.Press.RITUAL,
 }
 const KEYS: Dictionary[StringName, Key] = {
 	&"move_forward": KEY_W, &"move_back": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
 	&"attack_heavy": KEY_R, &"dodge": KEY_SPACE, &"parry": KEY_Q, &"sprint": KEY_SHIFT, &"jump": KEY_F,
 	&"toggle_camera": KEY_V, &"reset_training": KEY_T, &"toggle_help": KEY_H, &"release_mouse": KEY_ESCAPE,
-	&"interact": KEY_E, &"finish": KEY_G, &"toggle_bag": KEY_I,
+	&"interact": KEY_E, &"finish": KEY_G, &"ritual": KEY_B, &"invite": KEY_Y, &"toggle_bag": KEY_I,
 	&"trade": KEY_T, &"craft": KEY_C, &"toggle_map": KEY_M, &"quick_heal": KEY_1, &"quick_stamina": KEY_2,
 	&"dummy_fight": KEY_1, &"dummy_still": KEY_2, &"dummy_guard": KEY_3, &"dummy_swing": KEY_4,
 }

@@ -7,6 +7,7 @@ enum Map { TRAINING, VALE, WORLD }
 const PEAK := Vector3(-135, 0, -150)
 const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
 const SITES_PER_KIND := 24
+const ROOMS := 8
 
 
 class Clear:
@@ -83,6 +84,7 @@ static func vale() -> RegionLayout:
 	var area := Rect2(-80, -80, 160, 160)
 	_scatter(layout, clear, area, 190, 1207)
 	_add_sites(layout, clear, area, 411)
+	_dig_rooms(layout)
 	return layout
 
 
@@ -112,6 +114,7 @@ static func world() -> RegionLayout:
 	_scatter(layout, clear, Rect2(-240, -240, 480, 480), 1150, 5521)
 	for quarter in 4:
 		_add_sites(layout, clear, Rect2((quarter % 2) * 240 - 240, (quarter / 2) * 240 - 240, 240, 240), 411 + quarter)
+	_dig_rooms(layout)
 	return layout
 
 
@@ -123,6 +126,23 @@ static func _start(key: String, name: String, half_extent: float) -> RegionLayou
 	layout.arena.half_extent = half_extent
 	layout.arena.terrain = Terrain.new()
 	return layout
+
+
+## En son çağrılır: yerleşimlerin iş yerleri listede önce gelir. Inner Domain odaları haritanın çok uzağındadır; aynı anda bu kadar oyuncunun alanı açık olabilir.
+static func _dig_rooms(layout: RegionLayout) -> void:
+	for i in ROOMS:
+		layout.rooms.append(Vector3(layout.arena.half_extent + CombatArena.ROOM_GAP + 200.0 + i * 120.0, 0, 0))
+	layout.arena.rooms = layout.rooms
+	for i in ROOMS:
+		for entry: Array in [
+			["door", "Çıkış", Vector3(0, 0, 6.6), Vector3(1.8, 3.2, 0.5)],
+			["vault", "Kişisel depo", Vector3(-5.2, 0, -4.6), Vector3(1.6, 1.5, 1.0)],
+			["bench", "Tezgâh", Vector3(-1.2, 0, -5.8), Vector3(1.8, 1.35, 0.9)],
+			["cauldron", "Kazan", Vector3(2.8, 0, -5.4), Vector3(1.0, 1.3, 1.0)],
+			["forge", "Örs ve ocak", Vector3(6.0, 0, -2.6), Vector3(1.5, 1.4, 1.0)],
+		]:
+			_add_station(layout, entry[0], entry[1], "", layout.rooms[i], entry[2], entry[3])
+			layout.stations[-1].room = i
 
 
 ## Güneybatıda yerleşim, arada üç gulyabani yuvası ve bir ruh taşı, kuzeydoğuda Bekçi'nin yıkıntısı.
@@ -157,6 +177,7 @@ static func _lay_green(layout: RegionLayout, clear: Clear) -> void:
 		var angle := deg_to_rad(60.0 + i * 40.0)
 		var out := Vector3(cos(angle), 0, sin(angle)) * 25.0
 		layout.arena.add_on_ground(city.x + out.x, city.z + out.z, Vector3(5, 3.4, 4), -angle + 0.2 * i, "house")
+	_add_station(layout, "depot", "Banka", "Akçapınar", Vector3(city.x, 0.5, city.z), Vector3(-4.4, 0, -5.4), Vector3(1.3, 1.5, 0.9))
 	clear.keep(city, 31.0)
 	var stone := Vector3(-38, 0, 118)
 	layout.arena.terrain.settle(stone, 6.0)
@@ -187,6 +208,7 @@ static func _lay_red(layout: RegionLayout, clear: Clear) -> void:
 	arena.add_on_ground(post.x, post.z, STONE_SIZE, 0.5, "bind")
 	arena.add_on_ground(post.x - 5.0, post.z + 4.5, Vector3(5, 3.4, 4), 0.7, "house")
 	_add_station(layout, "forge", "Örs ve ocak", "Donuk Karakol", post, Vector3(1.0, 0, -6.0), Vector3(1.5, 1.4, 1.0))
+	_add_station(layout, "depot", "Karakol deposu", "Donuk Karakol", post, Vector3(6.4, 0, 2.6), Vector3(1.3, 1.5, 0.9))
 	for i in range(1, 10):
 		var angle := deg_to_rad(i * 36.0)
 		arena.add_on_ground(post.x + cos(angle) * 10.5, post.z + sin(angle) * 10.5, Vector3(0.4, 2.4, 6.0), -angle, "wood")
@@ -317,6 +339,7 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 		["cauldron", "Kazan", Vector3(-7.5, 0, 1.5), Vector3(1.0, 1.3, 1.0)],
 		["merchant", merchant, Vector3(-2.0, 0, 8.0), Vector3(2.4, 1.4, 0.9)],
 		["terminal", "Pazar terminali", Vector3(8.0, 0, 4.0), Vector3(1.0, 2.8, 0.6)],
+		["gate", "Öz kapısı", Vector3(9.6, 0, -2.6), Vector3(1.8, 3.2, 0.5)],
 	]:
 		_add_station(layout, entry[0], entry[1], town, at, entry[2], entry[3])
 	for i in range(1, 13):

@@ -1,0 +1,101 @@
+class_name Domains
+extends RefCounted
+## Inner Domain (B7): oyuncunun cep evreni; tek tam güvenli alan. Sahibi içerideyken var olan boş bir odada açılır,
+## çıkan girdiği dış konuma döner (10.36). Davet bağlantı süresince geçerlidir; kayda girmez.
+
+## RegionLayout.rooms sırası -> sahibinin numarası; boşsa 0.
+var owners: PackedInt32Array = []
+
+var _layout: RegionLayout
+var _company_range := 0.0
+
+
+func _init(balance: Node, layout: RegionLayout) -> void:
+	_layout = layout
+	owners.resize(layout.rooms.size())
+	_company_range = balance.num("domain.company_range")
+
+
+func room_of(owner_id: int) -> int:
+	return owners.find(owner_id)
+
+
+## Davetli ziyaretçiler dahil, bu odadakiler.
+func people_in(room: int, players: Dictionary[int, WorldPlayer]) -> PackedInt32Array:
+	var found: PackedInt32Array = []
+	for id in players:
+		if players[id].room == room:
+			found.append(id)
+	return found
+
+
+## Bu oyuncunun şu an girebileceği başkalarının alanları.
+func open_to(id: int, players: Dictionary[int, WorldPlayer]) -> PackedInt32Array:
+	var found: PackedInt32Array = []
+	for owner_id in owners:
+		if owner_id != 0 and owner_id != id and players.has(owner_id) and players[owner_id].guests.has(id):
+			found.append(owner_id)
+	return found
+
+
+## Kendi alanını açar ya da başkasınınkine girer. Yanındaki davetliler sahibiyle birlikte girer. Yer yoksa false.
+func enter(id: int, owner_id: int, world: GameWorld) -> bool:
+	var room := room_of(owner_id)
+	if owner_id != id and (room < 0 or not world.players[owner_id].guests.has(id)):
+		return false
+	if room < 0:
+		room = owners.find(0)
+		if room < 0:
+			return false
+		owners[room] = owner_id
+	var door := world.combat.fighters[id].position
+	_move_in(id, room, world)
+	if owner_id == id:
+		for guest: int in world.players[id].guests:
+			if world.players.has(guest) and world.players[guest].room < 0 and may_travel(world.combat.fighters[guest]) \
+					and world.combat.fighters[guest].position.distance_to(door) < _company_range:
+				_move_in(guest, room, world)
+	return true
+
+
+## Sahibi çıkınca alan kapanır; konuklar da kendi girdikleri yere döner.
+func leave(id: int, world: GameWorld) -> void:
+	var player := world.players[id]
+	if player.room < 0:
+		return
+	var room := player.room
+	_place(world, id, player.outside, player.outside_yaw)
+	player.room = -1
+	if owners[room] == id:
+		for guest in people_in(room, world.players):
+			leave(guest, world)
+		owners[room] = 0
+
+
+func _move_in(id: int, room: int, world: GameWorld) -> void:
+	var player := world.players[id]
+	var s := world.combat.fighters[id]
+	player.outside = s.position
+	player.outside_yaw = s.yaw
+	var count := people_in(room, world.players).size()
+	player.room = room
+	_place(world, id, _layout.rooms[room] + Vector3(-1.5 + count % 4, 0, 4.0), 0.0)
+
+
+static func may_travel(s: FighterState) -> bool:
+	return not s.is_down() and not s.in_combat()
+
+
+## Yer değiştiren oyuncunun canı, yarası ve üşümesi aynı kalır.
+static func _place(world: GameWorld, id: int, at: Vector3, yaw: float) -> void:
+	var s := world.combat.fighters[id]
+	s.position = world.layout.arena.push_out(at, BodyZones.RADIUS, BodyZones.HEIGHT)
+	s.velocity = Vector3.ZERO
+	s.yaw = yaw
+	s.channel_tick = 0
+	s.channel_length = 0
+	if world.combat.history:
+		world.combat.history.forget(id)
+	world.players[id].open_station = -1
+	world.players[id].open_tent = 0
+	world.players[id].is_stall_changed = true

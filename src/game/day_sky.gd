@@ -17,3 +17,13 @@ static func apply(sun: DirectionalLight3D, environment: Environment, climate: Cl
 	environment.fog_light_color = sky.lightened(0.06)
 	environment.ambient_light_color = Color(0.44, 0.48, 0.52).lerp(Color(0.33, 0.39, 0.47), dark)
 	environment.ambient_light_energy = lerpf(0.85, 0.7, dark)
+
+
+## Inner Domain'de saat ve hava yoktur.
+static func apply_inside(sun: DirectionalLight3D, environment: Environment) -> void:
+	sun.light_color = Color(0.7, 0.7, 0.9)
+	sun.light_energy = 0.7
+	environment.background_color = Color(0.05, 0.04, 0.08)
+	environment.fog_light_color = Color(0.09, 0.07, 0.13)
+	environment.ambient_light_color = Color(0.42, 0.4, 0.55)
+	environment.ambient_light_energy = 0.8
