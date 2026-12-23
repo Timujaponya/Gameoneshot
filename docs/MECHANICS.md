@@ -1,0 +1,133 @@
+# Mekanik listesi
+
+Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) ile aynıdır.
+
+**Durum:** ⬜ yok · 🟨 kısmen (eksiği yanında yazılı) · ✅ çalışıyor ve testli
+
+"Sonra" yazan satırlar GDD'nin parçasıdır ama Aşama 0–7'nin bitti ölçütü için gerekmez. Yapılabilir iş kalırsa ele alınır.
+
+## Savaş
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Hareket, koşma, zıplama | B3 Stamina, 9.4 | 1 | ⬜ |
+| İzometrik ve üçüncü şahıs kamera, serbest geçiş | B2 Kamera | 1 | ⬜ |
+| Karakterin baktığı yönden nişan | 4.1-4, 9.10 | 1 | ⬜ |
+| Stamina havuzu ve yenilenme | B3 Stamina, 9.22 | 1 | ⬜ |
+| Dodge ve dokunulmazlık penceresi | B3 Kaçış, 9.4 | 1 | ⬜ |
+| Block | 9.8, 9.28 | 1 | ⬜ |
+| Parry | 9.8, 9.29 | 1 | ⬜ |
+| Poise ve sendeleme | 9.7 | 1 | ⬜ |
+| Vuruş evreleri: hazırlık, aktif, toparlanma | 9.24 | 1 | ⬜ |
+| Süpürülen alanla isabet, silahların çarpışmaması | 9.11 | 1 | ⬜ |
+| Engelin saldırıyı durdurması | B2 Fiziksel isabet | 1 | ⬜ |
+| Saldırı iptali ve maliyeti | 9.9 | 1 | ⬜ |
+| Sınırlı yön düzeltmesi | 9.10 | 1 | ⬜ |
+| Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | ⬜ |
+| Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ⬜ |
+| Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ⬜ |
+| Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | ⬜ |
+| Karakterlerin iç içe geçmemesi | 9.12 | 1 | ⬜ |
+| Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ⬜ |
+| Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ⬜ |
+| AoE ve boss telegraph'ı | 9.23 | 3 | ⬜ |
+| Kontrol etkilerinde azalan verim, ortak direnç | 9.1, 9.2 | 6 | ⬜ |
+| Kontrol bozma | 9.3 | 6 | ⬜ |
+| Cast tipleri ve kesme | B3 Cast tipleri, 9.6 | 6 | ⬜ |
+| Öz enerjisi | B4 Öz enerjisi ve büyü, 9.22 | 6 | ⬜ |
+| Element etkileşimleri | 9.5 | 6 | ⬜ |
+| Silah setleri, yuvalar, dizilim değişimi | 9.13, 9.14, 9.16 | 6 | ⬜ |
+| Ok, yerçekimi, yay çekişi, salınım | 9.30, 9.33, 9.34 | 6 | ⬜ |
+| Ok toplama, mermi malzemesi | 9.31, 9.32 | 6 | ⬜ |
+| Kalkan geometrisi | 9.28 | 6 | ⬜ |
+| Arbalet | 9.35, 9.36 | Sonra | ⬜ |
+| Yumruk, tekme, itme, boğuşma | 9.40–9.44 | Sonra | ⬜ |
+| Silah düşürme, saklama, fırlatma, doğaçlama | 9.45–9.50 | Sonra | ⬜ |
+
+## Ölüm, ganimet, ekipman
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Can 0'da yere düşme, kan kaybı, kurtarma, bitirme | B9 Düşme ve yara | 3 | ⬜ |
+| Bölgesel yara | B9 Düşme ve yara | 3 | ⬜ |
+| Ceset | B9, 4.1-2 | 3 | ⬜ |
+| Yeniden doğuş noktası | 11.1 | 3 | ⬜ |
+| Öz yorgunluğu, kalıcı XP kaybı olmaması | 11.2 | 3 | ⬜ |
+| Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | ⬜ |
+| Sabit ödül havuzu | B10 Sabit havuz | 3 | ⬜ |
+| Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ⬜ |
+| Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | ⬜ |
+| Boss parçasının bölgesel hasarı | B10 Bölgesel hasar | 3 | ⬜ |
+| Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ⬜ |
+| Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ⬜ |
+| Sigorta | B9 Sigorta | 4 | ⬜ |
+| Rün, efsanevi öz bağlama | B10 Efsanevi öz | Sonra | ⬜ |
+
+## Üretim ve ekonomi
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Toplama, kaynak tükenmesi ve yeniden oluşma | B12 Toplama, B17 Kaynaklar | 4 | ⬜ |
+| Izgara envanter, ağırlık, fazla yük | 9.17, B19 | 4 | ⬜ |
+| Garantili normal üretim, kalite | B12 Üretim | 4 | ⬜ |
+| Tek para birimi | B11 | 4 | ⬜ |
+| NPC tüccar: bütçe, stok, fiyat | 4.1-1 | 4 | ⬜ |
+| Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | ⬜ |
+| İki taraflı onaylı birebir ticaret | 4.1-1 | 4 | ⬜ |
+| İksir kategorileri ve kullanım süresi | 9.18–9.21 | 4 | ⬜ |
+| Kalıcı veri | B1 Dünya modeli | 4 | ⬜ |
+| NPC işçi, efsanevi usta, imza, sipariş sözleşmesi | B12 | Sonra | ⬜ |
+
+## Dünya ve keşif
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Dört risk bölgesi | B17 Risk bölgeleri | 5 | ⬜ |
+| Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ⬜ |
+| Keşif aşamaları ve XP | 10.20–10.24 | 5 | ⬜ |
+| Mini harita, bölge şeridi | B19 Arayüz dili | 5 | ⬜ |
+| Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ⬜ |
+| Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ⬜ |
+| Inner Domain | B7 Inner Domain, 10.36 | 5 | ⬜ |
+| Biyomlar, gün döngüsü | B17 | 5 | ⬜ |
+| Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ⬜ |
+| Harita çizme ve satma, rota, notlar | 10.2–10.6 | Sonra | ⬜ |
+| İz sürme, tehlike belirtisi, tırmanma | 10.7–10.10 | Sonra | ⬜ |
+| Rehberlik, grup konumu | 10.16, 10.17 | Sonra | ⬜ |
+| Mevsim, binek, kervan | B17 | Sonra | ⬜ |
+| Zindan ve özü, dünya olayları, NPC toplumu | B7, B18 | Sonra | ⬜ |
+
+## Karakter
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Yedi sınıf, sınıf başına en az iki yetenek | B8 Sınıflar ve mastery | 6 | ⬜ |
+| Silah kısıtının olmaması | B8 | 6 | ⬜ |
+| Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ⬜ |
+| Tek aktif mastery altyapısı | B8, 9.15 | 6 | ⬜ |
+| Zanaatkârlık puanları | B8 | 6 | ⬜ |
+| Dünya başına tek karakter | B8 Tek karakter | 6 | ⬜ |
+| Karakter yaratımı | B8 | Sonra | ⬜ |
+
+## Toplum
+
+| Mekanik | Kural | Aşama | Durum |
+|---|---|---|---|
+| Görev panosu, ilan ücreti, emanet | B11 Görev panosu | 7 | ⬜ |
+| Bounty, koruma ödülü, karşı bounty | B13 | 7 | ⬜ |
+| İtibar ve şikâyet | B13 İtibar | 7 | ⬜ |
+| Tanıklık temelli muhafız, işaretleme, teslim olma | B14 | 7 | ⬜ |
+| Ceza sınırları | 12.7–12.9 | 7 | ⬜ |
+| Lonca, tüzük, depo | B15, 12.6 | 7 | ⬜ |
+| Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ⬜ |
+| Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ⬜ |
+| Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ⬜ |
+| Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | ⬜ |
+| Savaş tanıma, otoriteler, sözleşme | 12.1–12.5 | Sonra | ⬜ |
+| Yangın yayılımı | 9.52 | Sonra | ⬜ |
+
+## Uygulanmayacaklar
+
+- İLERİ AŞAMA: oyuncu Outer Domain'i (B7), ikinci boyut (B17).
+- Bölüm 23 Fikir Havuzu, "Seçildi" yazanlar dâhil.
+- Yasaklar: hedef kilidi, otomatik nişan, rastgele kritik, katılımcıyla büyüyen ödül, günlük görev, giriş bonusu, satın alınabilir güç.
