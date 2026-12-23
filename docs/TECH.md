@@ -48,6 +48,20 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   `ground_height` genişletilir.
 - Vuruş anındaki duraksama yalnızca görünümdedir; kuralların zamanını durdurmaz.
 
+## Çevrimiçi (`src/net/`)
+
+- `MatchServer` ve `MatchClient` sahne bilmez, `NetTransport` üzerinden bayt alıp verir. Taşıyıcı ENet, bellek içi
+  kuyruk (testler) veya `BadLink` (gecikme, dalgalanma, kayıp benzetimi) olabilir. Sayılar `data/balance/net.json`'dadır.
+- **Girdi:** istemci her adımda yanıtlanmamış son girdilerini yineleyerek yollar. Sunucu adım başına en çok birini
+  işler; çok paket yollayan hızlanamaz. Geciken girdi atılmaz, sırada bekler.
+- **Durum:** sunucu saniyede 30 kez, güvenilmez paketle yayınlar. Olaylar numaralıdır ve onaylanana dek yinelenir.
+- **Tahmin ve uzlaşma:** istemci kendi karakterini `CombatWorld.predict` ile ilerletir, sunucu durumu gelince geri döner
+  ve kalan girdileri yeniden oynatır. Fark görüntüde yumuşatılır. Hasarı yalnızca sunucu bildirir.
+- **Ara değer:** rakipler biraz geçmişte çizilir; pay bağlantının oynamasına göre 4-14 adımdır.
+- **Gecikme telafisi:** isabet, saldıranın rakibi gördüğü ana göre sınanır (en çok 0,25 sn geri). Block ve parry şimdiki
+  durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir.
+- Oyuncu hesabı ve şifreleme yoktur; tanımadığın ağlara açık sunucu için uygun değildir.
+
 ## Bilinen sınırlar
 
 - Bu mimari prototip ölçeğindedir: tek sunucu süreci. Binlerce oyunculu ortak dünya ayrı bir ölçekleme işidir.

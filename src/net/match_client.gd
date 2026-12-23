@@ -1,0 +1,245 @@
+class_name MatchClient
+extends RefCounted
+## İstemci: kendi karakterini beklemeden ilerletir (tahmin), sunucudan gelen durumla düzeltir
+## (uzlaşma) ve rakipleri kısa bir gecikmeyle iki kayıt arasında çizer (ara değer).
+## shown, ekranda görünmesi gereken durumlardır; görünüm yalnızca onu okur.
+
+signal joined
+signal rejected(reason: NetMessages.Reject)
+signal disconnected
+
+enum Phase { CONNECTING, PLAYING, CLOSED }
+
+const HELLO_REPEAT_S := 1.0
+const MAX_UNANSWERED := 120
+## Bu olayları istemci kendi karakteri için tahmin eder; sunucudan gelen kopyası yinelenmez.
+const PREDICTED: Array[CombatEvent.Type] = [
+	CombatEvent.Type.ATTACK_STARTED, CombatEvent.Type.SWING, CombatEvent.Type.DODGED,
+	CombatEvent.Type.JUMPED, CombatEvent.Type.HIT_WALL, CombatEvent.Type.DENIED,
+]
+
+class Pending:
+	var command: NetMessages.Command
+	var sent_at := 0.0
+	var others: Array[FighterState] = []
+
+
+var phase := Phase.CONNECTING
+var id := 0
+var party := 0
+var friendly_fire := 1.0
+var token: PackedByteArray
+var world: CombatWorld
+var shown: Dictionary[int, FighterState] = {}
+## Bir tuşun sunucuda işlenip geri görülme süresi, saniye (yumuşatılmış).
+var response_time := 0.0
+## Sunucu düzeltmesinin görüntüde henüz kapanmamış kısmı.
+var correction := Vector3.ZERO
+## Rakiplerin gösterildiği sunucu adımı.
+var view_tick := 0.0
+
+var _transport: NetTransport
+var _def: FighterDef
+var _history := CombatHistory.new(120)
+var _others: PackedInt32Array = []
+var _pending: Array[Pending] = []
+var _next_number := 1
+var _last_event := 0
+var _waiting_events: Array[NetMessages.NumberedEvent] = []
+var _latest: NetMessages.Snapshot
+var _hello_at := -INF
+var _is_linked := false
+
+var _ticks := 0
+## Sunucu adımı ile yerel adım arasındaki fark ve geliş zamanındaki oynama.
+var _clock_offset := 0.0
+var _clock_spread := 0.0
+var _has_clock := false
+
+var _interpolation_min := 0.0
+var _interpolation_max := 0.0
+var _correction_decay := 0.0
+var _correction_snap := 0.0
+
+
+func _init(transport: NetTransport, balance: Node, arena: CombatArena, resume_token: PackedByteArray = []) -> void:
+	_transport = transport
+	token = resume_token
+	_def = FighterDef.load_from(balance, "player")
+	world = CombatWorld.new(CombatRules.load_from(balance), arena)
+	_interpolation_min = balance.num("net.interpolation_min_ticks")
+	_interpolation_max = balance.num("net.interpolation_max_ticks")
+	_correction_decay = balance.num("net.correction_decay_per_s")
+	_correction_snap = balance.num("net.correction_snap_m")
+	transport.peer_joined.connect(_on_linked)
+	transport.peer_left.connect(_on_unlinked)
+
+
+## Ağdan gelenleri işler. Oynanıyorsa true döner; ardından advance çağrılır.
+func receive(now: float) -> bool:
+	_latest = null
+	for packet in _transport.poll(now):
+		_handle(packet.data)
+	if phase == Phase.CONNECTING and _is_linked and now - _hello_at >= HELLO_REPEAT_S:
+		_hello_at = now
+		_transport.send(NetTransport.SERVER, NetCodec.hello(token), true)
+	if _latest:
+		_reconcile(_latest, now)
+	return phase == Phase.PLAYING and world.fighters.has(id)
+
+
+## Bir adım: girdiyi yollar, kendi karakterini tahmin eder ve şimdi gösterilecek olayları döndürür.
+func advance(input: CombatInput, now: float) -> Array[CombatEvent]:
+	_ticks += 1
+	_move_view()
+	var others := _show_others()
+	var events := _due_events()
+
+	var pending := Pending.new()
+	pending.sent_at = now
+	pending.others = others
+	pending.command = NetMessages.Command.new()
+	pending.command.number = _next_number
+	pending.command.seen_tick = view_tick
+	pending.command.input = NetCodec.quantized(input)
+	_next_number += 1
+	_pending.append(pending)
+	if _pending.size() > MAX_UNANSWERED:
+		_pending.pop_front()
+	_transport.send(NetTransport.SERVER, NetCodec.input_batch(_last_event, _unanswered_commands()), false)
+
+	events.append_array(world.predict(id, pending.command.input, others))
+	correction *= exp(-_correction_decay * CombatRules.DT)
+	var own := world.fighters[id].copy()
+	own.position += correction
+	shown[id] = own
+	return events
+
+
+func def_of(_id: int) -> FighterDef:
+	return _def
+
+
+func close() -> void:
+	_transport.close()
+	phase = Phase.CLOSED
+
+
+func _handle(data: PackedByteArray) -> void:
+	match NetCodec.kind_of(data):
+		NetCodec.Kind.WELCOME:
+			var welcome := NetCodec.read_welcome(data)
+			if welcome and phase == Phase.CONNECTING:
+				id = welcome.id
+				party = welcome.party
+				friendly_fire = welcome.friendly_fire
+				token = welcome.token
+				_last_event = welcome.last_event
+				phase = Phase.PLAYING
+				joined.emit()
+		NetCodec.Kind.REJECT:
+			if data.size() == 2 and phase == Phase.CONNECTING:
+				phase = Phase.CLOSED
+				rejected.emit(data[1])
+		NetCodec.Kind.SNAPSHOT:
+			var message := NetCodec.read_snapshot(data)
+			if message and phase == Phase.PLAYING:
+				_accept(message)
+
+
+func _accept(message: NetMessages.Snapshot) -> void:
+	for numbered in message.events:
+		if numbered.number > _last_event:
+			_last_event = numbered.number
+			_waiting_events.append(numbered)
+	if message.tick <= _history.newest_tick():
+		return
+	_history.record(message.tick, message.others)
+	_others = message.others.map(func(s: FighterState) -> int: return s.id)
+	_latest = message
+	var offset := float(message.tick - _ticks)
+	if not _has_clock:
+		_has_clock = true
+		_clock_offset = offset
+		view_tick = message.tick - _interpolation_min
+	var difference := offset - _clock_offset
+	_clock_offset += difference * 0.05
+	_clock_spread = lerpf(_clock_spread, absf(difference), 0.05)
+
+
+## Sunucunun bildiği duruma döner ve yanıtlanmamış girdileri yeniden oynatır.
+func _reconcile(message: NetMessages.Snapshot, now: float) -> void:
+	while not _pending.is_empty() and _pending[0].command.number <= message.last_command:
+		var answered: Pending = _pending.pop_front()
+		if answered.command.number == message.last_command:
+			var measured := now - answered.sent_at
+			response_time = measured if response_time == 0.0 else lerpf(response_time, measured, 0.1)
+	if not world.fighters.has(id):
+		world.add_fighter(id, _def, message.own.position, message.own.yaw)
+		world.fighters[id].apply_array(message.own.to_array())
+		return
+	var s := world.fighters[id]
+	var before := s.position
+	s.apply_array(message.own.to_array())
+	for pending in _pending:
+		world.predict(id, pending.command.input, pending.others)
+	correction += before - s.position
+	if correction.length() > _correction_snap:
+		correction = Vector3.ZERO
+
+
+## Rakiplerin gösterildiği an, sunucunun gerisinde sabit bir payla akar. Bağlantı dalgalıysa pay büyür.
+func _move_view() -> void:
+	var delay := clampf(_interpolation_min + _clock_spread * 2.5, _interpolation_min, _interpolation_max)
+	var goal := _ticks + _clock_offset - delay
+	var error := goal - view_tick
+	if absf(error) > 30.0:
+		view_tick = goal
+	else:
+		view_tick += 1.0 + clampf(error * 0.05, -0.2, 0.2)
+
+
+func _show_others() -> Array[FighterState]:
+	var others: Array[FighterState] = []
+	for other in shown.keys():
+		if other != id and not _others.has(other):
+			shown.erase(other)
+	for other in _others:
+		var s := _history.sample(other, view_tick, 6.0)
+		if s:
+			shown[other] = s
+			others.append(s)
+	return others
+
+
+## Kendi vuruşunun sonucu gelir gelmez, gerisi rakibin gösterildiği anda oynatılır.
+func _due_events() -> Array[CombatEvent]:
+	var due: Array[CombatEvent] = []
+	var later: Array[NetMessages.NumberedEvent] = []
+	for numbered in _waiting_events:
+		var is_mine := numbered.event.source == id
+		if is_mine and PREDICTED.has(numbered.event.type):
+			continue
+		if is_mine or numbered.tick <= view_tick:
+			due.append(numbered.event)
+		else:
+			later.append(numbered)
+	_waiting_events = later
+	return due
+
+
+func _unanswered_commands() -> Array[NetMessages.Command]:
+	var commands: Array[NetMessages.Command] = []
+	for i in range(maxi(0, _pending.size() - NetCodec.MAX_COMMANDS), _pending.size()):
+		commands.append(_pending[i].command)
+	return commands
+
+
+func _on_linked(_peer: int) -> void:
+	_is_linked = true
+
+
+func _on_unlinked(_peer: int) -> void:
+	if phase != Phase.CLOSED:
+		phase = Phase.CLOSED
+		disconnected.emit()
