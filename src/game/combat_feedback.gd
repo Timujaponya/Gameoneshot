@@ -61,6 +61,11 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_play(&"down", at)
 			camera.add_shake(0.4)
 			_burst(at + Vector3.UP * 0.1, Color(0.3, 0.29, 0.25), 30, 2.4, 0.08)
+		Type.REVIVED:
+			_play(&"stagger", at)
+		Type.PICKED_UP, Type.TREATED, Type.BOUND:
+			if event.source == listener_id:
+				_play(&"step", at)
 		Type.DENIED:
 			if event.source == listener_id:
 				_play(&"denied", at)

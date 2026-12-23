@@ -7,6 +7,9 @@ extends Node
 
 const BALANCE_DIR := "res://data/balance"
 
+## Değerlerden kurulan ortak tanımlar (eşya, savaşçı). Değerler yeniden okununca boşalır.
+var cache: Dictionary = {}
+
 var _values: Dictionary = {}
 
 
@@ -16,6 +19,7 @@ func _init() -> void:
 
 func reload() -> void:
 	_values.clear()
+	cache.clear()
 	for file_name: String in ResourceLoader.list_directory(BALANCE_DIR):
 		if file_name.get_extension() == "json":
 			_load_file(BALANCE_DIR.path_join(file_name))

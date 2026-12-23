@@ -24,9 +24,10 @@ var _down_ticks: Dictionary[int, int] = {}
 func _ready() -> void:
 	player_id = PLAYER
 	rules = CombatRules.load_from(Balance)
-	world = CombatWorld.new(rules, RegionLayouts.training().arena)
+	var layout := RegionLayouts.training()
+	world = CombatWorld.new(rules, layout.arena)
 	brain = DummyBrain.new(Balance, DUMMY_START)
-	_set_up_stage(world.arena)
+	_set_up_stage(layout)
 	_add_fighter(PLAYER, "player", PLAYER_START, 0.0, FighterView.new())
 	var dummy_view := FighterView.new()
 	dummy_view.is_wooden = true
@@ -67,7 +68,7 @@ func _physics_process(_delta: float) -> void:
 ## Dünyayı bir adım ilerletir ve olayları görünüme dağıtır.
 func advance(inputs: Dictionary[int, CombatInput]) -> void:
 	_remember(world.fighters)
-	_play_events(world.step(inputs), world.fighters, world.defs[PLAYER])
+	_play_events(world.step(inputs), world.fighters, world.defs)
 	_play_footsteps(world.fighters[PLAYER])
 
 

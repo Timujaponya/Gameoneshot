@@ -6,12 +6,13 @@ const PORT := 24998
 var games: Array[OnlineGame] = []
 
 
-func _open(connect_to: String) -> OnlineGame:
+func _open(connect_to: String, map: RegionLayouts.Map = RegionLayouts.Map.TRAINING) -> OnlineGame:
 	var options := LaunchOptions.new()
 	options.port = PORT
 	options.is_host = connect_to.is_empty()
 	options.address = connect_to
 	options.is_bot = true
+	options.map = map
 	LaunchOptions.current = options
 	var game: OnlineGame = (load(LaunchOptions.ONLINE_SCENE) as PackedScene).instantiate()
 	tree.root.add_child(game)
@@ -70,6 +71,29 @@ func test_host_and_guest_fight_and_guest_can_return() -> void:
 	check(await _wait(func() -> bool: return guest.client != null and guest.client.shown.has(id), 8.0), "geri bağlanmadı")
 	check_eq(guest.player_id, id, "karakter")
 	check_eq(server.world.fighters.size(), 2, "savaşçı")
+	await _close()
+
+
+func test_vale_opens_with_creatures_loot_and_bag() -> void:
+	var game := _open("", RegionLayouts.Map.VALE)
+	check(await _wait(func() -> bool: return game._views.has(game.player_id), 5.0), "oyuncu görünmedi")
+	var server: MatchServer = game.find_children("*", "ServerHost", true, false)[0].server
+	var me := server.world.fighters[game.player_id]
+	me.position = server.game.creatures.spots[0].home + Vector3(5, 0, 0)
+	me.position.y = server.world.arena.ground_height(me.position + Vector3.UP * 3.0)
+	check(await _wait(func() -> bool: return game._views.has(Creatures.FIRST_ID), 3.0), "gulyabani görünmedi")
+	var helm := Item.create(ItemCatalog.shared(tree.root.get_node("Balance")).by_key("warden_helm"))
+	var player := server.game.players[game.player_id]
+	player.inventory.bag.append(helm)
+	player.is_changed = true
+	check(await _wait(func() -> bool: return game.client.belongings.bag.size() > 0, 3.0), "çanta gelmedi")
+	me.combat_ticks = 0
+	me.position = server.game.layout.bind_points[0].spawns[0].origin
+	await _wait(func() -> bool: return game.client.shown[game.player_id].position.distance_to(me.position) < 1.0, 2.0)
+	me.combat_ticks = 0
+	game._hud.bag.asked.emit(GameWorld.Op.WEAR, 0)
+	check(await _wait(func() -> bool: return game._views[game.player_id].def.armor[BodyZones.Zone.HEAD] > 0.0, 3.0), "miğfer görünmedi")
+	check(game._hud._region.text.contains("Sarı Bölge"), "bölge şeridi: %s" % game._hud._region.text)
 	await _close()
 
 

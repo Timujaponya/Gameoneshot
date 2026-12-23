@@ -15,8 +15,7 @@ func open(options: LaunchOptions) -> bool:
 	var transport := EnetTransport.host(options.port, int(Balance.num("net.max_players")) + 2, Balance.num("net.timeout_s"))
 	if transport == null:
 		return false
-	server = MatchServer.new(transport, Balance, RegionLayouts.training().arena, RegionLayouts.training().bind_points[0].spawns,
-			options.zone, options.same_party)
+	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi())
 	return true
 
 
@@ -57,6 +56,6 @@ func _exit_tree() -> void:
 
 static func summary(counts: Dictionary[int, int]) -> String:
 	var parts: PackedStringArray = []
-	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED"]:
+	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED", "DIED", "REVIVED", "RESPAWNED", "PICKED_UP"]:
 		parts.append("%s=%d" % [type, counts.get(CombatEvent.Type[type], 0)])
 	return " ".join(parts)

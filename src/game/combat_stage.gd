@@ -48,23 +48,18 @@ func _release_pressed() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _set_up_stage(arena: CombatArena) -> void:
-	_camera.arena = arena
+func _set_up_stage(layout: RegionLayout) -> void:
+	_camera.arena = layout.arena
 	_feedback.views = _views
 	_feedback.camera = _camera
 	_feedback.listener_id = player_id
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.25, 0.26, 0.26)
-	stone.roughness = 0.95
-	for box in arena.boxes:
-		var part := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = box.size
-		part.mesh = mesh
-		part.material_override = stone
-		part.position = box.center
-		part.rotation.y = box.yaw
-		$Obstacles.add_child(part)
+	var region := RegionView.new()
+	$Obstacles.add_child(region)
+	region.build(layout)
+	if layout.arena.terrain:
+		# Antrenman alanının düz zemini ve ateşleri araziye uymaz.
+		for part: Node3D in [$Ground, $FireLeft, $FireRight]:
+			part.visible = false
 
 
 func _add_view(s: FighterState, def: FighterDef, view: FighterView) -> void:
@@ -86,14 +81,15 @@ func _remember(states: Dictionary[int, FighterState]) -> void:
 		_previous[id] = states[id].to_array()
 
 
-func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterState], def: FighterDef) -> void:
+func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterState],
+		defs: Dictionary[int, FighterDef]) -> void:
 	for event in events:
+		_hud.show_event(event, player_id)
 		# Olayın taraflarından biri ayrılmış olabilir.
 		if not states.has(event.source) or not _views.has(event.source) \
 				or (event.target >= 0 and not _views.has(event.target)):
 			continue
-		_feedback.show_event(event, states[event.source].attack_index == def.heavy_index)
-		_hud.show_event(event, player_id)
+		_feedback.show_event(event, states[event.source].attack_index == defs[event.source].heavy_index)
 
 
 func _play_footsteps(s: FighterState) -> void:

@@ -10,11 +10,14 @@ const PRESSES: Dictionary[StringName, int] = {
 	&"parry": CombatInput.Press.PARRY,
 	&"sprint": CombatInput.Press.SPRINT,
 	&"jump": CombatInput.Press.JUMP,
+	&"interact": CombatInput.Press.INTERACT,
+	&"finish": CombatInput.Press.FINISH,
 }
 const KEYS: Dictionary[StringName, Key] = {
 	&"move_forward": KEY_W, &"move_back": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
 	&"attack_heavy": KEY_R, &"dodge": KEY_SPACE, &"parry": KEY_Q, &"sprint": KEY_SHIFT, &"jump": KEY_F,
 	&"toggle_camera": KEY_V, &"reset_training": KEY_T, &"toggle_help": KEY_H, &"release_mouse": KEY_ESCAPE,
+	&"interact": KEY_E, &"finish": KEY_G, &"toggle_bag": KEY_I,
 	&"dummy_fight": KEY_1, &"dummy_still": KEY_2, &"dummy_guard": KEY_3, &"dummy_swing": KEY_4,
 }
 const MOUSE: Dictionary[StringName, MouseButton] = {

@@ -16,16 +16,17 @@ class Session:
 	var commands := CommandQueue.new()
 	var last_event := 0
 	var linger_ticks := 0
-	var down_ticks := 0
 	var packets := 0
 
 
+var game: GameWorld
+## Kısayol: game.combat.
 var world: CombatWorld
 var tick_events: Array[CombatEvent] = []
 
 var _transport: NetTransport
-var _def: FighterDef
-var _spawns: Array[Transform3D] = []
+var _map: RegionLayouts.Map
+var _zone := 0
 var _sessions: Array[Session] = []
 var _same_party := false
 var _events: Array[NetMessages.NumberedEvent] = []
@@ -36,24 +37,28 @@ var _max_players := 0
 var _snapshot_every := 1
 var _repeat_ticks := 0
 var _linger_ticks := 0
-var _respawn_ticks := 0
+var _view_range := 0.0
+var _object_range := 0.0
+var _max_objects := 0
 
 
-## zone: B17 bölgesi (dost ateşi çarpanı için). same_party: bütün oyuncular tek partide mi.
-func _init(transport: NetTransport, balance: Node, arena: CombatArena, spawns: Array[Transform3D],
-		zone: String = "red", same_party: bool = false) -> void:
+## zone: B17 bölgesi (dost ateşi ve ekipman kaybı oranı). same_party: bütün oyuncular tek partide mi.
+func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone: String = "red",
+		same_party: bool = false, random_seed: int = 1) -> void:
 	_transport = transport
-	_spawns = spawns
+	_map = map
+	_zone = GameWorld.ZONES.find(zone)
 	_same_party = same_party
-	_def = FighterDef.load_from(balance, "player")
 	_max_players = int(balance.num("net.max_players"))
 	_snapshot_every = int(balance.num("net.snapshot_every_ticks"))
 	_repeat_ticks = CombatRules.to_ticks(balance.num("net.input_repeat_s"))
 	_linger_ticks = CombatRules.to_ticks(balance.num("net.linger_s"))
-	_respawn_ticks = CombatRules.to_ticks(balance.num("net.respawn_s"))
-	world = CombatWorld.new(CombatRules.load_from(balance), arena)
+	_view_range = balance.num("net.view_range")
+	_object_range = balance.num("net.object_range")
+	_max_objects = int(balance.num("net.max_objects"))
+	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
+	world = game.combat
 	world.history = CombatHistory.new(CombatRules.to_ticks(balance.num("net.max_rewind_s")))
-	world.friendly_fire = balance.num("friendly_fire." + zone)
 	transport.peer_left.connect(_on_peer_left)
 
 
@@ -73,10 +78,9 @@ func tick(now: float) -> void:
 		else:
 			inputs[session.fighter_id] = command.input
 			seen[session.fighter_id] = command.seen_tick
-	tick_events = world.step(inputs, seen)
+	tick_events = game.step(inputs, seen)
 	for event in tick_events:
 		_log(event)
-	_respawn_fallen()
 	_remove_lingering()
 	if world.tick % _snapshot_every == 0:
 		_broadcast()
@@ -104,6 +108,13 @@ func _receive(packet: NetTransport.Packet) -> void:
 			if batch:
 				session.last_event = clampi(batch.last_event, session.last_event, _event_number)
 				session.commands.add(batch.commands)
+		NetCodec.Kind.ACTION:
+			if session == null or session.packets >= PACKETS_PER_TICK:
+				return
+			session.packets += 1
+			var request := NetCodec.read_action(packet.data)
+			if request:
+				game.act(session.fighter_id, request.op, request.bag_index, request.item_id)
 
 
 func _greet(peer: int, hello: Array) -> void:
@@ -128,16 +139,18 @@ func _greet(peer: int, hello: Array) -> void:
 		session.peer = peer
 		session.token = Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
 		_sessions.append(session)
-		var spawn := _free_spawn()
-		world.add_fighter(session.fighter_id, _def, spawn.origin, spawn.basis.get_euler().y)
+		game.add_player(session.fighter_id)
 		world.parties[session.fighter_id] = PARTY if _same_party else 0
 	session.last_event = _event_number
+	game.players[session.fighter_id].is_changed = true
 
 	var welcome := NetMessages.Welcome.new()
 	welcome.id = session.fighter_id
 	welcome.tick = world.tick
 	welcome.last_event = _event_number
 	welcome.party = world.parties[session.fighter_id]
+	welcome.map = _map
+	welcome.zone = _zone
 	welcome.friendly_fire = world.friendly_fire
 	welcome.token = session.token
 	_transport.send(peer, NetCodec.welcome(welcome), true)
@@ -158,33 +171,8 @@ func _remove_lingering() -> void:
 			continue
 		session.linger_ticks -= 1
 		if session.linger_ticks <= 0:
-			world.remove_fighter(session.fighter_id)
+			game.remove_player(session.fighter_id)
 			_sessions.erase(session)
-
-
-## Aşama 3'e dek ölüm yoktur: düşen kısa süre sonra yeniden başlar (V-13).
-func _respawn_fallen() -> void:
-	for session in _sessions:
-		var s := world.fighters[session.fighter_id]
-		session.down_ticks = session.down_ticks + 1 if s.is_down() else 0
-		if session.down_ticks >= _respawn_ticks:
-			var spawn := _free_spawn()
-			world.reset_fighter(session.fighter_id, spawn.origin, spawn.basis.get_euler().y)
-
-
-## Ayaktaki savaşçılara en uzak başlangıç noktası.
-func _free_spawn() -> Transform3D:
-	var best := _spawns[0]
-	var best_distance := -1.0
-	for spawn in _spawns:
-		var nearest := INF
-		for s: FighterState in world.fighters.values():
-			if not s.is_down():
-				nearest = minf(nearest, s.position.distance_to(spawn.origin))
-		if nearest > best_distance:
-			best = spawn
-			best_distance = nearest
-	return best
 
 
 func _log(event: CombatEvent) -> void:
@@ -207,15 +195,31 @@ func _broadcast() -> void:
 		message.last_command = session.commands.last_number
 		message.own = world.fighters[session.fighter_id]
 		for id in world.fighters:
-			if id != session.fighter_id:
+			if id != session.fighter_id and world.fighters[id].position.distance_to(message.own.position) < _view_range:
 				message.others.append(world.fighters[id])
 		for numbered in _events:
 			# Reddedilen tuş rakibin staminasını ele verir; yalnızca sahibine gider.
 			var is_private := numbered.event.type == CombatEvent.Type.DENIED \
 					and numbered.event.source != session.fighter_id
-			if numbered.number > session.last_event and not is_private:
+			var is_near := numbered.event.position.distance_to(message.own.position) < _view_range
+			if numbered.number > session.last_event and not is_private and is_near:
 				message.events.append(numbered)
+		message.objects = _near_objects(message.own.position)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
+		var player := game.players[session.fighter_id]
+		if player.is_changed:
+			player.is_changed = false
+			_transport.send(session.peer, NetCodec.belongings(player.inventory, player.bound), true)
+
+
+func _near_objects(at: Vector3) -> Array[WorldObject]:
+	var near: Array[WorldObject] = []
+	for object: WorldObject in game.objects.all.values():
+		if object.position.distance_to(at) < _object_range:
+			near.append(object)
+	near.sort_custom(func(a: WorldObject, b: WorldObject) -> bool:
+		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
+	return near.slice(0, _max_objects)
 
 
 func _session_of(peer: int) -> Session:
