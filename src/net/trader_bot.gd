@@ -151,7 +151,7 @@ func _visit(client: MatchClient, me: FighterState, input: CombatInput, task: Arr
 			_wait = order[2]
 		"collect":
 			if not client.stall.parcels.is_empty():
-				client.request(Op.COLLECT, -1, 0, 0)
+				client.request(Op.COLLECT, -1, 0, maxi(0, client.stall.parcel_stations.find(client.stall.station)))
 	_orders.pop_front()
 
 

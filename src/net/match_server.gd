@@ -49,12 +49,12 @@ var _object_range := 0.0
 var _max_objects := 0
 
 
-## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: B17 bölgesi (dost ateşi ve ekipman kaybı oranı). same_party: bütün oyuncular tek partide mi.
+## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
 func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone: String = "red",
 		same_party: bool = false, random_seed: int = 1, save: SaveFile = null) -> void:
 	_transport = transport
 	_map = map
-	_zone = GameWorld.ZONES.find(zone)
+	_zone = RiskZones.KEYS.find(zone)
 	_same_party = same_party
 	_max_players = int(balance.num("net.max_players"))
 	_snapshot_every = int(balance.num("net.snapshot_every_ticks"))
@@ -213,7 +213,6 @@ func _greet(peer: int, hello: Array) -> void:
 	welcome.party = world.parties[session.fighter_id]
 	welcome.map = _map
 	welcome.zone = _zone
-	welcome.friendly_fire = world.friendly_fire
 	welcome.token = session.token
 	_transport.send(peer, NetCodec.welcome(welcome), true)
 

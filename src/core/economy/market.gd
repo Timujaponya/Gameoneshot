@@ -8,6 +8,8 @@ class Listing:
 	var seller := ""
 	var item: Item
 	var price := 0
+	## İlanın açıldığı yerleşim.
+	var town := ""
 	var ends_tick := 0
 
 
@@ -82,7 +84,7 @@ func insurance_fee(item: Item) -> int:
 func to_data(tick: int) -> Dictionary:
 	var rows: Array = []
 	for one in listings:
-		rows.append({"id": one.id, "seller": one.seller, "item": ItemData.write(one.item), "price": one.price, "left": one.ends_tick - tick})
+		rows.append({"id": one.id, "seller": one.seller, "item": ItemData.write(one.item), "price": one.price, "town": one.town, "left": one.ends_tick - tick})
 	return {"next": _next_id, "listings": rows, "averages": averages}
 
 
@@ -94,6 +96,7 @@ func apply_data(data: Dictionary, tick: int, catalog: ItemCatalog) -> void:
 		if item:
 			var listing := add(row.seller, item, int(row.price), tick)
 			listing.id = int(row.id)
+			listing.town = row.get("town", "")
 			listing.ends_tick = tick + int(row.left)
 	_next_id = int(data.next)
 	averages.clear()

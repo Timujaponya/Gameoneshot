@@ -12,7 +12,7 @@ func test_selling_moves_money_and_never_creates_it() -> void:
 
 
 func test_price_falls_with_stock_until_buying_stops() -> void:
-	world.economy.merchant.budget = 1000000
+	world.economy.merchants[3].budget = 1000000
 	var last := 1 << 30
 	var sold := 0
 	while sold < 200:
@@ -29,7 +29,7 @@ func test_price_falls_with_stock_until_buying_stops() -> void:
 
 
 func test_budget_limits_purchases() -> void:
-	world.economy.merchant.budget = 10
+	world.economy.merchants[3].budget = 10
 	give(A, item("warden_cuirass"))
 	check(not act(A, Op.SELL, 0, 1), "bütçesiz aldı")
 	check(was_told(A, Note.MERCHANT_BROKE), "haber yok")
@@ -53,7 +53,7 @@ func test_round_trip_always_loses_money() -> void:
 	for key: String in ["iron_ingot", "herb", "bandage", "iron_axe", "steel_sword"]:
 		for stock: int in [0, 2, 9, 20]:
 			setup("yellow")
-			var merchant := world.economy.merchant
+			var merchant := world.economy.merchants[3]
 			merchant.budget = 100000
 			merchant._good(key).stock = stock
 			player(A).money = 10000
@@ -65,7 +65,7 @@ func test_round_trip_always_loses_money() -> void:
 
 
 func test_town_refills_budget_only_against_goods() -> void:
-	var merchant := world.economy.merchant
+	var merchant := world.economy.merchants[3]
 	merchant.budget = 0
 	for key in merchant.goods:
 		merchant.goods[key].stock = 0

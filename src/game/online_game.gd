@@ -173,6 +173,7 @@ func _show_panels() -> void:
 		_hud.bag.stall = client.stall
 		_hud.bag.trade = client.trade
 		_hud.bag.show_belongings(client.belongings)
+		_hud.stall.layout = client.layout
 		_hud.stall.show_stall(client.stall, client.layout.stations[station].name if client.stall.kind else "", client.belongings)
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if _hud.trade.visible:
@@ -329,14 +330,14 @@ func _match_views() -> void:
 func _show_status() -> void:
 	var party := ""
 	if client.party != 0:
-		party = "\nParti, dost ateşi %%%d" % roundi(client.friendly_fire * 100.0)
+		party = "\nParti, dost ateşi %%%d" % roundi(client.risk.friendly_fire_at(client.shown[player_id].position) * 100.0)
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
 	var me := client.shown[player_id]
 	if me.is_down() and _hud.has_open_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
-	_hud.show_region(client.layout.place_name_at(me.position), client.zone)
+	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position))
 	_hud.show_prompt(_prompt(me))
 
 

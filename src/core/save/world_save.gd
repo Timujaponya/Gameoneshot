@@ -20,22 +20,35 @@ static func write(world: GameWorld) -> Dictionary:
 	var creatures: Array = []
 	for spot in world.creatures.spots:
 		creatures.append(0 if spot.is_alive else maxi(1, spot.born_at - tick))
+	var merchants := {}
+	for station in world.economy.merchants:
+		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
 	return {
-		"players": people, "objects": objects, "creatures": creatures,
+		"map": world.layout.key, "players": people, "objects": objects, "creatures": creatures,
 		"nodes": world.nodes.to_data(tick),
-		"merchant": world.economy.merchant.to_data(),
+		"merchants": merchants,
 		"market": world.economy.market.to_data(tick),
 	}
 
 
-## Yeni kurulmuş, oyuncusuz dünyaya kaydı uygular.
+## Yeni kurulmuş, oyuncusuz dünyaya kaydı uygular. Kayıt başka bir haritadansa (sürüm 1 yalnızca vadiydi) oyuncular
+## eşyaları, paraları ve ilanlarıyla gelir; yere bağlı olanlar (konum, ruh bağı, damarlar, yerdeki eşya) yeniden kurulur.
 static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	var tick := world.combat.tick
 	var catalog := ItemCatalog.shared(balance)
+	var is_same_map: bool = data.get("map", "vale") == world.layout.key
 	for account: String in data.players:
 		var player := _read_player(data.players[account], tick, catalog, world)
 		player.account = account
+		if not is_same_map:
+			player.left_as = null
+			player.bound = 0
 		world.away[account] = player
+	world.economy.market.apply_data(data.market, tick, catalog)
+	for listing in world.economy.market.listings:
+		listing.town = _town(listing.town, world)
+	if not is_same_map:
+		return
 	for row: Dictionary in data.objects:
 		var items: Array[Item] = []
 		items.assign(ItemData.read_all(row.items, catalog).filter(func(item: Item) -> bool: return item != null))
@@ -46,8 +59,11 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		if data.creatures[i] > 0:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
 	world.nodes.apply_data(data.nodes, tick)
-	world.economy.merchant.apply_data(data.merchant)
-	world.economy.market.apply_data(data.market, tick, catalog)
+	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}
+	for station in world.economy.merchants:
+		var town := world.layout.stations[station].town
+		if merchants.has(town):
+			world.economy.merchants[station].apply_data(merchants[town])
 
 
 static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
@@ -59,7 +75,7 @@ static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
 		"money": player.money, "fund": player.fund, "bound": player.bound, "practice": player.practice,
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
-			return {"item": ItemData.write(p.item), "left": p.ready_tick - tick}),
+			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
 		"dead": player.is_dead_away,
 	}
 	if player.left_as:
@@ -80,7 +96,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		if player.inventory.fits(item.def, item.cell):
 			player.inventory.bag.append(item)
 		elif not player.inventory.take(item, false):
-			player.parcels.append(_parcel(item, tick))
+			player.parcels.append(_parcel(item, _town("", world), tick))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)
@@ -94,7 +110,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	for row: Dictionary in data.parcels:
 		var item := ItemData.read(row.item, catalog)
 		if item:
-			player.parcels.append(_parcel(item, tick + int(row.left)))
+			player.parcels.append(_parcel(item, _town(row.get("town", ""), world), tick + int(row.left)))
 	player.is_dead_away = data.dead
 	if data.has("state"):
 		var s := FighterState.new()
@@ -108,9 +124,16 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	return player
 
 
-static func _parcel(item: Item, ready_tick: int) -> WorldPlayer.Parcel:
+## Kayıttaki yerleşimde terminal yoksa ilk terminalin yerleşimi.
+static func _town(town: String, world: GameWorld) -> String:
+	var terminal := world.layout.terminal_in(town)
+	return world.layout.stations[terminal].town if terminal >= 0 else ""
+
+
+static func _parcel(item: Item, town: String, ready_tick: int) -> WorldPlayer.Parcel:
 	var parcel := WorldPlayer.Parcel.new()
 	parcel.item = item
+	parcel.town = town
 	parcel.ready_tick = ready_tick
 	return parcel
 

@@ -96,9 +96,26 @@
     "reach": 1.9
   },
   "loot_pools": {
-    "_kural": "B10 Sabit havuz (ÖNERİ). items: [eşya, olasılık]. gear_chance: kendi zırh ve silahının düşme olasılığı; gear_toughness: canın bu oranı kadar bölgesel hasar parçayı parçalar",
+    "_kural": "B10 Sabit havuz (ÖNERİ). items: [eşya, olasılık]. gear_chance: kendi zırh ve silahının düşme olasılığı; quality: düşen takımın kalitesi; ödül risk bölgesiyle artar (B17), katılımcıyla artmaz. gear_toughness: canın bu oranı kadar bölgesel hasar parçayı parçalar",
     "ghoul": {
       "items": [["hide", 0.7], ["bandage", 0.35], ["leather_hood", 0.15], ["leather_vest", 0.08], ["steel_sword", 0.08], ["essence_shard", 0.25]]
+    },
+    "starved_ghoul": {
+      "items": [["hide", 0.5], ["bandage", 0.3], ["leather_hood", 0.08], ["essence_shard", 0.05]]
+    },
+    "frost_ghoul": {
+      "quality": 1,
+      "items": [["hide", 0.8], ["hide", 0.4], ["essence_shard", 0.6], ["steel_sword", 0.12], ["iron_helm", 0.12], ["large_potion", 0.2]]
+    },
+    "ash_ghoul": {
+      "quality": 2,
+      "items": [["essence_shard", 1.0], ["essence_shard", 0.5], ["steel_sword", 0.2], ["iron_helm", 0.15], ["iron_cuirass", 0.12], ["large_potion", 0.35]]
+    },
+    "ember_warden": {
+      "quality": 2,
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["steel_sword", 0.6]],
+      "gear_chance": 0.95,
+      "gear_toughness": 0.7
     },
     "warden": {
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5]],

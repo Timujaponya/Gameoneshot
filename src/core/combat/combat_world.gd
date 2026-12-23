@@ -16,8 +16,9 @@ var defs: Dictionary[int, FighterDef] = {}
 var parties: Dictionary[int, int] = {}
 ## Savaşçının bölgelerine şimdiye dek verilen can hasarı (B10 Bölgesel hasar); BodyZones.Zone sırasıyla.
 var zone_damage: Dictionary[int, PackedFloat32Array] = {}
-## Bölgenin dost ateşi çarpanı (B4, B17).
+## Dost ateşi çarpanı (B4). risk verilirse çarpan hedefin bulunduğu bölgeden okunur (B17).
 var friendly_fire := 1.0
+var risk: RiskZones
 ## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
 var history: CombatHistory
 
@@ -170,7 +171,9 @@ func damage_share(attacker_id: int, target_id: int) -> float:
 	var party: int = parties.get(attacker_id, 0)
 	if party < 0 and party == parties.get(target_id, 0):
 		return 0.0
-	return friendly_fire if party != 0 and party == parties.get(target_id, 0) else 1.0
+	if party == 0 or party != parties.get(target_id, 0):
+		return 1.0
+	return risk.friendly_fire_at(fighters[target_id].position) if risk else friendly_fire
 
 
 ## Kaçışın dokunulmazlık penceresi: yalnızca anlık vuruş ve mermilere karşı (B3 Kaçış).
@@ -234,9 +237,12 @@ func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> A
 ## Savaşçılar iç içe geçmez (9.12). Yürüyen taraf geri itilir; duran taraf az itilir.
 func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 	for i in ids.size():
+		var a := fighters[ids[i]]
 		for j in range(i + 1, ids.size()):
-			var a := fighters[ids[i]]
 			var b := fighters[ids[j]]
+			# Birbirine uzak çiftler hesaba girmez; geniş haritada çoğu böyledir.
+			if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0:
+				continue
 			var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
 					_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)
 			_shift(a, shifts[0])

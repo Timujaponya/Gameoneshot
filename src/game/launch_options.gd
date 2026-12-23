@@ -4,9 +4,10 @@ extends RefCounted
 ##   --server             ekransız sunucu (motorun --headless seçeneğiyle)
 ##   --host               sunucu kur ve aynı pencerede oyna
 ##   --connect=ADRES      sunucuya bağlan
-##   --port=24555  --zone=green|yellow|red|black  --party (herkes aynı partide)
-##   --map=vale|training  Kül Vadisi ya da küçük dövüş alanı
-##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse vadide "kul-vadisi"
+##   --port=24555  --party (herkes aynı partide)
+##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı
+##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
+##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
 ##   --bot                karakteri kendi başına oynatır (deneme için); --bot=trader toplar, üretir, satar
@@ -17,6 +18,9 @@ const TRAINING_SCENE := "res://scenes/main.tscn"
 const ONLINE_SCENE := "res://scenes/online.tscn"
 const SERVER_SCENE := "res://scenes/server.tscn"
 
+const MAPS: Dictionary[String, RegionLayouts.Map] = {
+	"world": RegionLayouts.Map.WORLD, "vale": RegionLayouts.Map.VALE, "training": RegionLayouts.Map.TRAINING,
+}
 const DEFAULT_WORLD := "kul-vadisi"
 const DEFAULT_PROFILE := "oyuncu"
 
@@ -27,7 +31,7 @@ var is_host := false
 var address := ""
 var port := 0
 var zone := "yellow"
-var map := RegionLayouts.Map.VALE
+var map := RegionLayouts.Map.WORLD
 var same_party := false
 var lag_ms := 0.0
 var jitter_ms := 0.0
@@ -60,13 +64,13 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 			"--port":
 				options.port = clampi(value.to_int(), 1, 65535)
 			"--zone":
-				if GameWorld.ZONES.has(value):
+				if RiskZones.KEYS.has(value):
 					options.zone = value
 				else:
 					push_error("Bilinmeyen bölge: %s" % value)
 			"--map":
-				if value == "training" or value == "vale":
-					options.map = RegionLayouts.Map.TRAINING if value == "training" else RegionLayouts.Map.VALE
+				if MAPS.has(value):
+					options.map = MAPS[value]
 				else:
 					push_error("Bilinmeyen harita: %s" % value)
 			"--world":
@@ -86,7 +90,7 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.is_trader = value == "trader"
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
-	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map == RegionLayouts.Map.VALE else "")
+	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map != RegionLayouts.Map.TRAINING else "")
 	return options
 
 

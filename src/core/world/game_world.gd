@@ -6,9 +6,6 @@ extends RefCounted
 const Type := CombatEvent.Type
 const Press := CombatInput.Press
 const PLAYER_KIND := "player"
-## B17 Risk bölgeleri, artan riskle.
-const ZONES: Array[String] = ["green", "yellow", "red", "black"]
-
 ## Oyuncunun ileti olarak gelen istekleri. Parametreler: bag_index, amount, target (NetMessages.Action).
 enum Op {
 	WEAR, DROP, USE,
@@ -34,6 +31,7 @@ var combat: CombatWorld
 var objects: WorldObjects
 var creatures: Creatures
 var layout: RegionLayout
+var risk: RiskZones
 var nodes: ResourceNodes
 var economy: Economy
 var players: Dictionary[int, WorldPlayer] = {}
@@ -48,7 +46,6 @@ var _starter: Array[ItemDef] = []
 var _bag_grid := Vector2i.ZERO
 var _capacity := 1.0
 var _damaged_below := 0.0
-var _loss_share := Vector2.ZERO
 var _respawn_ticks := 0
 var _fatigue_ticks := 0
 var _rest_wounds := 0.0
@@ -61,17 +58,18 @@ var _queued: Array[CombatEvent] = []
 const REST_RANGE := 7.0
 
 
-## zone: B17 risk bölgesi; ekipman kaybı ve dost ateşi oranını belirler.
+## zone: tek bölgeli haritanın B17 risk bölgesi; dilimli dünya kendi bölgelerini kullanır.
 func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) -> void:
 	_balance = balance
 	layout = region
 	random.seed = random_seed
 	combat = CombatWorld.new(CombatRules.load_from(balance), region.arena)
-	combat.friendly_fire = balance.num("friendly_fire." + zone)
+	risk = RiskZones.new(balance, region.slices_or(zone))
+	combat.risk = risk
 	objects = WorldObjects.new(balance, random)
 	creatures = Creatures.new(balance, region, combat, objects, random)
-	nodes = ResourceNodes.new(balance, region, random)
-	economy = Economy.new(balance)
+	nodes = ResourceNodes.new(balance, region, risk, random)
+	economy = Economy.new(balance, region)
 	reach = balance.num("world_objects.reach")
 	max_load = balance.num("bag.max_load")
 	_capacity = balance.num("bag.capacity_kg")
@@ -79,7 +77,6 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	_starter = FighterDef.starter_gear(balance, PLAYER_KIND)
 	var grid: Array = balance.list("bag.grid")
 	_bag_grid = Vector2i(grid[0], grid[1])
-	_loss_share = balance.num_range("equipment_loss." + zone)
 	var ticks := func(path: String) -> int: return CombatRules.to_ticks(balance.num(path))
 	_respawn_ticks = ticks.call("downed.respawn_s")
 	_fatigue_ticks = ticks.call("fatigue.duration_s")
@@ -448,7 +445,7 @@ func _rest(id: int) -> void:
 
 func _die(id: int) -> void:
 	var s := combat.fighters[id]
-	var lost := DeathRules.take_losses(players[id].inventory, _loss_share, random, economy.cover.bind(players[id]))
+	var lost := DeathRules.take_losses(players[id].inventory, risk.loss_at(s.position), random, economy.cover.bind(players[id]))
 	objects.leave_corpse(lost, s.position, s.yaw, id, combat.tick)
 	players[id].respawn_ticks = _respawn_ticks
 	economy.warn_if_short(players[id])

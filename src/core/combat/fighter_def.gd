@@ -3,7 +3,7 @@ extends RefCounted
 ## Bir savaşçının değişmeyen değerleri: tür (can, poise, boy) ile kuşanılan eşyaların (silah, zırh) birleşimi.
 
 ## Ağda giden tür numarası bu listedeki yerdir.
-const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden"]
+const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri; 0 boş.
@@ -88,7 +88,8 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		def.armor_weight = balance.num(path + "armor_weight")
 	if balance.has_value(path + "weapon"):
 		def.weapon = balance.text(path + "weapon")
-	var damage_factor := 1.0
+	var base_damage: float = balance.num(path + "damage_factor") if balance.has_value(path + "damage_factor") else 1.0
+	var damage_factor := base_damage
 	for code in worn:
 		var item := ItemCatalog.shared(balance).by_id(Item.id_in(code))
 		if item == null:
@@ -98,7 +99,7 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		power *= balance.list("condition.weapon" if item.slot == ItemDef.Slot.WEAPON else "condition.armor")[Item.condition_in(code)]
 		if item.slot == ItemDef.Slot.WEAPON:
 			def.weapon = item.weapon
-			damage_factor = item.damage_factor * power
+			damage_factor = item.damage_factor * power * base_damage
 		else:
 			var zone := item.slot - ItemDef.Slot.HEAD
 			def.armor[zone] = item.armor * power
@@ -109,7 +110,7 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
 	if balance.has_value(path + "special"):
 		def.special_index = def.attacks.size()
-		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, 1.0))
+		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, base_damage))
 	return def
 
 

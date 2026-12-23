@@ -201,7 +201,7 @@
     }
   },
   "fighters": {
-    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). armor_poise: en ağır zırhın poise katkısı (9.17). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
+    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). damage_factor: kendi vuruşlarının hasar payı; yaratık gücü risk bölgesine göre türle değişir (B17, B18). armor_poise: en ağır zırhın poise katkısı (9.17). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
     "player": {
       "health": 100, "stamina": 100, "poise": 50, "mass": 1.0, "windup_factor": 1.0, "bleeds": true, "armor_poise": 30,
       "gear": ["worn_sword", "leather_vest", "leather_bracers", "leather_greaves"]
@@ -221,6 +221,38 @@
     "warden": {
       "health": 300, "stamina": 160, "poise": 130, "mass": 4.0, "windup_factor": 1.25,
       "scale": 1.4, "speed": 0.75,
+      "gear": ["warden_blade", "warden_helm", "warden_cuirass", "warden_gauntlets", "warden_greaves"],
+      "special": {
+        "windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.0,
+        "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6],
+        "type": "blunt", "damage": 44, "penetration": 12, "poise_damage": 60, "knockback": 7.0,
+        "stamina_cost": 30, "block_cost": 60, "lunge": 0.0,
+        "area_radius": 3.4, "area_offset": 2.0,
+        "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0,
+        "turn_windup": 35, "turn_active": 0, "turn_recovery": 40
+      }
+    },
+    "starved_ghoul": {
+      "health": 42, "stamina": 80, "poise": 24, "armor_weight": 0.0, "mass": 0.8, "windup_factor": 1.3, "damage_factor": 0.65,
+      "speed": 0.8, "scale": 0.92, "weapon": "claws",
+      "armor_material": "leather",
+      "armor": { "head": 0, "torso": 0, "arms": 0, "legs": 0 }
+    },
+    "frost_ghoul": {
+      "health": 95, "stamina": 110, "poise": 45, "armor_weight": 0.0, "mass": 1.2, "windup_factor": 1.1, "damage_factor": 1.45,
+      "speed": 0.95, "scale": 1.1, "weapon": "claws",
+      "armor_material": "leather",
+      "armor": { "head": 6, "torso": 14, "arms": 6, "legs": 6 }
+    },
+    "ash_ghoul": {
+      "health": 135, "stamina": 130, "poise": 60, "armor_weight": 0.0, "mass": 1.4, "windup_factor": 1.0, "damage_factor": 1.9,
+      "speed": 1.0, "scale": 1.18, "weapon": "claws",
+      "armor_material": "leather",
+      "armor": { "head": 10, "torso": 20, "arms": 10, "legs": 10 }
+    },
+    "ember_warden": {
+      "health": 460, "stamina": 190, "poise": 160, "mass": 5.0, "windup_factor": 1.15, "damage_factor": 1.3,
+      "scale": 1.6, "speed": 0.82,
       "gear": ["warden_blade", "warden_helm", "warden_cuirass", "warden_gauntlets", "warden_greaves"],
       "special": {
         "windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.0,

@@ -22,6 +22,8 @@ class Message:
 class Parcel:
 	## Terminalde bekleyen teslimat (4.1-1).
 	var item: Item
+	## Bekletildiği yerleşim; yalnızca oranın terminalinden alınır.
+	var town := ""
 	var ready_tick := 0
 
 

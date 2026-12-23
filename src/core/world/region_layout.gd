@@ -16,6 +16,12 @@ class Camp:
 	var spots: Array[Vector3] = []
 
 
+class Biome:
+	## "forest", "swamp", "mountain", "steppe", "volcanic".
+	var kind := ""
+	var position := Vector3.ZERO
+
+
 class Place:
 	var name := ""
 	var position := Vector3.ZERO
@@ -32,11 +38,19 @@ class Station:
 	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1).
 	var kind := ""
 	var name := ""
+	## Yerleşimin adı: tüccarın kasası ve teslimatlar yerleşime aittir (4.1-1).
+	var town := ""
 	var position := Vector3.ZERO
 
 
+## Kayıtta ve ağda haritayı ayırt eden ad.
+var key := ""
 var name := ""
 var arena: CombatArena
+## RiskZones.slices; boşsa bölgeyi sunucu seçer.
+var slices: PackedInt32Array = []
+## Biyomların tohum noktaları: her yer en yakın noktanın biyomundadır (B17 Biyomlar).
+var biomes: Array[Biome] = []
 ## İlki yerleşimdir; yeni oyuncu ona bağlı başlar.
 var bind_points: Array[BindPoint] = []
 var camps: Array[Camp] = []
@@ -44,6 +58,28 @@ var camps: Array[Camp] = []
 var places: Array[Place] = []
 var sites: Array[Site] = []
 var stations: Array[Station] = []
+
+
+func slices_or(zone: String) -> PackedInt32Array:
+	return slices if not slices.is_empty() else PackedInt32Array([RiskZones.KEYS.find(zone)])
+
+
+func add_biome(kind: String, x: float, z: float) -> void:
+	var biome := Biome.new()
+	biome.kind = kind
+	biome.position = Vector3(x, 0, z)
+	biomes.append(biome)
+
+
+func biome_at(at: Vector3) -> String:
+	var best := "forest"
+	var best_distance := INF
+	for biome in biomes:
+		var distance := Vector2(at.x - biome.position.x, at.z - biome.position.z).length_squared()
+		if distance < best_distance:
+			best = biome.kind
+			best_distance = distance
+	return best
 
 
 ## Çevresinde count doğuş yeri olan nokta; doğanlar dışarı bakar.
@@ -83,10 +119,11 @@ func add_site(kind: String, x: float, z: float) -> void:
 	sites.append(site)
 
 
-func add_station(kind: String, station_name: String, at: Vector3) -> void:
+func add_station(kind: String, station_name: String, at: Vector3, town: String = "") -> void:
 	var station := Station.new()
 	station.kind = kind
 	station.name = station_name
+	station.town = town
 	station.position = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
 	stations.append(station)
 
@@ -101,6 +138,17 @@ func station_near(at: Vector3, reach: float, kinds: Array[String] = []) -> int:
 			best = i
 			best_distance = distance
 	return best
+
+
+## Yerleşimin terminali; o yerleşim yoksa ilk terminal, hiç yoksa -1.
+func terminal_in(town: String) -> int:
+	var first := -1
+	for i in stations.size():
+		if stations[i].kind == "terminal":
+			if stations[i].town == town:
+				return i
+			first = i if first < 0 else first
+	return first
 
 
 ## Bulunulan yerin adı; adsız araziyse bölgenin adı.
