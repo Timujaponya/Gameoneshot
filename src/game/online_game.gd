@@ -179,6 +179,7 @@ func _show_panels() -> void:
 			_hud.stall.visible = false
 		if _hud.trade.visible or _hud.stall.visible:
 			_hud.bag.visible = true
+	_hud.refresh_help()
 	if _options.is_bot:
 		return
 	if _hud.has_open_panel():

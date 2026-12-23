@@ -23,6 +23,7 @@ const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
 var _stamina := _Bar.new(Color(0.42, 0.5, 0.27))
 var _help := Label.new()
+var _is_help_wanted := true
 var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
@@ -196,7 +197,13 @@ func show_mode(text: String) -> void:
 
 
 func toggle_help() -> void:
-	_help.visible = not _help.visible
+	_is_help_wanted = not _is_help_wanted
+	refresh_help()
+
+
+## Açık panel yardım yazısının üstüne biner; o sırada yazı gizlenir.
+func refresh_help() -> void:
+	_help.visible = _is_help_wanted and not has_open_panel()
 
 
 func show_event(event: CombatEvent, player_id: int) -> void:
