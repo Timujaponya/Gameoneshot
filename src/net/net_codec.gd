@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 5
+const VERSION := 6
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -26,7 +26,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
 	&"stagger_grace": As.U16, &"held_buttons": As.U16, &"buffered_button": As.U16, &"buffered_ticks": As.U16,
 	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
-	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8,
+	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"chill": As.FLOAT,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
@@ -110,6 +110,7 @@ static func welcome(message: NetMessages.Welcome) -> PackedByteArray:
 	out.put_u16(message.party)
 	out.put_u8(message.map)
 	out.put_u8(message.zone)
+	out.put_float(message.day)
 	out.put_data(message.token)
 	return out.data_array
 
@@ -123,6 +124,7 @@ static func read_welcome(data: PackedByteArray) -> NetMessages.Welcome:
 	message.party = reader.u16()
 	message.map = reader.u8() as RegionLayouts.Map
 	message.zone = reader.u8()
+	message.day = reader.real()
 	message.token = data.slice(reader.buffer.get_position())
 	return message if not reader.broken and message.token.size() == TOKEN_SIZE else null
 
@@ -192,6 +194,13 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 	for site in message.veins:
 		out.put_u16(site)
 		out.put_u8(message.veins[site].left | int(message.veins[site].is_rich) << 7)
+	out.put_u8(message.tents.size())
+	for tent in message.tents:
+		out.put_u16(tent.id)
+		out.put_u16(tent.owner_id)
+		_put_vector3(out, tent.position)
+		out.put_float(tent.yaw)
+		out.put_u8(int(tent.is_burning()) | int(tent.is_abandoned) << 1 | int(tent.is_forced) << 2)
 	return out.data_array
 
 
@@ -249,8 +258,19 @@ static func read_belongings(data: PackedByteArray, catalog: ItemCatalog) -> NetM
 
 
 ## Açık iş yerinin içeriği. Fiyatlar gitmez: istemci stoktan aynı hesapla bulur (Merchant, Market).
-static func stall(player: WorldPlayer, layout: RegionLayout, economy: Economy, tick: int, catalog: ItemCatalog) -> PackedByteArray:
+static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -> PackedByteArray:
+	var layout := world.layout
+	var economy := world.economy
+	var tick := world.combat.tick
 	var out := _start(Kind.STALL)
+	var tent: Campsites.Tent = world.camps.all.get(player.open_tent)
+	if tent:
+		out.put_u8(NetMessages.Stall.CAMP)
+		out.put_u8(int(world.players.get(tent.owner_id) == player) | int(tent.is_abandoned) << 1)
+		out.put_u16(ceili(tent.fuel_ticks * CombatRules.DT))
+		out.put_u16(clampi(ceili(tent.left_ticks * CombatRules.DT), 0, 65535))
+		_put_items(out, tent.chest.bag)
+		return out.data_array
 	if player.open_station < 0:
 		out.put_u8(NetMessages.Stall.CLOSED)
 		return out.data_array
@@ -288,6 +308,14 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	message.station = reader.u8()
 	if message.station == NetMessages.Stall.CLOSED:
 		return message if reader.is_done() else null
+	if message.station == NetMessages.Stall.CAMP:
+		message.kind = "camp"
+		var flags := reader.u8()
+		message.is_owner = flags & 1 != 0
+		message.is_abandoned = flags & 2 != 0
+		message.fuel_seconds = reader.u16()
+		message.left_seconds = reader.u16()
+		return message if _read_items(reader, catalog, message.chest) and reader.is_done() else null
 	if message.station >= layout.stations.size():
 		return null
 	message.kind = layout.stations[message.station].kind
@@ -411,6 +439,17 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMes
 		vein.left = code & 0x7f
 		vein.is_rich = code & 0x80 != 0
 		message.veins[site] = vein
+	for i in reader.u8():
+		var tent := Campsites.Tent.new()
+		tent.id = reader.u16()
+		tent.owner_id = reader.u16()
+		tent.position = reader.vector3()
+		tent.yaw = reader.real()
+		var flags := reader.u8()
+		tent.fuel_ticks = flags & 1
+		tent.is_abandoned = flags & 2 != 0
+		tent.is_forced = flags & 4 != 0
+		message.tents.append(tent)
 	return message if reader.is_done() else null
 
 
@@ -543,6 +582,21 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(ceili(item.ceiling * 255.0))
 	out.put_u8(item.quality | int(item.is_starter) << 2 | int(item.is_insured) << 3 | mini(item.patches, 15) << 4)
 	out.put_u8(cell_code(item))
+
+
+static func _put_items(out: StreamPeerBuffer, items: Array[Item]) -> void:
+	out.put_u8(items.size())
+	for item in items:
+		_put_item(out, item)
+
+
+static func _read_items(reader: Reader, catalog: ItemCatalog, into: Array[Item]) -> bool:
+	for i in reader.u8():
+		var item := _read_item(reader, catalog)
+		if item == null:
+			return false
+		into.append(item)
+	return true
 
 
 static func cell_code(item: Item) -> int:

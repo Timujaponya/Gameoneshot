@@ -1,0 +1,36 @@
+{
+  "climate": {
+    "_kural": "B17 Biyomlar, iklim ve zaman (ÖNERİ, V-50). day_s: bir oyun gününün gerçek süresi. start: yeni dünyanın saati, 0 gece yarısı, 0.5 öğle. day: biyomun öğle sıcaklığı (°C); night_drop: gece yarısı düşüşü; per_m: her metre yükseklikte düşüş. comfort: hissedilen bunun altındaysa üşünür; span: bu kadar altında üşüme tamdır. cool_s, warm_s: baştan sona üşüme ve ısınma süresi. *_loss: tam üşümede yenilenmeden giden pay",
+    "day_s": 14400.0,
+    "start": 0.32,
+    "day": { "forest": 14.0, "swamp": 11.0, "steppe": 18.0, "mountain": -3.0, "volcanic": 24.0 },
+    "night_drop": 8.0,
+    "per_m": 0.25,
+    "comfort": 8.0,
+    "span": 20.0,
+    "cool_s": 150.0,
+    "warm_s": 18.0,
+    "stamina_loss": 0.6,
+    "health_loss": 0.9,
+    "shelter_range": 18.0
+  },
+  "camp": {
+    "_kural": "B16 Kamp, 4.1-2 (ÖNERİ, AÇIK ömür V-51). active_s: sahibi yakında değilken kampın ayakta kaldığı süre; owner_range içinde yeniden dolar. abandoned_s: terk edildikten sonra kurtarma süresi. force_s: kilidi zorlama süresi. limit: risk bölgesi başına kamp. slope: çadırın sığdığı yerdeki en çok yükseklik farkı. fuel_s: bir kerestenin yanma süresi. seen_range: yanan ateşin ve dumanın göründüğü uzaklık",
+    "active_s": 1800.0,
+    "owner_range": 40.0,
+    "abandoned_s": 900.0,
+    "force_s": 8.0,
+    "alarm_every_s": 20.0,
+    "limit": { "green": 8, "yellow": 8, "red": 8, "black": 6 },
+    "town_distance": 45.0,
+    "spacing": 9.0,
+    "slope": 0.9,
+    "chest": [6, 4],
+    "fuel_s": 240.0,
+    "fuel_max_s": 1920.0,
+    "fuel_start_s": 240.0,
+    "heat_range": 6.0,
+    "seen_range": 140.0,
+    "max_seen": 8
+  }
+}

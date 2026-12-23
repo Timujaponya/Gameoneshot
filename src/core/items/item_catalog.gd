@@ -30,7 +30,7 @@ func _init(balance: Node) -> void:
 			def.armor = balance.num(path + "armor")
 			def.material = balance.text(path + "material")
 			def.weight = balance.num(path + "weight")
-		for field: String in ["heals_wound", "toughness", "kg"]:
+		for field: String in ["heals_wound", "toughness", "kg", "warmth"]:
 			if balance.has_value(path + field):
 				def.set(field, balance.num(path + field))
 		for field: String in ["tool", "potion", "station"]:
@@ -42,6 +42,7 @@ func _init(balance: Node) -> void:
 		if balance.has_value(path + "stack"):
 			def.stack = int(balance.num(path + "stack"))
 		def.repairs = balance.has_value(path + "repairs")
+		def.pitches = balance.has_value(path + "pitches")
 		_defs.append(def)
 		_ids[key] = def.id
 

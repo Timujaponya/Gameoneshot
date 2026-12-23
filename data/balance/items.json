@@ -1,23 +1,27 @@
 {
   "items": {
-    "_kural": "B2 zırh bölgeleri, 9.17, 9.27, 4.1-3, B19 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: zırhın hareket cezası payı, 1 en ağır takım. kg: taşıma ağırlığı. grid: çantada [en, boy]. stack: bir yığındaki en çok adet. value: temel değer, para. toughness: sağlam eşyanın dayanıklılık puanı. tool: hızlandırdığı toplama işi. station: kalite artırımının yapıldığı yer",
+    "_kural": "B2 zırh bölgeleri, 9.17, 9.27, 4.1-3, B19 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: zırhın hareket cezası payı, 1 en ağır takım. warmth: kuşanınca eklenen sıcaklık, °C (B17). kg: taşıma ağırlığı. grid: çantada [en, boy]. stack: bir yığındaki en çok adet. value: temel değer, para. toughness: sağlam eşyanın dayanıklılık puanı. tool: hızlandırdığı toplama işi. station: kalite artırımının yapıldığı yer",
     "worn_sword": { "name": "Körelmiş kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.0, "kg": 1.8, "grid": [1, 3], "value": 8, "toughness": 120, "station": "forge" },
     "steel_sword": { "name": "Çelik kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.15, "kg": 1.8, "grid": [1, 3], "value": 95, "toughness": 180, "station": "forge" },
     "warden_blade": { "name": "Bekçinin kılıcı", "slot": "weapon", "weapon": "greatsword", "damage_factor": 1.0, "kg": 4.5, "grid": [2, 4], "value": 260, "toughness": 240, "station": "forge" },
-    "leather_hood": { "name": "Deri başlık", "slot": "head", "armor": 8, "material": "leather", "weight": 0.03, "kg": 0.8, "grid": [2, 1], "value": 22, "toughness": 90, "station": "bench" },
-    "leather_vest": { "name": "Deri yelek", "slot": "torso", "armor": 16, "material": "leather", "weight": 0.15, "kg": 4.0, "grid": [2, 2], "value": 45, "toughness": 120, "station": "bench" },
-    "leather_bracers": { "name": "Deri kolluk", "slot": "arms", "armor": 6, "material": "leather", "weight": 0.04, "kg": 1.0, "grid": [2, 1], "value": 20, "toughness": 90, "station": "bench" },
-    "leather_greaves": { "name": "Deri dizlik", "slot": "legs", "armor": 8, "material": "leather", "weight": 0.06, "kg": 2.0, "grid": [2, 1], "value": 26, "toughness": 90, "station": "bench" },
-    "iron_helm": { "name": "Demir miğfer", "slot": "head", "armor": 14, "material": "plate", "weight": 0.08, "kg": 2.5, "grid": [2, 2], "value": 80, "toughness": 160, "station": "forge" },
-    "iron_cuirass": { "name": "Demir göğüs zırhı", "slot": "torso", "armor": 22, "material": "plate", "weight": 0.28, "kg": 10.0, "grid": [2, 3], "value": 170, "toughness": 200, "station": "forge" },
-    "warden_helm": { "name": "Bekçinin miğferi", "slot": "head", "armor": 18, "material": "plate", "weight": 0.09, "kg": 3.0, "grid": [2, 2], "value": 150, "toughness": 200, "station": "forge" },
-    "warden_cuirass": { "name": "Bekçinin göğüs zırhı", "slot": "torso", "armor": 26, "material": "plate", "weight": 0.32, "kg": 12.0, "grid": [2, 3], "value": 280, "toughness": 260, "station": "forge" },
-    "warden_gauntlets": { "name": "Bekçinin eldivenleri", "slot": "arms", "armor": 14, "material": "plate", "weight": 0.11, "kg": 3.0, "grid": [2, 1], "value": 130, "toughness": 200, "station": "forge" },
-    "warden_greaves": { "name": "Bekçinin baldırlıkları", "slot": "legs", "armor": 17, "material": "plate", "weight": 0.16, "kg": 5.0, "grid": [2, 2], "value": 160, "toughness": 200, "station": "forge" },
+    "leather_hood": { "name": "Deri başlık", "slot": "head", "armor": 8, "material": "leather", "weight": 0.03, "warmth": 2, "kg": 0.8, "grid": [2, 1], "value": 22, "toughness": 90, "station": "bench" },
+    "leather_vest": { "name": "Deri yelek", "slot": "torso", "armor": 16, "material": "leather", "weight": 0.15, "warmth": 5, "kg": 4.0, "grid": [2, 2], "value": 45, "toughness": 120, "station": "bench" },
+    "leather_bracers": { "name": "Deri kolluk", "slot": "arms", "armor": 6, "material": "leather", "weight": 0.04, "warmth": 1, "kg": 1.0, "grid": [2, 1], "value": 20, "toughness": 90, "station": "bench" },
+    "leather_greaves": { "name": "Deri dizlik", "slot": "legs", "armor": 8, "material": "leather", "weight": 0.06, "warmth": 3, "kg": 2.0, "grid": [2, 1], "value": 26, "toughness": 90, "station": "bench" },
+    "fur_hood": { "name": "Kürklü başlık", "slot": "head", "armor": 6, "material": "leather", "weight": 0.04, "warmth": 7, "kg": 1.2, "grid": [2, 1], "value": 40, "toughness": 80, "station": "bench" },
+    "fur_vest": { "name": "Kürklü yelek", "slot": "torso", "armor": 13, "material": "leather", "weight": 0.18, "warmth": 14, "kg": 5.5, "grid": [2, 3], "value": 85, "toughness": 110, "station": "bench" },
+    "iron_helm": { "name": "Demir miğfer", "slot": "head", "armor": 14, "material": "plate", "weight": 0.08, "warmth": 1, "kg": 2.5, "grid": [2, 2], "value": 80, "toughness": 160, "station": "forge" },
+    "iron_cuirass": { "name": "Demir göğüs zırhı", "slot": "torso", "armor": 22, "material": "plate", "weight": 0.28, "warmth": 2, "kg": 10.0, "grid": [2, 3], "value": 170, "toughness": 200, "station": "forge" },
+    "warden_helm": { "name": "Bekçinin miğferi", "slot": "head", "armor": 18, "material": "plate", "weight": 0.09, "warmth": 1, "kg": 3.0, "grid": [2, 2], "value": 150, "toughness": 200, "station": "forge" },
+    "warden_cuirass": { "name": "Bekçinin göğüs zırhı", "slot": "torso", "armor": 26, "material": "plate", "weight": 0.32, "warmth": 3, "kg": 12.0, "grid": [2, 3], "value": 280, "toughness": 260, "station": "forge" },
+    "warden_gauntlets": { "name": "Bekçinin eldivenleri", "slot": "arms", "armor": 14, "material": "plate", "weight": 0.11, "warmth": 1, "kg": 3.0, "grid": [2, 1], "value": 130, "toughness": 200, "station": "forge" },
+    "warden_greaves": { "name": "Bekçinin baldırlıkları", "slot": "legs", "armor": 17, "material": "plate", "weight": 0.16, "warmth": 2, "kg": 5.0, "grid": [2, 2], "value": 160, "toughness": 200, "station": "forge" },
     "bandage": { "name": "Sargı bezi", "heals_wound": 0.6, "kg": 0.1, "grid": [1, 1], "stack": 5, "value": 8 },
     "small_potion": { "name": "Küçük can iksiri", "potion": "small_potion", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 14 },
     "large_potion": { "name": "Büyük can iksiri", "potion": "large_potion", "kg": 0.6, "grid": [1, 2], "stack": 3, "value": 48 },
     "stamina_tonic": { "name": "Soluk iksiri", "potion": "stamina_tonic", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 16 },
+    "warm_broth": { "name": "Sıcak et suyu", "potion": "warm_broth", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 12 },
+    "camp_kit": { "name": "Kamp takımı", "pitches": true, "kg": 5.0, "grid": [2, 2], "value": 60 },
     "repair_kit": { "name": "Onarım takımı", "repairs": true, "kg": 0.8, "grid": [1, 1], "stack": 5, "value": 14 },
     "iron_pickaxe": { "name": "Demir kazma", "tool": "mining", "kg": 2.5, "grid": [2, 2], "value": 34, "toughness": 60, "station": "forge" },
     "iron_axe": { "name": "Demir balta", "tool": "woodcutting", "kg": 2.2, "grid": [2, 2], "value": 34, "toughness": 60, "station": "forge" },
@@ -84,7 +88,8 @@
     "kinds": {
       "small_potion": { "category": "heal", "amount": 25, "drink_s": 0.8, "slow": 1, "over_s": 1.5, "tolerance": 0.2 },
       "large_potion": { "category": "heal", "amount": 65, "drink_s": 2.2, "slow": 2, "over_s": 8.0, "tolerance": 0.35 },
-      "stamina_tonic": { "category": "stamina", "amount": 60, "drink_s": 0.8, "slow": 1, "over_s": 3.0, "tolerance": 0.25 }
+      "stamina_tonic": { "category": "stamina", "amount": 60, "drink_s": 0.8, "slow": 1, "over_s": 3.0, "tolerance": 0.25 },
+      "warm_broth": { "category": "warmth", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 }
     }
   },
   "world_objects": {

@@ -74,6 +74,8 @@ static func apply_effects(player: WorldPlayer, s: FighterState, def: FighterDef,
 	for effect: Effect in player.effects.duplicate():
 		if effect.category == "heal":
 			s.health = maxf(s.health, minf(FighterStep.max_health(s, def, rules), s.health + effect.per_tick))
+		elif effect.category == "warmth":
+			s.chill = maxf(0.0, s.chill - effect.per_tick)
 		else:
 			s.stamina = minf(def.stamina, s.stamina + effect.per_tick)
 		effect.ticks -= 1

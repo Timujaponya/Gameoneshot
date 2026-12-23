@@ -43,7 +43,11 @@ func think(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dict
 	if foe:
 		_fight(input, me, foe, fighters, defs, arena)
 		return input
-	var friend := Interaction.for_interact(me, fighters, defs, {}, {}, RegionLayout.new(), reach)
+	var scene := Interaction.Scene.new()
+	scene.fighters = fighters
+	scene.defs = defs
+	scene.reach = reach
+	var friend := Interaction.for_interact(me, scene)
 	if friend.kind == Interaction.Kind.HELP:
 		input.buttons = Press.INTERACT
 		return input

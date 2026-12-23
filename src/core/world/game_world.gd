@@ -19,6 +19,10 @@ enum Op {
 	LIST, PURCHASE, WITHDRAW, COLLECT,
 	## target: sigortalananın yeri; amount: fona konan para.
 	INSURE, FUND,
+	## Açık sandığa: çantadan, amount: adet; target: sandıktaki sıra, amount: görülen eşya türü.
+	STORE, FETCH,
+	## Açık kampta: ateşe odun at; topla.
+	FUEL, PACK,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -26,6 +30,8 @@ enum Op {
 ## item_at yerleri: çantadaki sıra ya da bu sayı + kuşanma yuvası.
 const WORN_PLACE := 200
 const ANY_ITEM := 0
+## Op.OPEN hedefi: iş yeri sırası ya da bu sayı + kamp numarası.
+const TENT_PLACE := 1000
 
 var combat: CombatWorld
 var objects: WorldObjects
@@ -34,6 +40,8 @@ var layout: RegionLayout
 var risk: RiskZones
 var nodes: ResourceNodes
 var economy: Economy
+var climate: Climate
+var camps: Campsites
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -42,6 +50,7 @@ var reach := 0.0
 var max_load := 0.0
 
 var _balance: Node
+var _scene := Interaction.Scene.new()
 var _starter: Array[ItemDef] = []
 var _bag_grid := Vector2i.ZERO
 var _capacity := 1.0
@@ -70,6 +79,15 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	creatures = Creatures.new(balance, region, combat, objects, random)
 	nodes = ResourceNodes.new(balance, region, risk, random)
 	economy = Economy.new(balance, region)
+	climate = Climate.new(balance)
+	camps = Campsites.new(balance)
+	_scene.fighters = combat.fighters
+	_scene.defs = combat.defs
+	_scene.objects = objects.all
+	_scene.veins = nodes.active
+	_scene.tents = camps.all
+	_scene.layout = region
+	_scene.reach = balance.num("world_objects.reach")
 	reach = balance.num("world_objects.reach")
 	max_load = balance.num("bag.max_load")
 	_capacity = balance.num("bag.capacity_kg")
@@ -87,6 +105,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.HELP: ticks.call("downed.help_light_s"),
 		Interaction.Kind.FINISH: ticks.call("downed.finish_s"),
 		Interaction.Kind.GIVE_UP: ticks.call("downed.give_up_s"),
+		Interaction.Kind.FORCE: ticks.call("camp.force_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -101,6 +120,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.inventory = new_inventory()
 		player.inventory.fill_with(_starter)
 	players[id] = player
+	camps.link(player.account, id)
 	if player.is_dead_away:
 		player.inventory.fill_with(_starter)
 	var spawn := _free_spawn(player.bound)
@@ -110,7 +130,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	elif player.left_as:
 		s.position = layout.arena.push_out(player.left_as.position, BodyZones.RADIUS, BodyZones.HEIGHT)
 		s.position.y = layout.arena.ground_height(s.position + Vector3.UP * 0.5)
-		for field: StringName in [&"yaw", &"health", &"stamina", &"wounds", &"fatigue_ticks"]:
+		for field: StringName in [&"yaw", &"health", &"stamina", &"wounds", &"fatigue_ticks", &"chill"]:
 			s.set(field, player.left_as.get(field))
 	player.is_dead_away = false
 	player.left_as = null
@@ -133,6 +153,8 @@ func remove_player(id: int) -> void:
 	remember_fighter(id)
 	player.respawn_ticks = 0
 	player.open_station = -1
+	player.open_tent = 0
+	camps.link(player.account, 0)
 	player.held_buttons = 0
 	player.messages.clear()
 	players.erase(id)
@@ -170,6 +192,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var input: CombatInput = inputs.get(id)
 		_interact(id, input.buttons if input else 0, disturbed.has(id), events)
 		_rest(id)
+		_feel_weather(id)
 		Potions.apply_effects(players[id], combat.fighters[id], combat.defs[id], combat.rules, _balance)
 	for event: CombatEvent in events.duplicate():
 		if event.type == Type.DIED and players.has(event.target):
@@ -178,6 +201,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)
 	economy.step(self)
+	climate.advance()
+	camps.step(combat.fighters)
 	objects.clean(combat.tick, people)
 	return events
 
@@ -278,7 +303,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	if buttons & Press.FINISH:
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach)
 	elif buttons & Press.INTERACT:
-		job = Interaction.for_interact(s, combat.fighters, combat.defs, objects.all, nodes.active, layout, reach)
+		job = Interaction.for_interact(s, _scene)
 	if job.kind == Interaction.Kind.LOOT or job.kind == Interaction.Kind.BIND:
 		if pressed & Press.INTERACT:
 			if job.kind == Interaction.Kind.LOOT:
@@ -288,8 +313,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 				player.is_changed = true
 				events.append(CombatEvent.create(Type.BOUND, id, s.position))
 		job = Interaction.new()
-	elif job.kind == Interaction.Kind.STATION:
-		# İş yeri iletiyle açılır (Op.OPEN).
+	elif job.kind == Interaction.Kind.STATION or job.kind == Interaction.Kind.CAMP:
+		# İş yeri ve kamp iletiyle açılır (Op.OPEN).
 		job = Interaction.new()
 	if not _may_continue(id, job, is_disturbed):
 		job = Interaction.new()
@@ -310,6 +335,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		target.blood_ticks += 1
 		if is_heavily_wounded(target):
 			s.channel_length = _help_heavy_ticks
+	if job.kind == Interaction.Kind.FORCE and camps.alarm(camps.all[job.target], combat.tick):
+		players[camps.all[job.target].owner_id].tell(WorldPlayer.Note.CAMP_ALARM)
 	s.channel_tick += 1
 	if s.channel_tick >= s.channel_length:
 		_finish_job(id, job, events)
@@ -318,7 +345,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	var s := combat.fighters[id]
 	match job.kind:
-		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER:
+		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SELF_HELP:
@@ -342,6 +369,9 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			events.append(combat.kill(job.target, id))
 		Interaction.Kind.GATHER:
 			_gather(id, job.target, events)
+		Interaction.Kind.FORCE:
+			camps.all[job.target].is_forced = true
+			players[id].tell(WorldPlayer.Note.CAMP_FORCED)
 
 
 ## Damardan bir birim; yer yoksa damar eksilmez (B12 Toplama).
@@ -387,6 +417,8 @@ func _drop(id: int, bag_index: int, amount: int) -> bool:
 func _use(id: int, bag_index: int) -> bool:
 	var s := combat.fighters[id]
 	var item := players[id].inventory.in_bag(bag_index)
+	if item.def.pitches:
+		return _pitch(id, bag_index)
 	if item.def.potion:
 		if not Potions.start(players[id], s, item, combat.tick, _balance):
 			players[id].tell(WorldPlayer.Note.POTION_WAIT, item.def)
@@ -396,6 +428,25 @@ func _use(id: int, bag_index: int) -> bool:
 		return false
 	_treat(id, bag_index)
 	_queue(Type.TREATED, id, item.def.id)
+	return true
+
+
+## Kampı önüne kurar; savaşta kurulmaz (10.12).
+func _pitch(id: int, bag_index: int) -> bool:
+	var s := combat.fighters[id]
+	var player := players[id]
+	if s.in_combat() or s.action != FighterState.Action.FREE or not s.grounded:
+		return false
+	var at := s.position + s.forward() * 2.4
+	at.y = layout.arena.base_height(at.x, at.z)
+	var refusal := camps.refusal_at(at, layout, risk)
+	if refusal != Campsites.Refusal.NONE:
+		player.tell(WorldPlayer.Note.CAMP_LIMIT if refusal == Campsites.Refusal.TOO_MANY else WorldPlayer.Note.CAMP_BAD_GROUND)
+		return false
+	player.inventory.remove_from_bag(bag_index, 1)
+	camps.pitch(at, s.yaw, player.account, id, risk)
+	player.tell(WorldPlayer.Note.CAMP_PITCHED)
+	sync_gear(id)
 	return true
 
 
@@ -432,7 +483,7 @@ func _treat(id: int, bag_index: int) -> void:
 	s.wounds[zone] = maxf(0.0, s.wounds[zone] - item.def.heals_wound)
 
 
-## Yerleşimde veya ruh bağı taşının yanında dinlenmek yarayı ve yorgunluğu daha çabuk geçirir (B9, 11.2).
+## Yerleşimde, ruh bağı taşının ya da yanan kamp ateşinin yanında dinlenmek yarayı ve yorgunluğu daha çabuk geçirir (B9, 11.2).
 func _rest(id: int) -> void:
 	var s := combat.fighters[id]
 	if s.in_combat() or s.is_down():
@@ -441,6 +492,19 @@ func _rest(id: int) -> void:
 		if s.position.distance_to(point.position) < REST_RANGE:
 			FighterStep.recover(s, _rest_wounds, roundi(_rest_fatigue), combat.rules)
 			return
+	if camps.is_warm(s.position):
+		FighterStep.recover(s, _rest_wounds, roundi(_rest_fatigue), combat.rules)
+
+
+## Soğuk ve sıcak (B17 Sıcaklık). Ateş ve yerleşim ısıtır.
+func _feel_weather(id: int) -> void:
+	var s := combat.fighters[id]
+	if s.is_down():
+		return
+	var goal := 0.0
+	if not climate.is_sheltered(layout, s.position) and not camps.is_warm(s.position):
+		goal = climate.chill_at(climate.temperature(layout, s.position), Climate.warmth_of(players[id].inventory.worn))
+	climate.apply(s, goal)
 
 
 func _die(id: int) -> void:

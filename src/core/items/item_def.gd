@@ -35,6 +35,10 @@ var heals_wound := 0.0
 var potion := ""
 ## Arazide acil onarım yapar (9.57).
 var repairs := false
+## Kuşanınca eklenen sıcaklık, °C (B17 Sıcaklık).
+var warmth := 0.0
+## Kullanınca kamp kurar (10.12).
+var pitches := false
 
 
 func is_wearable() -> bool:

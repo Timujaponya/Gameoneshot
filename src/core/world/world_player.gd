@@ -11,6 +11,7 @@ enum Note {
 	INSURED, INSURANCE_PAID, INSURANCE_SHORT, INSURANCE_LOW,
 	TRADE_ASKED, TRADE_DONE, TRADE_CANCELLED, TRADE_NO_ROOM,
 	POTION_WAIT, STARTER_GIVEN, STARTER_HAS_ALL,
+	CAMP_PITCHED, CAMP_BAD_GROUND, CAMP_LIMIT, CAMP_ALARM, CAMP_FORCED, CAMP_NOT_EMPTY, CHEST_FULL, NO_FUEL, FIRE_FULL,
 }
 
 class Message:
@@ -55,6 +56,8 @@ var job := Interaction.new()
 var drink: Potions.Drink
 ## Baktığı iş yerinin RegionLayout.stations sırası; yoksa -1.
 var open_station := -1
+## Baktığı kampın numarası; yoksa 0.
+var open_tent := 0
 ## İstemciye yeniden gönderilmesi gerekenler.
 var is_changed := true
 var is_stall_changed := false
