@@ -27,7 +27,7 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 ## Üretim sırası
 
-Sıra: ağaç ve ruh bağı taşı, Aşama 4, Aşama 5. Ölçü genişlik × yükseklik × derinlik, metre.
+Sıra: ağaç ve ruh bağı taşı, Aşama 4, Aşama 6'nın ilk altı maddesi (oyuncunun elinde ve savaşta göründüğü için), Aşama 5, Aşama 6'nın kalanı. Ölçü genişlik × yükseklik × derinlik, metre.
 
 **Aşama 4** (ön yüz -Z)
 
@@ -44,6 +44,19 @@ Sıra: ağaç ve ruh bağı taşı, Aşama 4, Aşama 5. Ölçü genişlik × yü
 5. Inner Domain odası: duvar, zemin, kristaller; kişisel depo sandığı, banka sandığı.
 6. Kaynak: öz yatağı (kristal damar).
 7. Eşya: kürklü başlık, kürklü yelek, kamp takımı (sırt yükü), sıcak et suyu kâsesi.
+
+**Aşama 6** (geçici hâlleri `src/game/weapon_props.gd`, `fighter_view.gd`, `magic_views.gd`)
+
+1. `wpn_bow`: kabza ortada, kollar ∓Z boyunca, 1,25 m; kirişsiz (kirişi kod +Y tarafında çizer).
+2. `wpn_arrow`: 0,72 m; uç ayrı malzeme `mat_tip` (ahşap, demir, köz rengi kodla verilir).
+3. `wpn_shield_round`: yarıçap 0,4 m, yüzü -Z'ye, pivot ortada.
+4. `prop_turret`: üç ayaklı, yatık yaylı, 1,4 m, pivot yerde.
+5. `chr_wraith`: `chr_ghoul` ile aynı düğüm adları ve pivotlar.
+6. `prop_snare`, `prop_mine`: çap 0,6 m, pivot yerde.
+7. Av mızrağı, ateş kabı, buz mızrağı mermisi.
+8. Duman ve alev dokusu: yumuşak kenarlı, saydam, 256 px.
+9. Yetenek simgeleri: 25 adet, 64 px, adlar `data/balance/abilities.json` anahtarları.
+10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
 
 ## Üreten kaydı
 
