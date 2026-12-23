@@ -9,6 +9,8 @@ class Box:
 	var center: Vector3
 	var size: Vector3
 	var yaw: float
+	## Görünümün hangi modeli çizeceği ("stone", "tree", "wood"); kuralları etkilemez.
+	var look := "stone"
 
 	func to_local(point: Vector3) -> Vector3:
 		return (point - center).rotated(Vector3.UP, -yaw)
@@ -23,20 +25,44 @@ class Box:
 var boxes: Array[Box] = []
 ## Alanın yarı kenarı; dışına çıkılamaz.
 var half_extent := 30.0
+## Yoksa zemin düzdür.
+var terrain: Terrain
+
+## Kutular kaba ızgaraya yazılır; her adımda bütün alan taranmaz.
+const CELL := 8.0
+const CELL_MARGIN := 1.0
+var _cells: Dictionary[Vector2i, Array] = {}
 
 
-func add_box(center: Vector3, size: Vector3, yaw: float = 0.0) -> void:
+func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "stone") -> void:
 	var box := Box.new()
 	box.center = center
 	box.size = size
 	box.yaw = yaw
+	box.look = look
 	boxes.append(box)
+	var half := Vector2(absf(cos(yaw)) * size.x + absf(sin(yaw)) * size.z,
+			absf(sin(yaw)) * size.x + absf(cos(yaw)) * size.z) * 0.5 + Vector2.ONE * CELL_MARGIN
+	var low := _cell(Vector3(center.x - half.x, 0, center.z - half.y))
+	var high := _cell(Vector3(center.x + half.x, 0, center.z + half.y))
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			_cells.get_or_add(Vector2i(x, z), []).append(box)
+
+
+## Arazinin üstüne oturan kutu; sunk kadarı toprağa gömülür.
+func add_on_ground(x: float, z: float, size: Vector3, yaw: float = 0.0, look: String = "stone", sunk: float = 0.4) -> void:
+	add_box(Vector3(x, base_height(x, z) + size.y * 0.5 - sunk, z), size, yaw, look)
+
+
+func base_height(x: float, z: float) -> float:
+	return terrain.height(x, z) if terrain else 0.0
 
 
 ## Verilen noktada, ayakların basabileceği en yüksek zemin.
 func ground_height(point: Vector3) -> float:
-	var height := 0.0
-	for box in boxes:
+	var height := base_height(point.x, point.z)
+	for box: Box in _cells.get(_cell(point), []):
 		var local := box.to_local(point)
 		if absf(local.x) <= box.size.x * 0.5 and absf(local.z) <= box.size.z * 0.5 \
 				and box.top() <= point.y + STEP_HEIGHT:
@@ -46,7 +72,7 @@ func ground_height(point: Vector3) -> float:
 
 ## Dikey silindiri engellerin ve sınırın dışına iter.
 func push_out(point: Vector3, radius: float, height: float) -> Vector3:
-	for box in boxes:
+	for box: Box in _cells.get(_cell(point), []):
 		if box.top() <= point.y + STEP_HEIGHT or box.bottom() >= point.y + height:
 			continue
 		var local := box.to_local(point)
@@ -72,9 +98,10 @@ func push_out(point: Vector3, radius: float, height: float) -> Vector3:
 
 
 ## Doğru parçasının engellere ilk değdiği nokta; değmiyorsa null.
-func first_hit(from: Vector3, to: Vector3) -> Variant:
-	var best: Variant = null
-	for box in boxes:
+## with_terrain: tepeler de sayılsın mı (görüş ve kamera için).
+func first_hit(from: Vector3, to: Vector3, with_terrain: bool = false) -> Variant:
+	var best: Variant = _terrain_hit(from, to) if with_terrain and terrain else null
+	for box: Box in _boxes_along(from, to):
 		var bounds := AABB(-box.size * 0.5, box.size)
 		var local_from := box.to_local(from)
 		var hit: Variant = local_from if bounds.has_point(local_from) \
@@ -85,3 +112,30 @@ func first_hit(from: Vector3, to: Vector3) -> Variant:
 		if best == null or from.distance_squared_to(point) < from.distance_squared_to(best):
 			best = point
 	return best
+
+
+func _cell(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / CELL), floori(point.z / CELL))
+
+
+func _boxes_along(from: Vector3, to: Vector3) -> Array:
+	var a := _cell(from)
+	var b := _cell(to)
+	if a == b:
+		return _cells.get(a, [])
+	var found: Array = []
+	for x in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
+		for z in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
+			for box: Box in _cells.get(Vector2i(x, z), []):
+				if not found.has(box):
+					found.append(box)
+	return found
+
+
+func _terrain_hit(from: Vector3, to: Vector3) -> Variant:
+	var steps := ceili(from.distance_to(to))
+	for i in range(1, steps + 1):
+		var point := from.lerp(to, float(i) / steps)
+		if point.y < terrain.height(point.x, point.z):
+			return point
+	return null

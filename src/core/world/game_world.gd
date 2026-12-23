@@ -23,6 +23,7 @@ class Player:
 
 var combat: CombatWorld
 var objects: WorldObjects
+var creatures: Creatures
 var layout: RegionLayout
 var players: Dictionary[int, Player] = {}
 var random := RandomNumberGenerator.new()
@@ -52,6 +53,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	combat = CombatWorld.new(CombatRules.load_from(balance), region.arena)
 	combat.friendly_fire = balance.num("friendly_fire." + zone)
 	objects = WorldObjects.new(balance, random)
+	creatures = Creatures.new(balance, region, combat, objects, random)
 	reach = balance.num("world_objects.reach")
 	_starter = FighterDef.starter_gear(balance, PLAYER_KIND)
 	_bag_size = int(balance.num("bag.size"))
@@ -89,9 +91,12 @@ func remove_player(id: int) -> void:
 
 
 func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, float] = {}) -> Array[CombatEvent]:
+	var people := _people()
+	var all_inputs := inputs.duplicate()
+	creatures.think(all_inputs, people)
 	var events := _queued.duplicate()
 	_queued.clear()
-	events.append_array(combat.step(inputs, seen_ticks))
+	events.append_array(combat.step(all_inputs, seen_ticks))
 	var disturbed: Dictionary[int, bool] = {}
 	for event: CombatEvent in events:
 		if event.type == Type.HIT or event.type == Type.BLOCKED:
@@ -103,8 +108,9 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	for event: CombatEvent in events.duplicate():
 		if event.type == Type.DIED and players.has(event.target):
 			_die(event.target)
+	creatures.after_step(events, people)
 	_respawn_dead(events)
-	objects.clean(combat.tick, _watchers())
+	objects.clean(combat.tick, people)
 	return events
 
 
@@ -297,11 +303,11 @@ func _def_of(player: Player) -> FighterDef:
 	return FighterDef.for_gear(_balance, FighterDef.KINDS.find(PLAYER_KIND), player.inventory.gear())
 
 
-func _watchers() -> Array[Vector3]:
-	var places: Array[Vector3] = []
+func _people() -> Array[FighterState]:
+	var people: Array[FighterState] = []
 	for id: int in players:
-		places.append(combat.fighters[id].position)
-	return places
+		people.append(combat.fighters[id])
+	return people
 
 
 func _queue(type: CombatEvent.Type, id: int, item: int) -> void:

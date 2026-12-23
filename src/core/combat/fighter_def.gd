@@ -3,7 +3,7 @@ extends RefCounted
 ## Bir savaşçının değişmeyen değerleri: tür (can, poise, boy) ile kuşanılan eşyaların (silah, zırh) birleşimi.
 
 ## Ağda giden tür numarası bu listedeki yerdir.
-const KINDS: Array[String] = ["player", "dummy"]
+const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılan eşya numaraları; 0 boş.
@@ -14,6 +14,9 @@ var poise := 0.0
 ## 0 zırhsız, 1 en ağır zırh (B3 Kaçış: zırh seçimi mobilite seçimidir).
 var armor_weight := 0.0
 var mass := 1.0
+## Beden boyunun insana oranı: vücut bölgeleri, silah ve adım buna göre büyür.
+var scale := 1.0
+var speed := 1.0
 ## Can 0'da hemen ölmez, yere düşüp kan kaybeder ve bölgesel yara alır (B9).
 var bleeds := false
 var bleed_ticks := 0
@@ -26,6 +29,8 @@ var weapon := ""
 var attacks: Array[AttackDef] = []
 var light_chain: PackedInt32Array = []
 var heavy_index := -1
+## Yalnızca yaratıklarda; yoksa -1.
+var special_index := -1
 var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
@@ -71,6 +76,9 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 	def.gear = worn.duplicate()
 	for key: String in ["health", "stamina", "poise", "mass"]:
 		def.set(key, balance.num(path + key))
+	for key: String in ["scale", "speed"]:
+		if balance.has_value(path + key):
+			def.set(key, balance.num(path + key))
 	def.bleeds = balance.has_value(path + "bleeds")
 	def.bleed_ticks = CombatRules.to_ticks(balance.num("downed.bleed_s"))
 	# Eşya kuşanmayan türlerin silahı ve zırhı kendi bedenidir.
@@ -96,7 +104,18 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			def.armor_vs[zone] = _material(balance, item.material)
 			def.armor_weight = minf(1.0, def.armor_weight + item.weight)
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
+	if balance.has_value(path + "special"):
+		def.special_index = def.attacks.size()
+		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, 1.0))
 	return def
+
+
+func radius() -> float:
+	return BodyZones.RADIUS * scale
+
+
+func height() -> float:
+	return BodyZones.HEIGHT * scale
 
 
 func _load_weapon(balance: Node, windup_factor: float, damage_factor: float) -> void:
