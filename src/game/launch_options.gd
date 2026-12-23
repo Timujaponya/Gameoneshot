@@ -9,6 +9,8 @@ extends RefCounted
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
 ##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
+##   --slot=2             aynı bilgisayardaki ikinci kişinin karakteri (menüdeki "Oynayan")
+##   --name=Ada           yeni karakterin adı; yaratım ekranı açılmaz. Bot ad verilmezse kendine ad uydurur
 ##   --moderators=1,4     serbest işlerin şikâyetine karar verebilen oyuncu numaraları (sunucuyu açan belirler)
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
 ##   --bot                karakteri kendi başına oynatır (deneme için); --bot=trader toplar, üretir, satar
@@ -25,6 +27,8 @@ const MAPS: Dictionary[String, RegionLayouts.Map] = {
 }
 const DEFAULT_WORLD := "kul-vadisi"
 const DEFAULT_PROFILE := "oyuncu"
+## Bir bilgisayarda kaç kişinin ayrı karakteri olabilir.
+const SLOTS := 4
 
 static var current := LaunchOptions.new()
 
@@ -42,6 +46,10 @@ var loss_percent := 0.0
 var world := ""
 ## Boşsa karakter hatırlanmaz; her bağlantı yeni oyuncudur.
 var profile := ""
+## Aynı bilgisayardaki kaçıncı kişi, 1'den başlar.
+var slot := 1
+## Doluysa yeni karakter bu adla kendiliğinden yaratılır.
+var character_name := ""
 var is_bot := false
 var is_trader := false
 ## AbilityBook.paths anahtarı; boşsa oyuncu panelden seçer.
@@ -82,6 +90,10 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				world_name = value.validate_filename()
 			"--profile":
 				options.profile = value.validate_filename()
+			"--slot":
+				options.slot = clampi(value.to_int(), 1, SLOTS)
+			"--name":
+				options.character_name = CharacterSheet.clean_name(value)
 			"--party":
 				options.same_party = true
 			"--lag":

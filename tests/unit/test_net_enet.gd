@@ -11,9 +11,11 @@ func test_two_clients_over_udp() -> void:
 	if host == null:
 		return
 	var server := MatchServer.new(host, balance, RegionLayouts.Map.TRAINING)
+	var dice := RandomNumberGenerator.new()
 	var clients: Array[MatchClient] = []
 	for i in 2:
 		clients.append(MatchClient.new(EnetTransport.join("127.0.0.1", PORT, 2.0), balance))
+		clients[i].character_needed.connect(func(_problem: int) -> void: clients[i].create(CharacterSheet.random(balance, dice)))
 	var step := func(amount: int, move: Vector2) -> void:
 		for i in amount:
 			await tree.physics_frame

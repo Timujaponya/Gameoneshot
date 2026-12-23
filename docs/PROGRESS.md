@@ -12,6 +12,7 @@
 | 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `388f8fa` |
 | 7. Toplum | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.7, commit `65cb00b` |
 | Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
+| Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9 |
 
 ## Aşama 0
 
@@ -203,6 +204,21 @@ Sürüm commit'i: `772617a`; hortlağın etek düzeltmesi hemen sonraki PR 51 il
 
 **Bilinen eksik:** arbalet, dal, tazı, haberci, iblis ve barikat modelleri geçici. Öz bağı (9.46, 9.48) belgede tanımlı olmadığı
 için uygulanmadı.
+
+## Kalan iş K.7 (v0.9)
+
+- Karakter yaratım ekranı, dünyada benzersiz ve kalıcı ad, hesap kodu. Panolar, takas, lonca, haberler ve baş üstü artık ad yazar;
+  ödül, tanıklık ve lonca çağrısında numara yerine ad yazılır. Kurallar: B8 Tek karakter, Karakter yaratımı. Varsayımlar: V-41,
+  V-62, V-77.
+- Yeni sınamalar: ad kuralları, aynı ad, ikinci karakter açma girişimi, kodla dönüş, yanlış kod, dolu sunucu, eski kayıt, bozuk
+  paket; ekrandaki adımlar gerçek UDP ile iki oyunda (`test_character.gd`, `test_online_scene.gd`).
+- Ayrı süreçlerde iki bot 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta dövüştü, üç özet aynıydı. Sunucu `kill -9` ile kapatılıp
+  açılınca iki karakter de döndü.
+
+**Denenmedi:** insan eliyle yaratım, gerçek eski kayıtla geçiş (v0.8 biçimi testte taklit edildi), seslerin kulağa nasıl geldiği,
+`.exe`'nin Windows'ta açılması.
+
+**Bilinen eksik:** yüz, saç ve sakal basit şekillerden kurulur, ses seti tek iniltinin perdesidir. Miğfer takınca yüz görünmez.
 
 ## Sonraki thread için
 

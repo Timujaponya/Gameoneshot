@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 18
+const VERSION := 19
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -15,6 +15,9 @@ const COMMAND_SIZE := 14
 const MAX_SHOTS := 60
 const MAX_FIELDS := 40
 const MAX_TEXT_BYTES := 512
+## Bir ad en çok bu kadar bayt; harf sayısını CharacterSheet sınırlar.
+const MAX_NAME_BYTES := 64
+const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
 const WRITTEN: Array[String] = ["board", "guard", "registry"]
 const SEEN_SCALE := 16.0
@@ -110,6 +113,76 @@ static func read_hello(data: PackedByteArray) -> Array:
 	if data.size() != 3 and data.size() != 3 + TOKEN_SIZE:
 		return []
 	return [data.decode_u16(1), data.slice(3)]
+
+
+## Hesabın bu dünyada karakteri yok: istemci bir tane yaratmalı. problem: son denemenin neden geri çevrildiği.
+static func newcomer(problem: CharacterSheet.Refusal) -> PackedByteArray:
+	return PackedByteArray([Kind.NEWCOMER, problem])
+
+
+static func create(token: PackedByteArray, sheet: CharacterSheet) -> PackedByteArray:
+	var out := _start(Kind.CREATE)
+	out.put_data(token)
+	_put_sheet(out, sheet)
+	return out.data_array
+
+
+## [anahtar, CharacterSheet]; bozuksa boş.
+static func read_create(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	if not reader.has(TOKEN_SIZE):
+		return []
+	var token: PackedByteArray = reader.buffer.get_data(TOKEN_SIZE)[1]
+	var sheet := _read_sheet(reader)
+	return [token, sheet] if reader.is_done() else []
+
+
+## Oyuncuların numarası, adı ve görünüşü; en çok MAX_PEOPLE kişi.
+static func people(players: Array[WorldPlayer]) -> PackedByteArray:
+	var out := _start(Kind.PEOPLE)
+	out.put_u8(players.size())
+	for player in players:
+		out.put_u16(player.number)
+		_put_sheet(out, player.sheet)
+	return out.data_array
+
+
+## Bozuk pakette boş.
+static func read_people(data: PackedByteArray) -> Dictionary[int, CharacterSheet]:
+	var reader := _reader(data)
+	var found: Dictionary[int, CharacterSheet] = {}
+	for i in reader.u8():
+		var number := reader.u16()
+		found[number] = _read_sheet(reader)
+		if reader.broken:
+			break
+	if not reader.is_done():
+		found.clear()
+	return found
+
+
+static func _put_sheet(out: StreamPeerBuffer, sheet: CharacterSheet) -> void:
+	out.put_data(sheet.look)
+	var written := sheet.name.to_utf8_buffer().slice(0, MAX_NAME_BYTES)
+	out.put_u8(written.size())
+	out.put_data(written)
+
+
+static func _read_sheet(reader: Reader) -> CharacterSheet:
+	var sheet := CharacterSheet.new()
+	for i in sheet.look.size():
+		sheet.look[i] = reader.u8()
+	var size := reader.u8()
+	if size > MAX_NAME_BYTES or not reader.has(size):
+		reader.broken = true
+		return sheet
+	if size > 0:
+		var written: PackedByteArray = reader.buffer.get_data(size)[1]
+		if not _is_plain(written):
+			reader.broken = true
+			return sheet
+		sheet.name = written.get_string_from_utf8()
+	return sheet
 
 
 static func reject(reason: NetMessages.Reject) -> PackedByteArray:

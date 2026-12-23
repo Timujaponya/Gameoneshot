@@ -6,6 +6,10 @@ extends RefCounted
 
 signal joined
 signal rejected(reason: NetMessages.Reject)
+## Bu hesabın bu dünyada karakteri yok; create() beklenir. problem: son denemenin neden olmadığı.
+signal character_needed(problem: CharacterSheet.Refusal)
+## Birinin adı ve görünüşü öğrenildi.
+signal people_changed
 signal disconnected
 ## Envanter veya ruh bağı değişti.
 signal belongings_changed
@@ -17,7 +21,7 @@ signal growth_changed
 signal building_changed(id: int)
 signal told(message: WorldPlayer.Message)
 
-enum Phase { CONNECTING, PLAYING, CLOSED }
+enum Phase { CONNECTING, CREATING, PLAYING, CLOSED }
 
 const HELLO_REPEAT_S := 1.0
 const MAX_UNANSWERED := 120
@@ -39,6 +43,8 @@ var phase := Phase.CONNECTING
 var id := 0
 var party := 0
 var token: PackedByteArray
+## Dünyadaki karakterler, oyuncu numarasıyla.
+var people: Dictionary[int, CharacterSheet] = {}
 var layout: RegionLayout
 var risk: RiskZones
 var climate: Climate
@@ -198,6 +204,23 @@ func request(op: GameWorld.Op, bag_index: int = -1, amount: int = 0, target: int
 	_transport.send(NetTransport.SERVER, NetCodec.action(message), true)
 
 
+## Hesabı değiştirip yeniden selam verir; karakteri olmayan istemci başka bir hesap koduyla girer (V-41).
+func log_in(new_token: PackedByteArray) -> void:
+	if phase == Phase.CREATING:
+		token = new_token
+		phase = Phase.CONNECTING
+		_hello_at = -INF
+
+
+## Karakter yaratır. Anahtarı istemci üretir: bağlantı tam o anda koparsa karakterin anahtarı elinde kalsın.
+func create(sheet: CharacterSheet) -> void:
+	if phase != Phase.CREATING:
+		return
+	if token.is_empty():
+		token = Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
+	_transport.send(NetTransport.SERVER, NetCodec.create(token, sheet), true)
+
+
 func close() -> void:
 	_transport.close()
 	phase = Phase.CLOSED
@@ -207,7 +230,7 @@ func _handle(data: PackedByteArray) -> void:
 	match NetCodec.kind_of(data):
 		NetCodec.Kind.WELCOME:
 			var welcome := NetCodec.read_welcome(data)
-			if welcome and phase == Phase.CONNECTING:
+			if welcome and phase in [Phase.CONNECTING, Phase.CREATING]:
 				id = welcome.id
 				party = welcome.party
 				layout = RegionLayouts.build(welcome.map)
@@ -229,9 +252,17 @@ func _handle(data: PackedByteArray) -> void:
 				phase = Phase.PLAYING
 				joined.emit()
 		NetCodec.Kind.REJECT:
-			if data.size() == 2 and phase == Phase.CONNECTING:
+			if data.size() == 2 and phase in [Phase.CONNECTING, Phase.CREATING]:
 				phase = Phase.CLOSED
 				rejected.emit(data[1])
+		NetCodec.Kind.NEWCOMER:
+			# Yinelenen selamın ikinci yanıtı, yazılmakta olanı bozmasın.
+			if data.size() == 2 and (phase == Phase.CONNECTING or (phase == Phase.CREATING and data[1] != 0)):
+				phase = Phase.CREATING
+				character_needed.emit(data[1])
+		NetCodec.Kind.PEOPLE:
+			people.merge(NetCodec.read_people(data), true)
+			people_changed.emit()
 		NetCodec.Kind.SNAPSHOT:
 			var message := NetCodec.read_snapshot(data, _catalog, _book)
 			if message and phase == Phase.PLAYING:

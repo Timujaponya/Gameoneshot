@@ -87,6 +87,9 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   yeniden adlandırma. Kayıt alanı değişince `WorldSave` sürümü artar.
 - Kayıt yeri `user://dunyalar/<ad>.json` (Windows'ta `%APPDATA%\Godot\app_userdata\Gameoneshot`). İstemcinin karakter
   anahtarı aynı klasörde `kimlik.json`'dadır.
+- Karaktersiz hesap: `HELLO` → `NEWCOMER` → istemci `CREATE` (anahtar, ad, görünüş) → `WELCOME`. Anahtarı istemci üretir ve yollamadan
+  saklar. Ad ve görünüş `CharacterSheet`, benzersizlik `Census`'tedir; herkesin adı `PEOPLE` paketiyle gider, paneller `People`'dan okur.
+- `traits` seçenekleri sırayla kaydedilir: yenisini sona ekle, var olanı silme.
 - `TraderBot` toplayan, üreten ve satan deneme oyuncusudur (`--bot=trader`).
 
 ## Toplum ve yapı (`src/core/society/`, `src/core/building/`)

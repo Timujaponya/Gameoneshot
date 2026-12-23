@@ -45,6 +45,10 @@ var cloth := Color(0.2, 0.23, 0.26)
 var skin := Color(0.55, 0.45, 0.38)
 var plate := Color(0.33, 0.35, 0.37)
 var accent := Color(0.42, 0.2, 0.13)
+## Oyuncunun seçtiği görünüş (CharacterSheet.look); boşsa hazır model.
+var look: PackedByteArray = []
+## Başının üstünde okunan ad; boşsa yazılmaz.
+var title := ""
 var is_wooden := false
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
@@ -158,6 +162,14 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 	return view
 
 
+static func for_sheet(sheet: CharacterSheet) -> FighterView:
+	var view := FighterView.new()
+	view.look = sheet.look
+	view.skin = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.SKIN)
+	view.accent = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.CLOAK)
+	return view
+
+
 func setup(new_def: FighterDef) -> void:
 	def = new_def
 	_sign.position.y = BodyZones.HEIGHT + 0.35
@@ -190,8 +202,9 @@ func setup(new_def: FighterDef) -> void:
 
 ## Muhafızların işareti herkesçe görülür (B14).
 func _show_mark(mark: int) -> void:
-	_sign.text = "tutuklu" if mark & FighterState.Mark.HELD else ("teslim oldu" if mark & FighterState.Mark.SURRENDERED
+	var state := "tutuklu" if mark & FighterState.Mark.HELD else ("teslim oldu" if mark & FighterState.Mark.SURRENDERED
 			else ("aranıyor" if mark & FighterState.Mark.WANTED else ""))
+	_sign.text = title + ("\n" if title and state else "") + state
 	_sign.modulate = Color(0.9, 0.35, 0.25) if mark == FighterState.Mark.WANTED else Color(0.85, 0.8, 0.65)
 
 
@@ -608,6 +621,9 @@ func _build_model(def: FighterDef) -> void:
 		_model_arms.append([model.get_node("UpperArm_" + side), model.get_node("Forearm_" + side)])
 	if not is_beast:
 		_dress(def)
+	if not look.is_empty():
+		var width := Face.BODIES[mini(look[CharacterSheet.Trait.BODY], Face.BODIES.size() - 1)]
+		_body.scale = Vector3(width.x, 1.0, width.y)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var zone := _model_zone(part.name)
 		var is_armor := part.name.begins_with("Armor_") or part.name.begins_with("Shoulder_")
@@ -626,6 +642,24 @@ func _build_model(def: FighterDef) -> void:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				material.albedo_color.a = solidity
 			_track_zone(material, zone)
+	if not look.is_empty() and def.armor[Zone.HEAD] <= 0:
+		_show_face()
+
+
+## Başı açık oyuncunun yüzü; miğfer ve başlık takınca modelin kapalı başı görünür.
+func _show_face() -> void:
+	(_body.get_node("Head") as MeshInstance3D).visible = false
+	var face := Node3D.new()
+	# Baş, gövdeyle birlikte genişlemez.
+	face.scale = Vector3.ONE / _body.scale
+	_body.add_child(face)
+	for part in Face.build(look, Balance):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[1]
+		material.roughness = 0.8
+		(part[0] as MeshInstance3D).material_override = material
+		face.add_child(part[0])
+		_track_zone(material, Zone.HEAD)
 
 
 ## Bedenin kendi zırhı yerine kuşanılan takımın ağını koyar. Zırhı eksik bölge modelde görünür (B2 Fiziksel isabet).

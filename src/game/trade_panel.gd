@@ -23,7 +23,7 @@ func show_trade(trade: NetMessages.TradeView, belongings: NetMessages.Belongings
 		return
 	UiKit.clear(_column)
 	var is_frozen := trade.is_locked and trade.is_their_locked
-	UiKit.label(_column, "Takas: Oyuncu %d" % trade.partner, UiKit.TITLE)
+	UiKit.label(_column, "Takas: %s" % People.name_of(trade.partner), UiKit.TITLE)
 	UiKit.label(_column, "Senin teklifin%s" % _state(trade.is_locked, trade.is_confirmed), UiKit.TITLE)
 	for index in trade.my_items:
 		if index < belongings.bag.size():

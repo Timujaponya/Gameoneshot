@@ -6,12 +6,12 @@ const PORT := 24998
 var games: Array[OnlineGame] = []
 
 
-func _open(connect_to: String, map: RegionLayouts.Map = RegionLayouts.Map.TRAINING) -> OnlineGame:
+func _open(connect_to: String, map: RegionLayouts.Map = RegionLayouts.Map.TRAINING, is_bot: bool = true) -> OnlineGame:
 	var options := LaunchOptions.new()
 	options.port = PORT
 	options.is_host = connect_to.is_empty()
 	options.address = connect_to
-	options.is_bot = true
+	options.is_bot = is_bot
 	options.map = map
 	LaunchOptions.current = options
 	var game: OnlineGame = (load(LaunchOptions.ONLINE_SCENE) as PackedScene).instantiate()
@@ -71,6 +71,50 @@ func test_host_and_guest_fight_and_guest_can_return() -> void:
 	check(await _wait(func() -> bool: return guest.client != null and guest.client.shown.has(id), 8.0), "geri bağlanmadı")
 	check_eq(guest.player_id, id, "karakter")
 	check_eq(server.world.fighters.size(), 2, "savaşçı")
+	await _close()
+
+
+func test_player_creates_a_character_and_returns_with_the_code() -> void:
+	# B8 Karakter yaratımı ve V-41: ekrandaki adımların kendisi.
+	var game := _open("", RegionLayouts.Map.TRAINING, false)
+	check(await _wait(func() -> bool: return game._creator != null, 5.0), "yaratım ekranı açılmadı")
+	var panel := game._creator
+	var server: MatchServer = game.find_children("*", "ServerHost", true, false)[0].server
+	panel._name.text = "x1"
+	panel._confirm()
+	check(panel._problem.text.contains("harf"), "ad kuralı söylenmedi")
+	panel._name.text = "sistem"
+	panel._confirm()
+	check(panel._problem.text.contains("alınmış"), "ayrılmış ad")
+	for which in CharacterPanel.ORDER:
+		for i in 9:
+			panel._step(which, 1)
+	panel._name.text = "ılgın"
+	panel._confirm()
+	await _wait(func() -> bool: return false, 0.2)
+	check_eq(server.player_count(), 0, "ilk basışta girdi")
+	panel._confirm()
+	check(await _wait(func() -> bool: return game._views.has(game.player_id), 5.0), "giremedi")
+	check_eq([game._creator, People.name_of(game.player_id), game._views[game.player_id].look], [null, "Ilgın", panel.sheet.look if is_instance_valid(panel) else game.client.people[game.player_id].look], "karakter")
+	check_eq([People.find("ILGIN"), People.find("ilgin"), People.find("kimse")], [game.player_id, game.player_id, 0], "adla bulma")
+
+	var second := _open("127.0.0.1", RegionLayouts.Map.TRAINING, false)
+	check(await _wait(func() -> bool: return second._creator != null, 5.0), "ikinci yaratım ekranı")
+	second._creator._name.text = "Ilgın"
+	second._creator._confirm()
+	second._creator._confirm()
+	check(await _wait(func() -> bool: return second._creator._problem.text.contains("alınmış"), 3.0), "aynı ad kabul edildi")
+	second._try_code(Crypto.new().generate_random_bytes(16))
+	check(await _wait(func() -> bool: return second._creator._problem.text.contains("kodun"), 3.0), "bilinmeyen kod")
+	check(second.client.token.is_empty(), "yanlış kod saklandı")
+	second._creator._name.text = "Bora"
+	second._creator._confirm()
+	second._creator._confirm()
+	check(await _wait(func() -> bool: return second._views.size() == 2, 5.0), "ikinci oyuncu giremedi")
+	server.world.reset_fighter(second.player_id, server.world.fighters[game.player_id].position + Vector3(0, 0, 3), 0.0)
+	check(await _wait(func() -> bool: return game._views[second.player_id]._sign.text == "Bora", 3.0), "ad başının üstünde değil")
+	server.world.reset_fighter(second.player_id, server.world.fighters[game.player_id].position + Vector3(0, 0, -20), 0.0)
+	check(await _wait(func() -> bool: return game._views[second.player_id]._sign.text == "", 3.0), "ad uzaktan okunuyor")
 	await _close()
 
 
