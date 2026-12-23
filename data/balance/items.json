@@ -1,6 +1,6 @@
 {
   "items": {
-    "_kural": "B2 zırh bölgeleri, 9.17, 9.27, 4.1-3, B19 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: zırhın hareket cezası payı, 1 en ağır takım. warmth: kuşanınca eklenen sıcaklık, °C (B17). kg: taşıma ağırlığı. grid: çantada [en, boy]. stack: bir yığındaki en çok adet. value: temel değer, para. toughness: sağlam eşyanın dayanıklılık puanı. tool: hızlandırdığı toplama işi. station: kalite artırımının yapıldığı yer. arrow: yayla atılır, etkisi abilities.json arrows",
+    "_kural": "B2 zırh bölgeleri, 9.17, 9.27, 4.1-3, B19 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: zırhın hareket cezası payı, 1 en ağır takım. warmth: kuşanınca eklenen sıcaklık, °C (B17). kg: taşıma ağırlığı. grid: çantada [en, boy]. stack: bir yığındaki en çok adet. value: temel değer, para. toughness: sağlam eşyanın dayanıklılık puanı. tool: hızlandırdığı toplama işi. station: kalite artırımının yapıldığı yer. arrow: yayla atılır, etkisi abilities.json arrows. parchment: üstüne harita çizilir (10.2); compass: yer ve yön bilgisi (10.3)",
     "worn_sword": { "name": "Körelmiş kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.0, "kg": 1.8, "grid": [1, 3], "value": 8, "toughness": 120, "station": "forge" },
     "steel_sword": { "name": "Çelik kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.15, "kg": 1.8, "grid": [1, 3], "value": 95, "toughness": 180, "station": "forge" },
     "warden_blade": { "name": "Bekçinin kılıcı", "slot": "weapon", "weapon": "greatsword", "damage_factor": 1.0, "kg": 4.5, "grid": [2, 4], "value": 260, "toughness": 240, "station": "forge" },
@@ -47,7 +47,10 @@
     "stone": { "name": "Taş", "kg": 1.0, "grid": [1, 1], "stack": 20, "value": 2 },
     "ballista_kit": { "name": "Balista takımı", "engine": "ballista", "kg": 14.0, "grid": [3, 3], "value": 130 },
     "catapult_part": { "name": "Mancınık parçası", "engine": "catapult", "kg": 14.0, "grid": [3, 3], "value": 90 },
-    "siege_bolt": { "name": "Balista cıvatası", "kg": 1.0, "grid": [1, 2], "stack": 8, "value": 6 }
+    "siege_bolt": { "name": "Balista cıvatası", "kg": 1.0, "grid": [1, 2], "stack": 8, "value": 6 },
+    "parchment": { "name": "Boş parşömen", "parchment": true, "kg": 0.1, "grid": [1, 1], "stack": 10, "value": 6 },
+    "map": { "name": "Harita", "kg": 0.1, "grid": [1, 1], "value": 5 },
+    "compass": { "name": "Pusula", "compass": true, "kg": 0.2, "grid": [1, 1], "value": 45 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",

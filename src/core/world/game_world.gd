@@ -29,6 +29,12 @@ enum Op {
 	SPARE, PATH, MASTERY, SURPASS, CRAFT_POINT, FREE_SURPASS, OATH,
 	## target: kayıt sırası (Loadout).
 	SAVE_LOADOUT, USE_LOADOUT,
+	## MapDesk. Parşömen, amount: Part bitleri, target: 0 ya da risk bölgesi + 1, text: ad; harita; harita.
+	DRAW_MAP, COPY_MAP, READ_MAP,
+	## amount: MapInk.pack yeri, target: simge | açık << 8, text: not; target: işaret; target: işaret.
+	MARK, UNMARK, SHARE_MARK,
+	## text: noktalar; target: çizgi sırası; text: noktalar, boşsa siler.
+	DRAW_LINE, RUB_LINE, SET_ROUTE,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -65,6 +71,7 @@ var economy: Economy
 var climate: Climate
 var camps: Campsites
 var maps: Cartography
+var desk: MapDesk
 var domains: Domains
 var society: Society
 var senses: Senses
@@ -123,6 +130,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	climate = Climate.new(balance)
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
+	desk = MapDesk.new(balance)
 	domains = Domains.new(balance, region)
 	society = Society.new(balance, region, random_seed)
 	senses = Senses.new(balance, combat, climate, camps, region)
@@ -327,6 +335,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		for id: int in players:
 			if not combat.fighters[id].is_down():
 				maps.walk(players[id], combat.fighters[id].position)
+	desk.step(self)
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
 	objects.clean(combat.tick, people)
@@ -394,6 +403,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			domains.leave(id, self)
 			player.tell(WorldPlayer.Note.DOMAIN_LEFT)
 			return true
+	if op >= Op.DRAW_MAP and op <= Op.SET_ROUTE:
+		return desk.act(self, id, op, bag_index, amount, target, text)
 	if op >= Op.POST_JOB and op < Op.TRADE_ASK:
 		return society.act(self, id, op, amount, target, text)
 	return economy.act(self, id, op, bag_index, amount, target)

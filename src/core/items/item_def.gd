@@ -44,6 +44,11 @@ var engine := ""
 ## Hangi atışa takılır: "arrow" yaya, "bolt" arbalete (9.32); mermi değilse boş.
 var ammo := ""
 
+## Üstüne harita çizilir (10.2).
+var is_parchment := false
+## Taşıyan, yönünü ve yerini daha iyi bilir (10.3).
+var is_compass := false
+
 
 func is_ammo() -> bool:
 	return not ammo.is_empty()

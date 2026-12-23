@@ -18,6 +18,8 @@ class Spot:
 
 
 var spots: Array[Spot] = []
+## RegionLayout.camps sırası -> yuvanın ilk yeri.
+var _nests: PackedInt32Array = []
 var senses: Senses
 
 var _balance: Node
@@ -41,6 +43,7 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 	_sleep_range = balance.num("creatures.sleep_range")
 	_strike_gap = CombatRules.to_ticks(balance.num("creatures.strike_gap_s"))
 	for camp in layout.camps:
+		_nests.append(spots.size())
 		for home in camp.spots:
 			var spot := Spot.new()
 			spot.id = FIRST_ID + spots.size()
@@ -82,6 +85,12 @@ func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> voi
 			_combat.remove_fighter(spot.id)
 		if spot.body_until == 0 and _combat.tick >= spot.born_at and _is_clear(spot, players):
 			_give_birth(spot)
+
+
+## Yuvada canlı yaratık var mı. nest: RegionLayout.camps sırası.
+func is_nest_alive(nest: int) -> bool:
+	var end := _nests[nest + 1] if nest + 1 < _nests.size() else spots.size()
+	return spots.slice(_nests[nest], end).any(func(spot: Spot) -> bool: return spot.is_alive)
 
 
 ## Kayıttan dönen dünyada bu yuva yerinin yaratığı ölüdür; born_at'te doğar.

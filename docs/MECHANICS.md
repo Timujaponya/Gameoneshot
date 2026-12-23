@@ -92,7 +92,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ tarım yok |
 | Biyomlar, gün döngüsü | B17 | 5 | ✅ mevsim ve yağış yok |
 | Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ gölge, hava ve iz yok (V-66) |
-| Harita çizme ve satma, rota, notlar | 10.2–10.6 | Sonra | ⬜ |
+| Harita çizme, kopyalama ve satma, rota, notlar, pusula | 10.2–10.6 | K.9 | ✅ konumda büyünün etkisi öze odaklanmadır |
 | İz sürme, tehlike belirtisi, tırmanma | 10.7–10.10 | Sonra | ⬜ |
 | Rehberlik, grup konumu | 10.16, 10.17 | Sonra | ⬜ |
 | Mevsim, binek, kervan | B17 | Sonra | ⬜ |

@@ -45,6 +45,11 @@ static func side_of(layout: RegionLayout, balance: Node) -> int:
 	return ceili(layout.arena.half_extent * 2.0 / balance.num("exploration.cell"))
 
 
+## Karenin dünyadaki ortası (x, z).
+func center_of(cell: int) -> Vector2:
+	return Vector2(cell % side + 0.5, cell / side + 0.5) * _cell - Vector2.ONE * _layout.arena.half_extent
+
+
 func new_chart() -> Chart:
 	var chart := Chart.new()
 	chart.cells.resize(side * side)

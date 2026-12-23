@@ -140,6 +140,12 @@ const TEXTS: Dictionary[int, String] = {
 	Note.ENGINE_TAMPERED: "Kuşatma aracına el uzatıldı",
 	Note.ENGINE_TOO_WORN: "Bozuk araç sökülmez, önce onar",
 	Note.NO_SIEGE_AMMO: "Mühimmat yok: {item}",
+	Note.MAP_DRAWN: "Haritayı çizdin. Satabilir, verebilir ya da kopyalayabilirsin",
+	Note.MAP_COPIED: "Haritayı kopyaladın",
+	Note.NO_PARCHMENT: "Boş parşömen gerekiyor",
+	Note.NOTHING_TO_DRAW: "Orayı tanımıyorsun, çizecek bir şey yok",
+	Note.JOURNAL_FULL: "Defterin doldu, önce bir şey sil",
+	Note.FOREIGN_MAP: "Bu harita başka bir dünyanın; okunmuyor",
 }
 
 

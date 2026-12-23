@@ -28,6 +28,7 @@ enum Note {
 	ENGINE_BAD_GROUND, ENGINE_LIMIT, ENGINE_PART, ENGINE_READY, ENGINE_SEIZED, ENGINE_SABOTAGED, ENGINE_TAMPERED,
 	ENGINE_TOO_WORN, NO_SIEGE_AMMO,
 	LOADOUT_SAVED, LOADOUT_MISSING, MILESTONE,
+	MAP_DRAWN, MAP_COPIED, NO_PARCHMENT, NOTHING_TO_DRAW, JOURNAL_FULL, FOREIGN_MAP,
 }
 
 class Message:
@@ -60,6 +61,8 @@ var money := 0
 var fund := 0
 var parcels: Array[Parcel] = []
 var chart: Chart
+## Haritaya elle koydukları ve dünyanın gördüğü son hâli (10.5, 10.6). Keşif gibi karaktere bağlıdır, ölümle silinmez.
+var ink := MapInk.new()
 var growth: Growth
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
 var vault: Inventory
@@ -99,6 +102,9 @@ var is_stall_changed := false
 var is_trade_changed := false
 var is_chart_changed := false
 var is_growth_changed := true
+var is_ink_changed := true
+## Okumak istediği harita; içeriği gönderilince null.
+var reading: MapSheet
 ## Açık arazide hazırlanan dizilim (9.16): (sınıf, mastery); yoksa x -1.
 var preparing := Vector2i(-1, 0)
 var messages: Array[Message] = []

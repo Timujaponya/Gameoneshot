@@ -67,7 +67,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   doğuş. Sunucu bunu çalıştırır. İstemci yalnızca kendi hareketini tahmin eder.
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
   Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez.
-- `Climate` (gün, sıcaklık, üşüme), `Campsites` (kamp ömrü), `Cartography` (keşif) ve `Domains` ayrı kural sınıflarıdır;
+- `Climate` (gün, sıcaklık, üşüme), `Campsites` (kamp ömrü), `Cartography` (keşif), `MapDesk` (defter ve çizilmiş harita), `Navigation` (konum hatası, rota; istemci de kullanır) ve `Domains` ayrı kural sınıflarıdır;
   değerleri `world.json`'dadır. `Interaction.Scene` etkileşimin baktığı çevredir, iki taraf aynı hesabı yapar.
 - Sandık gibi açılan her şey (kamp, depo, banka) `Economy`'nin STORE ve FETCH işlerini kullanır.
 - Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı

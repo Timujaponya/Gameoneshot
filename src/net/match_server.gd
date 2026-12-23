@@ -264,6 +264,7 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 	var player := game.players[session.fighter_id]
 	player.is_changed = true
 	player.is_growth_changed = true
+	player.is_ink_changed = true
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
@@ -399,6 +400,12 @@ func _send_news(session: Session) -> void:
 		session.has_chart = true
 		player.is_chart_changed = false
 		player.chart.news.clear()
+	if player.is_ink_changed:
+		player.is_ink_changed = false
+		_transport.send(session.peer, NetCodec.ink(player.ink), true)
+	if player.reading:
+		_transport.send(session.peer, NetCodec.sheet(player.reading, game.layout), true)
+		player.reading = null
 	if player.is_growth_changed:
 		player.is_growth_changed = false
 		_transport.send(session.peer, NetCodec.growth(player), true)

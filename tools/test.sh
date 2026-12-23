@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Projeyi içe aktarır ve birim testleri çalıştırır. Test dosyaları ayrı süreçlerde, en çok ISCI (varsayılan 3) tanesi aynı anda.
+# Projeyi içe aktarır ve birim testleri çalıştırır. Test dosyaları ayrı süreçlerde, en çok ISCI (varsayılan 4) tanesi aynı anda.
 #   tools/test.sh           hepsi
 #   tools/test.sh dodge     adında "dodge" geçenler
 set -euo pipefail
@@ -22,7 +22,7 @@ trap 'rm -rf "$logs"' EXIT
 export logs
 status=0
 # Çıktı dosya dosya yazılır ki süreçlerin satırları karışmasın.
-ls tests/unit/test_*.gd | xargs -P "${ISCI:-3}" -I{} bash -c '
+ls tests/unit/test_*.gd | xargs -P "${ISCI:-4}" -I{} bash -c '
 	name="$(basename "$1" .gd)"
 	"$GODOT" --headless --path . -s res://tests/run_tests.gd -- "$name::" > "$logs/$name" 2>&1 || { echo "$name" >> "$logs/failed"; }
 	cat "$logs/$name"' _ {} || status=1

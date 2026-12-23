@@ -37,6 +37,8 @@
     "ballista_kit": { "station": "bench", "trade": "smithing", "in": [["wood", 10], ["iron_ingot", 3], ["hide", 2]], "count": 1 },
     "catapult_part": { "station": "bench", "trade": "smithing", "in": [["wood", 8], ["iron_ingot", 2]], "count": 1 },
     "siege_bolt": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 1], ["wood", 2]], "count": 4 },
+    "parchment": { "station": "bench", "trade": "leatherwork", "in": [["hide", 1]], "count": 2 },
+    "compass": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 1], ["essence_shard", 1]], "count": 1 },
     "camp_kit": { "station": "bench", "trade": "leatherwork", "in": [["hide", 4], ["wood", 6]], "count": 1 },
     "warm_broth": { "station": "cauldron", "trade": "medicine", "in": [["herb", 2], ["wood", 1]], "count": 2 },
     "repair_kit": { "station": "bench", "trade": "leatherwork", "in": [["iron_ingot", 1], ["hide", 1]], "count": 2 },
@@ -71,7 +73,9 @@
       "repair_kit": { "target": 6, "make": 1, "use": 1 },
       "iron_pickaxe": { "target": 3, "make": 1, "use": 1 },
       "iron_axe": { "target": 3, "make": 1, "use": 1 },
-      "essence_shard": { "target": 6, "make": 0, "use": 1 }
+      "essence_shard": { "target": 6, "make": 0, "use": 1 },
+      "parchment": { "target": 10, "make": 2, "use": 1 },
+      "compass": { "target": 1, "make": 1, "use": 1 }
     }
   },
   "market_rules": {
