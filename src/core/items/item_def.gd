@@ -54,6 +54,8 @@ var is_compass := false
 var rig := ""
 ## Taşıyan izini silebilir ya da ters basabilir (10.8).
 var hides_trail := false
+## Zindan özü mü: durability enerjisi, ceiling bütünlüğüdür (B7, B18).
+var opens_dungeon := false
 
 
 func is_ammo() -> bool:

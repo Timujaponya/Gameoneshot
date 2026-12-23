@@ -9,6 +9,8 @@ static func write(item: Item) -> Dictionary:
 		data.quality = item.quality
 	if item.def.wears_out():
 		data.merge({"durability": item.durability, "ceiling": item.ceiling, "patches": item.patches})
+	if item.def.opens_dungeon:
+		data.merge({"durability": item.durability, "ceiling": item.ceiling})
 	if item.is_starter:
 		data.starter = true
 	if item.is_insured:

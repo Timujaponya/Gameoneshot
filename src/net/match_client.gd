@@ -258,7 +258,7 @@ func _handle(data: PackedByteArray) -> void:
 				buildings = Buildings.new(_balance, layout.arena)
 				engines = Engines.new(_balance, layout.arena)
 				rigs = Rigs.new(_balance, layout.arena)
-				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
+				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]), layout)
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
 				climate = Climate.new(_balance)

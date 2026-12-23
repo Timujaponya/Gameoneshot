@@ -54,6 +54,7 @@ func _init(balance: Node) -> void:
 		def.pitches = balance.has_value(path + "pitches")
 		def.is_parchment = balance.has_value(path + "parchment")
 		def.hides_trail = balance.has_value(path + "hides_trail")
+		def.opens_dungeon = balance.has_value(path + "opens_dungeon")
 		def.is_compass = balance.has_value(path + "compass")
 		_defs.append(def)
 		_ids[key] = def.id

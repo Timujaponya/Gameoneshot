@@ -41,6 +41,7 @@ const COLORS: Dictionary[String, Color] = {
 	"stone": Color(0.25, 0.26, 0.26), "wood": Color(0.2, 0.15, 0.11),
 	"pillar": Color(0.34, 0.34, 0.35),
 	"bench": Color(0.3, 0.21, 0.13), "chest": Color(0.24, 0.17, 0.11), "gate": Color(0.22, 0.2, 0.27), "border": Color(0.16, 0.16, 0.17),
+	"dungeon": Color(0.17, 0.17, 0.18),
 }
 
 ## Ağaç ve kayalar bu genişlikte parçalar hâlinde topluca çizilir; uzak parça hiç çizilmez.
@@ -78,6 +79,8 @@ func build(layout: RegionLayout) -> void:
 	_plant_crowds()
 	for room in layout.rooms:
 		_build_room(room)
+	for lair in layout.lairs:
+		_build_lair(lair)
 	for station in layout.stations:
 		_add_sign(station)
 	for place in layout.places:
@@ -137,14 +140,17 @@ func _build_box(box: CombatArena.Box) -> void:
 			for side: float in [-0.32, 0.32]:
 				_add(holder, _box(Vector3(0.1, 1.0, box.size.z + 0.12)), Vector3(side * box.size.x, ground + 0.5, 0), Color(0.36, 0.32, 0.26))
 			_add_light(box.center + Vector3.UP * 1.0, Color(0.95, 0.75, 0.45), 1.2, 6.0)
-		"gate", "door":
+		"dungeon":
+			_add(holder, _box(box.size), Vector3.ZERO, COLORS["dungeon"])
+			_add(holder, _box(Vector3(box.size.x + 0.25, 0.35, box.size.z + 0.25)), Vector3(0, box.size.y * 0.5, 0), COLORS["dungeon"].lightened(0.12))
+		"gate", "door", "rift":
 			for side: float in [-1.0, 1.0]:
 				_add(holder, _box(Vector3(0.35, box.size.y, box.size.z)), Vector3(side * (box.size.x * 0.5 - 0.17), 0, 0), COLORS["gate"])
 			_add(holder, _box(Vector3(box.size.x + 0.3, 0.4, box.size.z + 0.1)), Vector3(0, box.size.y * 0.5, 0), COLORS["gate"].lightened(0.08))
 			var veil := StandardMaterial3D.new()
 			veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			veil.albedo_color = Color(0.55, 0.5, 0.85, 0.55)
+			veil.albedo_color = Color(0.3, 0.75, 0.55, 0.55) if box.look == "rift" else Color(0.55, 0.5, 0.85, 0.55)
 			_add(holder, _box(Vector3(box.size.x - 0.7, box.size.y - 0.4, 0.06)), Vector3.ZERO, Color.WHITE).material_override = veil
 			_add_light(box.center + Vector3.UP * 0.5, Color(0.6, 0.55, 0.95), 1.8, 7.0)
 		"board":
@@ -349,6 +355,20 @@ func _build_room(center: Vector3) -> void:
 		var at := center + Vector3(cos(angle), 0, sin(angle)) * (half * 1.5) + Vector3.UP * (0.4 + sin(i * 1.7))
 		_add(self, shard, at, Color(0.34, 0.28, 0.46)).rotation = Vector3(0.2 * sin(i), angle, 0.2 * cos(i))
 	_add_light(center + Vector3.UP * 4.5, Color(0.72, 0.7, 0.95), 2.2, 16.0)
+
+
+## Kapalı zindanın zemini ve iki türünün de meşaleleri (geçici şekil).
+func _build_lair(lair: RegionLayout.Lair) -> void:
+	var center := lair.center if lair.is_closed() else lair.position
+	if lair.is_closed():
+		var across := CombatArena.HALL_HALF * 2.0
+		_add(self, _box(Vector3(across, 1.0, across)), center + Vector3.DOWN * 0.5, Color(0.13, 0.13, 0.14))
+		for i in 26:
+			var slab := _add(self, _box(Vector3(2.6, 0.03, 1.9)), center + Vector3(sin(i * 2.4) * 14.0, 0.005 + 0.001 * i, cos(i * 3.7) * 14.0), Color(0.18, 0.175, 0.17))
+			slab.rotation.y = i * 0.8
+	for spot: Vector3 in [Vector3(-10, 2.6, 10), Vector3(12, 2.6, 8), Vector3(8, 2.6, -9), Vector3(-9, 2.6, -8)]:
+		_add(self, _box(Vector3(0.12, 0.5, 0.12)), center + spot, Color(0.55, 0.3, 0.12))
+		_add_light(center + spot + Vector3.UP * 0.5, Color(1.0, 0.58, 0.3) if not lair.is_closed() else Color(0.5, 0.85, 0.65), 2.6, 13.0)
 
 
 func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:

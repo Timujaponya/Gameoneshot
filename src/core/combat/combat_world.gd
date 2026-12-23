@@ -254,7 +254,7 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 ## Saldıranın hasarının hedefe işleyen payı: Inner Domain'de 0 (B7), kendine ve kendi çağrılarına 0,
 ## parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
 func damage_share(attacker_id: int, target_id: int) -> float:
-	if arena.is_in_room(fighters[target_id].position) or lord_of(attacker_id) == lord_of(target_id):
+	if arena.is_haven(fighters[target_id].position) or lord_of(attacker_id) == lord_of(target_id):
 		return 0.0
 	# Nezarettekine vurulmaz, o da vuramaz; muhafız yalnızca peşinde olduğuna vurur (B14).
 	if held.has(lord_of(attacker_id)) or held.has(lord_of(target_id)) \
@@ -481,7 +481,7 @@ func _is_ghost(s: FighterState) -> bool:
 func _suffer(targets: Array[FighterState], events: Array[CombatEvent]) -> void:
 	var share := Effects.HURT_EVERY * CombatRules.DT
 	for s in targets:
-		if s.is_down() or arena.is_in_room(s.position):
+		if s.is_down() or arena.is_haven(s.position):
 			continue
 		if s.effects[Status.PLAGUE] > 0:
 			_spread_plague(s, targets, events)

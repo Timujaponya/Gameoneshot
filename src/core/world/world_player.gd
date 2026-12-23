@@ -45,6 +45,8 @@ enum Note {
 	PARTY_ASKED, PARTY_ASK_SENT, PARTY_JOINED, PARTY_LEFT, PARTY_FULL, PARTY_OTHER, PARTY_BUSY,
 	## GUIDE_HIRED'da kalan borç; GUIDE_ARRIVED'da ödenen | yerin yönü << 24.
 	GUIDE_HIRED, GUIDE_ARRIVED, GUIDE_UNSURE, GUIDE_WAITS, GUIDE_LEFT, GUIDE_FLED, GUIDE_DIED, GUIDE_AWAY, GUIDE_NO_WAY, GUIDE_NEWS,
+	## LAIR_STATE'te özün yüzdesi; DUNGEON_ENTERED'da kalan dakika (Dungeons).
+	LAIR_STATE, DUNGEON_ENTERED, DUNGEON_WEAK, DUNGEON_BUSY, DUNGEON_SPENT, DUNGEON_CLOSED,
 }
 
 ## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.
@@ -116,7 +118,7 @@ var open_tent := 0
 var open_worker := 0
 ## Baktığı yapı parçası (sandık, sancak, atölye); yoksa null.
 var open_piece: Piece
-## İçinde olduğu Inner Domain odası; dışarıdaysa -1. outside: girdiği yer.
+## İçinde olduğu oda (arena.rooms: Inner Domain ya da kapalı zindan); dışarıdaysa -1. outside: girdiği yer.
 var room := -1
 var outside := Vector3.ZERO
 var outside_yaw := 0.0

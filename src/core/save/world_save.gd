@@ -27,7 +27,7 @@ static func write(world: GameWorld) -> Dictionary:
 				"left": world.objects.longest_life(), "items": ItemData.write_all([flight.item] as Array[Item])})
 	var creatures: Array = []
 	for spot in world.creatures.spots:
-		creatures.append(0 if spot.is_alive else maxi(1, spot.born_at - tick))
+		creatures.append(0 if spot.is_alive else maxi(1, spot.born_at - tick) if spot.born_at < Creatures.NEVER else 0)
 	var merchants := {}
 	for station in world.economy.merchants:
 		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
@@ -37,7 +37,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
-		"engines": world.engines.to_data(), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(),
+		"engines": world.engines.to_data(), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
 		"workers": world.workers.to_data(),
 	}
 
@@ -74,10 +74,12 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		items.assign(ItemData.read_all(row.items, catalog).filter(func(item: Item) -> bool: return item != null))
 		if not items.is_empty():
 			# Sahibinin savaşçı numarası oturumla biter; ceset sahipsiz kalır.
-			world.objects.restore(int(row.kind), items, _vector(row.at), row.yaw, tick, int(row.left))
+			world.objects.restore(int(row.kind), items, world.dungeons.outside_of(_vector(row.at)), row.yaw, tick, int(row.left))
 	for i in mini(data.creatures.size(), world.creatures.spots.size()):
-		if data.creatures[i] > 0:
+		# Kapalı zindan kayda girmez; yeniden açılmayı bekler.
+		if data.creatures[i] > 0 and world.creatures.spots[i].born_at < Creatures.NEVER:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
+	world.dungeons.apply_data(data.get("lairs", {}))
 	world.nodes.apply_data(data.nodes, tick)
 	for i in world.layout.places.size():
 		var row: Dictionary = data.get("firsts", {}).get(world.layout.places[i].name, {})

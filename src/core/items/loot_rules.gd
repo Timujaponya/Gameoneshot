@@ -4,14 +4,15 @@ extends RefCounted
 ## kalabalıkla büyüyemez (B10 Sabit havuz, B18).
 
 
-## pool: loot_pools altındaki ad. zone_damage: BodyZones.Zone sırasıyla o bölgeye verilen can hasarı.
+## pool: loot_pools altındaki ad. zone_damage: BodyZones.Zone sırasıyla o bölgeye verilen can hasarı. share: tükenmiş
+## zindanda ganimet olasılığının kalan payı (B18).
 static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: PackedFloat32Array,
-		random: RandomNumberGenerator) -> Array[Item]:
+		random: RandomNumberGenerator, share: float = 1.0) -> Array[Item]:
 	var catalog := ItemCatalog.shared(balance)
 	var found: Array[Item] = []
 	var path := "loot_pools.%s." % pool
 	for entry: Array in balance.list(path + "items"):
-		if random.randf() < entry[1]:
+		if random.randf() < entry[1] * share:
 			found.append(Item.create(catalog.by_key(entry[0])))
 	var quality := int(balance.num(path + "quality")) if balance.has_value(path + "quality") else 0
 	if not balance.has_value(path + "gear_chance"):
@@ -24,7 +25,7 @@ static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: Pack
 		var item := catalog.by_id(Item.id_in(code))
 		var left := part_durability(item, zone_damage, toughness)
 		# Zar her parça için atılır ki bir parçanın kırılması ötekilerin sonucunu değiştirmesin.
-		var drops := random.randf() < chance
+		var drops := random.randf() < chance * share
 		if drops and left > 0.0:
 			found.append(Item.create(item, left))
 	return _refined(found, quality)

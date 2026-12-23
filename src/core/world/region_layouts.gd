@@ -8,6 +8,13 @@ const PEAK := Vector3(-135, 0, -150)
 const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
 const SITES_PER_KIND := 24
 const ROOMS := 8
+## Kapalı zindanlar: adı, dünyadaki kapısı, olağan yaratığı, bossu (B18). Bölge kuralları kapının yerinden gelir.
+const HALLS: Array[Array] = [
+	["Unutulmuş Mahzen", Vector3(110, 0, 22), "ghoul", "crypt_keeper"],
+	["Buzul Mahzeni", Vector3(-112, 0, -84), "frost_ghoul", "crypt_keeper"],
+	["Kor Mahzeni", Vector3(112, 0, -108), "ash_ghoul", "ember_warden"],
+]
+const HALL_GAP := 120.0
 
 
 class Clear:
@@ -113,10 +120,16 @@ static func world() -> RegionLayout:
 	_lay_black(layout, clear)
 	_lay_borders(layout, clear)
 	_lay_cliffs(layout, clear)
+	_lay_warren(layout, Vector3(150, 0, 24), clear)
+	for hall in HALLS:
+		layout.arena.terrain.settle(hall[1], 6.0)
+		clear.keep(hall[1], 7.0)
 	_scatter(layout, clear, Rect2(-240, -240, 480, 480), 1150, 5521)
 	for quarter in 4:
 		_add_sites(layout, clear, Rect2((quarter % 2) * 240 - 240, (quarter / 2) * 240 - 240, 240, 240), 411 + quarter)
 	_dig_rooms(layout)
+	for hall in HALLS:
+		_dig_hall(layout, hall[0], hall[1], hall[2], hall[3])
 	return layout
 
 
@@ -134,7 +147,8 @@ static func _start(key: String, name: String, half_extent: float) -> RegionLayou
 static func _dig_rooms(layout: RegionLayout) -> void:
 	for i in ROOMS:
 		layout.rooms.append(Vector3(layout.arena.half_extent + CombatArena.ROOM_GAP + 200.0 + i * 120.0, 0, 0))
-	layout.arena.rooms = layout.rooms
+	layout.arena.rooms = layout.rooms.duplicate()
+	layout.arena.haven_count = ROOMS
 	for i in ROOMS:
 		for entry: Array in [
 			["door", "Çıkış", Vector3(0, 0, 6.6), Vector3(1.8, 3.2, 0.5)],
@@ -146,6 +160,70 @@ static func _dig_rooms(layout: RegionLayout) -> void:
 		]:
 			_add_station(layout, entry[0], entry[1], "", layout.rooms[i], entry[2], entry[3])
 			layout.stations[-1].room = i
+
+
+## Yürüyerek girilen açık zindan: damsız dehliz, sarı dilimin siyaha bakan ucunda (B17 Kesintisiz dünya, B18).
+static func _lay_warren(layout: RegionLayout, at: Vector3, clear: Clear) -> void:
+	if layout.arena.terrain:
+		layout.arena.terrain.settle(at, 20.0)
+	at.y = layout.arena.base_height(at.x, at.z)
+	var lair := RegionLayout.Lair.new()
+	lair.name = "Kör Dehliz"
+	lair.position = at
+	lair.radius = 24.0
+	layout.lairs.append(lair)
+	_build_warren(layout.arena, at)
+	for camp in _warren_camps(layout, at, "ghoul", "crypt_keeper"):
+		layout.camps.append(camp)
+	layout.add_place(lair.name, at, 20.0)
+	clear.keep(at, 21.0)
+
+
+## Dört duvar ve iki perde: güney dehlizinden doğudaki salona, oradan batıdaki boss odasına geçilir. Kapalı ve açık
+## zindanın planı birdir; güneybatıdaki açıklık giriştir.
+static func _build_warren(arena: CombatArena, at: Vector3) -> void:
+	for wall: Array in [
+		[Vector2(0, -16), Vector2(33, 1)], [Vector2(-16, 0), Vector2(1, 33)], [Vector2(16, 0), Vector2(1, 33)],
+		[Vector2(-14.25, 16), Vector2(4.5, 1)], [Vector2(3.5, 16), Vector2(26, 1)],
+		[Vector2(-3.5, 5), Vector2(25, 1)], [Vector2(-1, -11), Vector2(1, 10)], [Vector2(-1, 3), Vector2(1, 4)],
+	]:
+		arena.add_on_ground(at.x + wall[0].x, at.z + wall[0].y, Vector3(wall[1].x, 4.4, wall[1].y), 0.0, "dungeon")
+	for pillar: Vector2 in [Vector2(5, -10), Vector2(11, -4), Vector2(-11, -11), Vector2(-5, 0)]:
+		arena.add_on_ground(at.x + pillar.x, at.z + pillar.y, Vector3(1.3, 4.5, 1.3), 0.3, "pillar")
+
+
+static func _warren_camps(layout: RegionLayout, at: Vector3, common: String, boss: String) -> Array[RegionLayout.Camp]:
+	var camps: Array[RegionLayout.Camp] = [
+		layout.make_camp(common, at + Vector3(6, 0, 10.5), 3, 2.6),
+		layout.make_camp(common, at + Vector3(8, 0, -8), 4, 3.2),
+		layout.make_camp(boss, at + Vector3(-8.5, 0, -6), 1, 0.0),
+	]
+	for camp in camps:
+		camp.lair = layout.lairs.size() - 1
+	return camps
+
+
+## Zindan özüyle açılan kapalı zindan ve dünyadaki kapısı. İçi, Inner Domain odalarının ötesindedir.
+static func _dig_hall(layout: RegionLayout, name: String, gate: Vector3, common: String, boss: String) -> void:
+	var arena := layout.arena
+	var center := arena.rooms[-1] + Vector3(HALL_GAP, 0, 0)
+	arena.rooms.append(center)
+	gate.y = arena.base_height(gate.x, gate.z)
+	var lair := RegionLayout.Lair.new()
+	lair.name = name
+	lair.position = gate
+	lair.radius = 6.0
+	lair.room = arena.rooms.size() - 1
+	lair.center = center
+	lair.door = center + Vector3(-13.2, 0, 13.0)
+	layout.lairs.append(lair)
+	_build_warren(arena, center)
+	lair.camps = _warren_camps(layout, center, common, boss)
+	_add_station(layout, "rift", name, "", gate + Vector3(0, 0, -1), Vector3(0, 0, -0.01), Vector3(2.2, 3.6, 0.6))
+	layout.stations[-1].lair = layout.lairs.size() - 1
+	lair.facing = Vector3(0, 0, 1)
+	_add_station(layout, "door", "Çıkış", "", center, Vector3(-11.0, 0, 15.6), Vector3(1.8, 3.2, 0.5))
+	layout.stations[-1].room = lair.room
 
 
 ## Güneybatıda yerleşim, arada üç gulyabani yuvası ve bir ruh taşı, kuzeydoğuda Bekçi'nin yıkıntısı.

@@ -112,7 +112,7 @@ func _show_details() -> void:
 		UiKit.label(_details, "Bir eşya seç. Sürükleyerek taşı, çift tıklayarak kullan.\nÖlünce çantanın tamamı cesedinde kalır.", UiKit.DIM, 13)
 		return
 	var facts: PackedStringArray = [UiKit.item_name(item)]
-	if item.def.wears_out():
+	if item.def.wears_out() or item.def.opens_dungeon:
 		facts.append_array(UiKit.facts_of(item))
 	facts.append("%.1f kg" % item.kg())
 	if item.def.warmth > 0.0:
