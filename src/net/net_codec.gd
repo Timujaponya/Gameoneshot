@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 13
+const VERSION := 14
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -247,6 +247,7 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 static func growth(player: WorldPlayer) -> PackedByteArray:
 	var out := _start(Kind.GROWTH)
 	out.put_float(player.growth.general)
+	out.put_float(player.growth.companion)
 	for i in player.growth.xp.size():
 		out.put_float(player.growth.xp[i])
 		out.put_u16(player.growth.surpass[i])
@@ -258,6 +259,7 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
 	var reader := _reader(data)
 	var message := Growth.new(book)
 	message.general = reader.real()
+	message.companion = reader.real()
 	for i in message.xp.size():
 		message.xp[i] = reader.real()
 		message.surpass[i] = reader.u16()

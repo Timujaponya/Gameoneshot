@@ -27,7 +27,7 @@ class Mastery:
 	var key := ""
 	var name := ""
 	var path := 0
-	## Yoksa dal henüz açık değildir (V-60).
+	## Dalın üçüncü yuvası (V-60).
 	var ability: AbilityDef
 	var passive := Edges.Kind.WEAPON
 	var passive_share := 0.0

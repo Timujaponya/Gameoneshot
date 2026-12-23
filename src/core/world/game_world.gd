@@ -108,6 +108,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	combat.arrows = ArrowTip.shared(balance)
 	servants = Servants.new(balance, combat)
 	experience = Experience.new(balance)
+	servants.companion_level = func(id: int) -> int:
+		return experience.book.level_of(players[id].growth.companion) if players.has(id) else 0
 	objects = WorldObjects.new(balance, random)
 	creatures = Creatures.new(balance, region, combat, objects, random)
 	nodes = ResourceNodes.new(balance, region, risk, random)

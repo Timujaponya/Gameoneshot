@@ -303,13 +303,18 @@ static func _try_skill(s: FighterState, slot: int, def: FighterDef, rules: Comba
 	var ability := rules.book.in_slot(s, def, slot)
 	if ability == null:
 		events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
+	elif s.effects[Effects.Status.SILENCE] > 0 and slot != AbilityBook.Slot.BREAK:
+		events.append(_denied(s, CombatEvent.Lack.SILENCED))
 	elif s.cooldowns[slot] > 0:
 		events.append(_denied(s, CombatEvent.Lack.COOLDOWN))
 	elif s.essence < ability.essence:
 		events.append(_denied(s, CombatEvent.Lack.ESSENCE))
 	elif ability.stamina > 0.0 and (s.exhausted or s.stamina < ability.stamina):
 		events.append(_denied(s, CombatEvent.Lack.STAMINA))
+	elif ability.blood > 0.0 and s.health <= ability.blood:
+		events.append(_denied(s, CombatEvent.Lack.HEALTH))
 	else:
+		s.health -= ability.blood
 		if ability.stamina > 0.0:
 			spend_stamina(s, ability.stamina, rules)
 		if ability.essence > 0.0:
@@ -449,7 +454,7 @@ static func _regenerate(s: FighterState, def: FighterDef, rules: CombatRules) ->
 		s.exhausted = false
 	if not s.in_combat():
 		# 9.21: yara doğal iyileşmeyi engeller.
-		var healing := def.health * rules.rest_health_fraction * CombatRules.DT
+		var healing := def.health * rules.rest_health_fraction * CombatRules.DT * Effects.healing(s, rules)
 		healing *= 1.0 - rules.wound_health_regen * wound_effect(s, BodyZones.Zone.TORSO, rules)
 		healing *= 1.0 - rules.chill_health_regen * s.chill
 		s.health = maxf(s.health, minf(max_health(s, def, rules), s.health + healing))

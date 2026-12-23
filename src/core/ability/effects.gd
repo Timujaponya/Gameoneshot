@@ -2,13 +2,17 @@ class_name Effects
 extends RefCounted
 ## Savaşçının üstündeki süreli etkiler: kontrol ve azalan verim (9.1-9.3), element etkileşimi (9.5).
 
-enum Status { BURN, POISON, FROST, SLOW, WET, SUNDER, ROOT, STUN, RESIST, COUNTER }
+enum Status { BURN, POISON, FROST, SLOW, WET, SUNDER, ROOT, STUN, RESIST, COUNTER, WARD, PLAGUE, SILENCE }
 
-const KEYS: Array[String] = ["burn", "poison", "frost", "slow", "wet", "sunder", "root", "stun", "resist", "counter"]
-const NAMES: Array[String] = ["yanıyor", "zehirli", "donmuş", "yavaşladı", "ıslak", "zırhı gevşek", "köklendi", "sersem", "dirençli", "karşı duruşta"]
-const COUNT := 10
+const KEYS: Array[String] = ["burn", "poison", "frost", "slow", "wet", "sunder", "root", "stun", "resist", "counter", "ward", "plague",
+		"silence"]
+const NAMES: Array[String] = ["yanıyor", "zehirli", "donmuş", "yavaşladı", "ıslak", "zırhı gevşek", "köklendi", "sersem", "dirençli", "karşı duruşta",
+		"korunuyor", "vebalı", "susturuldu"]
+const COUNT := 13
 ## Ortak direnç paylaşan sert kontroller (9.2).
-const HARD: Array[Status] = [Status.ROOT, Status.STUN]
+const HARD: Array[Status] = [Status.ROOT, Status.STUN, Status.SILENCE]
+## Arındırmanın sildikleri.
+const FOUL: Array[Status] = [Status.BURN, Status.POISON, Status.PLAGUE]
 ## Sürekli hasarın işlendiği aralık.
 const HURT_EVERY := 30
 
@@ -26,7 +30,7 @@ static func read(balance: Node, path: String) -> Dictionary[int, int]:
 
 
 static func none() -> PackedInt32Array:
-	return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 
 ## Etkilerin yürüyüşe payı; köklenmişken 0.
@@ -43,6 +47,11 @@ static func pace(s: FighterState, rules: CombatRules) -> float:
 
 static func is_controlled(s: FighterState) -> bool:
 	return s.effects[Status.ROOT] > 0 or s.effects[Status.STUN] > 0
+
+
+## Vebalıda her iyileşme zayıf işler.
+static func healing(s: FighterState, rules: CombatRules) -> float:
+	return rules.plague_heal if s.effects[Status.PLAGUE] > 0 else 1.0
 
 
 ## Her adımda: süreler azalır, kontrolsüz geçen sürede direnç sıfırlanır.

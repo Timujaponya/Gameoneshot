@@ -114,6 +114,9 @@ var poison_per_s := 0.0
 var frost_speed := 0.0
 var slow_speed := 0.0
 var sunder_armor := 0.0
+var ward_damage := 1.0
+var plague_heal := 1.0
+var plague_range := 0.0
 var shock_factor := 0.0
 var shock_stun_ticks := 0
 var freeze_stun_ticks := 0
@@ -263,7 +266,7 @@ func _load_abilities(balance: Node) -> void:
 	control_steps = PackedFloat32Array(balance.list("control.steps"))
 	control_window_ticks = to_ticks(balance.num("control.window_s"))
 	control_immune_ticks = to_ticks(balance.num("control.immune_s"))
-	for key: String in ["burn_per_s", "poison_per_s", "frost_speed", "slow_speed", "sunder_armor"]:
+	for key: String in ["burn_per_s", "poison_per_s", "frost_speed", "slow_speed", "sunder_armor", "ward_damage", "plague_heal", "plague_range"]:
 		set(key, balance.num("statuses." + key))
 	for key: String in ["shock_factor", "steam_factor", "gust_range"]:
 		set(key, balance.num("elements." + key))

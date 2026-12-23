@@ -25,6 +25,7 @@ const STATUS_COLORS: Dictionary[Effects.Status, Color] = {
 	Effects.Status.BURN: Color(1.0, 0.35, 0.05), Effects.Status.FROST: Color(0.3, 0.65, 1.0),
 	Effects.Status.POISON: Color(0.35, 0.75, 0.1), Effects.Status.STUN: Color(0.95, 0.85, 0.3),
 	Effects.Status.ROOT: Color(0.55, 0.4, 0.2), Effects.Status.COUNTER: Color(1.0, 0.85, 0.5),
+	Effects.Status.SILENCE: Color(0.45, 0.25, 0.6), Effects.Status.WARD: Color(0.75, 0.7, 0.45),
 	Effects.Status.WET: Color(0.15, 0.3, 0.5),
 }
 const GEAR_PARTS: Dictionary[int, Array] = {
@@ -48,8 +49,9 @@ var is_beast := false
 var beast_model := BEAST_MODEL
 ## Bacak salınımı; hortlağın eteği tam adımda ikiye ayrılır.
 var leg_swing := 0.75
-## Bacaksız, kolsuz, yerinde duran taret.
+## Bacaksız, kolsuz, yerinde duran taret ya da barikat.
 var is_machine := false
+var is_barricade := false
 ## 1 altında yarı saydam (hayalet).
 var solidity := 1.0
 ## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
@@ -124,6 +126,21 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.tint = Color(0.75, 1.35, 0.6)
 		"turret":
 			view.is_machine = true
+		"barricade":
+			view.is_machine = true
+			view.is_barricade = true
+		"hound":
+			view.is_beast = true
+			view.tint = Color(0.55, 0.45, 0.35)
+		"herald":
+			view.is_beast = true
+			view.beast_model = WRAITH_MODEL
+			view.leg_swing = 0.2
+			view.solidity = 0.8
+			view.tint = Color(2.4, 2.1, 1.3)
+		"demon":
+			view.is_beast = true
+			view.tint = Color(1.5, 0.25, 0.2)
 		"guard":
 			view.cloth = Color(0.16, 0.2, 0.28)
 			view.accent = Color(0.18, 0.28, 0.46)
@@ -147,7 +164,9 @@ func setup(new_def: FighterDef) -> void:
 	add_child(_sign)
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
-	if is_machine:
+	if is_barricade:
+		_build_barricade()
+	elif is_machine:
 		_build_turret()
 	elif is_wooden:
 		_build_body(def)
@@ -348,6 +367,9 @@ func _cast_pose(ability: AbilityDef, tick: float) -> Array:
 		# Silahla biçme: yetenek kadar geniş bir yay.
 		var arc := minf(ability.half_arc, PI)
 		_edge_normal = Vector3.UP
+		if ability.is_channel():
+			# Süren biçme her vuruşta baştan döner.
+			progress = fposmod((tick - ability.windup) / ability.every, 1.0) if tick < ability.windup + ability.active else 1.0
 		var angle := -arc * charge if not is_out else lerpf(-arc, arc, progress)
 		return [Vector3(-sin(-angle) * 0.4, 1.12, -cos(angle) * 0.4), Vector3(-sin(-angle), 0.05, -cos(angle)).normalized(), is_out and progress < 1.0]
 	if ability.shape == AbilityDef.Shape.AREA and ability.hit.damage_type == "blunt":
@@ -579,6 +601,15 @@ func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
 	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
 
 
+## Sivri kazıklar ve kuşak; geçici şekil (ASSETS_TODO.md).
+func _build_barricade() -> void:
+	for i in 3:
+		var stake := _add(_body, _box(0.16, 1.5, 0.16), Vector3((i - 1) * 0.27, 0.72, 0.05 * (i % 2)), Color(0.33, 0.24, 0.15), Zone.TORSO)
+		stake.rotation = Vector3(-0.22, 0, (i - 1) * 0.06)
+	for height: float in [0.45, 1.0]:
+		_add(_body, _box(0.86, 0.12, 0.08), Vector3(0, height, 0.1), Color(0.26, 0.18, 0.11), Zone.TORSO)
+
+
 ## Modelin kolları durur; kiriş ve ok çekişle oynar.
 func _build_turret() -> void:
 	var model: Node3D = TURRET_MODEL.instantiate()
@@ -595,7 +626,8 @@ func _build_turret() -> void:
 
 
 func _pose_turret(s: FighterState, rules: CombatRules) -> void:
-	WeaponProps.pull(_bow, Archery.draw_of(s, rules) if s.action == Action.DRAW else 0.0, s.action == Action.DRAW)
+	if _bow:
+		WeaponProps.pull(_bow, Archery.draw_of(s, rules) if s.action == Action.DRAW else 0.0, s.action == Action.DRAW)
 	_body.rotation.x = 1.3 if s.is_down() else 0.0
 
 

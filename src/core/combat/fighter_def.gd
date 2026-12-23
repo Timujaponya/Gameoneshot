@@ -4,7 +4,8 @@ extends RefCounted
 
 ## Ağda giden tür numarası bu listedeki yerdir.
 const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden",
-		"wraith", "raised_ghoul", "turret", "guard", "holy_guard"]
+		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
+		"demon", "barricade"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.

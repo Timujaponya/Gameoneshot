@@ -49,15 +49,28 @@ var self_heal := 0.0
 var drain := 0.0
 ## Effects.Status -> adım.
 var own_effects: Dictionary[int, int] = {}
+## radius içindeki dostlara, kendisi dâhil.
+var ally_effects: Dictionary[int, int] = {}
 ## Sert kontrolü çözer (9.3).
 var frees := false
+## İyileştirdiği dosttan yanma, zehir ve vebayı siler.
+var cleanses := false
+## Kanalizenin son vuruşunda alandaki yerdeki dostları kaldırır.
+var revives := false
+## Kendi canından ödenen bedel.
+var blood := 0.0
 
 var count := 1
 var spread := 0.0
+## Yan yana kurulan alanların ya da çağrıların arası, metre.
+var gap := 0.0
+## Mermi savaşçıda durmaz, arkasındakine de çarpar.
+var pierces := false
 var speed := 0.0
 var gravity := 0.0
 var rise := 0.0
 var burst := 0.0
+## Çağrıda 0: süresizdir.
 var life := 0
 
 var arm := 0
@@ -65,6 +78,10 @@ var limit := 0
 var triggers := false
 var breaks := false
 var hides := false
+## İkinci kullanış, en çok tether metre ötedeki alana geri döndürür. settle: ikisi arasındaki bekleme.
+var returns := false
+var tether := 0.0
+var settle := 0
 
 var summons := ""
 ## Bu uzaklıkta bir yaratık ölüsü ister.
@@ -82,13 +99,14 @@ static func load_from(balance: Node, ability_key: String) -> AbilityDef:
 	if def.cast < 0 or def.shape < 0:
 		push_error("Yeteneğin türü ya da biçimi bilinmiyor: %s" % ability_key)
 	for field: String in ["stamina", "essence", "move", "dash", "offset", "radius", "length", "heal", "self_heal", "drain",
-			"speed", "gravity", "burst", "needs_body"]:
+			"speed", "gravity", "burst", "needs_body", "blood", "gap", "tether"]:
 		def.set(field, _num(balance, path + field))
 	for field: String in ["turn", "rise", "spread"]:
 		def.set(field, deg_to_rad(_num(balance, path + field)))
-	for field: String in ["still", "evades", "ghost", "remote", "with_weapon", "frees", "triggers", "breaks", "hides"]:
+	for field: String in ["still", "evades", "ghost", "remote", "with_weapon", "frees", "triggers", "breaks", "hides", "cleanses",
+			"revives", "pierces", "returns"]:
 		def.set(field, balance.has_value(path + field))
-	for field: String in ["cooldown", "windup", "active", "recovery", "life", "arm"]:
+	for field: String in ["cooldown", "windup", "active", "recovery", "life", "arm", "settle"]:
 		def.set(field, CombatRules.to_ticks(_num(balance, path + field + "_s")))
 	def.active = maxi(1, def.active)
 	def.every = CombatRules.to_ticks(_num(balance, path + "every_s")) if balance.has_value(path + "every_s") else def.active
@@ -99,6 +117,7 @@ static func load_from(balance: Node, ability_key: String) -> AbilityDef:
 	if balance.has_value(path + "summons"):
 		def.summons = balance.text(path + "summons")
 	def.own_effects = Effects.read(balance, path + "own_effects")
+	def.ally_effects = Effects.read(balance, path + "ally_effects")
 	var effects := Effects.read(balance, path + "effects")
 	if balance.has_value(path + "damage") or not effects.is_empty():
 		def.hit = AttackDef.new()
@@ -122,6 +141,11 @@ func phase_at(tick: int) -> AttackDef.Phase:
 
 func is_channel() -> bool:
 	return cast == Cast.CHANNELED
+
+
+## Süresiz tek yoldaş çağrısı (B8 Beastmaster).
+func is_lasting() -> bool:
+	return shape == Shape.SUMMON and life == 0
 
 
 ## Kesilebildiği süre: anlık hiç; hazırlıklı ve kurulumlu hazırlıkta; kanalize bitene dek (B3 Cast tipleri).

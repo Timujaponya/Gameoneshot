@@ -17,7 +17,8 @@ class Summons:
 	## Çağrılıp henüz dünyaya gelmemiş varlık; Servants yerine getirir.
 	var source := 0
 	var ability: AbilityDef
-	var position := Vector3.ZERO
+	## Her birinin geleceği yer.
+	var spots: Array[Vector3] = []
 	var yaw := 0.0
 
 
@@ -330,7 +331,11 @@ func shield_center(s: FighterState) -> Variant:
 func heal(id: int, amount: float, source: int, ability: int, events: Array[CombatEvent]) -> void:
 	var s := fighters[id]
 	var limit := FighterStep.max_health(s, defs[id], rules)
-	var healed := minf(amount, limit - s.health)
+	var spell := rules.book.by_id(ability)
+	if spell and spell.cleanses and not s.is_down():
+		for status in Effects.FOUL:
+			s.effects[status] = 0
+	var healed := minf(amount * Effects.healing(s, rules), limit - s.health)
 	if s.is_down() or healed <= 0.0:
 		return
 	s.health += healed
@@ -446,10 +451,24 @@ func _suffer(targets: Array[FighterState], events: Array[CombatEvent]) -> void:
 	for s in targets:
 		if s.is_down() or arena.is_in_room(s.position):
 			continue
+		if s.effects[Status.PLAGUE] > 0:
+			_spread_plague(s, targets, events)
 		for pair: Array in [[Status.BURN, rules.burn_per_s, _burners], [Status.POISON, rules.poison_per_s, _poisoners]]:
 			if s.effects[pair[0]] > 0 and not s.is_down():
 				s.combat_ticks = rules.in_combat_ticks
 				_lose_health(s, pair[1] * share, pair[2].get(s.id, -1), events)
+
+
+## Veba vebalının yanındakine yarı süreyle geçer; sönene dek yayılır (B8 Plaguebringer).
+func _spread_plague(from: FighterState, targets: Array[FighterState], events: Array[CombatEvent]) -> void:
+	var source: int = _poisoners.get(from.id, -1)
+	var left := from.effects[Status.PLAGUE] / 2
+	if left < Effects.HURT_EVERY or not fighters.has(source):
+		return
+	for s in targets:
+		if s.id != from.id and not s.is_down() and s.effects[Status.PLAGUE] == 0 and not is_ally(source, s.id) \
+				and s.position.distance_to(from.position) <= rules.plague_range:
+			afflict(s, {Status.POISON: left, Status.PLAGUE: left}, source, events)
 
 
 func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets: Array[FighterState]) -> Array[FighterState]:
@@ -547,6 +566,9 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 	if attacker:
 		attacker.combat_ticks = rules.in_combat_ticks
 	target.combat_ticks = rules.in_combat_ticks
+	if strike.projectile and defence != Action.FREE:
+		# Delip geçen mermi de savunmada durur.
+		projectiles.erase(strike.projectile.id)
 	if defence == Action.PARRY:
 		_parry(strike, events)
 		return
@@ -596,6 +618,8 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 		if attack.damage_type == "wind" and had_burn:
 			_spread_fire(target, strike.source, events)
 	event.damage *= share * strike.power
+	if target.effects[Status.WARD] > 0:
+		event.damage *= rules.ward_damage
 	if defence != Action.BLOCK:
 		zone_damage[target.id][contact.zone] += event.damage
 	events.append(event)
@@ -641,6 +665,7 @@ func _parry(strike: Strike, events: Array[CombatEvent]) -> void:
 	elif is_counter:
 		var shot := strike.projectile
 		shot.source = target.id
+		shot.hit_ids.clear()
 		shot.velocity = target.forward() * shot.velocity.length()
 		shot.position = target.position + Caster.HAND.rotated(Vector3.UP, target.yaw)
 		shot.left = maxi(shot.left, CombatRules.TICK_RATE)

@@ -17,6 +17,9 @@ const NAMED: Dictionary[String, Color] = {
 	"shadow_step": Color(0.35, 0.3, 0.5), "smoke": Color(0.5, 0.5, 0.52), "turret": Color(0.62, 0.5, 0.36),
 	"call_wraith": Color(0.62, 0.45, 0.9), "raise_dead": Color(0.5, 0.7, 0.4), "sanctuary": HEAL, "life_wave": HEAL,
 	"life_tether": HEAL, "riposte": Color(1.0, 0.86, 0.55), "venom_cut": Color(0.5, 0.75, 0.25), "break_free": Color(0.9, 0.85, 0.7),
+	"shield_call": Color(0.9, 0.8, 0.45), "call_hound": Color(0.6, 0.45, 0.3), "renewal": HEAL, "plague_bolt": Color(0.45, 0.6, 0.15),
+	"hush": Color(0.45, 0.25, 0.6), "shadow_gate": Color(0.35, 0.3, 0.5), "call_herald": Color(0.95, 0.88, 0.6),
+	"call_demon": Color(0.75, 0.15, 0.1), "barricade": Color(0.62, 0.5, 0.36), "elixir_flask": Color(0.35, 0.75, 0.65),
 }
 
 class Puff:
@@ -73,7 +76,7 @@ func show_event(event: CombatEvent, book: AbilityBook) -> void:
 			if ability.shape == AbilityDef.Shape.SUMMON:
 				_puff(event.position + Vector3.UP * 0.2, 1.3, color_of(ability), 0.7)
 			elif ability.shape == AbilityDef.Shape.SELF:
-				_puff(event.position + Vector3.UP * 1.0, 1.0, color_of(ability), 0.35)
+				_puff(event.position + Vector3.UP * 1.0, maxf(1.0, ability.radius), color_of(ability), 0.35)
 
 
 ## Tek seferlik alan yeteneğinin vurduğu yer.
@@ -180,6 +183,12 @@ func _build_field(ability: AbilityDef, is_friend: bool) -> Node3D:
 	var edge := _mesh(root, ring, FRIEND if is_friend else FOE, 0.9)
 	edge.name = "Ring"
 	edge.position.y = 0.06
+	if ability.returns:
+		# Geride kalan gölge.
+		var shade := CapsuleMesh.new()
+		shade.radius = 0.24
+		shade.height = 1.7
+		_mesh(root, shade, color_of(ability), 0.4).position.y = 0.9
 	if ability.triggers:
 		var trap: Node3D = (SNARE if ability.burst <= 0.0 else MINE).instantiate()
 		ModelPaint.light_up(trap, "mat_glow", 1.2)
@@ -208,6 +217,11 @@ func _show_streams(states: Dictionary[int, FighterState], rules: CombatRules) ->
 			_streams[id].set_meta(&"ability", ability.id)
 		_streams[id].global_position = s.position + Vector3.UP * 1.1
 		_streams[id].rotation.y = s.yaw
+		if ability.shape == AbilityDef.Shape.AREA and ability.half_arc >= 1.5:
+			var beat := fposmod(float(s.action_tick - ability.windup) / ability.every, 1.0)
+			_streams[id].global_position = s.position + Vector3.UP * 0.1
+			_streams[id].scale = Vector3.ONE * ability.radius * lerpf(0.35, 1.0, ease(beat, 0.4))
+			continue
 		var length := maxf(ability.length, ability.radius)
 		if ability.shape == AbilityDef.Shape.BEAM:
 			length = _beam_end(s, ability, states)
@@ -240,6 +254,10 @@ func _is_streaming(s: FighterState, rules: CombatRules) -> bool:
 func _build_stream(ability: AbilityDef) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
+	if ability.shape == AbilityDef.Shape.AREA and ability.half_arc >= 1.5:
+		# Çevreye işleyen kanalize: her vuruşta açılan halka.
+		_mesh(root, slice(PI), color_of(ability), 0.2)
+		return root
 	for i in 26:
 		var ball := SphereMesh.new()
 		ball.radius = 0.32 if ability.half_arc < 1.5 else 0.13

@@ -7,6 +7,8 @@ var path := 0
 var mastery := 0
 ## Bütün anlamlı faaliyetlerin toplamı (keşif XP'si Chart'tadır ve ayrıca eklenir).
 var general := 0.0
+## Yoldaşın kendi birikimi (B8 Beastmaster); çağrılmadığında da durur.
+var companion := 0.0
 ## SkillBook.all sırasıyla.
 var xp: PackedFloat32Array = []
 var surpass: PackedInt32Array = []
