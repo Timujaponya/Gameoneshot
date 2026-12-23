@@ -30,7 +30,7 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 ## Üretim sırası
 
-Sıra: Aşama 5, Aşama 6'nın kalanı. Ölçü genişlik × yükseklik × derinlik, metre.
+Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7. Ölçü genişlik × yükseklik × derinlik, metre.
 
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
@@ -48,6 +48,25 @@ Sıra: Aşama 5, Aşama 6'nın kalanı. Ölçü genişlik × yükseklik × derin
 8. Duman ve alev dokusu: yumuşak kenarlı, saydam, 256 px.
 9. Yetenek simgeleri: 25 adet, 64 px, adlar `data/balance/abilities.json` anahtarları.
 10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
+
+**Aşama 7** (hepsinin geçici şekli oyunda çalışıyor)
+
+11. Kasaba, pivot kutu merkezi, alt 0,4 m gömülü, önü -Z: muhafız masası `prop_guard_desk` 1,8 × 1,2 × 0,8; lonca kâtibi masası `prop_registry_desk` 1,6 × 1,1 × 0,8. Görev panosu 2,0 × 2,2 × 0,4 Aşama 5 sırasındaki `prop_board` ile gelir ve onun önü +Z'dir.
+12. Zırh takımı, düğüm adları `chr_wanderer` ile aynı: `gear_guard`, `gear_holy_guard`.
+13. Yapı parçaları, üç malzeme için ayrı model (`_wood`, `_stone`, `_metal`). Pivot `Piece.place_of` noktası, yani parçanın alt ortası; genişlik X, kalınlık Z. Komşu parçalar birleşeceği için ağ kutunun dışına taşmaz.
+    - `prop_build_foundation` 3 × 1,2 × 3, pivotun altında kalır
+    - `prop_build_wall` 3 × 2,6 × 0,3
+    - `prop_build_gate` 3 × 2,6 × 0,24
+    - `prop_build_floor` 3 × 0,2 × 3, pivotun altında kalır
+    - `prop_build_stair` 1,6 × 2,8 × 3, 10 basamak, -Z yönüne çıkar, altı dolu
+    - `prop_build_pillar` 0,45 × 2,6 × 0,45
+14. Tek modelli parçalar: `prop_build_plate` 2,4 × 1,8 × 0,46 (merkezi pivotun 1,3 m üstünde), `prop_build_chest` 1,1 × 0,7 × 0,7, `prop_build_banner` direk 0,2 × 3 × 0,2 ve ayrı malzemeli bez (`mat_cloth`, rengi kodla), `prop_build_workshop` 1,8 × 1 × 0,9.
+15. Moloz: `prop_rubble_wood`, `prop_rubble_stone`, `prop_rubble_metal`, yaklaşık 2 × 0,8 × 1,5.
+16. Çatlak: `tex_crack_albedo`, saydam, 512 px. Her parçanın çatlak modeli yerine hasarlı parçanın üstüne bu doku konur.
+17. Kuşatma, atış yönü -Z, pivot yerde:
+    - `prop_ballista`: kundak kökte, dönen üst gövde `Arm` (pivotu (0, 1,1, 0)), kuşatma oku `Arm/Load`
+    - `prop_catapult`: üç parça `Base`, `Frame`, `Arm` (pivotu (0, 0,55, -0,3), kepçe +Z ucunda), taş `Arm/Load`
+    - `prop_siege_bolt` ve `prop_siege_stone`: havadaki mermiler
 
 ## Üreten kaydı
 
