@@ -98,6 +98,10 @@ static func _model_of(def: ItemDef) -> Node3D:
 		var weapon: Node3D = (FighterView.WEAPONS[def.weapon][0] as PackedScene).instantiate()
 		weapon.position = Vector3(0, 0.08, 0.5)
 		return weapon
+	if def.weapon == "bow":
+		var bow := WeaponProps.bow()
+		bow.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.1, 0))
+		return bow
 	if def.slot < ItemDef.Slot.HEAD:
 		return null
 	# Kuşanılan ağın aynısı, yere indirilmiş.

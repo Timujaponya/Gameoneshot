@@ -13,14 +13,24 @@ const PRESSES: Dictionary[StringName, int] = {
 	&"interact": CombatInput.Press.INTERACT,
 	&"finish": CombatInput.Press.FINISH,
 	&"ritual": CombatInput.Press.RITUAL,
+	&"skill_1": CombatInput.Press.SKILL_1,
+	&"skill_2": CombatInput.Press.SKILL_2,
+	&"skill_3": CombatInput.Press.SKILL_3,
+	&"skill_4": CombatInput.Press.SKILL_4,
+	&"skill_5": CombatInput.Press.SKILL_5,
+	&"swap_weapon": CombatInput.Press.SWAP,
+	&"focus": CombatInput.Press.FOCUS,
 }
 const KEYS: Dictionary[StringName, Key] = {
 	&"move_forward": KEY_W, &"move_back": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
 	&"attack_heavy": KEY_R, &"dodge": KEY_SPACE, &"parry": KEY_Q, &"sprint": KEY_SHIFT, &"jump": KEY_F,
 	&"toggle_camera": KEY_V, &"reset_training": KEY_T, &"toggle_help": KEY_H, &"release_mouse": KEY_ESCAPE,
 	&"interact": KEY_E, &"finish": KEY_G, &"ritual": KEY_B, &"invite": KEY_Y, &"toggle_bag": KEY_I,
-	&"trade": KEY_T, &"craft": KEY_C, &"toggle_map": KEY_M, &"quick_heal": KEY_1, &"quick_stamina": KEY_2,
-	&"dummy_fight": KEY_1, &"dummy_still": KEY_2, &"dummy_guard": KEY_3, &"dummy_swing": KEY_4,
+	&"trade": KEY_T, &"craft": KEY_C, &"toggle_map": KEY_M, &"quick_heal": KEY_5, &"quick_stamina": KEY_6,
+	&"skill_1": KEY_1, &"skill_2": KEY_2, &"skill_3": KEY_3, &"skill_4": KEY_4, &"skill_5": KEY_X,
+	&"swap_weapon": KEY_TAB, &"focus": KEY_Z, &"toggle_path": KEY_K,
+	&"dummy_fight": KEY_F1, &"dummy_still": KEY_F2, &"dummy_guard": KEY_F3, &"dummy_swing": KEY_F4,
+	&"next_class": KEY_C, &"next_mastery": KEY_M, &"next_weapon": KEY_N,
 }
 const MOUSE: Dictionary[StringName, MouseButton] = {
 	&"attack_light": MOUSE_BUTTON_LEFT, &"block": MOUSE_BUTTON_RIGHT, &"attack_heavy": MOUSE_BUTTON_MIDDLE,

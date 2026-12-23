@@ -239,13 +239,12 @@ func damage_share(attacker_id: int, target_id: int) -> float:
 
 ## Çağrının sahibi; çağrı değilse kendisi.
 func lord_of(id: int) -> int:
-	return fighters[id].master if fighters.has(id) and fighters[id].master != 0 else id
+	return Relations.lord_of(fighters[id]) if fighters.has(id) else id
 
 
 ## İyileştirmenin işlediği: kendisi, çağrıları ve partisi. Düşman yaratıklar kendi aralarında da dosttur.
 func is_ally(id: int, other: int) -> bool:
-	return lord_of(id) == lord_of(other) \
-			or fighters.has(id) and fighters[id].party != 0 and fighters[id].party == fighters[other].party
+	return fighters.has(id) and Relations.is_friend(fighters[id], fighters[other])
 
 
 ## Kaçışın dokunulmazlık penceresi: yalnızca anlık vuruş ve mermilere karşı (B3 Kaçış).

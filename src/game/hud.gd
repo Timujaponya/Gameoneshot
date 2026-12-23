@@ -11,7 +11,10 @@ Sağ tık (basılı)  block
 Q  parry        Space  kaçış
 F  zıpla        V  kamera değiştir
 Tekerlek  yakınlaştır
-1-4  kukla kipi        T  sıfırla
+1-4  yetenek, X  silkin        Z (basılı)  odaklan
+Tab  silah değiştir
+C  sınıf   M  mastery   N  silah
+F1-F4  kukla kipi        T  sıfırla
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
 const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
@@ -24,6 +27,9 @@ const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
 var _stamina := _Bar.new(Color(0.42, 0.5, 0.27))
+var _essence := _Bar.new(Color(0.42, 0.34, 0.66))
+var _skills := SkillBar.new()
+var _status := Label.new()
 var _help := Label.new()
 var _is_help_wanted := true
 var _training := Label.new()
@@ -39,6 +45,7 @@ var bag := BagPanel.new()
 var stall := StallPanel.new()
 var trade := TradePanel.new()
 var map := MapPanel.new()
+var path := PathPanel.new()
 var mini_map := MapView.new(false)
 var _has_map := false
 var _purse := Label.new()
@@ -84,11 +91,16 @@ func _ready() -> void:
 	add_child(_hurt)
 	var bars := VBoxContainer.new()
 	bars.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	bars.position += Vector2(24, -62)
+	bars.position += Vector2(24, -82)
 	bars.add_theme_constant_override("separation", 6)
 	bars.add_child(_health)
 	bars.add_child(_stamina)
+	bars.add_child(_essence)
 	add_child(bars)
+	add_child(_skills)
+	_skills.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_skills.position = Vector2(_skills.position.x - _skills.size.x * 0.5, _skills.position.y - _skills.size.y - 18.0)
+	_place(_status, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -104), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_help, Control.PRESET_TOP_LEFT, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
 	_help.text = HELP
 	_place(_training, Control.PRESET_TOP_RIGHT, Vector2(-340, 16), HORIZONTAL_ALIGNMENT_RIGHT)
@@ -97,19 +109,24 @@ func _ready() -> void:
 	_center.add_theme_font_size_override("font_size", 26)
 	_place(_region, Control.PRESET_CENTER_TOP, Vector2(-160, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_region.add_theme_font_size_override("font_size", 16)
-	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -190), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -230), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
-	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -90), HORIZONTAL_ALIGNMENT_LEFT)
+	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -112), HORIZONTAL_ALIGNMENT_LEFT)
 	_channel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_channel.position += Vector2(-140, -120)
+	_channel.position += Vector2(-140, -124)
 	_channel.size = Vector2(280, 10)
 	_channel.visible = false
 	add_child(_channel)
 	_place(_purse, Control.PRESET_BOTTOM_RIGHT, Vector2(-344, -46), HORIZONTAL_ALIGNMENT_RIGHT)
-	_place(_news, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -104), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_news, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -150), HORIZONTAL_ALIGNMENT_CENTER)
+	_news.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for panel: Control in [bag, stall, trade]:
 		add_child(panel)
 		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(path)
+	path.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	path.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	path.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	map.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -129,7 +146,7 @@ func _ready() -> void:
 
 ## Açık panel varken fare onundur.
 func has_open_panel() -> bool:
-	return bag.visible or stall.visible or trade.visible
+	return bag.visible or stall.visible or trade.visible or path.visible
 
 
 ## Harita yalnızca arazisi olan bölgede vardır.
@@ -156,7 +173,7 @@ func refresh_map(client: MatchClient) -> void:
 
 
 func show_purse(money: int) -> void:
-	_purse.text = "I: çanta     M: harita     Para: %d" % money
+	_purse.text = "I: çanta     K: yolun     M: harita     Para: %d" % money
 
 
 ## Alt ortada birkaç saniye duran kısa haber; en çok dördü birden görünür.
@@ -179,15 +196,45 @@ func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: f
 	_stamina.mark = rules.exhausted_until
 	_stamina.dimmed = s.exhausted
 	_stamina.update(s.stamina / def.stamina, delta)
+	_essence.visible = def.essence > 0.0
+	if _essence.visible:
+		_essence.update(s.essence / def.essence, delta)
+	_skills.show_fighter(s, def, rules.book)
+	_show_status(s, def, rules)
 	_hurt.color.a = maxf(0.0, _hurt.color.a - delta * 0.8)
 	_message_left -= delta
 	if _message_left <= 0.0:
 		_center.text = _notice
-	_channel.visible = s.channel_length > 0
-	if _channel.visible:
+	if s.channel_length > 0:
+		_channel.visible = true
 		_channel.ghost = 0.0
 		_channel.update(float(s.channel_tick) / s.channel_length, delta)
 	_show_wounds(s, rules)
+
+
+## Yeteneğin, çekişin ve üstündeki etkilerin durumu.
+func _show_status(s: FighterState, def: FighterDef, rules: CombatRules) -> void:
+	var parts: PackedStringArray = []
+	for status in Effects.COUNT:
+		if s.effects[status] > 0:
+			parts.append("%s %.1f" % [Effects.NAMES[status], s.effects[status] * CombatRules.DT])
+	if s.focusing:
+		parts.append("odaklanıyor")
+	if def.shot:
+		var arrow := ItemCatalog.shared(Balance).by_id(s.ammo)
+		parts.append("%s: %d" % [arrow.name, s.ammo_left] if arrow and s.ammo_left > 0 else "Kaba ok (ücretsiz)")
+	_status.text = "   ".join(parts)
+	if s.action == FighterState.Action.DRAW:
+		_channel.visible = true
+		_channel.ghost = 0.0
+		_channel.update(Archery.draw_of(s, rules), 0.0)
+	elif s.action == FighterState.Action.CAST:
+		var ability := rules.book.by_id(s.cast_id)
+		_channel.visible = ability.cast != AbilityDef.Cast.INSTANT
+		_channel.ghost = 0.0
+		_channel.update(clampf(float(s.action_tick) / (ability.windup + (ability.active if ability.is_channel() else 0)), 0.0, 1.0), 0.0)
+	elif s.channel_length == 0:
+		_channel.visible = false
 
 
 ## Yalnızca hissedilen yaralar ve yorgunluk yazılır (B9, 11.2).
@@ -267,6 +314,17 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 	if not mine and event.target != player_id:
 		return
 	match event.type:
+		CombatEvent.Type.CAST_STARTED:
+			if mine:
+				_last.text = AbilityBook.shared(Balance).by_id(event.ability).name
+		CombatEvent.Type.INTERRUPTED:
+			_last.text = "Yeteneğin kesildi" if mine else _last.text
+		CombatEvent.Type.EVADED:
+			if mine:
+				_last.text = "Kaçtın"
+		CombatEvent.Type.HEALED:
+			if event.target == player_id:
+				_last.text = "İyileştin: %d can" % roundi(event.damage)
 		CombatEvent.Type.HIT:
 			_last.text = "%s %s, %s, %d hasar%s" % ["Vurdun:" if mine else "Vuruldun:", ZONES[event.zone],
 					BANDS[event.band], roundi(event.damage), ", zayıf nokta" if event.critical else ""]
@@ -297,7 +355,21 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 				_last.text = "Yere serdin"
 		CombatEvent.Type.DENIED:
 			if mine:
-				_stamina.warn = 1.0
+				_show_lack(event.zone)
+
+
+func _show_lack(lack: int) -> void:
+	match lack:
+		CombatEvent.Lack.ESSENCE:
+			_essence.warn = 1.0
+		CombatEvent.Lack.COOLDOWN:
+			_last.text = "Henüz hazır değil"
+		CombatEvent.Lack.NOTHING_THERE:
+			_last.text = "Bu yuva boş"
+		CombatEvent.Lack.NO_BODY:
+			_last.text = "Yakında kaldırılacak bir ölü yok"
+		_:
+			_stamina.warn = 1.0
 
 
 func _place(label: Label, preset: Control.LayoutPreset, offset: Vector2, align: HorizontalAlignment) -> void:

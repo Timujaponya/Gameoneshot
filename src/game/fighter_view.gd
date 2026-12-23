@@ -1,6 +1,6 @@
 class_name FighterView
 extends Node3D
-## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Yalnızca antrenman kuklası geçici şekildir (ASSETS_TODO.md).
+## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Kukla, taret, yay ve kalkan geçici şekildir (ASSETS_TODO.md).
 ## Aktif evrede kılıç, isabet hesabının kullandığı yolu birebir izler (AttackDef.pose_at).
 
 const Action := FighterState.Action
@@ -16,6 +16,14 @@ const WEAPONS: Dictionary[String, Array] = {
 	"longsword": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
 	"greatsword": [preload("res://assets/models/wpn_greatsword_warden.glb"), 1.35],
 	"claws": [preload("res://assets/models/wpn_ghoul_claws.glb"), 0.6],
+	"sword_shield": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
+}
+## Üstündeki etkinin rengi; birkaçı birdense sıradaki ilki görünür (B2 Okunabilirlik).
+const STATUS_COLORS: Dictionary[Effects.Status, Color] = {
+	Effects.Status.BURN: Color(1.0, 0.35, 0.05), Effects.Status.FROST: Color(0.3, 0.65, 1.0),
+	Effects.Status.POISON: Color(0.35, 0.75, 0.1), Effects.Status.STUN: Color(0.95, 0.85, 0.3),
+	Effects.Status.ROOT: Color(0.55, 0.4, 0.2), Effects.Status.COUNTER: Color(1.0, 0.85, 0.5),
+	Effects.Status.WET: Color(0.15, 0.3, 0.5),
 }
 const GEAR_PARTS: Dictionary[int, Array] = {
 	Zone.HEAD: ["Head/Armor_Head"], Zone.TORSO: ["Torso/Armor_Torso"], Zone.LEGS: ["Leg_L/Armor_Legs_L", "Leg_R/Armor_Legs_R"],
@@ -33,6 +41,10 @@ var accent := Color(0.42, 0.2, 0.13)
 var is_wooden := false
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
+## Bacaksız, kolsuz, yerinde duran taret.
+var is_machine := false
+## 1 altında yarı saydam (hayalet).
+var solidity := 1.0
 ## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
 var tint := Color.WHITE
 
@@ -45,6 +57,10 @@ var _arms: Array[MeshInstance3D] = []
 ## İnsan modelinin kolları: [üst kol, ön kol], solda ve sağda.
 var _model_arms: Array[Array] = []
 var _sword := Node3D.new()
+var _bow: Node3D
+var _shield: Node3D
+## Boştaki elin yeri; yoksa kabzayı tutar.
+var _off_hand: Variant = null
 var _zone_materials: Dictionary[int, Array] = {}
 var _flash: Dictionary[int, float] = {}
 var _trail := MeshInstance3D.new()
@@ -90,6 +106,15 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.skin = Color(0.35, 0.2, 0.16)
 			view.plate = Color(0.2, 0.14, 0.13)
 			view.accent = Color(0.7, 0.26, 0.06)
+		"wraith":
+			view.is_beast = true
+			view.tint = Color(1.2, 1.5, 2.6)
+			view.solidity = 0.5
+		"raised_ghoul":
+			view.is_beast = true
+			view.tint = Color(0.75, 1.35, 0.6)
+		"turret":
+			view.is_machine = true
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)
@@ -102,7 +127,9 @@ func setup(new_def: FighterDef) -> void:
 	def = new_def
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
-	if is_wooden:
+	if is_machine:
+		_build_turret()
+	elif is_wooden:
 		_build_body(def)
 	else:
 		_build_model(def)
@@ -134,7 +161,7 @@ func body_position() -> Vector3:
 
 ## previous ve current art arda iki kural adımı, alpha aralarındaki oran.
 func show_state(previous: Array, current: FighterState, _def: FighterDef, rules: CombatRules, alpha: float, delta: float) -> void:
-	_fade_flash(delta, current.health / def.health)
+	_fade_flash(delta, current.health / def.health, _status_color(current))
 	var old_position: Vector3 = previous[FighterState.FIELDS.find(&"position")]
 	var place := old_position.lerp(current.position, alpha)
 	if old_position.distance_to(current.position) > 2.0:
@@ -159,9 +186,14 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 	_seen_tick = current.action_tick
 	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
 	var tick := maxf(0.0, current.action_tick + alpha - _lag)
+	if is_machine:
+		_pose_turret(current, rules)
+		return
 	_sword.visible = not def.weapon.is_empty()
 	_pose_body(current, tick, delta)
+	_off_hand = null
 	_pose_sword(current, def, rules, tick, delta)
+	_pose_props(current, rules)
 	_pose_arms()
 
 
@@ -182,6 +214,10 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 			var direction := Vector3(s.dodge_direction.x, 0, s.dodge_direction.y).rotated(Vector3.UP, -s.yaw)
 			tilt = Vector3(direction.z, 0, -direction.x) * 0.6 * push
 			height = -0.24 * push
+		Action.CAST:
+			tilt.x = -0.1
+			if s.velocity.length() > 9.0:
+				tilt.x = 0.45 if local.z > 0.0 else -0.45
 		Action.BLOCK:
 			tilt.x = -0.06
 			height = -0.04
@@ -230,6 +266,23 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 					var back := smoothstep(0.35, 1.0, rest)
 					hand = hand.lerp(IDLE_HAND, back)
 					blade = _turn_blade(blade, IDLE_BLADE.normalized(), back)
+		Action.CAST:
+			var pose := _cast_pose(rules.book.by_id(s.cast_id), tick)
+			hand = pose[0]
+			blade = pose[1]
+			trailing = pose[2]
+			follow = 1.0 - exp(-35.0 * delta)
+		Action.DRAW, Action.LOOSE:
+			hand = Vector3(-0.08, 1.38, -0.55)
+			blade = Vector3(0.12, 1.0, 0.0).normalized()
+			_edge_normal = Vector3.BACK
+			follow = 1.0 - exp(-25.0 * delta)
+		Action.SWAP:
+			hand = Vector3(0.3, 0.95, 0.12)
+			blade = Vector3(0.1, -1.0, 0.3).normalized()
+		Action.BLOCK when _shield != null:
+			hand = Vector3(0.32, 1.0, -0.2)
+			blade = Vector3(-0.1, 0.8, -0.5).normalized()
 		Action.BLOCK:
 			hand = Vector3(0.3, 1.12, -0.42)
 			blade = Vector3(-0.95, 0.35, -0.1).normalized()
@@ -256,6 +309,48 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 	_draw_trail(trailing, def.blade_length)
 
 
+## Yeteneğin duruşu: [el, kılıcın yönü, iz bırakır mı]. Hazırlık ayrı bir siluettir; ne geleceği bedenden okunur (B2).
+func _cast_pose(ability: AbilityDef, tick: float) -> Array:
+	var charge := ease(clampf(tick / maxf(1.0, ability.windup), 0.0, 1.0), 0.4)
+	var progress := clampf((tick - ability.windup) / ability.active, 0.0, 1.0)
+	var is_out := tick >= ability.windup
+	if ability.shape == AbilityDef.Shape.AREA and ability.dash > 0.0:
+		return [Vector3(0.28, 1.1, -0.15), Vector3(0.4, 0.5, 0.5).normalized(), false]
+	if ability.shape == AbilityDef.Shape.AREA and ability.hit.damage_type in ["slash", "pierce"]:
+		# Silahla biçme: yetenek kadar geniş bir yay.
+		var arc := minf(ability.half_arc, PI)
+		_edge_normal = Vector3.UP
+		var angle := -arc * charge if not is_out else lerpf(-arc, arc, progress)
+		return [Vector3(-sin(-angle) * 0.4, 1.12, -cos(angle) * 0.4), Vector3(-sin(-angle), 0.05, -cos(angle)).normalized(), is_out and progress < 1.0]
+	if ability.shape == AbilityDef.Shape.AREA and ability.hit.damage_type == "blunt":
+		if not is_out:
+			return [Vector3(0.1, lerpf(1.1, 1.75, charge), -0.1), Vector3(0, 0.9, 0.5).normalized(), false]
+		return [Vector3(0.05, 0.75, -0.6), Vector3(0, -0.45, -1.0).normalized(), progress < 1.0]
+	if ability.cast == AbilityDef.Cast.DEPLOYED:
+		_off_hand = Vector3(-0.15, 0.45, -0.5)
+		return [Vector3(0.2, 0.5, -0.45), Vector3(0.5, -0.1, -0.6).normalized(), false]
+	# Fırlatma ve büyü: boştaki el öne uzanır, silah geride kalır.
+	_off_hand = Vector3(-0.3, 1.55, 0.1).lerp(Vector3(-0.05, 1.42, -0.62), 1.0 if is_out else charge * 0.3)
+	return [Vector3(0.38, 1.0, -0.05), Vector3(0.35, 0.8, -0.2).normalized(), false]
+
+
+func _pose_props(s: FighterState, rules: CombatRules) -> void:
+	if _bow:
+		var is_drawn := s.action == Action.DRAW
+		var draw := Archery.draw_of(s, rules) if is_drawn else 0.0
+		WeaponProps.pull(_bow, draw, is_drawn)
+		if is_drawn:
+			_off_hand = _sword.transform * Vector3(0, 0.2 + 0.42 * draw, 0)
+	if _shield:
+		var at := Vector3(-0.34, 1.12, -0.28)
+		if s.action == Action.BLOCK or s.action == Action.CAST:
+			at = Vector3(-0.1, 1.2, -0.5)
+		elif s.action == Action.DOWN:
+			at = Vector3(-0.5, 0.2, 0.3)
+		_shield.position = _shield.position.lerp(at, 0.25)
+		_off_hand = _shield.position + Vector3(0, 0, 0.05)
+
+
 func _swing_normal(attack: AttackDef) -> Vector3:
 	var from := BladeSweep.blade_points(attack.from_pose, 1.0)
 	var to := BladeSweep.blade_points(attack.to_pose, 1.0)
@@ -276,6 +371,9 @@ func _pose_arms() -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var shoulder := _body.transform * Vector3(0.29 * side, 1.38, 0)
 		var grip := _hand - _blade * (0.12 if i == 0 else 0.0)
+		# Yayı sol el tutar, sağ el kirişi çeker; ötekilerde boştaki el soldur.
+		if _off_hand != null and (i == 1) == (_bow != null):
+			grip = _off_hand
 		if not _model_arms.is_empty():
 			_pose_model_arm(_model_arms[i], shoulder, grip, side)
 			continue
@@ -321,15 +419,23 @@ func _draw_trail(active: bool, length: float) -> void:
 	_trail_mesh.surface_end()
 
 
-func _fade_flash(delta: float, health_left: float) -> void:
+func _status_color(s: FighterState) -> Color:
+	for status in STATUS_COLORS:
+		if s.effects[status] > 0:
+			return STATUS_COLORS[status]
+	return Color.BLACK
+
+
+func _fade_flash(delta: float, health_left: float, status: Color) -> void:
 	for zone in _zone_materials:
 		var value := maxf(0.0, _flash.get(zone, 0.0) - delta * 5.0)
 		_flash[zone] = value
 		for material: StandardMaterial3D in _zone_materials[zone]:
-			material.emission = Color(1.0, 0.55, 0.4)
-			material.emission_energy_multiplier = value * 1.6
+			var has_status := status != Color.BLACK
+			material.emission = status.lerp(Color(1.0, 0.55, 0.4), value) if has_status else Color(1.0, 0.55, 0.4)
+			material.emission_energy_multiplier = maxf(value * 1.6, 0.35 if has_status else 0.0)
 			# Can ekrandaki çubuktan değil, bedenden okunur: yara aldıkça koyulaşır ve kızarır (B19).
-			material.albedo_color = (material.get_meta(&"base") as Color).lerp(Color(0.26, 0.05, 0.04), (1.0 - health_left) * 0.55)
+			material.albedo_color = (material.get_meta(&"base") as Color).lerp(Color(0.26, 0.05, 0.04, solidity), (1.0 - health_left) * 0.55)
 
 
 ## Antrenman kuklası.
@@ -398,6 +504,9 @@ func _build_model(def: FighterDef) -> void:
 				material.albedo_color = cloth
 			if is_beast:
 				material.albedo_color *= tint
+			if solidity < 1.0:
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				material.albedo_color.a = solidity
 			_track_zone(material, zone)
 
 
@@ -432,8 +541,33 @@ func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
 	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
 
 
+## Üç ayak üstünde yatık yay. Gövdesi, isabet hesabının baktığı beden boyundadır.
+func _build_turret() -> void:
+	for i in 3:
+		var leg := _add(_body, _box(0.09, 1.0, 0.09), Vector3.ZERO, WeaponProps.WOOD, Zone.LEGS)
+		var angle := i * TAU / 3.0
+		leg.transform = Transform3D(Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, 0.4), Vector3(sin(angle), 0, cos(angle)) * -0.2 + Vector3.UP * 0.46)
+	_add(_body, _box(0.34, 0.3, 0.5), Vector3(0, 1.05, 0), WeaponProps.WOOD.lightened(0.1), Zone.TORSO)
+	_add(_body, _box(0.2, 0.16, 0.9), Vector3(0, 1.28, -0.1), WeaponProps.WOOD.darkened(0.2), Zone.HEAD)
+	_bow = WeaponProps.bow()
+	_bow.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3(0, 1.4, -0.5))
+	_body.add_child(_bow)
+
+
+func _pose_turret(s: FighterState, rules: CombatRules) -> void:
+	WeaponProps.pull(_bow, Archery.draw_of(s, rules) if s.action == Action.DRAW else 0.0, s.action == Action.DRAW)
+	_body.rotation.x = 1.3 if s.is_down() else 0.0
+
+
 func _build_weapon(def: FighterDef) -> void:
 	add_child(_sword)
+	if def.weapon == "bow":
+		_bow = WeaponProps.bow()
+		_sword.add_child(_bow)
+	if def.shield_radius > 0.0:
+		_shield = WeaponProps.shield(def.shield_radius)
+		_shield.position = Vector3(-0.34, 1.12, -0.28)
+		add_child(_shield)
 	if not WEAPONS.has(def.weapon):
 		return
 	var model: Node3D = (WEAPONS[def.weapon][0] as PackedScene).instantiate()

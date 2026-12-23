@@ -3,6 +3,7 @@
 #   tools/net_try.sh [süre sn] [gidiş dönüş ms] [dalgalanma ms] [kayıp %] [kapı]
 # HARITA=world ya da vale verilirse o harita, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
 # (son yarım saniyedeki olaylar dışında); ötekilerde istemci yalnızca çevresindekileri görür.
+# SINIF="mage rogue" iki istemcinin sınıflarını seçer; botlar yeteneklerini kullanır.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 godot="${GODOT:-godot}"
@@ -12,8 +13,9 @@ logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
 "$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 10))" > "$logs/server.txt" 2>&1 &
 sleep 1
+read -r -a classes <<< "${SINIF:-}"
 for i in 1 2; do
-	"$godot" --headless --path . -- --connect=127.0.0.1 --port="$port" --profile= --bot \
+	"$godot" --headless --path . -- --connect=127.0.0.1 --port="$port" --profile= --bot --class="${classes[$((i - 1))]:-}" \
 		--lag="${2:-100}" --jitter="${3:-20}" --loss="${4:-2}" --quit-after-s="$seconds" > "$logs/client$i.txt" 2>&1 &
 done
 wait

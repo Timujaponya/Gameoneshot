@@ -5,7 +5,7 @@ extends PanelContainer
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 
 const Op := GameWorld.Op
-const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacaklar"]
+const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacaklar", "Yedek silah"]
 
 ## Açık iş yeri ve takas; eylemler buna göre değişir.
 var stall := NetMessages.Stall.new()
@@ -91,7 +91,7 @@ func _use(index: int) -> void:
 		asked.emit(Op.TRADE_OFFER, index, 0, 0)
 	elif item.def.is_wearable():
 		asked.emit(Op.WEAR, index, 0, 0)
-	elif item.def.potion or item.def.heals_wound > 0.0:
+	elif item.def.potion or item.def.heals_wound > 0.0 or item.def.is_arrow:
 		asked.emit(Op.USE, index, 0, 0)
 
 
@@ -142,6 +142,10 @@ func _offer_trade(actions: Node, item: Item) -> void:
 func _offer_bag(actions: Node, item: Item) -> void:
 	if item.def.is_wearable():
 		_ask_button(actions, "Kuşan", Op.WEAR, _selected)
+		if item.def.slot == ItemDef.Slot.WEAPON:
+			_ask_button(actions, "Yedeğe koy", Op.SPARE, _selected)
+	elif item.def.is_arrow:
+		_ask_button(actions, "Yaya tak", Op.USE, _selected)
 	elif item.def.potion or item.def.heals_wound > 0.0:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
 	elif item.def.pitches:

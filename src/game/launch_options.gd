@@ -11,6 +11,7 @@ extends RefCounted
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
 ##   --bot                karakteri kendi başına oynatır (deneme için); --bot=trader toplar, üretir, satar
+##   --class=mage         yeni karakterin sınıfı (warrior, ranger, mage, cleric, rogue, summoner, artificer)
 ##   --quit-after-s=30    süre dolunca özet yazıp kapan (deneme için)
 
 const MENU_SCENE := "res://scenes/menu.tscn"
@@ -42,6 +43,8 @@ var world := ""
 var profile := ""
 var is_bot := false
 var is_trader := false
+## AbilityBook.paths anahtarı; boşsa oyuncu panelden seçer.
+var path := ""
 var quit_after_s := 0.0
 ## Menüde gösterilecek son durum ("Bağlantı kurulamadı" gibi).
 var notice := ""
@@ -88,6 +91,8 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 			"--bot":
 				options.is_bot = true
 				options.is_trader = value == "trader"
+			"--class":
+				options.path = value
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
 	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map != RegionLayouts.Map.TRAINING else "")

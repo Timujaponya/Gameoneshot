@@ -1,6 +1,6 @@
 class_name TrainingGround
 extends CombatStage
-## Antrenman alanı: savaş dünyasını sabit adımla ilerletir, oyuncuyu ve kuklayı bağlar.
+## Antrenman alanı: savaş dünyasını sabit adımla ilerletir, oyuncuyu ve kuklayı bağlar. Sınıflar burada serbestçe denenir.
 
 const PLAYER := 1
 const DUMMY := 2
@@ -12,13 +12,18 @@ const MODES: Dictionary[StringName, DummyBrain.Mode] = {
 	&"dummy_fight": DummyBrain.Mode.FIGHT, &"dummy_still": DummyBrain.Mode.STILL,
 	&"dummy_guard": DummyBrain.Mode.GUARD, &"dummy_swing": DummyBrain.Mode.SWING,
 }
-const MODE_NAMES: Array[String] = ["1 Dövüş", "2 Durur", "3 Bloklar", "4 Düzenli saldırır"]
+const MODE_NAMES: Array[String] = ["F1 Dövüş", "F2 Durur", "F3 Bloklar", "F4 Düzenli saldırır"]
+## Denenebilen silahlar: [elde, yedekte].
+const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"]]
 
 var rules: CombatRules
 var world: CombatWorld
 var brain: DummyBrain
+var servants: Servants
 
 var _down_ticks: Dictionary[int, int] = {}
+var _telegraphs := Telegraphs.new()
+var _weapons := 0
 
 
 func _ready() -> void:
@@ -26,7 +31,10 @@ func _ready() -> void:
 	rules = CombatRules.load_from(Balance)
 	var layout := RegionLayouts.training()
 	world = CombatWorld.new(rules, layout.arena)
+	world.arrows = ArrowTip.shared(Balance)
+	servants = Servants.new(Balance, world)
 	brain = DummyBrain.new(Balance, DUMMY_START)
+	add_child(_telegraphs)
 	_set_up_stage(layout)
 	_add_fighter(PLAYER, "player", PLAYER_START, 0.0, FighterView.new())
 	var dummy_view := FighterView.new()
@@ -36,6 +44,8 @@ func _ready() -> void:
 	dummy_view.plate = Color(0.3, 0.2, 0.13)
 	dummy_view.accent = Color(0.5, 0.16, 0.1)
 	_add_fighter(DUMMY, "dummy", DUMMY_START, PI, dummy_view)
+	choose(1, 0)
+	_take_weapons(0)
 	_camera.snap_to(PLAYER_START, 0.0)
 	_show_mode()
 	_grab_mouse()
@@ -50,30 +60,86 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			brain.set_mode(MODES[action])
 			_show_mode()
+	var me := world.fighters[PLAYER]
+	var book := rules.book
+	if event.is_action_pressed(&"next_class"):
+		choose(me.path % (book.paths.size() - 1) + 1, 0)
+	elif event.is_action_pressed(&"next_mastery"):
+		choose(me.path, 0 if me.mastery != 0 else book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool:
+			return m != null and m.path == me.path and m.ability != null))
+	elif event.is_action_pressed(&"next_weapon"):
+		_take_weapons((_weapons + 1) % WEAPONS.size())
 
 
 func _physics_process(_delta: float) -> void:
 	var player := world.fighters[PLAYER]
 	var dummy := world.fighters[DUMMY]
-	advance({
+	var inputs: Dictionary[int, CombatInput] = {
 		PLAYER: _controls.read(_camera.screen_yaw(), _camera.aim_yaw),
 		DUMMY: brain.think(dummy, player),
-	})
+	}
+	servants.think(inputs)
+	advance(inputs)
 	for id: int in [PLAYER, DUMMY]:
 		_down_ticks[id] = _down_ticks.get(id, 0) + 1 if world.fighters[id].is_down() else 0
 		if _down_ticks[id] >= (PLAYER_RESET_TICKS if id == PLAYER else DUMMY_RESET_TICKS):
 			_reset(id)
 
 
+## Antrenmanda sınıf değiştirmek beklemeleri de sıfırlar.
+func choose(path: int, mastery: int) -> void:
+	var me := world.fighters[PLAYER]
+	me.path = path
+	me.mastery = mastery
+	me.cooldowns.fill(0)
+	me.essence = world.defs[PLAYER].essence
+	_show_mode()
+
+
+func _take_weapons(index: int) -> void:
+	_weapons = index
+	var gear := world.defs[PLAYER].gear.duplicate()
+	var catalog := ItemCatalog.shared(Balance)
+	gear[ItemDef.Slot.WEAPON] = catalog.by_key(WEAPONS[index][0]).id
+	gear[Inventory.SPARE] = catalog.by_key(WEAPONS[index][1]).id
+	world.change_def(PLAYER, FighterDef.for_gear(Balance, 0, gear))
+	_match_views()
+
+
 ## Dünyayı bir adım ilerletir ve olayları görünüme dağıtır.
 func advance(inputs: Dictionary[int, CombatInput]) -> void:
 	_remember(world.fighters)
-	_play_events(world.step(inputs), world.fighters, world.defs)
+	var events := world.step(inputs)
+	servants.after_step(events)
+	for event in events:
+		if event.type == CombatEvent.Type.SWAPPED:
+			var gear := world.defs[event.source].gear.duplicate()
+			var held := gear[ItemDef.Slot.WEAPON]
+			gear[ItemDef.Slot.WEAPON] = gear[Inventory.SPARE]
+			gear[Inventory.SPARE] = held
+			world.change_def(event.source, FighterDef.for_gear(Balance, 0, gear))
+	world.spent_arrows.clear()
+	world.landed_arrows.clear()
+	_match_views()
+	_play_events(events, world.fighters, world.defs)
 	_play_footsteps(world.fighters[PLAYER])
 
 
 func _process(delta: float) -> void:
 	_draw_fighters(world.fighters, world.defs, rules, delta)
+	var is_friend := func(id: int) -> bool: return world.is_ally(PLAYER, id)
+	_telegraphs.show_attacks(world.fighters, world.defs, rules, is_friend)
+	_magic.show_magic(world.fighters, rules, world.projectiles, world.fields, is_friend, delta)
+
+
+## Çağrılar gelip gider, oyuncunun silahı değişir.
+func _match_views() -> void:
+	for id: int in _views.keys():
+		if not world.fighters.has(id) or id == PLAYER and _views[id].def != world.defs[id]:
+			_remove_view(id)
+	for id in world.fighters:
+		if not _views.has(id):
+			_add_view(world.fighters[id], world.defs[id], FighterView.for_kind(world.defs[id].kind, Color(0.42, 0.2, 0.13)))
 
 
 func _add_fighter(id: int, def_name: String, at: Vector3, yaw: float, view: FighterView) -> void:
@@ -92,4 +158,7 @@ func _reset(id: int) -> void:
 
 
 func _show_mode() -> void:
-	_hud.show_mode("Kukla kipi: %s" % MODE_NAMES[brain.mode])
+	var me := world.fighters[PLAYER]
+	var mastery := rules.book.mastery_of(me.mastery)
+	_hud.show_mode("Kukla kipi: %s\n%s%s" % [MODE_NAMES[brain.mode], rules.book.path_of(me.path).name if me.path else "Sınıfsız",
+			" / " + mastery.name if mastery else ""])

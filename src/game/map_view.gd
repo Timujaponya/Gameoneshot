@@ -77,7 +77,7 @@ func _draw() -> void:
 			draw_circle(to_map.call(tent.position), 4.0, CAMP)
 	if _client.party != 0:
 		for id in _client.shown:
-			if id != _client.id and id < Creatures.FIRST_ID:
+			if id != _client.id and id < Creatures.FIRST_ID and _client.shown[id].party == _client.party:
 				draw_circle(to_map.call(_client.shown[id].position), 3.5, PARTY)
 	if is_outside:
 		_draw_me(me, to_map)

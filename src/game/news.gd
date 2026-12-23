@@ -57,10 +57,29 @@ const TEXTS: Dictionary[int, String] = {
 	Note.DOMAIN_LEFT: "Girdiğin yere döndün",
 	Note.DOMAIN_NONE_FREE: "Bu alana şu an girilemiyor",
 	Note.DOMAIN_KEEP: "Burada yere eşya bırakılmaz, depoya koy",
+	Note.LEVEL_UP: "Genel seviye {amount}",
+	Note.SKILL_UP: "{skill} {amount}",
+	Note.MASTERY_OPEN: "Mastery açıldı. K: yolun",
+	Note.PATH_SET: "Yolun: {path}",
+	Note.MASTERY_SET: "Mastery: {mastery}",
+	Note.MASTERY_CLOSED: "Bu mastery henüz sana açık değil",
+	Note.PREPARING: "Hazırlanıyorsun, yerinde dur",
+	Note.PREPARE_STOPPED: "Hazırlık yarıda kaldı",
+	Note.NEEDS_CAP: "Aşım puanı yalnızca doğal sınırına varmış beceriye verilir",
+	Note.NO_POINTS: "Dağıtacak puanın yok",
+	Note.NO_OFFERING: "Ritüel için {amount} {item} ve yeterli para gerekiyor",
+	Note.NEEDS_STONE: "Bu ritüel ruh bağı taşında ya da Inner Domain'de yapılır",
+	Note.POINTS_FREED: "Puanların boşa çıktı",
 }
 
 
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
 	var def := ItemCatalog.shared(Balance).by_id(message.item)
-	return TEXTS[message.note].format({"item": def.name if def else "", "amount": message.amount,
+	var book := AbilityBook.shared(Balance)
+	var path := book.path_of(message.amount)
+	var mastery := book.mastery_of(message.amount)
+	var skills := SkillBook.shared(Balance).all
+	return TEXTS[message.note].format({"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
+			"skill": skills[message.place].name if message.place < skills.size() else "",
+			"item": def.name if def else "", "amount": message.amount,
 			"place": layout.places[message.place].name if message.place < layout.places.size() else ""})

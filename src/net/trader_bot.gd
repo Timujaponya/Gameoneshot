@@ -49,7 +49,7 @@ func _init(balance: Node, fighter: ExplorerBot) -> void:
 func think(client: MatchClient) -> CombatInput:
 	var me := client.shown.get(client.id, client.world.fighters[client.id]) as FighterState
 	var is_threatened := client.shown.values().any(func(s: FighterState) -> bool:
-		return s.id >= Creatures.FIRST_ID and not s.is_down() and s.position.distance_to(me.position) < FOE_RANGE)
+		return s.party < 0 and not s.is_down() and s.position.distance_to(me.position) < FOE_RANGE)
 	if me.is_down():
 		# Çanta yerde kaldı; döngü baştan başlar.
 		_task = 0
