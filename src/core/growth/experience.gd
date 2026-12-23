@@ -107,6 +107,8 @@ func _skill_of(world: GameWorld, id: int, event: CombatEvent) -> String:
 	var ability := world.combat.rules.book.by_id(event.ability) if event.ability != CombatEvent.ARROW else null
 	if event.ability == CombatEvent.SIEGE:
 		return ""
+	if event.ability == CombatEvent.BRAWL and event.source == id:
+		return "fists"
 	if event.source != id or (ability and not ability.with_weapon):
 		return _path_skill(world, id)
 	return world.combat.defs[id].weapon

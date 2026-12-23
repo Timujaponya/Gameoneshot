@@ -84,6 +84,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 		Type.DODGED, Type.JUMPED:
 			_play(&"dodge", at)
 			_burst(at + Vector3.UP * 0.05, Color(0.3, 0.29, 0.25), 10, 1.6, 0.07)
+		Type.GRABBED:
+			_play(&"block", at)
 		Type.DOWNED:
 			_play(&"down", at)
 			camera.add_shake(0.4)

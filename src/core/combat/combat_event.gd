@@ -5,6 +5,8 @@ extends RefCounted
 const ARROW := 255
 ## Kuşatma aracının mermisi (9.59).
 const SIEGE := 254
+## Yumruk dışındaki silahsız vuruş: tekme, itme, diz, fırlatma (9.40). Eldeki silahı aşındırmaz.
+const BRAWL := 253
 
 ## DENIED olayında zone: neyin yetmediği.
 enum Lack { STAMINA, ESSENCE, COOLDOWN, NOTHING_THERE, NO_BODY, HEALTH, SILENCED }
@@ -15,6 +17,8 @@ enum Type {
 	DIED, REVIVED, RESPAWNED, PICKED_UP, BAG_FULL, TREATED, BOUND, DRANK, GATHERED,
 	CAST_STARTED, CAST, INTERRUPTED, SHOT, HEALED, AFFLICTED, EVADED, BURST, DISPELLED, SWAPPED,
 	CRUMBLED,
+	## Kaptı (tersine çevirme de böyle görünür); boğuşma çözüldü.
+	GRABBED, RELEASED,
 }
 
 var type: Type

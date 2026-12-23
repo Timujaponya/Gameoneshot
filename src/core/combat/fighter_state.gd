@@ -4,7 +4,7 @@ extends RefCounted
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
 enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
-enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP }
+enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD }
 
 const FIELDS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"stamina", &"poise_taken",
@@ -16,7 +16,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark", &"crew",
+	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl",
 ]
 
 var id := 0
@@ -100,6 +100,14 @@ var ammo_left := 0
 var mark := 0
 ## Başında durduğu kuşatma aracı (SiegeEngine.id); 0 yok. Yürüyemez ve vuramaz (9.60).
 var crew := 0
+## Boğuştuğu savaşçı; HOLD ve HELD dışında 0 (9.41).
+var grip := 0
+## Tutulanın kurtulma çabası; 1'de kurtulur (9.42).
+var struggle := 0.0
+## Tutarken yeniden vurmaya kalan süre.
+var grip_wait := 0
+## Yakın dövüş becerisinin işleyen seviyesi (9.40).
+var brawl := 0
 
 
 func to_array() -> Array:
@@ -129,6 +137,9 @@ func start(new_action: Action, length: int) -> void:
 	cast_id = 0
 	cast_hold = 0
 	cast_held = 0
+	grip = 0
+	struggle = 0.0
+	grip_wait = 0
 
 
 func in_combat() -> bool:

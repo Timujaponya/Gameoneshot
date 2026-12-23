@@ -49,6 +49,7 @@
     "greatsword": { "name": "Büyük kılıç", "weapon": "greatsword", "edge": ["weapon", 0.002] },
     "bow": { "name": "Yay", "weapon": "bow", "edge": ["weapon", 0.002] },
     "sword_shield": { "name": "Kılıç ve kalkan", "weapon": "sword_shield", "edge": ["weapon", 0.002] },
+    "fists": { "name": "Yakın dövüş", "weapon": "fists", "edge": ["weapon", 0.002] },
     "warrior": { "name": "Warrior yolu", "class": "warrior", "edge": ["ability", 0.002] },
     "ranger": { "name": "Ranger yolu", "class": "ranger", "edge": ["ability", 0.002] },
     "mage": { "name": "Mage yolu", "class": "mage", "edge": ["ability", 0.002] },

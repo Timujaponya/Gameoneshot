@@ -32,13 +32,24 @@ var bleed_ticks := 0
 var armor: PackedFloat32Array = []
 ## Bölge başına hasar türü -> zırhın o türe karşı etkinliği (9.26). Çıplak bölge boştur.
 var armor_vs: Array[Dictionary] = []
-## Silahsız savaşçı saldıramaz; yumruk (9.40) sonraki iştir.
+## Silahsız oyuncu yumruk dövüşür (9.40); silahsız yaratık saldıramaz.
 var weapon := ""
 var attacks: Array[AttackDef] = []
 var light_chain: PackedInt32Array = []
 var heavy_index := -1
 ## Yalnızca yaratıklarda; yoksa -1.
 var special_index := -1
+## Her silahla kullanılan tekme ve block'tayken itme (9.40); yoksa -1.
+var kick_index := -1
+var shove_index := -1
+## Zincirin yalnızca uzmana açık son vuruşu var mı (9.40).
+var has_expert_blow := false
+## Kolluğun yumruğa ve tekmeye kattığı.
+var fist_power := 1.0
+## Tek elle taşınan silah: boğuşmada öteki el boştur (9.44).
+var has_free_hand := true
+## Kısa silahın boğuşmadaki darbesi; uzunda null.
+var clinch: AttackDef
 var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
@@ -134,11 +145,26 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			def.armor_weight = minf(1.0, def.armor_weight + item.weight)
 	if balance.has_value(path + "armor_poise"):
 		def.poise += balance.num(path + "armor_poise") * def.armor_weight
+	if balance.has_value(path + "unarmed"):
+		def.fist_power = 1.0 + balance.num("grapple.fist_armor") * def.armor[BodyZones.Zone.ARMS]
+		if def.weapon.is_empty():
+			def.weapon = balance.text(path + "unarmed")
+			damage_factor = base_damage * def.fist_power
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
+	if balance.has_value(path + "unarmed"):
+		def.kick_index = def.attacks.size()
+		def.attacks.append(AttackDef.load_from(balance, "grapple.kick", 1.0, 1.0))
+		def.shove_index = def.attacks.size()
+		def.attacks.append(AttackDef.load_from(balance, "grapple.shove", 1.0, 1.0))
 	if balance.has_value(path + "special"):
 		def.special_index = def.attacks.size()
 		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, base_damage))
 	return def
+
+
+## Elindeki silahla değil, bedeniyle vurduğu saldırı mı.
+func is_brawl(attack_index: int) -> bool:
+	return attack_index >= 0 and (attack_index == kick_index or attack_index == shove_index)
 
 
 func radius() -> float:
@@ -160,6 +186,12 @@ func _load_weapon(balance: Node, windup_factor: float, damage_factor: float) -> 
 		attacks.append(AttackDef.load_from(balance, path + "attacks." + attack_name, windup_factor, damage_factor))
 	for attack_name: String in balance.list(path + "light_chain"):
 		light_chain.append(names.find(attack_name))
+	has_free_hand = not balance.has_value(path + "two_handed")
+	has_expert_blow = balance.has_value(path + "expert_blow")
+	if balance.has_value(path + "guard_reduction"):
+		guard_reduction = balance.num(path + "guard_reduction")
+	if balance.has_value(path + "clinch"):
+		clinch = AttackDef.load_blow(balance, path + "clinch", damage_factor)
 	if balance.has_value(path + "skill"):
 		skill = AbilityBook.shared(balance).by_key(balance.text(path + "skill")).id
 	if balance.has_value(path + "shot"):

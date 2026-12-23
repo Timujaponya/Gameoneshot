@@ -97,6 +97,9 @@ func test_every_class_plays_and_draws_in_training() -> void:
 			game._reset(DUMMY)
 			game.world.fighters[PLAYER].position = Vector3(0, 0, 2)
 			var ability := book.in_slot(game.world.fighters[PLAYER], game.world.defs[PLAYER], slot)
+			if ability == null:
+				# Yumruğun kendi yeteneği yok.
+				continue
 			var was_cast := false
 			for i in ability.total() + 30:
 				var input := CombatInput.new()

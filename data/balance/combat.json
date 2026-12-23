@@ -92,7 +92,7 @@
     "wood": { "slash": 0.8, "pierce": 1.2, "blunt": 0.9, "fire": 0.3, "cold": 1.0, "lightning": 0.7, "wind": 0.8, "essence": 0.6 }
   },
   "weapons": {
-    "_kural": "9.9, 9.10, 9.11, 9.24 (ÖNERİ). from/to: [yön°, eğim°, el yüksekliği m, el uzaklığı m]; yön + sol. cancel_*: evrenin oranı. skill: silahın kendi yuvasındaki yetenek (9.14). shot: çekilip bırakılan atış, speed [boş, tam çekiş] (9.30, 9.34). shield: pasifte yarıçap kadar yer mermiyi durdurur, block'ta arc_deg yayı korur (9.28)",
+    "_kural": "9.9, 9.10, 9.11, 9.24 (ÖNERİ). from/to: [yön°, eğim°, el yüksekliği m, el uzaklığı m]; yön + sol. cancel_*: evrenin oranı. skill: silahın kendi yuvasındaki yetenek (9.14). shot: çekilip bırakılan atış, speed [boş, tam çekiş] (9.30, 9.34). shield: pasifte yarıçap kadar yer mermiyi durdurur, block'ta arc_deg yayı korur (9.28). two_handed: öteki el dolu, expert_blow: zincirin sonu uzmana açık, clinch: kısa silahın boğuşmadaki darbesi (9.40, 9.44)",
     "longsword": {
       "blade_length": 1.05,
       "blade_radius": 0.05,
@@ -135,7 +135,7 @@
         }
       }
     },
-    "bow": {
+    "bow": { "two_handed": true,
       "blade_length": 0.8,
       "blade_radius": 0.05,
       "cancel_cost": 4.0,
@@ -172,7 +172,7 @@
         }
       }
     },
-    "sword_shield": {
+    "sword_shield": { "two_handed": true,
       "blade_length": 0.85,
       "blade_radius": 0.05,
       "cancel_cost": 6.0,
@@ -205,6 +205,24 @@
           "cancel_windup_until": 0.6, "cancel_recovery_from": 0.6,
           "turn_windup": 200, "turn_active": 20, "turn_recovery": 120
         }
+      }
+    },
+    "fists": {
+      "blade_length": 0.18, "blade_radius": 0.1, "cancel_cost": 3.0, "light_chain": ["jab", "cross", "uppercut"], "heavy": "haymaker",
+      "expert_blow": true, "guard_reduction": 0.5,
+      "attacks": {
+        "jab": { "windup_s": 0.16, "active_s": 0.08, "recovery_s": 0.24, "from": [12, 0, 1.4, 0.2], "to": [2, 0, 1.42, 0.72],
+          "type": "blunt", "damage": 7, "penetration": 0, "poise_damage": 8, "knockback": 0.8, "stamina_cost": 6, "block_cost": 6, "lunge": 0.25,
+          "cancel_windup_until": 0.6, "cancel_recovery_from": 0.35, "turn_windup": 320, "turn_active": 60, "turn_recovery": 220 },
+        "cross": { "windup_s": 0.2, "active_s": 0.09, "recovery_s": 0.32, "from": [-25, 0, 1.35, 0.15], "to": [-2, 0, 1.4, 0.78],
+          "type": "blunt", "damage": 10, "penetration": 0, "poise_damage": 14, "knockback": 1.6, "stamina_cost": 8, "block_cost": 9, "lunge": 0.4,
+          "cancel_windup_until": 0.6, "cancel_recovery_from": 0.4, "turn_windup": 280, "turn_active": 50, "turn_recovery": 200 },
+        "uppercut": { "windup_s": 0.24, "active_s": 0.1, "recovery_s": 0.42, "from": [-15, -30, 0.95, 0.3], "to": [-2, 60, 1.6, 0.55],
+          "type": "blunt", "damage": 14, "penetration": 2, "poise_damage": 30, "knockback": 2.6, "stamina_cost": 12, "block_cost": 14, "lunge": 0.4,
+          "cancel_windup_until": 0.5, "cancel_recovery_from": 0.5, "turn_windup": 240, "turn_active": 30, "turn_recovery": 160 },
+        "haymaker": { "windup_s": 0.46, "active_s": 0.12, "recovery_s": 0.5, "from": [-95, 5, 1.35, 0.4], "to": [35, 0, 1.4, 0.65],
+          "type": "blunt", "damage": 17, "penetration": 2, "poise_damage": 34, "knockback": 3.6, "stamina_cost": 18, "block_cost": 20, "lunge": 0.6,
+          "cancel_windup_until": 0.5, "cancel_recovery_from": 0.6, "turn_windup": 200, "turn_active": 20, "turn_recovery": 120 }
       }
     },
     "claws": {
@@ -240,7 +258,7 @@
         }
       }
     },
-    "greatsword": {
+    "greatsword": { "two_handed": true,
       "blade_length": 1.35,
       "blade_radius": 0.06,
       "cancel_cost": 10.0,
@@ -275,9 +293,29 @@
       }
     }
   },
+  "grapple": {
+    "_kural": "9.40-9.44 (ÖNERİ). Tekme her silahla atılır ve block'u yorar; block'tayken itmeye döner. İkisi de parry edilmez, kaçılır. Kapma block'u geçer; kapana vurmak kapmayı bozar, parry geri çevirir. brawl_*: yakın dövüş becerisi; expert seviyesinde aparkat ve yere çarpma açılır, master'da payı tamdır. fist_armor: kolluk zırhının vuruşa kattığı pay. hold_full_hands: iki eli dolu olanın tutma süresi payı. struggle_*: çırpınmanın basış başına payı, en az payı (yorgunken), beceri farkının etkisi; beast: yaratığın saniyedeki payı × kütle. reverse_s: tutulunca tersine çevirme penceresi. grip_break_poise: üçüncü kişinin boğuşmayı çözen darbesi",
+    "brawl_damage": 0.004, "brawl_expert": 10, "brawl_master": 50, "fist_armor": 0.02,
+    "grab_windup_s": 0.25, "grab_s": 0.8, "grab_cost": 16, "grab_range": 1.45, "grab_arc": 80, "grab_max_mass": 2.0,
+    "hold_s": 3.0, "hold_full_hands": 0.6, "hold_cost": 9, "hold_move": 0.35, "hold_turn": 150, "hold_distance": 0.78, "hold_pull": 6.0,
+    "struggle_step": 0.17, "struggle_cost": 4, "struggle_tired": 0.4, "struggle_craft": 0.5, "struggle_beast": 0.6,
+    "reverse_s": 0.4, "reverse_craft": 0.6, "escape_stagger_s": 0.45, "grip_break_poise": 8,
+    "knee_s": 0.6,
+    "knee": { "type": "blunt", "damage": 7, "penetration": 4, "stamina_cost": 6 },
+    "toss": { "type": "blunt", "damage": 10, "penetration": 4, "poise_damage": 50, "knockback": 8.0, "stamina_cost": 14 },
+    "slam": { "type": "blunt", "damage": 16, "penetration": 8, "poise_damage": 60, "knockback": 3.0, "stamina_cost": 18 },
+    "kick": { "windup_s": 0.28, "active_s": 0.1, "recovery_s": 0.42, "from": [0, 0, 0.9, 0.2], "to": [0, 0, 0.95, 0.7],
+      "type": "blunt", "damage": 7, "penetration": 0, "poise_damage": 22, "knockback": 5.0, "stamina_cost": 14, "block_cost": 34, "lunge": 0.3,
+      "area_radius": 0.7, "area_offset": 0.95,
+      "cancel_windup_until": 0.6, "cancel_recovery_from": 0.6, "turn_windup": 240, "turn_active": 30, "turn_recovery": 160 },
+    "shove": { "windup_s": 0.16, "active_s": 0.1, "recovery_s": 0.36, "from": [0, 0, 1.25, 0.2], "to": [0, 0, 1.25, 0.7],
+      "type": "blunt", "damage": 0, "penetration": 0, "poise_damage": 10, "knockback": 8.0, "stamina_cost": 12, "block_cost": 14, "lunge": 0.3,
+      "area_radius": 0.7, "area_offset": 0.95,
+      "cancel_windup_until": 0.6, "cancel_recovery_from": 0.5, "turn_windup": 260, "turn_active": 40, "turn_recovery": 180 }
+  },
   "fighters": {
     "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). damage_factor: kendi vuruşlarının hasar payı; yaratık gücü risk bölgesine göre türle değişir (B17, B18). armor_poise: en ağır zırhın poise katkısı (9.17). essence: öz enerjisi; yalnızca yetenek kullananda. control_taken: sert kontrolün işleyen payı (9.2). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
-    "player": {
+    "player": { "unarmed": "fists",
       "health": 100, "stamina": 100, "poise": 50, "mass": 1.0, "windup_factor": 1.0, "bleeds": true, "armor_poise": 30, "essence": 100,
       "gear": ["worn_sword", "leather_vest", "leather_bracers", "leather_greaves"]
     },

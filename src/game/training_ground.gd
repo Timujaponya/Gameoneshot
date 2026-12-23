@@ -14,7 +14,7 @@ const MODES: Dictionary[StringName, DummyBrain.Mode] = {
 }
 const MODE_NAMES: Array[String] = ["F1 Dövüş", "F2 Durur", "F3 Bloklar", "F4 Düzenli saldırır"]
 ## Denenebilen silahlar: [elde, yedekte].
-const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"]]
+const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["", "steel_sword"]]
 
 var rules: CombatRules
 var world: CombatWorld
@@ -100,7 +100,7 @@ func _take_weapons(index: int) -> void:
 	_weapons = index
 	var gear := world.defs[PLAYER].gear.duplicate()
 	var catalog := ItemCatalog.shared(Balance)
-	gear[ItemDef.Slot.WEAPON] = catalog.by_key(WEAPONS[index][0]).id
+	gear[ItemDef.Slot.WEAPON] = catalog.by_key(WEAPONS[index][0]).id if WEAPONS[index][0] else 0
 	gear[Inventory.SPARE] = catalog.by_key(WEAPONS[index][1]).id
 	world.change_def(PLAYER, FighterDef.for_gear(Balance, 0, gear))
 	_match_views()

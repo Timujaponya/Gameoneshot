@@ -20,7 +20,7 @@ func be(s: FighterState, path: String, mastery: String = "") -> void:
 
 func arm(id: int, weapon: String, spare: String = "") -> void:
 	var gear := world.defs[id].gear.duplicate()
-	gear[ItemDef.Slot.WEAPON] = ItemCatalog.shared(balance).by_key(weapon).id
+	gear[ItemDef.Slot.WEAPON] = ItemCatalog.shared(balance).by_key(weapon).id if weapon else 0
 	gear[Inventory.SPARE] = ItemCatalog.shared(balance).by_key(spare).id if spare else 0
 	world.change_def(id, FighterDef.for_gear(balance, 0, gear))
 

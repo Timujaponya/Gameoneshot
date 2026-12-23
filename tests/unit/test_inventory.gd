@@ -70,7 +70,7 @@ func test_overload_slows_and_blocks_sprint() -> void:
 
 func test_take_off_and_drop_part_of_a_stack() -> void:
 	check(act(A, Op.TAKE_OFF, 0, 0, 0), "çıkarılamadı")
-	check_eq(world.combat.defs[A].attacks.size(), 0, "silahsız kalmalı")
+	check_eq(world.combat.defs[A].weapon, "fists", "yumruğu kalmalı")
 	var index := give(A, item_of("wood", 6))
 	check(act(A, Op.DROP, index, 2), "bırakılamadı")
 	check_eq([amount_of(A, "wood"), all_items()["wood"]], [4, 6], "kereste")

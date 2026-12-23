@@ -33,6 +33,17 @@ var turn_active := 0.0
 var turn_recovery := 0.0
 
 
+## Savuruşu olmayan vuruş: yalnızca etkisi (diz, fırlatma, silahın boğuşmadaki darbesi).
+static func load_blow(balance: Node, path: String, damage_factor: float) -> AttackDef:
+	var def := AttackDef.new()
+	def.name = path.get_slice(".", path.get_slice_count(".") - 1)
+	def.damage_type = balance.text(path + ".type")
+	for key: String in ["damage", "penetration", "poise_damage", "knockback", "stamina_cost", "block_cost"]:
+		def.set(key, balance.num("%s.%s" % [path, key]) if balance.has_value("%s.%s" % [path, key]) else 0.0)
+	def.damage *= damage_factor
+	return def
+
+
 static func load_from(balance: Node, path: String, windup_factor: float, damage_factor: float) -> AttackDef:
 	var def := AttackDef.new()
 	def.name = path.get_slice(".", path.get_slice_count(".") - 1)

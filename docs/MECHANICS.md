@@ -41,7 +41,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Ok toplama, mermi malzemesi | 9.31, 9.32 | 6 | ✅ |
 | Kalkan geometrisi | 9.28 | 6 | ✅ |
 | Arbalet | 9.35, 9.36 | Sonra | ⬜ |
-| Yumruk, tekme, itme, boğuşma | 9.40–9.44 | Sonra | ⬜ |
+| Yumruk, tekme, itme, boğuşma | 9.40–9.44 | K.4 | ✅ V-73 |
 | Silah düşürme, saklama, fırlatma, doğaçlama | 9.45–9.50 | Sonra | ⬜ |
 
 ## Ölüm, ganimet, ekipman

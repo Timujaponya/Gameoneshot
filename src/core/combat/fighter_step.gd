@@ -7,7 +7,7 @@ const Action := FighterState.Action
 const Press := CombatInput.Press
 ## Aynı adımda birden çok tuşa basılırsa savunma önce gelir.
 const BUFFERED: Array[CombatInput.Press] = [Press.SKILL_5, Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL,
-		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
+		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.GRAPPLE, Press.KICK, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
 const DEFENCES := Press.DODGE | Press.PARRY | Press.BLOCK
 
 const GROUND_SNAP := 0.12
@@ -102,6 +102,7 @@ static func _count_down(s: FighterState, rules: CombatRules) -> void:
 		s.cooldowns[slot] = maxi(0, s.cooldowns[slot] - 1)
 	Effects.count_down(s)
 	s.pushed_ticks = maxi(0, s.pushed_ticks - 1)
+	s.grip_wait = maxi(0, s.grip_wait - 1)
 	s.stagger_grace = maxi(0, s.stagger_grace - 1)
 	s.buffered_ticks = maxi(0, s.buffered_ticks - 1)
 	if s.buffered_ticks == 0:
@@ -220,6 +221,10 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			# 9.3: yalnızca kontrol bozma, o da sersemletmede.
 			if skill != AbilityBook.Slot.BREAK or s.effects[Effects.Status.STUN] == 0:
 				return
+		Action.HELD:
+			# Öteki tuşları Grapple okur.
+			if skill != AbilityBook.Slot.BREAK:
+				return
 		_:
 			return
 
@@ -245,13 +250,22 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			if is_draw:
 				cost += rules.draw_cost
 			else:
-				attack_index = _next_light(s, def)
+				attack_index = _next_light(s, def, rules)
 		Press.HEAVY:
 			attack_index = def.heavy_index
 		Press.SPECIAL:
 			attack_index = def.special_index
 			if attack_index < 0:
 				s.buffered_button = 0
+				return
+		Press.KICK:
+			# Block'tayken tekme yerine iter.
+			attack_index = def.shove_index if s.action == Action.BLOCK else def.kick_index
+			if attack_index < 0 or not s.grounded:
+				return
+		Press.GRAPPLE:
+			cost += rules.grab_cost
+			if def.kick_index < 0 or not s.grounded:
 				return
 		Press.DODGE:
 			cost += dodge_cost(s, def, rules)
@@ -277,7 +291,9 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 	match button:
 		Press.LIGHT when is_draw:
 			s.start(Action.DRAW, 0)
-		Press.LIGHT, Press.HEAVY, Press.SPECIAL:
+		Press.GRAPPLE:
+			s.start(Action.GRAB, rules.grab_ticks)
+		Press.LIGHT, Press.HEAVY, Press.SPECIAL, Press.KICK:
 			s.start(Action.ATTACK, def.attacks[attack_index].total())
 			s.attack_index = attack_index
 			events.append(CombatEvent.create(CombatEvent.Type.ATTACK_STARTED, s.id, s.position))
@@ -328,9 +344,10 @@ static func _try_skill(s: FighterState, slot: int, def: FighterDef, rules: Comba
 			events.append(_cast_event(CombatEvent.Type.CAST, s, ability))
 
 
-static func _next_light(s: FighterState, def: FighterDef) -> int:
+static func _next_light(s: FighterState, def: FighterDef, rules: CombatRules) -> int:
 	var place := def.light_chain.find(s.attack_index) if s.action == Action.ATTACK else -1
-	return def.light_chain[(place + 1) % def.light_chain.size()]
+	var length := def.light_chain.size() - int(def.has_expert_blow and s.brawl < rules.brawl_expert)
+	return def.light_chain[(place + 1) % length]
 
 
 ## Block basılı tutuldukça sürer; başka eylem bitince tuş hâlâ basılıysa geri gelir.
@@ -349,7 +366,9 @@ static func _turn(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			rate = def.attacks[s.attack_index].turn_rate_at(s.action_tick)
 		Action.CAST:
 			rate = minf(rate, casting(s, rules).turn)
-		Action.DODGE, Action.STAGGER, Action.DOWN:
+		Action.GRAB, Action.HOLD:
+			rate = minf(rate, rules.hold_turn)
+		Action.DODGE, Action.STAGGER, Action.DOWN, Action.HELD:
 			return
 	s.yaw = wrapf(rotate_toward(s.yaw, input.aim_yaw, rate * CombatRules.DT), -PI, PI)
 
@@ -392,6 +411,8 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 				acceleration = INF
 		Action.DRAW:
 			target = wish * rules.walk_speed * rules.draw_move
+		Action.GRAB, Action.HOLD:
+			target = wish * rules.walk_speed * rules.hold_move
 		Action.LOOSE, Action.SWAP:
 			target = wish * rules.walk_speed * 0.6
 		Action.DODGE:

@@ -11,7 +11,7 @@ const Status := Effects.Status
 const SHIELD_AT := Vector3(-0.3, 1.15, -0.35)
 const SHIELD_HALF_ARC := 1.2
 ## Yeniden doğan savaşçıda da kalanlar.
-const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left", &"mark"]
+const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left", &"mark", &"brawl"]
 
 class Summons:
 	## Çağrılıp henüz dünyaya gelmemiş varlık; Servants yerine getirir.
@@ -186,11 +186,16 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			strike.contact = contact
 			strike.swing = attacker
 			strike.power = Edges.gain(attacker, Edges.Kind.WEAPON)
+			if defs[attacker.id].is_brawl(attacker.attack_index):
+				strike.power = brawl_power(attacker)
+				strike.ability = CombatEvent.BRAWL
 			strikes.append(strike)
 		if swept.wall_point != null:
 			_end_swing(attacker, attack)
 			events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, attacker.id, swept.wall_point))
-	strikes.append_array(Caster.release(self, func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets), events))
+	var sight := func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets)
+	strikes.append_array(Caster.release(self, sight, events))
+	strikes.append_array(Grapple.step(self, sight, events))
 	strikes.append_array(Caster.fly(self, events))
 	strikes.append_array(Caster.tend_fields(self, events))
 	# Savunma, temas anındaki duruma göre okunur: aynı adımdaki başka bir vuruş onu bozmaz.
@@ -321,9 +326,14 @@ func ability_power(s: FighterState, ability: AbilityDef) -> float:
 	return Edges.gain(s, Edges.Kind.ABILITY) * (defs[s.id].weapon_power if ability.with_weapon else 1.0)
 
 
+func brawl_power(s: FighterState) -> float:
+	return defs[s.id].fist_power * (1.0 + rules.brawl_damage * s.brawl)
+
+
 ## Kalkan kaldırılmadan da öndeki mermiyi tutar; elindeki işle meşgulken tutmaz (9.28). Yoksa null.
 func shield_center(s: FighterState) -> Variant:
-	if defs[s.id].shield_radius <= 0.0 or s.action in [Action.ATTACK, Action.DODGE, Action.STAGGER, Action.DOWN, Action.SWAP]:
+	if defs[s.id].shield_radius <= 0.0 or s.action in [Action.ATTACK, Action.DODGE, Action.STAGGER, Action.DOWN, Action.SWAP,
+			Action.GRAB, Action.HOLD, Action.HELD]:
 		return null
 	return s.to_world(SHIELD_AT)
 
@@ -646,6 +656,7 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 	else:
 		if defence != Action.BLOCK:
 			_disturb_cast(target, poise, events)
+			_disturb_grapple(target, poise, strike.source, events)
 		_take_poise(target, poise, defence == Action.BLOCK, strike.source, events)
 		afflict(target, added, strike.source, events)
 
@@ -695,6 +706,14 @@ func _disturb_cast(s: FighterState, poise: float, events: Array[CombatEvent]) ->
 		var more := mini(rules.cast_hold_ticks, rules.cast_hold_max_ticks - s.cast_held)
 		s.cast_hold += more
 		s.cast_held += more
+
+
+## Savunmasız yenen vuruş kapmayı boşa çıkarır; üçüncü birinin darbesi boğuşmayı çözer (9.43).
+func _disturb_grapple(s: FighterState, poise: float, source: int, events: Array[CombatEvent]) -> void:
+	if s.action == Action.GRAB:
+		s.start(Action.FREE, 0)
+	elif s.action in [Action.HOLD, Action.HELD] and source != s.grip and poise >= rules.grip_break_poise:
+		Grapple.release(self, s, events)
 
 
 ## Poise birikir; dolunca ya da tek ağır darbeyle sendeletir (9.7). Evre çarpanı 9.24'tür.

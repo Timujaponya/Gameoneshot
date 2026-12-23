@@ -281,9 +281,28 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 	if not s.grounded:
 		swing = leg_swing * 0.6
 	var way := signf(-local.z) if absf(local.z) > absf(local.x) * 0.5 else 1.0
+	var kick := _kick_height(s, tick)
 	for i in 2:
-		var target := swing * way * (1.0 if i == 0 else -1.0)
+		var target := kick if i == 1 and kick > 0.0 else swing * way * (1.0 if i == 0 else -1.0)
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target, 1.0 - exp(-24.0 * delta))
+
+
+## Tekmenin ve dizin bacağı kaldırışı, radyan; yoksa 0.
+func _kick_height(s: FighterState, tick: float) -> float:
+	if s.action == Action.HOLD:
+		return 0.9 * clampf(s.grip_wait / 12.0 - 1.8, 0.0, 1.0)
+	if s.action != Action.ATTACK or s.attack_index != def.kick_index or def.kick_index < 0:
+		return 0.0
+	var attack := def.attacks[s.attack_index]
+	if tick < attack.windup:
+		return -0.5 * tick / attack.windup + 0.001 if tick > 1.0 else 0.001
+	return 1.35 * clampf((attack.total() - tick) / attack.recovery, 0.0, 1.0) + 0.001
+
+
+## Boğuşma ve itme duruşu: iki el de öne uzanır.
+func _reach_out(part: float) -> Vector3:
+	_off_hand = Vector3(-0.2, 1.25, lerpf(-0.25, -0.75, part))
+	return Vector3(0.2, 1.25, lerpf(-0.25, -0.75, part))
 
 
 func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, delta: float) -> void:
@@ -291,7 +310,25 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 	var blade := IDLE_BLADE.normalized()
 	var follow := 1.0 - exp(-14.0 * delta)
 	var trailing := false
+	if def.weapon == "fists":
+		_off_hand = Vector3(-0.16, 1.28, -0.38)
 	match s.action:
+		Action.GRAB:
+			hand = _reach_out(clampf(tick / rules.grab_windup_ticks, 0.0, 1.0) * clampf((rules.grab_ticks - tick) / 20.0, 0.0, 1.0))
+		Action.HOLD:
+			hand = _reach_out(0.8)
+			follow = 1.0 - exp(-25.0 * delta)
+		Action.HELD:
+			# Çırpındıkça kolları oynar.
+			hand = Vector3(0.36, 1.0 + 0.1 * sin(tick * 0.5), -0.2)
+			_off_hand = Vector3(-0.36, 1.0 - 0.1 * sin(tick * 0.5), -0.2)
+		Action.ATTACK when def.is_brawl(s.attack_index):
+			if s.attack_index == def.shove_index:
+				var attack := def.attacks[s.attack_index]
+				hand = _reach_out(clampf(tick / attack.windup, 0.0, 1.0) * clampf((attack.total() - tick) / attack.recovery, 0.0, 1.0))
+				follow = 1.0 - exp(-40.0 * delta)
+			else:
+				hand = Vector3(0.38, 1.05, -0.1)
 		Action.ATTACK:
 			var attack := def.attacks[s.attack_index]
 			_edge_normal = _swing_normal(attack)
