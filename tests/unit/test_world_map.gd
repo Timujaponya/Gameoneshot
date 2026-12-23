@@ -143,7 +143,8 @@ func test_each_zone_has_its_own_friendly_fire_and_loss() -> void:
 			game.combat._lose_health(b, 1000.0, -1, [])
 			b.blood_ticks = 1
 			game.step({1: CombatInput.new()})
-			var corpse: WorldObject = game.objects.all.values()[0]
+			var corpse: WorldObject = game.objects.all.values().filter(
+					func(one: WorldObject) -> bool: return one.kind == WorldObject.Kind.CORPSE)[0]
 			most = Vector2i(mini(most.x, corpse.items.size()), maxi(most.y, corpse.items.size()))
 			check(a.health > 0.0, "vuran öldü")
 		shares.append(damage / full)

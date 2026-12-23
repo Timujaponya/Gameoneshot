@@ -63,7 +63,9 @@ func all_items() -> Dictionary:
 	for listing in world.economy.market.listings:
 		items.append(listing.item)
 	for object: WorldObject in world.objects.all.values():
-		items.append_array(object.items)
+		# Çevrede duran dal ve kaya kimsenin eşyası değildir (9.50).
+		if object.kind != WorldObject.Kind.PROP:
+			items.append_array(object.items)
 	for one in items:
 		if one:
 			total[one.def.key] = total.get(one.def.key, 0) + one.count
