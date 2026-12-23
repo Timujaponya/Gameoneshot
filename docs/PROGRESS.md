@@ -3,7 +3,7 @@
 | Aşama | Durum | Sürüm |
 |---|---|---|
 | 0. Hazırlık | Bitti (23 Aralık 2026) | commit `7058096` |
-| 1. Savaş hissi | Bitti (23 Aralık 2026), his testi Arda'da | v0.1, commit aşağıda |
+| 1. Savaş hissi | Bitti (23 Aralık 2026), his testi Arda'da | commit `4845c82` |
 | 1B. Asset denemesi | Başlamadı | |
 | 2. Çevrimiçi | Başlamadı | |
 | 3. Küçük döngü | Başlamadı | |
@@ -26,7 +26,7 @@ Etiket atılamadı: bu ortamdan etiket push isteği 403 ile reddediliyor. Aşama
 
 ## Aşama 1
 
-**Ölçüt:** kuklayla baştan sona dövüşülebiliyor, savaş kuralları testli. **Sağlandı.** Sürüm commit'i: `SURUM`
+**Ölçüt:** kuklayla baştan sona dövüşülebiliyor, savaş kuralları testli. **Sağlandı.** Sürüm commit'i: `4845c82`
 
 - Antrenman alanında hareket, iki kamera, kılıç (üç hafif, bir ağır saldırı), kaçış, block, parry, poise ve dört kipli kukla çalışıyor.
 - 63 test yerelde ve CI'da (Linux, Windows) geçiyor. Biri gerçek sahnede tuşlara basarak yürüyor, blokluyor ve kuklayı yeniyor;
