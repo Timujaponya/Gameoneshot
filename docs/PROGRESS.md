@@ -284,7 +284,7 @@ alev geçici şekildir; yangının ve tekerleğin kendi sesi yoktur.
 - Resmî ittifak, savaşa katılan müttefik ve sözleşmeli asker; savaşçı sayılmaları otoriteye göre değişir (12.4).
 - Teminatlı ve güven esaslı sözleşme: koruma, savaş hizmeti, serbest iş. Nesnel koşulda ödeme kendiliğinden olur, ihtilafta NPC
   yargıç delile ve sicile bakar, ödenmeyen borç hizmet kısıtı getirir (12.5, 12.8). Varsayımlar: V-87, V-88.
-- Paket sürümü 25, kayıt sürümü 16; eski kayıt açılır. 667 test. Savaş isteği, kabulü, muhafız önünde gerçek kılıçla dövüş,
+- Paket sürümü 25, kayıt sürümü 16; eski kayıt açılır. 668 test. Savaş isteği, kabulü, muhafız önünde gerçek kılıçla dövüş,
   sözleşme, dava ve borç iki istemciyle 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta, ekranın kendi düğmeleriyle sınandı.
 
 **Denenmedi:** insan eliyle oynama, iki gerçek loncanın savaşı, 10 dakikalık ihbarın ve 7 günlük sürenin gerçek zamanda dolması

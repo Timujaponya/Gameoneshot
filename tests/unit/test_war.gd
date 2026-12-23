@@ -259,3 +259,13 @@ func test_wars_and_pacts_survive_saving() -> void:
 
 func _station(kind: String) -> int:
 	return world.layout.stations.find_custom(func(one: RegionLayout.Station) -> bool: return one.kind == kind)
+
+
+func test_save_from_before_the_war_rules_opens() -> void:
+	var data: Dictionary = JSON.parse_string(JSON.stringify(WorldSave.write(world), "", false, true))
+	data.society.erase("diplomacy")
+	data.society.erase("contracts")
+	setup("yellow")
+	world.away.clear()
+	WorldSave.apply(world, data, balance)
+	check_eq([rules.wars.size(), guild("ada").name], [0, "Kül"], "sürüm 15 kaydı")
