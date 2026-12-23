@@ -1,0 +1,112 @@
+class_name CombatFeedback
+extends Node3D
+## Savaş olaylarını duraksama, sarsıntı, parçacık ve sese çevirir (B2 Okunabilirlik, 9.23).
+
+const Type := CombatEvent.Type
+const VOICES := 14
+
+var views: Dictionary[int, FighterView] = {}
+var camera: CameraRig
+var listener_id := 0
+
+var _sounds := SoundBank.build()
+var _players: Array[AudioStreamPlayer3D] = []
+var _next_voice := 0
+
+
+func _ready() -> void:
+	for i in VOICES:
+		var player := AudioStreamPlayer3D.new()
+		player.unit_size = 14.0
+		player.max_db = 0.0
+		add_child(player)
+		_players.append(player)
+
+
+func show_event(event: CombatEvent, is_heavy: bool) -> void:
+	var at := event.position
+	match event.type:
+		Type.SWING:
+			_play(&"swing_heavy" if is_heavy else &"swing", at)
+		Type.HIT:
+			var heavy := event.power >= 0.8
+			_play(&"hit_heavy" if heavy else &"hit", at)
+			if event.critical:
+				_play(&"critical", at)
+			_impact(event, "heavy" if heavy else "light")
+			views[event.target].flash_zone(event.zone)
+			var wooden := views[event.target].is_wooden
+			_burst(at, Color(0.5, 0.36, 0.2) if wooden else Color(0.4, 0.03, 0.03), 34 if heavy else 18, 3.4, 0.055)
+		Type.BLOCKED:
+			_play(&"block", at)
+			_impact(event, "block")
+			_burst(at, Color(1.0, 0.72, 0.35), 14, 4.0, 0.025, true)
+		Type.PARRIED:
+			_play(&"parry", at)
+			_impact(event, "parry")
+			_burst(at, Color(1.0, 0.86, 0.55), 40, 6.0, 0.03, true)
+		Type.GUARD_BROKEN:
+			_play(&"hit_heavy", at)
+			_burst(at, Color(1.0, 0.72, 0.35), 30, 5.0, 0.03, true)
+		Type.HIT_WALL:
+			_play(&"wall", at)
+			views[event.source].freeze(Balance.num("feel.hit_stop_block_s"))
+			_burst(at, Color(0.55, 0.55, 0.52), 14, 3.0, 0.035)
+		Type.STAGGERED:
+			_play(&"stagger", at)
+		Type.DODGED, Type.JUMPED:
+			_play(&"dodge", at)
+			_burst(at + Vector3.UP * 0.05, Color(0.3, 0.29, 0.25), 10, 1.6, 0.07)
+		Type.DOWNED:
+			_play(&"down", at)
+			camera.add_shake(0.4)
+			_burst(at + Vector3.UP * 0.1, Color(0.3, 0.29, 0.25), 30, 2.4, 0.08)
+		Type.DENIED:
+			if event.source == listener_id:
+				_play(&"denied", at)
+
+
+func play_step(at: Vector3) -> void:
+	_play(&"step", at)
+
+
+func _impact(event: CombatEvent, kind: String) -> void:
+	var stop: float = Balance.num("feel.hit_stop_%s_s" % kind)
+	views[event.source].freeze(stop)
+	views[event.target].freeze(stop)
+	if event.source == listener_id or event.target == listener_id:
+		camera.add_shake(Balance.num("feel.shake_" + kind))
+
+
+func _play(sound: StringName, at: Vector3) -> void:
+	var player := _players[_next_voice]
+	_next_voice = (_next_voice + 1) % VOICES
+	player.stream = _sounds[sound]
+	player.global_position = at
+	player.play()
+
+
+func _burst(at: Vector3, color: Color, amount: int, speed: float, size: float, glowing: bool = false) -> void:
+	var burst := CPUParticles3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	if glowing:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	burst.mesh = mesh
+	burst.amount = amount
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.lifetime = 0.55
+	burst.direction = Vector3.UP
+	burst.spread = 85.0
+	burst.initial_velocity_min = speed * 0.4
+	burst.initial_velocity_max = speed
+	burst.gravity = Vector3(0, -12, 0)
+	burst.scale_amount_min = 0.4
+	burst.finished.connect(burst.queue_free)
+	add_child(burst)
+	burst.global_position = at
+	burst.emitting = true

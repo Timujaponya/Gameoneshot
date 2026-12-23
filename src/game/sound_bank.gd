@@ -1,0 +1,53 @@
+class_name SoundBank
+extends RefCounted
+## Geçici sesler: dosya yerine açılışta hesaplanır (ASSETS_TODO.md). Sonuç her açılışta aynıdır.
+
+const RATE := 22050
+
+
+static func build() -> Dictionary[StringName, AudioStreamWAV]:
+	return {
+		&"swing": _render(0.24, func(t: float, n: float) -> float: return n * sin(PI * t / 0.24) ** 2 * 0.5, 0.22),
+		&"swing_heavy": _render(0.36, func(t: float, n: float) -> float: return n * sin(PI * t / 0.36) ** 2 * 0.9, 0.1),
+		&"hit": _render(0.22, func(t: float, n: float) -> float: return (n * exp(-t * 45.0) + sin(TAU * 95.0 * t * (1.0 - t)) * exp(-t * 18.0)) * 0.8, 0.45),
+		&"hit_heavy": _render(0.42, func(t: float, n: float) -> float: return (n * exp(-t * 26.0) + sin(TAU * 62.0 * t * (1.0 - t * 0.6)) * exp(-t * 9.0) * 1.2) * 0.9, 0.35),
+		&"critical": _render(0.3, func(t: float, n: float) -> float: return n * exp(-t * 60.0) * 0.9 + sin(TAU * 190.0 * t) * exp(-t * 22.0) * 0.5, 0.8),
+		&"block": _render(0.32, func(t: float, n: float) -> float: return n * exp(-t * 70.0) * 0.6 + (_tone(t, 520.0) + _tone(t, 787.0)) * exp(-t * 20.0) * 0.28, 0.7),
+		&"parry": _render(0.8, func(t: float, n: float) -> float: return n * exp(-t * 90.0) * 0.6 + _ring(t) * 0.3, 0.9),
+		&"wall": _render(0.2, func(t: float, n: float) -> float: return n * exp(-t * 50.0) * 0.6 + _tone(t, 930.0) * exp(-t * 30.0) * 0.35, 0.8),
+		&"stagger": _render(0.4, func(t: float, n: float) -> float: return sin(TAU * (120.0 - 110.0 * t) * t) * exp(-t * 8.0) * 0.8 + n * exp(-t * 14.0) * 0.2, 0.15),
+		&"dodge": _render(0.28, func(t: float, n: float) -> float: return n * sin(PI * t / 0.28) * 0.45, 0.08),
+		&"step": _render(0.1, func(t: float, n: float) -> float: return n * exp(-t * 55.0) * 0.5, 0.12),
+		&"down": _render(0.6, func(t: float, n: float) -> float: return sin(TAU * 48.0 * t) * exp(-t * 7.0) + n * exp(-t * 12.0) * 0.4, 0.2),
+		&"denied": _render(0.12, func(t: float, _n: float) -> float: return sin(TAU * 140.0 * t) * exp(-t * 25.0) * 0.4, 1.0),
+	}
+
+
+static func _tone(t: float, frequency: float) -> float:
+	return sin(TAU * frequency * t)
+
+
+## Parry'nin uzun çınlaması.
+static func _ring(t: float) -> float:
+	return (_tone(t, 1480.0) + _tone(t, 2217.0) * 0.7 + _tone(t, 3390.0) * 0.4) * exp(-t * 6.5)
+
+
+## shape(saniye, gürültü) örneği verir; smoothing gürültünün parlaklığıdır (0 boğuk, 1 keskin).
+static func _render(seconds: float, shape: Callable, smoothing: float) -> AudioStreamWAV:
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 7
+	var count := int(seconds * RATE)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var level := 0.0
+	var gain := 1.0 / sqrt(smoothing)
+	for i in count:
+		level = lerpf(level, noise.randf_range(-1.0, 1.0), smoothing)
+		var end_fade := minf(1.0, float(count - i) / 200.0)
+		var sample: float = shape.call(float(i) / RATE, level * gain) * end_fade
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = data
+	return stream

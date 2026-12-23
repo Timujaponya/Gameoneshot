@@ -1,0 +1,24 @@
+{
+  "feel": {
+    "_kural": "B2 Okunabilirlik (ÖNERİ). Yalnızca görünüm: hit-stop kuralların zamanını durdurmaz",
+    "hit_stop_light_s": 0.06,
+    "hit_stop_heavy_s": 0.13,
+    "hit_stop_block_s": 0.05,
+    "hit_stop_parry_s": 0.15,
+    "shake_light": 0.25,
+    "shake_heavy": 0.6,
+    "shake_block": 0.2,
+    "shake_parry": 0.45,
+    "shake_max_offset_m": 0.22,
+    "shake_decay_per_s": 2.6
+  },
+  "camera": {
+    "_kural": "B2 Kamera (ÖNERİ)",
+    "iso_pitch_deg": 50.0,
+    "iso_yaw_deg": 45.0,
+    "iso_distance": [8.0, 18.0],
+    "third_distance": [2.6, 6.0],
+    "third_pitch_deg": [-55.0, 25.0],
+    "mouse_deg_per_px": 0.12
+  }
+}

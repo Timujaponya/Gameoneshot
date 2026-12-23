@@ -1,16 +1,21 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/game/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://src/game/training_ground.gd" id="1_ground"]
+[ext_resource type="Script" path="res://src/game/player_controls.gd" id="2_controls"]
+[ext_resource type="Script" path="res://src/game/camera_rig.gd" id="3_camera"]
+[ext_resource type="Script" path="res://src/game/combat_feedback.gd" id="4_feedback"]
+[ext_resource type="Script" path="res://src/game/hud.gd" id="5_hud"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.055, 0.067, 0.078, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.36, 0.43, 0.5, 1)
-ambient_light_energy = 0.6
+ambient_light_energy = 0.75
+tonemap_mode = 2
 fog_enabled = true
 fog_light_color = Color(0.11, 0.14, 0.16, 1)
-fog_density = 0.02
+fog_density = 0.012
 
 [sub_resource type="StandardMaterial3D" id="GroundMat"]
 albedo_color = Color(0.2, 0.22, 0.18, 1)
@@ -20,10 +25,17 @@ roughness = 0.95
 material = SubResource("GroundMat")
 size = Vector2(60, 60)
 
-[sub_resource type="WorldBoundaryShape3D" id="GroundShape"]
+[sub_resource type="StandardMaterial3D" id="FacingMat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.85, 0.8, 0.65, 0.35)
+
+[sub_resource type="PrismMesh" id="FacingMesh"]
+material = SubResource("FacingMat")
+size = Vector3(0.3, 0.35, 0.01)
 
 [node name="Main" type="Node3D"]
-script = ExtResource("1_main")
+script = ExtResource("1_ground")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
@@ -31,26 +43,28 @@ environment = SubResource("Env")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
 light_color = Color(0.75, 0.82, 0.9, 1)
+light_energy = 1.3
 shadow_enabled = true
 
-[node name="Ground" type="StaticBody3D" parent="."]
-
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+[node name="Ground" type="MeshInstance3D" parent="."]
 mesh = SubResource("GroundMesh")
 
-[node name="Collision" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("GroundShape")
+[node name="Obstacles" type="Node3D" parent="."]
 
-[node name="Camera" type="Camera3D" parent="."]
-transform = Transform3D(0.707, -0.5, 0.5, 0, 0.707, 0.707, -0.707, -0.5, 0.5, 10, 14.14, 10)
-fov = 50.0
-current = true
+[node name="Facing" type="Node3D" parent="."]
+
+[node name="Arrow" type="MeshInstance3D" parent="Facing"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.85)
+mesh = SubResource("FacingMesh")
+
+[node name="Controls" type="Node" parent="."]
+script = ExtResource("2_controls")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_camera")
+
+[node name="Feedback" type="Node3D" parent="."]
+script = ExtResource("4_feedback")
 
 [node name="Hud" type="CanvasLayer" parent="."]
-
-[node name="Info" type="Label" parent="Hud"]
-unique_name_in_owner = true
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 400.0
-offset_bottom = 40.0
+script = ExtResource("5_hud")
