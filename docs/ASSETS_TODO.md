@@ -4,20 +4,9 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| Zemin dokusunu sahneye bağlama | `scenes/main.tscn` | Doku hazır: `assets/textures/tex_ground_moss_dirt_albedo.png` (4×4 m). Sahne hâlâ düz renk; `GroundMat` için `uv1_scale` 15 | 1B |
-| Karakteri oyuna bağlama | `src/game/fighter_view.gd` | Model hazır: `assets/models/chr_wanderer.glb`. Doku, kılıç ve karakterin denenmiş bağlantısı `asset/wire-1b` dalında: dirsekli kol, bölgeye göre zırh gizleme, zırh ve pelerin rengi. Kukla ve yaratık eski şekilde kalır | 1B |
-| Kılıcı oyuna bağlama | `src/game/fighter_view.gd` | Model hazır: `assets/models/wpn_sword_iron.glb`. Oyun hâlâ kutu çiziyor; denenmiş bağlantı `asset/wire-1b` dalında | 1B |
 | Antrenman kuklası modeli | `src/game/fighter_view.gd` | Karakterin ahşap renkli hâli | Sonra |
 | Duvar, sütun, ateş kaynağı | `src/game/training_ground.gd`, `scenes/main.tscn` | Düz kutular; ateş yalnızca ışık | Sonra |
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
-| Bekçi'yi bağlama | `src/game/fighter_view.gd` | Modeller hazır: `chr_wanderer.glb` üzerine `gear_warden.glb`, elinde `wpn_greatsword_warden.glb` (uç 1,35 m). Boss ayrı beden değildir | 3 |
-| Deri ve demir takımı bağlama | `src/game/fighter_view.gd`, `src/game/object_views.gd` | `gear_leather.glb`, `gear_warden.glb`. Bağlama notu aşağıda | 3 |
-| Gulyabaniyi bağlama | `src/game/fighter_view.gd` | `chr_ghoul.glb` (`chr_wanderer` ile aynı kol, bacak ve gövde düğümleri; pelerin ve zırh yok), `wpn_ghoul_claws.glb` | 3 |
-| Ceset | `src/game/object_views.gd` | Kapsüller. Ayrı model gerekmez: `chr_wanderer` ya da `chr_ghoul` yatmış hâlde yeter | 3 |
-| Vadi nesnelerini bağlama | `src/game/region_view.gd` | Modeller hazır, pivot çarpışma kutusunun merkezi: `prop_house_vale` (ev, çatı dahil), `prop_palisade` (çit), `prop_ruin_pillar`, `prop_ruin_wall` (3 m boyunda, `y` ölçeği kutu yüksekliği / 3), `prop_rock` (1 m küp, ölçek kutu boyu) | 3 |
-| Yer eşyalarını bağlama | `src/game/object_views.gd` | `prop_bandage.glb`, `prop_essence_shard.glb`; kılıç için `wpn_*`, zırh için `gear_*` parçaları | 3 |
-| Darbe işaretini bağlama | `src/game/` telegraph çizimi | `tex_slam_mark_albedo.png`: saydam, halka dış çapı görselin %94,5'i. Zemin düzlemi alan çapının 1,058 katı olmalı ki halka gerçek alanı göstersin | 3 |
-| Arazi dokusu | `src/game/region_view.gd` | Doku hazır (`tex_ground_moss_dirt_albedo.png`, 4×4 m), arazi köşe rengi kullanıyor | 3 |
 | Ağaç, ruh bağı taşı | `src/game/region_view.gd` | Basit şekil. Codex kullanım sınırı yüzünden yarım kaldı; ağacın iğneleri düzeltilecek, taş hiç üretilmedi | 3 |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
 
@@ -53,3 +42,8 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/wpn_sword_iron.glb` | Codex | Hayır |
 | `textures/tex_ground_moss_dirt_albedo.png` | Codex | Hayır |
 | `textures/tex_slam_mark_albedo.png` | Codex | Hayır |
+| Kaynaklar: demir damarı, kütük, kanotu | `src/game/vein_views.gd` | Basit şekiller; çarpışması yok, pivot yerde | 4 |
+| Örs ve ocak, tezgâh, kazan, tüccar tezgâhı, pazar terminali | `src/game/region_view.gd` | Basit şekiller; pivot çarpışma kutusunun merkezi, ölçüler `region_layouts.gd` | 4 |
+| Tüccar | `src/game/region_view.gd` | Kapsül; `chr_wanderer` yeter | 4 |
+| Yerdeki alet, iksir, külçe, cevher, kereste, post, onarım takımı | `src/game/object_views.gd` | Renkli kutu | 4 |
+| Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |

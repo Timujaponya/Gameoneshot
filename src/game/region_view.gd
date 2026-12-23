@@ -1,13 +1,25 @@
 class_name RegionView
 extends Node3D
-## Bölgenin görünümü: arazi, ağaç, kaya, yapı, ruh taşı. Yer ve ölçü kurallardan gelir; modeller geçicidir
-## (ASSETS_TODO.md).
+## Bölgenin görünümü: arazi, ağaç, kaya, yapı, ruh taşı. Yer ve ölçü kurallardan gelir.
+## Ağaç, ruh taşı ve iş yerleri geçici şekildir (ASSETS_TODO.md).
 
 const STEP := 2.0
+const GROUND := preload("res://assets/textures/tex_ground_moss_dirt_albedo.png")
+const GROUND_SIZE := 4.0
+## Dokunun ortalama parlaklığı; köşe rengi bununla bölünür ki arazi istenen tonda kalsın.
+const GROUND_TONE := Color(0.267, 0.224, 0.188)
+## Pivotu çarpışma kutusunun merkezinde olan modeller ve hangi kutu ölçüsü için yapıldıkları.
+const MODELS: Dictionary[String, Array] = {
+	"house": [preload("res://assets/models/prop_house_vale.glb"), Vector3(5, 3.4, 4)],
+	"wood": [preload("res://assets/models/prop_palisade.glb"), Vector3(0.4, 2.4, 6.0)],
+	"pillar": [preload("res://assets/models/prop_ruin_pillar.glb"), Vector3(1.3, 4.5, 1.3)],
+	"ruin": [preload("res://assets/models/prop_ruin_wall.glb"), Vector3(0.9, 3.0, 5.2)],
+	"rock": [preload("res://assets/models/prop_rock.glb"), Vector3.ONE],
+}
 
 const COLORS: Dictionary[String, Color] = {
-	"stone": Color(0.25, 0.26, 0.26), "rock": Color(0.23, 0.24, 0.24), "wood": Color(0.2, 0.15, 0.11),
-	"house": Color(0.27, 0.24, 0.21), "ruin": Color(0.29, 0.29, 0.3), "pillar": Color(0.34, 0.34, 0.35),
+	"stone": Color(0.25, 0.26, 0.26), "wood": Color(0.2, 0.15, 0.11),
+	"pillar": Color(0.34, 0.34, 0.35),
 	"forge": Color(0.24, 0.23, 0.23), "bench": Color(0.3, 0.21, 0.13), "cauldron": Color(0.17, 0.17, 0.18),
 	"merchant": Color(0.28, 0.2, 0.13), "terminal": Color(0.2, 0.23, 0.28),
 	"bind": Color(0.2, 0.25, 0.3), "tree": Color(0.14, 0.11, 0.09),
@@ -35,6 +47,11 @@ func _build_box(box: CombatArena.Box) -> void:
 	holder.position = box.center
 	holder.rotation.y = box.yaw
 	add_child(holder)
+	if MODELS.has(box.look):
+		var model: Node3D = (MODELS[box.look][0] as PackedScene).instantiate()
+		model.scale = box.size / (MODELS[box.look][1] as Vector3)
+		holder.add_child(model)
+		return
 	var ground := -box.size.y * 0.5 + 0.4
 	match box.look:
 		"tree":
@@ -43,12 +60,6 @@ func _build_box(box: CombatArena.Box) -> void:
 				var width := 1.9 - i * 0.5
 				var crown := _cylinder(0.0, width, 2.2)
 				_add(holder, crown, Vector3(0, box.size.y * 0.5 - 2.2 + i * 1.25, 0), Color(0.1, 0.14, 0.11).lightened(i * 0.03))
-		"house":
-			_add(holder, _box(box.size), Vector3.ZERO, COLORS["house"])
-			var roof := PrismMesh.new()
-			roof.size = Vector3(box.size.x + 0.8, 1.8, box.size.z + 0.8)
-			_add(holder, roof, Vector3(0, box.size.y * 0.5 + 0.9, 0), Color(0.17, 0.12, 0.1))
-			_add(holder, _box(Vector3(1.0, 1.9, 0.1)), Vector3(0, ground + 0.95, box.size.z * 0.5 + 0.03), Color(0.12, 0.08, 0.06))
 		"bind":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["bind"])
 			var rune := StandardMaterial3D.new()
@@ -96,14 +107,6 @@ func _build_box(box: CombatArena.Box) -> void:
 			glyph.albedo_color = Color(0.72, 0.6, 0.92)
 			_add(holder, _box(Vector3(0.6, 0.9, box.size.z + 0.05)), Vector3(0, 0.35, 0), Color.WHITE).material_override = glyph
 			_add_light(box.center + Vector3.UP, Color(0.65, 0.5, 0.95), 1.8, 7.0)
-		"rock":
-			var rock := SphereMesh.new()
-			rock.radius = 0.5
-			rock.height = 1.0
-			rock.radial_segments = 7
-			rock.rings = 4
-			# Kürenin köşeleri kutununkini biraz aşar; yürürken kayanın içine girilmez.
-			_add(holder, rock, Vector3.ZERO, COLORS["rock"]).scale = box.size * Vector3(1.25, 1.1, 1.25)
 		_:
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
 
@@ -153,7 +156,8 @@ func _build_terrain(layout: RegionLayout) -> void:
 			for place in layout.places:
 				var distance := Vector2(x - place.position.x, z - place.position.z).length()
 				tint = tint.lerp(Color(0.25, 0.22, 0.18), 0.6 * (1.0 - smoothstep(place.radius * 0.5, place.radius, distance)))
-			tool.set_color(tint)
+			tool.set_color(tint / GROUND_TONE)
+			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
 			tool.add_vertex(Vector3(x, y, z))
 	for iz in count - 1:
 		for ix in count - 1:
@@ -166,6 +170,7 @@ func _build_terrain(layout: RegionLayout) -> void:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
+	material.albedo_texture = GROUND
 	material.roughness = 0.95
 	ground.material_override = material
 	add_child(ground)
