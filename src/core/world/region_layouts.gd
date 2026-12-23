@@ -79,6 +79,7 @@ static func training() -> RegionLayout:
 ## Yalnız Kül Vadisi (160 m): küçük deneme haritası. Dünyada sarı dilimin içindedir.
 static func vale() -> RegionLayout:
 	var layout := _start("vale", "Kül Vadisi", 80.0)
+	layout.add_biome("forest", 0, 0)
 	var clear := Clear.new()
 	_lay_vale(layout, Vector3.ZERO, clear)
 	var area := Rect2(-80, -80, 160, 160)

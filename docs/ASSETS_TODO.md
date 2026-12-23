@@ -77,6 +77,10 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 24. Yerdeki ve çantadaki eşya: parşömen, çizilmiş harita, pusula, halat, taşınır köprü (katlı), iz takımı.
 25. İz dokusu `tex_tracks_atlas`: saydam, 512 × 128, yan yana ayak izi, pençe izi, kan, boğuşma, kül.
 
+**Hava (K.10)** (geçici hâli `src/game/weather_view.gd`, sesler `src/game/sound_bank.gd`)
+
+26. Saydam tane dokuları, 128 × 128: `tex_snowflake` (yumuşak kar tanesi), `tex_ash_flake`, `tex_dust_puff`. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
+
 ## Üreten kaydı
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset burada `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince bu tabloya da satır eklenir.

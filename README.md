@@ -30,6 +30,8 @@ ile araştırırsın. Dağ soğuktur; kürk giy ya da **Kamp takımı** kurup at
 Kasabadaki **Öz kapısı** ya da savaş dışında **B** (basılı) seni Inner Domain'ine götürür: orada kimse sana zarar veremez, deponu
 kullanır ve üretirsin. Çıkınca girdiğin yere dönersin. **Y** yanındaki oyuncuyu davet eder.
 
+Havayı ve mevsimi seçerek denemek için `Gameoneshot.exe -- --host --world= --weather=storm --season=winter`
+(kaydedilmez; hava: clear, overcast, fog, rain, storm, dust, ash).
 Yalnız Kül Vadisi'ni açmak için `Gameoneshot.exe -- --host --map=vale --world=vadi`.
 
 ### Karakterin

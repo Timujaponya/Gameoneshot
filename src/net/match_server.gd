@@ -278,6 +278,9 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 	welcome.map = _map
 	welcome.zone = _zone
 	welcome.day = game.climate.day
+	welcome.days = game.climate.days
+	welcome.weather_seed = game.climate.weather_seed
+	welcome.held_weather = game.climate.held
 	welcome.token = session.token
 	_transport.send(peer, NetCodec.welcome(welcome), true)
 	var known := Census.everyone(game).filter(func(one: WorldPlayer) -> bool: return one.sheet != null)
@@ -461,7 +464,7 @@ func _near_objects(at: Vector3) -> Array[WorldObject]:
 func _near_tents(at: Vector3) -> Array[Campsites.Tent]:
 	var near: Array[Campsites.Tent] = []
 	for tent: Campsites.Tent in game.camps.all.values():
-		if tent.position.distance_to(at) < (_camp_range if tent.is_burning() else _object_range):
+		if tent.position.distance_to(at) < (maxf(_object_range, _camp_range * game.climate.sky_at(game.layout, tent.position).sight) if tent.is_burning() else _object_range):
 			near.append(tent)
 	near.sort_custom(func(a: Campsites.Tent, b: Campsites.Tent) -> bool:
 		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))

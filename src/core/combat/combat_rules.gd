@@ -33,6 +33,10 @@ var climb_least := 0.0
 ## İz gizlerken yürüyüş hızı çarpanı.
 var gait_speed := 1.0
 var turn_rate := 0.0
+## 1 m/sn rüzgârın atışa verdiği ivme ve okta sürüklenmenin başladığı yol (9.30).
+var siege_windage := 0.0
+var shot_windage := 0.0
+var shot_windage_from := 0.0
 var push_share := 0.0
 
 var regen_combat := 0.0
@@ -226,6 +230,9 @@ static func load_from(balance: Node) -> CombatRules:
 	for key: String in ["speed", "cost", "hang", "rope", "free", "reach", "least"]:
 		r.set("climb_" + key, balance.num("climbing." + key))
 	r.gait_speed = balance.num("tracks.gait_speed")
+	r.siege_windage = balance.num("windage.siege")
+	r.shot_windage = balance.num("windage.shot")
+	r.shot_windage_from = balance.num("windage.shot_from")
 	r.push_ticks = ticks.call("movement.push_s")
 	r.turn_rate = deg_to_rad(balance.num("movement.turn_deg_per_s"))
 

@@ -90,14 +90,15 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ tarım yok |
-| Biyomlar, gün döngüsü | B17 | 5 | ✅ mevsim ve yağış yok |
-| Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ gölge, hava ve iz yok (V-66) |
+| Biyomlar, gün döngüsü | B17 | 5 | ✅ |
+| Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ hava dâhil; gölge ayrıca hesaplanmaz (V-66, V-84) |
 | Harita çizme, kopyalama ve satma, rota, notlar, pusula | 10.2–10.6 | K.9 | ✅ konumda büyünün etkisi öze odaklanmadır |
-| İz sürme, iz gizleme, tehlike belirtisi | 10.7–10.9 | K.9 | ✅ havanın ize etkisi K.10'da |
+| İz sürme, iz gizleme, tehlike belirtisi | 10.7–10.9 | K.9 | ✅ yağış ve toz izi siler |
 | Tırmanma, halat, taşınır köprü | 10.10 | K.9 | ✅ düşme hasarı yok |
 | NPC rehber, oyuncu rehberliği (pano) | 10.16 | K.9 | ✅ |
 | Grup kurma, son bilinen konum, işaret taşı | 10.17 | K.9 | ✅ |
-| Mevsim, binek, kervan | B17 | Sonra | ⬜ |
+| Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
+| Binek, kervan | B17 | Sonra | ⬜ |
 | Zindan ve özü, dünya olayları, NPC toplumu | B7, B18 | Sonra | ⬜ |
 
 ## Karakter

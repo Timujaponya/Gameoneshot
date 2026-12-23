@@ -11,6 +11,9 @@ class Vein:
 ## Açık damarlar: RegionLayout.sites sırası -> damar.
 var active: Dictionary[int, Vein] = {}
 
+## Yeniden açılma süresi mevsime uyar (B17); verilmezse uymaz.
+var climate: Climate
+
 var _balance: Node
 var _sites: Array[RegionLayout.Site] = []
 ## Yerlerin RiskZones.KEYS sırası.
@@ -70,7 +73,8 @@ func take(site: int, tick: int) -> void:
 		active.erase(site)
 		var kind := _sites[site].kind
 		var window: Vector2 = _balance.num_range("nodes.%s.regrow_s" % kind)
-		_waiting.append([kind, tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y)), site])
+		var pace := climate.factor("regrow." + kind) if climate else 1.0
+		_waiting.append([kind, tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * pace), site])
 
 
 func gather_ticks(site: int, has_tool: bool) -> int:

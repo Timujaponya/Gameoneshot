@@ -7,6 +7,7 @@ class Good:
 	var target := 1
 	var make := 0
 	var use := 0
+	var key := ""
 	var stock := 0
 
 
@@ -14,6 +15,8 @@ var budget := 0
 ## Eşya anahtarı -> stok kaydı. Listede olmayan eşya ilk alışta eklenir.
 var goods: Dictionary[String, Good] = {}
 var next_tick := 0
+## Stok hedefi mevsimin ihtiyacına uyar (B17); verilmezse uymaz.
+var climate: Climate
 
 var _balance: Node
 var _budget_max := 0
@@ -37,7 +40,7 @@ func step(tick: int) -> bool:
 	next_tick = tick + _interval
 	for key in goods:
 		var good := goods[key]
-		if good.stock < good.target:
+		if good.stock < _target(good):
 			good.stock += good.make
 		var used := mini(good.use, good.stock)
 		good.stock -= used
@@ -48,7 +51,7 @@ func step(tick: int) -> bool:
 ## Oyuncunun sattığı yığına ödenecek para; tüccar bu maldan artık almıyorsa -1.
 func offer_for(item: Item, amount: int) -> int:
 	var good := _good(item.def.key, false)
-	var limit: float = _balance.num("merchant.refuse_at") * good.target
+	var limit: float = _balance.num("merchant.refuse_at") * _target(good)
 	if item.def.value <= 0 or good.stock + amount > ceili(limit):
 		return -1
 	var total := 0.0
@@ -95,7 +98,11 @@ func apply_data(data: Dictionary) -> void:
 func _factor(good: Good, stock: int) -> float:
 	var empty: float = _balance.num("merchant.price_empty")
 	var double: float = _balance.num("merchant.price_double")
-	return lerpf(empty, double, clampf(stock / (2.0 * good.target), 0.0, 1.0))
+	return lerpf(empty, double, clampf(stock / (2.0 * _target(good)), 0.0, 1.0))
+
+
+func _target(good: Good) -> int:
+	return maxi(1, roundi(good.target * climate.factor("demand." + good.key))) if climate else good.target
 
 
 func _good(key: String, keep: bool = true) -> Good:
@@ -103,6 +110,7 @@ func _good(key: String, keep: bool = true) -> Good:
 		return goods[key]
 	var path := "merchant.goods." + key if _balance.has_value("merchant.goods." + key) else "merchant.other"
 	var good := Good.new()
+	good.key = key
 	for field: String in ["target", "make", "use"]:
 		good.set(field, int(_balance.num("%s.%s" % [path, field])))
 	if keep:

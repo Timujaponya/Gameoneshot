@@ -35,12 +35,14 @@ var _arena: CombatArena
 var _specs: Array[Spec] = []
 var _next_id := 1
 var _day := 0
+var _storm_wear := 0.0
 
 
 func _init(balance: Node, arena: CombatArena) -> void:
 	_balance = balance
 	_arena = arena
 	_day = CombatRules.to_ticks(balance.num("climate.day_s"))
+	_storm_wear = balance.num("exposure.engine")
 	var catalog := ItemCatalog.shared(balance)
 	for key in SiegeEngine.KEYS:
 		var path := "engines.%s." % key
@@ -166,8 +168,9 @@ func leave(world: GameWorld, engine: SiegeEngine) -> void:
 func step(world: GameWorld, inputs: Dictionary[int, CombatInput], events: Array[CombatEvent]) -> void:
 	for engine: SiegeEngine in all.values():
 		if world.combat.tick % SECOND == 0:
-			# 9.63: açıkta duran araç yıpranır; sökülüp taşınan yıpranmaz.
-			engine.durability -= num("open_wear_per_day") * SECOND / _day
+			# 9.63: açıkta duran araç yıpranır, kötü havada daha hızlı; sökülüp taşınan yıpranmaz.
+			var harsh := world.climate.sky_at(world.layout, engine.position).harsh()
+			engine.durability -= num("open_wear_per_day") * (1.0 + _storm_wear * harsh) * SECOND / _day
 			if engine.durability <= 0.0:
 				_break_up(world, engine, -1, events)
 				continue

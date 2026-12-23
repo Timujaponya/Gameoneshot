@@ -60,7 +60,7 @@ func test_craft_list_buy_and_restart_over_a_bad_link() -> void:
 	maker.request(Op.OPEN, -1, 0, 3)
 	run(40)
 	check(maker.stall.budget > 0, "tüccarın kasası gelmedi")
-	var price := StallPanel.merchant_of(maker.stall).offer_for(maker.belongings.bag[_find(maker, "iron_ingot")], 1)
+	var price := StallPanel.merchant_of(maker.stall, maker.climate).offer_for(maker.belongings.bag[_find(maker, "iron_ingot")], 1)
 	maker.request(Op.SELL, _find(maker, "iron_ingot"), 1)
 	run(40)
 	check_eq(maker.belongings.money, price, "ekrandaki fiyat ile ödenen")

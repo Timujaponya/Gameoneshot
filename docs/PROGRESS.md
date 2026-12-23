@@ -14,6 +14,7 @@
 | Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
 | Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9, commit `8748f11` |
 | Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, commit `e1c2a44` |
+| Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, PR 58 |
 
 ## Aşama 0
 
@@ -237,8 +238,25 @@ Sürüm commit'i: `e1c2a44`
 
 **Denenmedi:** insan eliyle oynama, gerçek iki kişinin grup ve rehberlik denemesi, `.exe`'nin Windows'ta açılması.
 
-**Bilinen eksik:** havanın ize etkisi K.10'la gelir. Rehber, halat, köprü ve kayalar geçici şekildir. Grup kayda girmez; sunucu
+**Bilinen eksik:** rehber, halat, köprü ve kayalar geçici şekildir. Grup kayda girmez; sunucu
 yeniden başlayınca dağılır. Yolda olan rehberin işi de öyle: ödenen ilk yarı geri gelmez.
+
+## Kalan iş K.10 (v0.11)
+
+- Dört mevsim ve biyoma göre hava: sis, yağmur, fırtına, dağda kar, bozkırda toz, volkanda kül (B17). Sıcaklık, kaynak, tüccar
+  fiyatı ve yaratıklar mevsime uyar.
+- Hava; gizlenmeyi, ıslanmayı (9.5), yürüyüşü, takım, yapı ve araç yıpranmasını (4.1-3, 9.63), izleri (10.7), kamp ateşini (10.12),
+  yön bulmayı ve grup haberini (10.3, 10.17), uzun ok ve kuşatma atışını (9.30) etkiler. Varsayımlar: V-83, V-84.
+- Paket sürümü 23, kayıt sürümü 14; eski kayıt açılır. 590 test. İstemci ile sunucunun aynı havayı bulduğu ve çamurda tahminin
+  sapmadığı 120 ms gecikmede sınandı.
+- Kış fırtınasında iki bot dünyada 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta dövüştü, üç özet aynıydı. Yedi hava iki kamerada
+  ekran görüntüsüyle kontrol edildi.
+
+**Denenmedi:** insan eliyle oynama, rüzgâr ve yağmur sesinin kulağa nasıl geldiği, gerçek ekran kartında kare hızı, `.exe`'nin
+Windows'ta açılması, bir mevsimin gerçek sürede dönmesi (saat ileri alınarak sınandı).
+
+**Bilinen eksik:** yağış çatının içinden de görünür (kural olarak ıslatmaz), ova kışın karla kaplanmaz, hava tahmini yoktur.
+Parçacıklar ve sesler geçicidir.
 
 ## Sonraki thread için
 

@@ -16,7 +16,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait",
+	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing",
 ]
 
 var id := 0
@@ -67,6 +67,8 @@ var load := 0.0
 var drinking := 0
 ## Üşüme, 0..1 (B17 Sıcaklık): stamina ve can yenilenmesini düşürür.
 var chill := 0.0
+## Zeminin yürüyüşe bıraktığı pay; çamur ve taze kar düşürür (B17).
+var footing := 1.0
 ## 0 partisiz, eksi sayılar birbirine hiç vurmayan yaratık türleri. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
 var party := 0
 ## Çağrının ya da taretin sahibi; yoksa 0.

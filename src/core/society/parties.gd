@@ -208,7 +208,7 @@ func _look_around(world: GameWorld, id: int) -> void:
 			one.seen_tick = world.combat.tick
 
 
-## Haber menzili: mesafe, iki ucun arazisi ve karanlık belirler (10.17).
+## Haber menzili: mesafe, iki ucun arazisi ve havası, karanlık belirler (10.17).
 func is_in_touch(world: GameWorld, id: int, other: int) -> bool:
 	if not world.players.has(other) or world.players[id].room != world.players[other].room:
 		return false
@@ -217,4 +217,5 @@ func is_in_touch(world: GameWorld, id: int, other: int) -> bool:
 	if world.players[id].room >= 0:
 		return true
 	var reach := _range * minf(_biomes.get(world.layout.biome_at(a), 1.0), _biomes.get(world.layout.biome_at(b), 1.0))
+	reach *= minf(world.climate.sky_at(world.layout, a).sight, world.climate.sky_at(world.layout, b).sight)
 	return a.distance_to(b) < reach * lerpf(1.0, _dark, world.climate.darkness())

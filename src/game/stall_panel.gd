@@ -10,6 +10,8 @@ const Op := GameWorld.Op
 const FUND_STEP := 25
 
 var stall := NetMessages.Stall.new()
+## Tüccarın fiyatı mevsime uyar.
+var climate: Climate
 var layout: RegionLayout
 ## İş yeri olmadan, elde yapılabilen tarifler gösteriliyor (C).
 var is_portable := false
@@ -83,8 +85,9 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 
 
 ## İletideki stoktan, sunucuyla aynı fiyatları veren tüccar.
-static func merchant_of(from: NetMessages.Stall) -> Merchant:
+static func merchant_of(from: NetMessages.Stall, climate: Climate) -> Merchant:
 	var merchant := Merchant.new(Balance)
+	merchant.climate = climate
 	merchant.apply_data({"budget": from.budget, "stock": from.stock})
 	return merchant
 
@@ -156,7 +159,7 @@ func _show_chest(title: String) -> void:
 
 
 func _show_merchant() -> void:
-	var merchant := merchant_of(stall)
+	var merchant := merchant_of(stall, climate)
 	UiKit.row_label(_rows, "Tüccarın kasası: %d. Satmak için çantandan eşya seç." % stall.budget, UiKit.DIM)
 	var line := UiKit.row(_rows)
 	UiKit.row_label(line, "Başlangıç takımı, ücretsiz")

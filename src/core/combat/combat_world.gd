@@ -38,6 +38,8 @@ var zone_damage: Dictionary[int, PackedFloat32Array] = {}
 ## Dost ateşi çarpanı (B4). risk verilirse çarpan hedefin bulunduğu bölgeden okunur (B17).
 var friendly_fire := 1.0
 var risk: RiskZones
+## Yerin rüzgârı: func(at: Vector3) -> Vector2, m/sn. Verilmezse hava durgundur.
+var wind_at: Callable
 ## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
 var history: CombatHistory
 var projectiles: Dictionary[int, Projectile] = {}
@@ -295,7 +297,13 @@ func note_evasion(s: FighterState, attacker_id: int, events: Array[CombatEvent])
 	events.append(CombatEvent.create(CombatEvent.Type.EVADED, s.id, s.position, attacker_id))
 
 
+## Rüzgâr kuşatma mermisini hemen, ok ve fırlatılan silahı uzun yoldan sonra sürükler; büyüyü etkilemez (9.30).
 func launch(shot: Projectile) -> void:
+	var is_solid := shot.ability == 0 or rules.book.by_id(shot.ability).with_weapon
+	if wind_at.is_valid() and is_solid:
+		var wind: Vector2 = wind_at.call(shot.position)
+		shot.drift = Vector3(wind.x, 0, wind.y) * (rules.siege_windage if shot.siege > 0.0 else rules.shot_windage)
+		shot.drift_from = 0.0 if shot.siege > 0.0 else rules.shot_windage_from
 	shot.id = _take_id()
 	projectiles[shot.id] = shot
 

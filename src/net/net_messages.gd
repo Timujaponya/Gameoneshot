@@ -27,6 +27,10 @@ class Welcome:
 	var zone := 0
 	## Günün saati, Climate.day.
 	var day := 0.0
+	## Takvim ve hava: istemci gerisini kendisi hesaplar (Climate).
+	var days := 0
+	var weather_seed := 0
+	var held_weather := Climate.FREE
 	## Kopunca aynı karaktere dönmek için.
 	var token: PackedByteArray
 

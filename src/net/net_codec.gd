@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 22
+const VERSION := 23
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -42,7 +42,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
 	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8, &"crew": As.U16,
-	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8, &"gait": As.U8,
+	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8, &"gait": As.U8, &"footing": As.FLOAT,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
@@ -72,6 +72,9 @@ class Reader:
 
 	func u16() -> int:
 		return buffer.get_u16() if has(2) else 0
+
+	func s8() -> int:
+		return buffer.get_8() if has(1) else 0
 
 	func s16() -> int:
 		return buffer.get_16() if has(2) else 0
@@ -197,6 +200,9 @@ static func welcome(message: NetMessages.Welcome) -> PackedByteArray:
 	out.put_u8(message.map)
 	out.put_u8(message.zone)
 	out.put_float(message.day)
+	out.put_u32(message.days)
+	out.put_u32(message.weather_seed)
+	out.put_8(message.held_weather)
 	out.put_data(message.token)
 	return out.data_array
 
@@ -210,6 +216,9 @@ static func read_welcome(data: PackedByteArray) -> NetMessages.Welcome:
 	message.map = reader.u8() as RegionLayouts.Map
 	message.zone = reader.u8()
 	message.day = reader.real()
+	message.days = reader.u32()
+	message.weather_seed = reader.u32()
+	message.held_weather = reader.s8()
 	message.token = data.slice(reader.buffer.get_position())
 	return message if not reader.broken and message.token.size() == TOKEN_SIZE else null
 

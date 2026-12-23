@@ -285,7 +285,7 @@ static func _ground(at: Vector2) -> Vector3:
 func error_at(me: FighterState) -> float:
 	var skill := SkillBook.shared(Balance).by_key("cartography")
 	return _navigation.error_at(me.position, _client.chart.stages, _client.layout, _client.growth.level(skill, SkillBook.shared(Balance)),
-			_client.belongings.bag.any(func(item: Item) -> bool: return item.def.is_compass), me.focusing, _client.climate.darkness())
+			_client.belongings.bag.any(func(item: Item) -> bool: return item.def.is_compass), me.focusing, _client.climate.murk(_client.layout, me.position))
 
 
 ## Bilinen yerlerin yakınında konum net, vahşi doğada büyük haritada yaklaşıktır ya da hiç bilinmez (10.3).

@@ -21,12 +21,14 @@ var _arena: CombatArena
 var _next_id := 1
 var _toughness: Dictionary[int, float] = {}
 var _day := 0
+var _storm_decay := 0.0
 
 
 func _init(balance: Node, arena: CombatArena) -> void:
 	_balance = balance
 	_arena = arena
 	_day = CombatRules.to_ticks(balance.num("climate.day_s"))
+	_storm_decay = balance.num("exposure.building")
 	for kind in Piece.KEYS.size():
 		_toughness[kind] = balance.num("building.toughness." + Piece.KEYS[kind])
 
@@ -369,7 +371,9 @@ func _age(world: GameWorld, building: Building) -> void:
 
 
 func _weather(world: GameWorld, building: Building) -> void:
-	var loss: float = num("decay_per_day") * SECOND / _day
+	# Bakımsız yapıyı kötü hava daha çabuk çürütür (4.1-3).
+	var harsh := world.climate.sky_at(world.layout, building.origin).harsh()
+	var loss: float = num("decay_per_day") * (1.0 + _storm_decay * harsh) * SECOND / _day
 	var events: Array[CombatEvent] = []
 	for piece: Piece in building.pieces.values().duplicate():
 		if building.pieces.get(piece.slot) != piece:

@@ -9,6 +9,8 @@ extends RefCounted
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
 ##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
+##   --weather=storm      havayı sabitler (clear, overcast, fog, rain, storm, dust, ash); --season=winter takvimi o mevsime alır.
+##                        Deneme içindir; --season kayıtlı dünyada kalıcıdır
 ##   --slot=2             aynı bilgisayardaki ikinci kişinin karakteri (menüdeki "Oynayan")
 ##   --name=Ada           yeni karakterin adı; yaratım ekranı açılmaz. Bot ad verilmezse kendine ad uydurur
 ##   --moderators=1,4     serbest işlerin şikâyetine karar verebilen oyuncu numaraları (sunucuyu açan belirler)
@@ -39,6 +41,9 @@ var port := 0
 var zone := "yellow"
 var map := RegionLayouts.Map.WORLD
 var same_party := false
+## Climate.Kind ve Climate.Season; verilmezse Climate.FREE.
+var weather := Climate.FREE
+var season := Climate.FREE
 var lag_ms := 0.0
 var jitter_ms := 0.0
 var loss_percent := 0.0
@@ -86,6 +91,14 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 					options.map = MAPS[value]
 				else:
 					push_error("Bilinmeyen harita: %s" % value)
+			"--weather":
+				options.weather = Climate.KINDS.find(value)
+				if options.weather < 0:
+					push_error("Bilinmeyen hava: %s" % value)
+			"--season":
+				options.season = Climate.SEASONS.find(value)
+				if options.season < 0:
+					push_error("Bilinmeyen mevsim: %s" % value)
 			"--world":
 				world_name = value.validate_filename()
 			"--profile":
