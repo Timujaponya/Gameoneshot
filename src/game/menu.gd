@@ -29,8 +29,6 @@ func host() -> void:
 	var options := _fresh_options()
 	options.is_host = true
 	options.same_party = _party.button_pressed
-	# Parti denemesi dost ateşinin görüldüğü sarı bölgede yapılır (B4).
-	options.zone = "yellow" if options.same_party else "red"
 	_open(LaunchOptions.ONLINE_SCENE)
 
 

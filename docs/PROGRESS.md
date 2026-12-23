@@ -6,7 +6,7 @@
 | 1. Savaş hissi | Bitti (23 Aralık 2026), his testi Arda'da | commit `4845c82` |
 | 1B. Asset denemesi | Başlamadı | |
 | 2. Çevrimiçi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.2, commit `2c59ba0` |
-| 3. Küçük döngü | Başlamadı | |
+| 3. Küçük döngü | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.3, commit `9f43177` |
 | 4. Üretim ve ekonomi | Başlamadı | |
 | 5. Dünya | Başlamadı | |
 | 6. Karakter | Başlamadı | |
@@ -63,6 +63,31 @@ Etiket atılamadı: bu ortamdan etiket push isteği 403 ile reddediliyor. Aşama
 ikiden çok oyuncunun uzun süre oynaması.
 
 **Bilinen sınır:** kendi vuruşunun sonucu sunucudan geldiği için kan ve ses gecikme kadar geç görünür. Hesap ve şifreleme yok.
+
+## Aşama 3
+
+**Ölçüt:** oyuncu keşfedip savaşıp ganimet alabiliyor, ölünce kaybediyor. **Sağlandı.** Sürüm commit'i: `9f43177`
+
+- Kül Vadisi (sarı bölge): Külkapı yerleşimi, iki ruh bağı noktası, üç gulyabani yuvası, Bekçi'nin Yıkıntısı.
+- Düşen eşya yerde fizikseldir, isteyen alır; havuz katılımcı sayısını bilmez. Bekçi'nin zırhı bölgesel hasara göre düşer.
+- Can 0'da yere düşme, kan kaybı, yardım, bitirme; ölünce ceset, ekipman kaybı, yeniden doğuş, öz yorgunluğu.
+- 151 test yerelde ve CI'da (Linux, Windows) geçiyor.
+- Başlangıç takımıyla bot: üç gulyabaniyi 12/12, Bekçi'yi tek başına 9/12 yendi (yaklaşık 2 dakika).
+- Bir sunucu ve iki bot istemci, ayrı süreçlerde:
+
+| Alan, süre, hat | Sunucuda isabet, düşme, ölüm, yeniden doğuş, alınan eşya | Tuştan sunucu onayına |
+|---|---|---|
+| Dövüş alanı, 45 sn, 100/20 ms, %2 | 10, 2, 2, 2, 0 (iki istemci aynısını gördü, son doğuş dışında) | 184-189 ms |
+| Kül Vadisi, 90 sn, 200/30 ms, %5 | 57, 7, 7, 1, 7 (istemciler çevrelerindekini gördü) | 288-290 ms |
+
+- İki pencere yan yana 160 sn kaydedildi, kareleri incelendi: yuva dövüşü, ganimet, yardımla ayağa kalkma, ölüm ve boss
+  karşılaşması görülüyor.
+
+**Denenmedi:** insan eliyle oynanış ve zorluk, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta açılması, gerçek
+ekran kartında kare hızı. İki bot Bekçi'yi çevrimiçi yenerken görülmedi; boss'un yenilmesi ve ganimeti testlerde ve ağsız denemede doğrulandı.
+
+**Bilinen sınır:** modeller geçici şekildir, Codex zemin dokusu henüz araziye bağlı değil. Ayrılan oyuncunun eşyası saklanmaz
+(V-30, Aşama 4). Yazılımsal çizimde iki pencere birlikte çok yavaştır; kayıttaki yüksek tepki süresi bundandır.
 
 ## Sonraki thread için
 

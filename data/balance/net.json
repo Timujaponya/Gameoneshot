@@ -1,6 +1,6 @@
 {
   "net": {
-    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre",
+    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. view_range: bu uzaklıktan ötesi istemciye gönderilmez",
     "port": 24555,
     "max_players": 4,
     "snapshot_every_ticks": 2,
@@ -8,7 +8,9 @@
     "input_repeat_s": 0.25,
     "linger_s": 10.0,
     "timeout_s": 5.0,
-    "respawn_s": 3.0,
+    "view_range": 48.0,
+    "object_range": 40.0,
+    "max_objects": 24,
     "interpolation_min_ticks": 4,
     "interpolation_max_ticks": 14,
     "correction_decay_per_s": 12.0,

@@ -20,6 +20,13 @@ Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda ya
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
 V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
 
+### Kül Vadisi
+
+**Sunucu kur ve oyna** seni Külkapı yerleşimine koyar; tek başına da oynanır. Üç yuvada gulyabaniler, uzaktaki yıkıntıda
+Bekçi bekler. Ek tuşlar: **E** yerdekini al, ruh bağı taşına bağlan, basılı tutunca yardım et veya toparlan;
+**G** (basılı) yerdekini bitir, yerdeysen vazgeç; **I** çanta. Kırmızı daire yere inecek darbeyi gösterir, kaçışla çık.
+Ölünce çantan ve kuşandıklarının bir kısmı cesedinde kalır; üç dakika içinde dönüp alabilirsin, başkası da alabilir.
+
 ### İki kişi
 
 1. Bir oyuncu **Sunucu kur ve oyna**'ya basar. Windows güvenlik duvarı sorarsa özel ağa izin verir.
