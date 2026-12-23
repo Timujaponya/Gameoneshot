@@ -3,6 +3,8 @@ extends Node3D
 ## Yeteneklerin görüntüsü: mermiler, kurulu alanlar, ışınlar, alev ve patlamalar. Kuralın kullandığı ölçüler
 ## çizilir. Hepsi geçici şekildir (ASSETS_TODO.md).
 
+const SNARE := preload("res://assets/models/prop_snare.glb")
+const MINE := preload("res://assets/models/prop_mine.glb")
 const COLORS: Dictionary[String, Color] = {
 	"slash": Color(0.8, 0.8, 0.78), "pierce": Color(0.75, 0.68, 0.5), "blunt": Color(0.62, 0.5, 0.36),
 	"fire": Color(1.0, 0.45, 0.12), "cold": Color(0.55, 0.82, 1.0), "lightning": Color(0.85, 0.8, 1.0),
@@ -121,12 +123,9 @@ func _build_shot(ability: AbilityDef) -> Node3D:
 	var color := color_of(ability)
 	if ability == null or ability.hit.damage_type == "pierce":
 		var length := 0.75 if ability == null or ability.with_weapon else 1.5
-		var shaft := BoxMesh.new()
-		shaft.size = Vector3(0.03, 0.03, length)
-		_mesh(root, shaft, Color(0.45, 0.34, 0.22), 1.0)
-		var tip := BoxMesh.new()
-		tip.size = Vector3(0.06, 0.06, 0.12)
-		_mesh(root, tip, Color(0.75, 0.75, 0.78), 1.0).position.z = -length * 0.5
+		var arrow: Node3D = ObjectViews.ARROW.instantiate()
+		arrow.scale = Vector3.ONE * length / WeaponProps.ARROW_LENGTH
+		root.add_child(arrow)
 		var tail := BoxMesh.new()
 		tail.size = Vector3(0.02, 0.02, length * 1.6)
 		_mesh(root, tail, Color(0.9, 0.88, 0.8), 0.25).position.z = length * 1.2
@@ -182,11 +181,9 @@ func _build_field(ability: AbilityDef, is_friend: bool) -> Node3D:
 	edge.name = "Ring"
 	edge.position.y = 0.06
 	if ability.triggers:
-		var plate := CylinderMesh.new()
-		plate.top_radius = 0.28
-		plate.bottom_radius = 0.34
-		plate.height = 0.1
-		_mesh(root, plate, Color(0.4, 0.38, 0.36) if ability.burst <= 0.0 else Color(0.5, 0.3, 0.2), 1.0).position.y = 0.05
+		var trap: Node3D = (SNARE if ability.burst <= 0.0 else MINE).instantiate()
+		ModelPaint.light_up(trap, "mat_glow", 1.2)
+		root.add_child(trap)
 	else:
 		var floor_mark := _mesh(root, slice(PI), color_of(ability), 0.16)
 		floor_mark.scale = Vector3.ONE * ability.radius

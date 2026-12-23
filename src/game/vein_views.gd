@@ -1,6 +1,13 @@
 class_name VeinViews
 extends Node3D
-## Açık kaynak damarları (B12 Toplama). Modeller geçici şekildir (ASSETS_TODO.md); iyi damar parlak görünür.
+## Açık kaynak damarları (B12 Toplama). İyi damar parlak görünür. Öz yatağı geçici şekildir (ASSETS_TODO.md).
+
+## Model ve iyi damarda ışıyan malzemesi.
+const MODELS: Dictionary[String, Array] = {
+	"iron": [preload("res://assets/models/prop_vein_iron.glb"), "mat_ore"],
+	"timber": [preload("res://assets/models/prop_timber.glb"), "mat_wood_cut"],
+	"herb": [preload("res://assets/models/prop_herb.glb"), "mat_leaf_tip"],
+}
 
 var _views: Dictionary[int, Node3D] = {}
 var _is_rich: Dictionary[int, bool] = {}
@@ -22,38 +29,18 @@ func show_veins(veins: Dictionary[int, ResourceNodes.Vein], sites: Array[RegionL
 func _build(kind: String, is_rich: bool, variant: int) -> Node3D:
 	var root := Node3D.new()
 	root.rotation.y = variant * 1.7
-	match kind:
-		"iron":
-			for i in 5:
-				var lump := SphereMesh.new()
-				lump.radius = 0.24 - i * 0.02
-				lump.height = 0.4
-				lump.radial_segments = 6
-				lump.rings = 3
-				var at := Vector3(cos(i * 1.3) * 0.32, 0.1 + 0.08 * (i % 2), sin(i * 1.3) * 0.32)
-				_add(root, lump, at, Color(0.42, 0.24, 0.16) if i % 2 == 0 else Color(0.3, 0.3, 0.31), is_rich and i % 2 == 0)
-		"timber":
-			for i in 3:
-				var log := CylinderMesh.new()
-				log.top_radius = 0.13
-				log.bottom_radius = 0.15
-				log.height = 1.3
-				log.radial_segments = 7
-				_add(root, log, Vector3((i - 1) * 0.3 if i < 2 else -0.15, 0.13 if i < 2 else 0.36, 0), Color(0.36, 0.25, 0.15),
-						is_rich).rotation.x = PI / 2
-		"herb":
-			for i in 7:
-				var leaf := PrismMesh.new()
-				leaf.size = Vector3(0.09, 0.42, 0.03)
-				var blade := _add(root, leaf, Vector3(cos(i * 0.9) * 0.12, 0.2, sin(i * 0.9) * 0.12), Color(0.45, 0.16, 0.15), is_rich)
-				blade.rotation = Vector3(0.35 * sin(i * 0.9), i * 0.9, -0.35 * cos(i * 0.9))
-		"essence":
-			for i in 5:
-				var shard := PrismMesh.new()
-				shard.size = Vector3(0.16, 0.75 - i * 0.09, 0.14)
-				var crystal := _add(root, shard, Vector3(cos(i * 1.26) * 0.2, 0.3 - i * 0.04, sin(i * 1.26) * 0.2),
-						Color(0.42, 0.24, 0.52) if i % 2 == 0 else Color(0.2, 0.17, 0.23), is_rich or i == 0)
-				crystal.rotation = Vector3(0.3 * sin(i * 1.26), i * 1.26, -0.3 * cos(i * 1.26))
+	if MODELS.has(kind):
+		var model: Node3D = (MODELS[kind][0] as PackedScene).instantiate()
+		if is_rich:
+			ModelPaint.light_up(model, MODELS[kind][1], 0.9)
+		root.add_child(model)
+		return root
+	for i in 5:
+		var shard := PrismMesh.new()
+		shard.size = Vector3(0.16, 0.75 - i * 0.09, 0.14)
+		var crystal := _add(root, shard, Vector3(cos(i * 1.26) * 0.2, 0.3 - i * 0.04, sin(i * 1.26) * 0.2),
+				Color(0.42, 0.24, 0.52) if i % 2 == 0 else Color(0.2, 0.17, 0.23), is_rich or i == 0)
+		crystal.rotation = Vector3(0.3 * sin(i * 1.26), i * 1.26, -0.3 * cos(i * 1.26))
 	return root
 
 
