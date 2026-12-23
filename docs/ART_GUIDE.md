@@ -55,6 +55,7 @@ Roughness ailesi: kumaş 0,9 · deri 0,75 · taş ve toprak 0,95 · zırh demiri
 
 - Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. İlk aşamada yalnızca `_albedo` istenir.
 - PNG ve GLB Git LFS'e gider. Tek dosya 5 MB'ı geçmez.
+- 3D'de kullanılan dokunun `.import` ayarı: `compress/mode=2` (VRAM), `mipmaps/generate=true`, `detect_3d/compress_to=0`. Varsayılan ayar uzakta titreme yapar.
 - Codex yalnızca `assets/` altına yazar. Godot'nun ürettiği `.import` dosyası da commit edilir.
 
 ## Modeller
