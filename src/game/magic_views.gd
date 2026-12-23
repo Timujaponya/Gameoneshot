@@ -131,6 +131,9 @@ func _build_shot_of(shot: Projectile, book: AbilityBook) -> Node3D:
 func _build_siege_shot(engine: int) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
+	if engine - 1 == SiegeEngine.Kind.RAM:
+		# Darbeyi koçbaşının kendisi gösterir.
+		return root
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.09, 0.09, 1.4) if engine - 1 == SiegeEngine.Kind.BALLISTA else Vector3(0.5, 0.45, 0.5)
 	_mesh(root, mesh, Color(0.36, 0.35, 0.34), 1.0)

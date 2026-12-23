@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 23
+const VERSION := 24
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -299,7 +299,8 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 	for i in message.engines.size():
 		var engine := message.engines[i]
 		out.put_u16(engine.id)
-		out.put_u8(engine.kind | engine.parts << 1 | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
+		out.put_u8(engine.kind)
+		out.put_u8(engine.parts | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
 		_put_vector3(out, engine.position)
 		out.put_u16(_angle_code(engine.base_yaw))
 		out.put_u16(_angle_code(engine.yaw))
@@ -709,9 +710,12 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 	for i in reader.u8():
 		var engine := SiegeEngine.new()
 		engine.id = reader.u16()
+		var kind := reader.u8()
+		if kind >= SiegeEngine.Kind.size():
+			return null
+		engine.kind = kind as SiegeEngine.Kind
 		var code := reader.u8()
-		engine.kind = code & 1 as SiegeEngine.Kind
-		engine.parts = code >> 1 & 7
+		engine.parts = code & 15
 		engine.durability = [1.0, 0.5, 0.2][mini(code >> 4 & 3, 2)]
 		engine.is_sabotaged = code & 64 != 0
 		engine.is_mine = code & 128 != 0

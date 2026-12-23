@@ -227,9 +227,9 @@ func strike(world: GameWorld, at: Vector3, damage: float, type: String, source: 
 ## Patlama ve ağır mermi: yarıçaptaki bütün parçalar uzaklıkla azalan hasar alır.
 func blast(world: GameWorld, at: Vector3, radius: float, damage: float, type: String, source: int, events: Array[CombatEvent]) -> void:
 	for engine: SiegeEngine in world.engines.all.values():
-		var gap := engine.position.distance_to(at) - SiegeEngine.SIZES[engine.kind].x * 0.5
+		var gap := engine.distance_to(at)
 		if gap < radius:
-			world.engines.hurt(world, engine, damage * (1.0 - 0.6 * maxf(0.0, gap) / radius), type, source, events)
+			world.engines.hurt(world, engine, damage * (1.0 - 0.6 * gap / radius), type, source, events)
 	for building: Building in all.values().duplicate():
 		if building.origin.distance_to(at) > (Building.REACH_CELLS + 2) * Piece.CELL * 1.5:
 			continue

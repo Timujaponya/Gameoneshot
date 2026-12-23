@@ -385,7 +385,7 @@ func _read_input() -> CombatInput:
 			input.buttons &= CombatInput.Press.SPRINT | CombatInput.Press.JUMP | CombatInput.Press.DODGE
 		var engine := _manned()
 		if engine:
-			# Namluyu W ve S kaldırıp indirir; kameranın yönü karışmaz.
+			# W ve S namluyu kaldırıp indirir ya da aracı iter; kameranın yönü karışmaz.
 			var ahead := engine.forward()
 			input.move = Vector2(ahead.x, ahead.z) * Input.get_axis(&"move_back", &"move_forward")
 		if _hud.has_open_panel():
@@ -795,6 +795,12 @@ func _manned() -> SiegeEngine:
 
 
 func _engine_text(engine: SiegeEngine) -> String:
+	if engine.is_wheeled():
+		var health: String = "bozuk, onarılmalı" if engine.is_sabotaged else ["sağlam", "hasarlı", "dağılmak üzere"][engine.band()]
+		var blow := ""
+		if engine.kind == SiegeEngine.Kind.RAM:
+			blow = "Sol tık: vur%s   " % ("" if engine.reload_ticks == 0 else " (%d sn)" % ceili(engine.reload_ticks * CombatRules.DT))
+		return "%s: %s\n%sW, S: it, çek   Fare: yön   E: bırak" % [SiegeEngine.NAMES[engine.kind], health, blow]
 	var ammo := client.engines.spec_of(engine).ammo
 	var have := 0
 	for item in client.belongings.bag:
@@ -805,8 +811,8 @@ func _engine_text(engine: SiegeEngine) -> String:
 
 
 static func _genitive(engine: SiegeEngine) -> String:
-	return "balistanın" if engine.kind == SiegeEngine.Kind.BALLISTA else "mancınığın"
+	return ["balistanın", "mancınığın", "koçbaşının", "kulenin"][engine.kind]
 
 
 static func _accusative(engine: SiegeEngine) -> String:
-	return "balistayı" if engine.kind == SiegeEngine.Kind.BALLISTA else "mancınığı"
+	return ["balistayı", "mancınığı", "koçbaşını", "kuleyi"][engine.kind]

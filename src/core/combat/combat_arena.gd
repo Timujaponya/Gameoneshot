@@ -55,6 +55,14 @@ func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "s
 	box.yaw = yaw
 	box.look = look
 	boxes.append(box)
+	_enter_cells(box)
+	return box
+
+
+func _enter_cells(box: Box) -> void:
+	var center := box.center
+	var size := box.size
+	var yaw := box.yaw
 	var half := Vector2(absf(cos(yaw)) * size.x + absf(sin(yaw)) * size.z,
 			absf(sin(yaw)) * size.x + absf(cos(yaw)) * size.z) * 0.5 + Vector2.ONE * CELL_MARGIN
 	var low := _cell(Vector3(center.x - half.x, 0, center.z - half.y))
@@ -63,13 +71,54 @@ func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "s
 		for z in range(low.y, high.y + 1):
 			_cells.get_or_add(Vector2i(x, z), []).append(box)
 			box.cells.append(Vector2i(x, z))
-	return box
 
 
 func remove_box(box: Box) -> void:
 	boxes.erase(box)
+	_leave_cells(box)
+
+
+func _leave_cells(box: Box) -> void:
 	for cell in box.cells:
 		_cells[cell].erase(box)
+	box.cells.clear()
+
+
+## Yürüyen kuşatma aracının kutusu (9.61).
+func move_box(box: Box, center: Vector3, yaw: float) -> void:
+	_leave_cells(box)
+	box.center = center
+	box.yaw = yaw
+	_enter_cells(box)
+
+
+## Bu kutu, sahibi except olmayan bir engelle kesişiyor ya da alanın dışına taşıyor mu.
+func is_taken(center: Vector3, size: Vector3, yaw: float, except: RefCounted) -> bool:
+	var reach := Vector2(size.x, size.z).length() * 0.5
+	if maxf(absf(center.x), absf(center.z)) + reach > half_extent:
+		return true
+	var low := _cell(center - Vector3(reach, 0, reach))
+	var high := _cell(center + Vector3(reach, 0, reach))
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			for box: Box in _cells.get(Vector2i(x, z), []):
+				if box.owner != null and box.owner == except or box.top() <= center.y - size.y * 0.5 or box.bottom() >= center.y + size.y * 0.5:
+					continue
+				if _is_crossed(center, size, yaw, box):
+					return true
+	return false
+
+
+## İki dönük dikdörtgen üstten bakınca kesişiyor mu: dört kenar yönünün hiçbiri ayırmıyorsa kesişir.
+static func _is_crossed(center: Vector3, size: Vector3, yaw: float, box: Box) -> bool:
+	var gap := box.center - center
+	var mine: Array[Vector3] = [Vector3.RIGHT.rotated(Vector3.UP, yaw) * size.x * 0.5, Vector3.BACK.rotated(Vector3.UP, yaw) * size.z * 0.5]
+	var other: Array[Vector3] = [Vector3.RIGHT.rotated(Vector3.UP, box.yaw) * box.size.x * 0.5, Vector3.BACK.rotated(Vector3.UP, box.yaw) * box.size.z * 0.5]
+	for side: Vector3 in mine + other:
+		var axis := side.normalized()
+		if absf(gap.dot(axis)) >= absf(mine[0].dot(axis)) + absf(mine[1].dot(axis)) + absf(other[0].dot(axis)) + absf(other[1].dot(axis)):
+			return false
+	return true
 
 
 ## Baktığı yönde, ayakla baş arasında duran en yüksek yüzey; yoksa null.
@@ -140,6 +189,20 @@ func ground_height(point: Vector3) -> float:
 		if absf(local.x) <= box.size.x * 0.5 and absf(local.z) <= box.size.z * 0.5 \
 				and box.top() <= point.y + STEP_HEIGHT:
 			height = maxf(height, box.top())
+	return height
+
+
+## Basamak çıkarken ayağın değdiği yükseklik: gövdenin dokunduğu, çıkılabilecek en yüksek yüzey. Ortası daha basamağa
+## varmamış gövdeyi bir sonraki basamak geri itmesin diye engeller buna göre sınanır.
+func foothold(point: Vector3, radius: float) -> float:
+	var height := point.y
+	for box: Box in _cells.get(_cell(point), []):
+		if box.top() <= height or box.top() > point.y + STEP_HEIGHT:
+			continue
+		var local := box.to_local(point)
+		var half := box.size * 0.5
+		if Vector2(maxf(0.0, absf(local.x) - half.x), maxf(0.0, absf(local.z) - half.z)).length() < radius:
+			height = box.top()
 	return height
 
 

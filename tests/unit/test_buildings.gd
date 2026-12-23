@@ -338,3 +338,21 @@ func test_packet_carries_the_look_but_not_the_owner() -> void:
 	check_eq([seen.id, seen.pieces.size(), seen.rubble.size(), seen.guild], [one.id, one.pieces.size(), one.rubble.size(), 0], "paket")
 	check_eq(seen.pieces[wall(one).slot].band(), 2, "çökme belirtisi (9.55)")
 	check(NetCodec.read_building(NetCodec.building(one, false).slice(0, 30)) == null, "yarım paket kabul edildi")
+
+
+func test_stairs_are_climbed_on_foot() -> void:
+	var one := Building.new()
+	one.id = 1
+	one.origin = Vector3(-50, 0.12, -50)
+	world.buildings.all[1] = one
+	for made: Array in [[Piece.Kind.FOUNDATION, 0, Piece.Side.BASE], [Piece.Kind.FOUNDATION, 1, Piece.Side.BASE], [Piece.Kind.STAIR, 0, Piece.Side.INSIDE]]:
+		var piece := Piece.new()
+		piece.kind = made[0]
+		piece.slot = Vector4i(0, made[1], 0, made[2])
+		one.add(piece, world.layout.arena)
+	place(A, Vector3(-50, 0, -44))
+	var top := 0.0
+	for i in 200:
+		run(1, command(0, Vector2(0, -1)))
+		top = maxf(top, a.position.y)
+	check_near(top, 0.12 + Piece.LEVEL, "zıplamadan merdiven çıkılamadı", 0.02)
