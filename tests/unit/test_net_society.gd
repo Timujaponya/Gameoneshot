@@ -54,6 +54,7 @@ func test_board_job_and_bounty() -> void:
 	ada.request(Op.APPROVE_JOB, -1, 0, int(ada.stall.view.jobs[0].id))
 	run(30)
 	check_eq([ada.belongings.money, bora.belongings.money], [1000 - 70 - int(balance.num("board.fee")), 1070], "emanet el değiştirdi")
+	check_eq(Array(server.game.society.reputation.record_of(server.game.account_of(bora.id))), [0, 0, 1, 0], "biten iş kayda geçmedi")
 	ada.request(Op.BOUNTY, -1, 100, bora.id)
 	run(30)
 	check(told[bora.id].has(Note.BOUNTY_ON_YOU), "hedefe haber gitmedi")
@@ -62,6 +63,28 @@ func test_board_job_and_bounty() -> void:
 	server.game._queued.append(server.world.kill(bora.id, ada.id))
 	run(30)
 	check(told[ada.id].has(Note.BOUNTY_EARNED), "bounty ödenmedi")
+
+
+func test_complaint_with_proof_reaches_the_other_side() -> void:
+	_open(ada, "board", -0.6)
+	_open(bora, "board", 0.6)
+	ada.request(Op.POST_JOB, -1, 70, JobBoard.Kind.FREE, "Beni koru")
+	run(40)
+	bora.request(Op.TAKE_JOB, -1, 0, int(bora.stall.view.jobs[0].id))
+	run(30)
+	var to_ada := real(ada).position - real(bora).position
+	var yaw := atan2(-to_ada.x, -to_ada.z)
+	run(10, func(_k: int) -> CombatInput: return command(0, Vector2.ZERO, yaw))
+	bora.request(Op.EVIDENCE)
+	run(30)
+	check(told[bora.id].has(Note.EVIDENCE_KEPT), "kanıt saklanmadı")
+	_open(bora, "board", 0.6)
+	bora.request(Op.COMPLAIN, -1, int(bora.stall.view.evidence[0].id), int(bora.stall.view.jobs[0].id), "Ödemedi")
+	run(30)
+	check(told[ada.id].has(Note.ACCUSED) and told[bora.id].has(Note.COMPLAINT_WAITING), "şikâyet karşı tarafa ulaşmadı")
+	ada.request(Op.EXPLAIN, -1, 0, int(ada.stall.view.complaints[0].id), "İş bitmedi")
+	run(30)
+	check_eq(bora.stall.view.complaints[0].reply, "İş bitmedi", "açıklama karşı ekranda")
 
 
 func test_guard_catches_an_attacker_who_gives_up() -> void:

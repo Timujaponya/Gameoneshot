@@ -52,6 +52,16 @@ yanında **E** üretim ekranını açar; **C** sargı bezi gibi elde yapılanlar
 **Pazar terminali**'nde fiyatını yazıp ilana koy. Yanındaki oyuncuyla **T** takas açar. **5** ve **6** iksir içirir.
 Çantada (**I**) eşyayı seçince yapabileceklerin altında yazar.
 
+### Görev, yasa, lonca ve kuşatma
+
+Kasabadaki **Görev panosu**'nda iş verir, iş alır ve bir oyuncunun başına ödül koyarsın. **J** baktığın yönün kanıt görüntüsünü
+alır; şikâyet ve tanıklıkta işe yarar. Yeşil ve sarı bölgede muhafızın gördüğü saldırgan aranır: **U** ile teslim ol, cezayı
+karakolda öde ya da bekle. Kimsenin görmediği suç bilinmez.
+
+**Lonca kâtibi**'nde lonca kurarsın (100 para). Loncan varsa **O** inşa kipini açar: tekerlek parçayı, **L** malzemeyi seçer, sol tık
+koyar, **P** söker. Yapı kasabadan uzakta temelle başlar ve bakım ister. Kuşatma aracını çantadan **Önüne kur** ile kurar, **E** ile
+başına geçersin; sol tık atar, **P** aracı söker.
+
 Dünya ve karakterin bilgisayarında saklanır (`%APPDATA%\Godot\app_userdata\Gameoneshot`); oyunu kapatıp açınca kaldığın yerden
 sürer. Sıfırdan başlamak için o klasördeki `dunyalar` klasörünü sil.
 

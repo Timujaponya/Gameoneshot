@@ -26,6 +26,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/ability/`: yetenek, mermi, tuzak, etki, yay (`abilities.json`); `src/core/growth/`: beceri, seviye, puan. Test tabanı `tests/ability_case.gd`.
 - `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim, kamp, keşif, Inner Domain; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
+- `src/core/society/`: pano, bounty, itibar, muhafız, lonca; `src/core/building/`: yapı ve kuşatma aracı.
 - `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.

@@ -87,6 +87,17 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   anahtarı aynı klasörde `kimlik.json`'dadır.
 - `TraderBot` toplayan, üreten ve satan deneme oyuncusudur (`--bot=trader`).
 
+## Toplum ve yapı (`src/core/society/`, `src/core/building/`)
+
+- `Society` pano, bounty, itibar, muhafız ve lonca isteklerinin kapısıdır; `GameWorld.act` ona aktarır. Kayıtlar hesapla
+  anahtarlanır, ağa ve ekrana oyuncunun kalıcı numarası gider.
+- `Justice` suçu görür (`Law` tanık ve cezayı tutar), `Guards` muhafızları yürütür. Muhafız da savaşçıdır ve kendi rastgelelik
+  üretecini kullanır; `world.random` sırasını bozma.
+- `Buildings` 3 m ızgaradaki `Piece`'leri tutar; destek zinciri temelden yayılır, desteksiz kalan düşer. `Engines` kuşatma
+  araçlarıdır. İkisinin dayanıklılığı ve onarımı `Mendable`'dadır.
+- Yapı parçaları arenaya kutu olarak eklenir; istemci aynı kutuları paketten kurar, sahibini öğrenmez.
+- Değerler `society.json`, `building.json`, `engines.json`; pano, lonca ve sancak ekranının içeriği `STALL` paketinde gider.
+
 ## Çevrimiçi (`src/net/`)
 
 - `MatchServer` ve `MatchClient` sahne bilmez, `NetTransport` üzerinden bayt alıp verir. Taşıyıcı ENet, bellek içi
