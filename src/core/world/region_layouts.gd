@@ -143,6 +143,7 @@ static func _lay_vale(layout: RegionLayout, origin: Vector3, clear: Clear) -> vo
 	_add_nest(layout, "Sessiz Yamaç", "ghoul", origin + Vector3(-26, 0, -26), 3, clear)
 	layout.add_camp("warden", ruin, 1, 0.0)
 	layout.add_place("Bekçi'nin Yıkıntısı", ruin, 18.0)
+	layout.hide_secret(ruin + Vector3(0, 0, -11.5), "Avlunun kuzey ucunda toprak yeni kazılmış.")
 	clear.keep(ruin, 19.0)
 
 
@@ -163,6 +164,8 @@ static func _lay_green(layout: RegionLayout, clear: Clear) -> void:
 	_add_nest(layout, "Kuru Dere", "starved_ghoul", Vector3(-62, 0, 62), 2, clear)
 	_add_nest(layout, "Sazlık", "starved_ghoul", Vector3(-196, 0, 74), 2, clear)
 	_add_nest(layout, "Unutulmuş Mezarlık", "starved_ghoul", Vector3(-176, 0, 196), 3, clear)
+	layout.hide_secret(Vector3(-176, 0, 204), "Güneydeki isimsiz mezarın taşı yerinden oynamış.")
+	clear.keep(Vector3(-176, 0, 204), 3.0)
 	_add_nest(layout, "Kesik Orman", "starved_ghoul", Vector3(-52, 0, 190), 2, clear)
 
 
@@ -191,6 +194,8 @@ static func _lay_red(layout: RegionLayout, clear: Clear) -> void:
 	layout.add_place("Donuk Karakol", post, 11.0)
 	clear.keep(post, 13.0)
 	layout.add_place("Buzul Doruğu", PEAK, 8.0)
+	layout.places[-1].is_lookout = true
+	layout.hide_secret(PEAK + Vector3(5.5, 0, 0), "Doruğun doğu kenarında buzun altında bir şey parlıyor.")
 	clear.keep(PEAK, 8.0)
 	_add_nest(layout, "Kırağı Geçidi", "frost_ghoul", Vector3(-150, 0, -56), 3, clear)
 	_add_nest(layout, "Donmuş Kamp", "frost_ghoul", Vector3(-58, 0, -148), 3, clear)
@@ -205,6 +210,7 @@ static func _lay_black(layout: RegionLayout, clear: Clear) -> void:
 	_build_ruin(layout.arena, court)
 	layout.add_camp("ember_warden", court, 1, 0.0)
 	layout.add_place("Kor Avlusu", court, 18.0)
+	layout.hide_secret(court + Vector3(0, 0, -11.5), "Kuzey duvarının önündeki taşların altı hâlâ sıcak.")
 	clear.keep(court, 19.0)
 	_add_nest(layout, "Kül Ağzı", "ash_ghoul", Vector3(66, 0, -62), 3, clear)
 	_add_nest(layout, "Kara Yarık", "ash_ghoul", Vector3(156, 0, -62), 3, clear)
@@ -216,6 +222,7 @@ static func _lay_borders(layout: RegionLayout, clear: Clear) -> void:
 	layout.arena.terrain.settle(Vector3.ZERO, 8.0)
 	layout.arena.add_on_ground(0, 0, Vector3(4.5, 9.0, 4.5), 0.4, "tower")
 	layout.add_place("Dörtyol Kulesi", Vector3.ZERO, 10.0)
+	layout.places[-1].is_lookout = true
 	clear.keep(Vector3.ZERO, 9.0)
 	for i in range(1, 11):
 		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:

@@ -12,6 +12,7 @@ signal belongings_changed
 ## Açık iş yerinin içeriği ya da takas değişti.
 signal stall_changed
 signal trade_changed
+signal chart_changed
 signal told(message: WorldPlayer.Message)
 
 enum Phase { CONNECTING, PLAYING, CLOSED }
@@ -37,6 +38,10 @@ var token: PackedByteArray
 var layout: RegionLayout
 var risk: RiskZones
 var climate: Climate
+## Kişisel keşif haritası; ilk keşifler chart_view içindedir.
+var chart := Chart.new()
+var chart_view := NetMessages.ChartView.new()
+var chart_side := 0
 ## Karşılama gelince kurulur.
 var world: CombatWorld
 var belongings := NetMessages.Belongings.new()
@@ -145,6 +150,7 @@ func scene(reach: float) -> Interaction.Scene:
 	seen.veins = veins
 	seen.tents = tents
 	seen.layout = layout
+	seen.stages = chart.stages
 	seen.reach = reach
 	return seen
 
@@ -187,6 +193,8 @@ func _handle(data: PackedByteArray) -> void:
 					return
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
+				chart_side = Cartography.side_of(layout, _balance)
+				chart.cells.resize(chart_side * chart_side)
 				climate = Climate.new(_balance)
 				climate.day = welcome.day
 				_climate_tick = welcome.tick
@@ -217,9 +225,24 @@ func _handle(data: PackedByteArray) -> void:
 			if message:
 				trade = message
 				trade_changed.emit()
+		NetCodec.Kind.CHART:
+			var message := NetCodec.read_chart(data, chart.cells.size(), layout.places.size()) if layout else null
+			if message:
+				_take_chart(message)
 		NetCodec.Kind.NOTES:
 			for message in NetCodec.read_notes(data):
 				told.emit(message)
+
+
+func _take_chart(message: NetMessages.ChartView) -> void:
+	if message.is_whole:
+		chart.cells = message.cells
+	for i in range(0, message.changes.size(), 2):
+		chart.cells[message.changes[i]] = message.changes[i + 1]
+	chart.xp = message.xp
+	chart.stages = message.stages
+	chart_view = message
+	chart_changed.emit()
 
 
 func _accept(message: NetMessages.Snapshot) -> void:

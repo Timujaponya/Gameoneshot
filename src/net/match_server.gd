@@ -10,6 +10,8 @@ const PARTY := 1
 
 class Session:
 	var fighter_id := 0
+	## Bu bağlantıya haritanın tamamı gitti mi.
+	var has_chart := false
 	## Bağlı değilse 0.
 	var peer := 0
 	var token: PackedByteArray
@@ -203,6 +205,7 @@ func _greet(peer: int, hello: Array) -> void:
 		_sessions.append(session)
 		game.add_player(session.fighter_id, account_of(session.token))
 		world.parties[session.fighter_id] = PARTY if _same_party else 0
+	session.has_chart = false
 	session.last_event = _event_number
 	session.heard_at = _now
 	var player := game.players[session.fighter_id]
@@ -288,6 +291,11 @@ func _send_news(session: Session) -> void:
 		_transport.send(session.peer, NetCodec.belongings(player), true)
 		# Sigorta ücretleri kuşanılana bağlıdır.
 		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0
+	if not session.has_chart or player.is_chart_changed or not player.chart.news.is_empty():
+		_transport.send(session.peer, NetCodec.chart(player, game.maps, not session.has_chart), true)
+		session.has_chart = true
+		player.is_chart_changed = false
+		player.chart.news.clear()
 	if player.is_stall_changed:
 		player.is_stall_changed = false
 		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)

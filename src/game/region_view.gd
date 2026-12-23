@@ -40,6 +40,10 @@ const BIOMES: Dictionary[String, Array] = {
 }
 const ZONE_COLORS := Hud.RISK_COLORS
 
+## Arazinin kuşbakışı resmi, nokta başına STEP metre; kenarı map_across metredir.
+var map_image: Image
+var map_across := 0.0
+
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _layout: RegionLayout
 ## [parça karesi, ağ adı, renk] -> dönüşümler.
@@ -58,6 +62,10 @@ func build(layout: RegionLayout) -> void:
 	_plant_crowds()
 	for station in layout.stations:
 		_add_sign(station)
+	for place in layout.places:
+		if place.has_secret:
+			# Yarı gömülü oyma taş; ipucu olmadan dikkat çekmez.
+			_add(self, _box(Vector3(0.55, 0.3, 0.4)), place.secret + Vector3.UP * 0.06, COLORS["stone"]).rotation = Vector3(0.2, 0.7, 0.1)
 	for camp in layout.camps:
 		if camp.creature.ends_with("ghoul"):
 			_build_nest(layout.arena, camp)
@@ -228,6 +236,8 @@ func _build_terrain(layout: RegionLayout) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := int(edge * 2.0 / STEP) + 1
+	map_image = Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	map_across = count * STEP
 	for iz in count:
 		for ix in count:
 			var x := -edge + ix * STEP
@@ -243,6 +253,9 @@ func _build_terrain(layout: RegionLayout) -> void:
 					continue
 				var distance := Vector2(x - place.position.x, z - place.position.z).length()
 				tint = tint.lerp(Color(0.25, 0.22, 0.18), 0.6 * (1.0 - smoothstep(place.radius * 0.5, place.radius, distance)))
+			# Yamacın kuzeybatıya bakan yüzü açık, ötekisi koyudur.
+			var slope := y - terrain.height(x - STEP, z - STEP)
+			map_image.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
 			tool.set_color(tint / GROUND_TONE / GROUND_RANGE)
 			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
 			tool.add_vertex(Vector3(x, y, z))

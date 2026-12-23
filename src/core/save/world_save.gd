@@ -10,9 +10,9 @@ static func write(world: GameWorld) -> Dictionary:
 	for id in world.players:
 		if world.players[id].account:
 			world.remember_fighter(id)
-			people[world.players[id].account] = _write_player(world.players[id], tick)
+			people[world.players[id].account] = _write_player(world.players[id], tick, world.layout)
 	for account in world.away:
-		people[account] = _write_player(world.away[account], tick)
+		people[account] = _write_player(world.away[account], tick, world.layout)
 	var objects: Array = []
 	for object: WorldObject in world.objects.all.values():
 		objects.append({"kind": object.kind, "at": _numbers(object.position), "yaw": object.yaw,
@@ -25,9 +25,9 @@ static func write(world: GameWorld) -> Dictionary:
 		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
 	return {
 		"map": world.layout.key, "players": people, "objects": objects, "creatures": creatures,
-		"nodes": world.nodes.to_data(tick), "day": world.climate.day,
+		"nodes": world.nodes.to_data(tick), "day": world.climate.day, "days": world.climate.days,
 		"camps": world.camps.all.values().map(_write_tent),
-		"merchants": merchants,
+		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick),
 	}
 
@@ -44,8 +44,10 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		if not is_same_map:
 			player.left_as = null
 			player.bound = 0
+			player.chart = _blank_chart(world, player.chart.xp)
 		world.away[account] = player
 	world.climate.day = data.get("day", world.climate.day)
+	world.climate.days = int(data.get("days", 0))
 	world.economy.market.apply_data(data.market, tick, catalog)
 	for listing in world.economy.market.listings:
 		listing.town = _town(listing.town, world)
@@ -61,6 +63,13 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		if data.creatures[i] > 0:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
 	world.nodes.apply_data(data.nodes, tick)
+	for i in world.layout.places.size():
+		var row: Dictionary = data.get("firsts", {}).get(world.layout.places[i].name, {})
+		if not row.is_empty():
+			var first := Cartography.First.new()
+			first.accounts.assign(row.by)
+			first.day = int(row.day)
+			world.maps.firsts[i] = first
 	for row: Dictionary in data.get("camps", []):
 		world.camps.add(_read_tent(row, world, catalog))
 	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}
@@ -68,6 +77,28 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		var town := world.layout.stations[station].town
 		if merchants.has(town):
 			world.economy.merchants[station].apply_data(merchants[town])
+
+
+static func _blank_chart(world: GameWorld, xp: int) -> Chart:
+	var chart := world.maps.new_chart()
+	chart.xp = xp
+	return chart
+
+
+## Yerler adlarıyla yazılır; harita değişince sıraları kayabilir.
+static func _write_places(chart: Chart, layout: RegionLayout) -> Dictionary:
+	var stages := {}
+	for i in chart.stages.size():
+		if chart.stages[i] > 0:
+			stages[layout.places[i].name] = chart.stages[i]
+	return stages
+
+
+static func _write_firsts(world: GameWorld) -> Dictionary:
+	var rows := {}
+	for place in world.maps.firsts:
+		rows[world.layout.places[place].name] = {"by": world.maps.firsts[place].accounts, "day": world.maps.firsts[place].day}
+	return rows
 
 
 static func _write_tent(tent: Campsites.Tent) -> Dictionary:
@@ -92,7 +123,7 @@ static func _read_tent(row: Dictionary, world: GameWorld, catalog: ItemCatalog) 
 	return tent
 
 
-static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
+static func _write_player(player: WorldPlayer, tick: int, layout: RegionLayout) -> Dictionary:
 	var ready := {}
 	for category in player.potion_ready:
 		ready[category] = player.potion_ready[category] - tick
@@ -102,7 +133,8 @@ static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
-		"dead": player.is_dead_away,
+		"dead": player.is_dead_away, "xp": player.chart.xp,
+		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, layout),
 	}
 	if player.left_as:
 		var s := player.left_as
@@ -123,6 +155,12 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 			player.inventory.bag.append(item)
 		elif not player.inventory.take(item, false):
 			player.parcels.append(_parcel(item, _town("", world), tick))
+	player.chart = _blank_chart(world, int(data.get("xp", 0)))
+	var known := Marshalls.base64_to_raw(data.get("known", ""))
+	if known.size() == player.chart.cells.size():
+		player.chart.cells = known
+	for i in world.layout.places.size():
+		player.chart.stages[i] = int(data.get("places", {}).get(world.layout.places[i].name, 0))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)

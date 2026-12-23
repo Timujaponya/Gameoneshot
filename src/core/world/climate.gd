@@ -5,6 +5,8 @@ extends RefCounted
 
 ## 0 gece yarısı, 0.5 öğle.
 var day := 0.0
+## Dünya kurulalı geçen gün.
+var days := 0
 
 var _day_step := 0.0
 var _by_biome: Dictionary[String, float] = {}
@@ -32,7 +34,9 @@ func _init(balance: Node) -> void:
 
 
 func advance(ticks: int = 1) -> void:
-	day = fposmod(day + _day_step * ticks, 1.0)
+	var next := day + _day_step * ticks
+	days += maxi(0, floori(next))
+	day = fposmod(next, 1.0)
 
 
 ## 0 gündüz, 1 gece yarısı; şafak ve akşam yumuşak geçer.

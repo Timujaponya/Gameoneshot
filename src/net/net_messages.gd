@@ -71,6 +71,19 @@ class Belongings:
 	var bag: Array[Item] = []
 
 
+class ChartView:
+	## Bütün kareler mi, yalnızca değişenler mi.
+	var is_whole := false
+	var cells: PackedByteArray = []
+	## [kare, değer] çiftleri art arda.
+	var changes: PackedInt32Array = []
+	var xp := 0
+	var stages: PackedByteArray = []
+	## places sırası -> ilk keşif: 0 yok, 1 başkası, 2 kendisi; ve günü.
+	var firsts: PackedByteArray = []
+	var first_days: PackedInt32Array = []
+
+
 class Listing:
 	var id := 0
 	var item: Item

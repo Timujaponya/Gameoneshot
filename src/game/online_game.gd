@@ -18,6 +18,7 @@ F  zıpla        V  kamera değiştir
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
 I  çanta        C  elde üretim
+M  harita
 T  takas        1, 2  can, soluk iksiri
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
@@ -46,6 +47,7 @@ var _telegraphs := Telegraphs.new()
 var _veins := VeinViews.new()
 var _tents := TentViews.new()
 var _map_name := ""
+var _zone := -1
 var _reach := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
 ## diye bekleme süreleri duvar saatiyle ölçülmez.
@@ -123,7 +125,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
+	if client and client.phase == MatchClient.Phase.PLAYING and (event.is_action_pressed(&"toggle_map")
+			or (_hud.map.visible and event.is_action_pressed(&"release_mouse"))):
+		_hud.toggle_map(client)
+	elif event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
 		_toggle_panels(not _hud.has_open_panel())
 	elif client and client.phase == MatchClient.Phase.PLAYING and client.shown.has(player_id) and _ask_by_key(event):
 		pass
@@ -259,10 +264,11 @@ func _connect() -> void:
 	client.disconnected.connect(_retry)
 	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed]:
 		changed.connect(_show_panels)
+	client.chart_changed.connect(func() -> void: _hud.refresh_map(client))
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
-		_hud.add_news(News.text_of(message)))
+		_hud.add_news(News.text_of(message, client.layout)))
 	_hud.show_notice("%s adresine bağlanılıyor..." % _options.address if _retries == 0 else "Bağlantı koptu, yeniden deneniyor...")
 
 
@@ -272,9 +278,11 @@ func _on_joined() -> void:
 	if _map_name != client.layout.name:
 		_map_name = client.layout.name
 		_set_up_stage(client.layout)
+		_zone = -1
 		if _options.is_bot and not client.layout.camps.is_empty():
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
+	_hud.set_up_map(client, _region)
 	_retries = 0
 	_token = client.token
 	Identity.remember(Identity.key_for(_options, _slot), _token)
@@ -350,6 +358,10 @@ func _show_status() -> void:
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
 	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position), _weather_at(me.position))
+	var zone := client.risk.at(me.position)
+	if zone != _zone and _zone >= 0:
+		_hud.announce_zone(zone)
+	_zone = zone
 	_hud.show_prompt(_prompt(me))
 
 
@@ -384,6 +396,11 @@ func _prompt(me: FighterState) -> String:
 			return "" if _hud.has_open_panel() else "E: kamp"
 		Interaction.Kind.FORCE:
 			return "E (basılı): kilidi zorla     Sahibi haber alır"
+		Interaction.Kind.SURVEY:
+			var place := client.layout.places[job.target]
+			if client.chart.stages[job.target] == Chart.Stage.RESEARCHED:
+				return "E (basılı): burada bir şey gizli"
+			return "E (basılı): %s, %s" % [place.name, "çevreyi gözle" if place.is_lookout else "araştır"]
 		Interaction.Kind.GATHER:
 			var kind := client.layout.sites[job.target].kind
 			var vein := client.veins[job.target]

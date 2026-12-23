@@ -32,5 +32,16 @@
     "heat_range": 6.0,
     "seen_range": 140.0,
     "max_seen": 8
+  },
+  "exploration": {
+    "_kural": "B16 10.1, 10.11, 10.18-10.24 (ÖNERİ, AÇIK aşamalar V-52). cell: haritanın kare boyu; reveal: yürürken açılan yarıçap; seen: adlı bir yerin uzaktan fark edildiği uzaklık; lookout: kule ve zirveden kısmen açılan yarıçap; research_s: araştırma süresi; share: grubun araştırmadan yararlandığı uzaklık. xp: aşama başına, bir kez; zone_xp: risk bölgesi çarpanı",
+    "cell": 10.0,
+    "reveal": 24.0,
+    "seen": 65.0,
+    "lookout": 130.0,
+    "research_s": 6.0,
+    "share": 25.0,
+    "xp": [0, 0, 15, 40, 90],
+    "zone_xp": { "green": 1.0, "yellow": 1.5, "red": 2.5, "black": 4.0 }
   }
 }

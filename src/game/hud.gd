@@ -18,6 +18,7 @@ const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
 const RISKS: Array[String] = ["Yeşil Bölge — Düşük Risk", "Sarı Bölge — Orta Risk", "Kırmızı Bölge — Yüksek Risk",
 		"Siyah Bölge — En Yüksek Risk"]
 const RISK_COLORS: Array[Color] = [Color(0.55, 0.68, 0.42), Color(0.85, 0.72, 0.36), Color(0.82, 0.32, 0.24), Color(0.6, 0.55, 0.62)]
+const MINI_MAP := 176.0
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
@@ -36,6 +37,9 @@ var _message_left := 0.0
 var bag := BagPanel.new()
 var stall := StallPanel.new()
 var trade := TradePanel.new()
+var map := MapPanel.new()
+var mini_map := MapView.new(false)
+var _has_map := false
 var _purse := Label.new()
 var _news := Label.new()
 ## [metin, kalan saniye]
@@ -105,6 +109,17 @@ func _ready() -> void:
 	for panel: Control in [bag, stall, trade]:
 		add_child(panel)
 		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(map)
+	map.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	map.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	map.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(mini_map)
+	mini_map.visible = false
+	mini_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mini_map.offset_left = -MINI_MAP - 16.0
+	mini_map.offset_right = -16.0
+	mini_map.offset_top = 16.0
+	mini_map.offset_bottom = MINI_MAP + 16.0
 	bag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	for panel: Control in [stall, trade]:
@@ -116,8 +131,31 @@ func has_open_panel() -> bool:
 	return bag.visible or stall.visible or trade.visible
 
 
+## Harita yalnızca arazisi olan bölgede vardır.
+func set_up_map(client: MatchClient, region: RegionView) -> void:
+	_has_map = region.map_image != null
+	mini_map.visible = _has_map
+	if not _has_map:
+		return
+	for view: MapView in [map.map, mini_map]:
+		view.set_up(client, region.map_image, region.map_across)
+	_training.position.y = MINI_MAP + 24.0
+	_last.position.y = MINI_MAP + 50.0
+
+
+func toggle_map(client: MatchClient) -> void:
+	map.visible = not map.visible and _has_map
+	map.refresh(client)
+	refresh_help()
+
+
+func refresh_map(client: MatchClient) -> void:
+	mini_map.show_chart()
+	map.refresh(client)
+
+
 func show_purse(money: int) -> void:
-	_purse.text = "I: çanta     Para: %d" % money
+	_purse.text = "I: çanta     M: harita     Para: %d" % money
 
 
 ## Alt ortada birkaç saniye duran kısa haber; en çok dördü birden görünür.
@@ -168,6 +206,11 @@ func _show_wounds(s: FighterState, rules: CombatRules) -> void:
 	_wounds.text = ", ".join(parts)
 
 
+## Dilim sınırı aşılınca (B2 Okunabilirlik).
+func announce_zone(zone: int) -> void:
+	_announce(RISKS[zone])
+
+
 func show_region(place: String, zone: int, weather: String = "") -> void:
 	_region.text = "%s\n%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)], weather]
 	_region.add_theme_color_override("font_color", RISK_COLORS[clampi(zone, 0, RISKS.size() - 1)])
@@ -205,9 +248,10 @@ func toggle_help() -> void:
 	refresh_help()
 
 
-## Açık panel yardım yazısının üstüne biner; o sırada yazı gizlenir.
+## Açık panel yardım yazısının ve küçük haritanın üstüne biner; o sırada ikisi gizlenir.
 func refresh_help() -> void:
-	_help.visible = _is_help_wanted and not has_open_panel()
+	_help.visible = _is_help_wanted and not has_open_panel() and not map.visible
+	mini_map.visible = _has_map and not has_open_panel()
 
 
 func show_event(event: CombatEvent, player_id: int) -> void:

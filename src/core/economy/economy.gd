@@ -7,7 +7,7 @@ const Op := GameWorld.Op
 const Note := WorldPlayer.Note
 const TERMINAL: Array[String] = ["terminal"]
 const MERCHANT: Array[String] = ["merchant"]
-const TENT_REFRESH := 300
+const TENT_REFRESH := 1800
 const REPAIRERS: Array[String] = ["merchant", "forge"]
 
 ## İş yeri sırası -> tüccar: her yerleşimin kasası, stoğu ve dolayısıyla fiyatı kendinindir (4.1-1).

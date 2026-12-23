@@ -42,6 +42,7 @@ var nodes: ResourceNodes
 var economy: Economy
 var climate: Climate
 var camps: Campsites
+var maps: Cartography
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -81,6 +82,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	economy = Economy.new(balance, region)
 	climate = Climate.new(balance)
 	camps = Campsites.new(balance)
+	maps = Cartography.new(balance, region, risk)
 	_scene.fighters = combat.fighters
 	_scene.defs = combat.defs
 	_scene.objects = objects.all
@@ -106,6 +108,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.FINISH: ticks.call("downed.finish_s"),
 		Interaction.Kind.GIVE_UP: ticks.call("downed.give_up_s"),
 		Interaction.Kind.FORCE: ticks.call("camp.force_s"),
+		Interaction.Kind.SURVEY: ticks.call("exploration.research_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -118,6 +121,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player = WorldPlayer.new()
 		player.account = account
 		player.inventory = new_inventory()
+		player.chart = maps.new_chart()
 		player.inventory.fill_with(_starter)
 	players[id] = player
 	camps.link(player.account, id)
@@ -202,6 +206,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	nodes.step(combat.tick, people)
 	economy.step(self)
 	climate.advance()
+	if combat.tick % Cartography.EVERY_TICKS == 0:
+		for id: int in players:
+			if not combat.fighters[id].is_down():
+				maps.walk(players[id], combat.fighters[id].position)
 	camps.step(combat.fighters)
 	objects.clean(combat.tick, people)
 	return events
@@ -303,6 +311,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	if buttons & Press.FINISH:
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach)
 	elif buttons & Press.INTERACT:
+		_scene.stages = player.chart.stages
 		job = Interaction.for_interact(s, _scene)
 	if job.kind == Interaction.Kind.LOOT or job.kind == Interaction.Kind.BIND:
 		if pressed & Press.INTERACT:
@@ -348,6 +357,9 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
+		Interaction.Kind.SURVEY:
+			return not is_disturbed and not s.in_combat() and s.action == FighterState.Action.FREE \
+					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SELF_HELP:
 			# Ağır yarada müdahale şart: sargı yoksa başkası yardım etmeli (B9 Yardım).
 			return not is_heavily_wounded(s) or _find_bandage(id) >= 0
@@ -369,9 +381,24 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			events.append(combat.kill(job.target, id))
 		Interaction.Kind.GATHER:
 			_gather(id, job.target, events)
+		Interaction.Kind.SURVEY:
+			_survey(id, job.target)
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
 			players[id].tell(WorldPlayer.Note.CAMP_FORCED)
+
+
+## Yakındaki parti üyeleri ortak araştırmadan yararlanır (10.21). İlk keşif herkese duyurulur (10.22, 10.23).
+func _survey(id: int, place: int) -> void:
+	var finders: Array[WorldPlayer] = [players[id]]
+	for other: int in players:
+		if other != id and combat.parties.get(id, 0) != 0 and combat.parties.get(other, 0) == combat.parties[id] \
+				and not combat.fighters[other].is_down() and maps.shares(combat.fighters[id].position, combat.fighters[other].position):
+			finders.append(players[other])
+	if maps.research(place, finders, climate.days):
+		for player: WorldPlayer in players.values():
+			player.is_chart_changed = true
+			player.tell_place(WorldPlayer.Note.FIRST_FOUND, place, 0)
 
 
 ## Damardan bir birim; yer yoksa damar eksilmez (B12 Toplama).
