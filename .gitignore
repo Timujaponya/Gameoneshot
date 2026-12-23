@@ -1,0 +1,16 @@
+# Sırlar
+.env
+.env.*
+*.pem
+*.key
+*.keystore
+secrets/
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.tmp
+*.log
