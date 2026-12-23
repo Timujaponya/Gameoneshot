@@ -12,7 +12,8 @@ Q  parry        Space  kaçış
 F  zıpla        V  kamera değiştir
 Tekerlek  yakınlaştır
 1-4  kukla kipi        T  sıfırla
-Esc  fareyi bırak        H  yardımı gizle"""
+Esc  fareyi bırak, bir daha Esc menü
+H  yardımı gizle"""
 const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
@@ -23,6 +24,9 @@ var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
 var _hurt := ColorRect.new()
+var _notice := ""
+var _foe := "Kukla"
+var _foe_genitive := "Kuklanın"
 
 
 class _Bar extends Control:
@@ -78,7 +82,20 @@ func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: f
 	_stamina.dimmed = s.exhausted
 	_stamina.update(s.stamina / def.stamina, delta)
 	_hurt.color.a = maxf(0.0, _hurt.color.a - delta * 0.8)
-	_center.text = "Yere düştün. Birazdan yeniden başlıyor." if s.is_down() else ""
+	_center.text = "Yere düştün. Birazdan yeniden başlıyor." if s.is_down() else _notice
+
+
+## Antrenman dışındaki sahne kendi yardım metnini ve rakibin adını verir.
+func set_texts(help: String, foe: String, foe_genitive: String) -> void:
+	_help.text = help
+	_foe = foe
+	_foe_genitive = foe_genitive
+
+
+## Ekran ortasında kalan yazı; boş metin kaldırır.
+func show_notice(text: String) -> void:
+	_notice = text
+	_center.text = text
 
 
 func show_mode(text: String) -> void:
@@ -91,6 +108,8 @@ func toggle_help() -> void:
 
 func show_event(event: CombatEvent, player_id: int) -> void:
 	var mine := event.source == player_id
+	if not mine and event.target != player_id:
+		return
 	match event.type:
 		CombatEvent.Type.HIT:
 			_last.text = "%s %s, %s, %d hasar%s" % ["Vurdun:" if mine else "Vuruldun:", ZONES[event.zone],
@@ -98,11 +117,11 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 			if not mine:
 				_hurt.color.a = 0.12 + 0.12 * event.power
 		CombatEvent.Type.BLOCKED:
-			_last.text = "Kukla blokladı" if mine else "Blokladın"
+			_last.text = _foe + " blokladı" if mine else "Blokladın"
 		CombatEvent.Type.PARRIED:
-			_last.text = "Parry! Kukla sendeledi" if mine else "Kukla parry etti"
+			_last.text = "Parry! %s sendeledi" % _foe if mine else _foe + " parry etti"
 		CombatEvent.Type.GUARD_BROKEN:
-			_last.text = "Kuklanın savunması kırıldı" if mine else "Savunman kırıldı"
+			_last.text = _foe_genitive + " savunması kırıldı" if mine else "Savunman kırıldı"
 		CombatEvent.Type.DENIED:
 			if mine:
 				_stamina.warn = 1.0

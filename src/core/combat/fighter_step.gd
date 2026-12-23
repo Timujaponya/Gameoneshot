@@ -66,12 +66,12 @@ static func _buffer_buttons(s: FighterState, input: CombatInput, rules: CombatRu
 
 
 static func _advance_action(s: FighterState, def: FighterDef, events: Array[CombatEvent]) -> void:
-	if s.action == Action.FREE or s.action == Action.DOWN:
+	if s.action == Action.FREE:
 		return
 	s.action_tick += 1
 	if s.action == Action.ATTACK and s.action_tick == def.attacks[s.attack_index].windup:
 		events.append(CombatEvent.create(CombatEvent.Type.SWING, s.id, s.position))
-	if s.action != Action.BLOCK and s.action_tick >= s.action_length:
+	if s.action != Action.BLOCK and s.action != Action.DOWN and s.action_tick >= s.action_length:
 		s.start(Action.FREE, 0)
 
 

@@ -16,10 +16,11 @@ GDD'de AÇIK olan veya belgede yazmayan konularda seçilen en basit makul yol. A
 | V-10 | Sendeleme sonrası | 9.7 | 1 sn poise koruması (sonsuz sendeletme olmasın); azalan verim Aşama 6'da | `combat.json` poise |
 | V-11 | İtme | 9.12 | Yürüyen, duranı çakışmanın beşte biri kadar iter | `combat.json` movement |
 | V-12 | Hit-stop | B2 Okunabilirlik | Yalnızca görüntü durur, kural zamanı akar; çevrimiçinde kaçış ve parry pencereleri kaymaz | `feel.json` |
-| V-13 | Can 0 | B9 | Aşama 3'e dek antrenmanda yere düşen 3-4 sn sonra başa döner | `training_ground.gd` |
+| V-13 | Can 0 | B9 | Aşama 3'e dek antrenmanda ve çevrimiçinde yere düşen 3-4 sn sonra başa döner | `training_ground.gd`, `match_server.gd` |
 | V-14 | Son vuruş yazısı | B19 | "Bölge, açı, hasar" yazısı yalnızca antrenman alanında görünür | `hud.gd` |
 | V-15 | Tuşlar | belgede yok | Sol tık/R saldırı, sağ tık block, Q parry, Space kaçış, F zıplama, V kamera | `player_controls.gd` |
 | V-16 | Dost ateşi neyi azaltır | B4 | Çarpan can hasarının yanında poise hasarına, itmeye ve block bedeline de uygulanır; %0'da kılıç dostun içinden geçer. Yoksa yeşil bölgede dost sendeletilebilirdi | `combat_world.gd` |
 | V-17 | Gecikme telafisi | belgede yok | Hedefin yeri saldıranın gördüğü andan alınır (en çok 0,25 sn). Block ve parry şimdiki durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir | `combat_world.gd`, `net.json` |
 | V-18 | Kopan karakter | B9 | Savaştaysa veya yerdeyse 10 sn daha dünyada kalır; olduğu yerde, baktığı yöne block tutar. Savaş dışındaysa hemen ayrılır. Süre içinde dönen oyuncu aynı karaktere geçer | `net.json`, `passive_defence.gd` |
 | V-19 | Rakip hakkında giden bilgi | B19 | Rakibin staminası, poise'ı ve reddedilen tuşları istemciye gönderilmez | `net_codec.gd` |
+| V-20 | Çevrimiçi alanın bölgesi | B17 | Bölgeler Aşama 5'te gelene dek sunucu tek bölgedir: kırmızı. "Aynı partide" seçilirse sarı | `menu.gd`, `launch_options.gd` |

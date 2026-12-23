@@ -16,9 +16,20 @@ Güncel durum: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## Oynamak
 
-Açılışta antrenman alanı ve kukla gelir. Tuşlar ekranda yazar (H gizler):
+Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda yazar (H gizler):
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
-V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırak.
+V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
+
+### İki kişi
+
+1. Bir oyuncu **Sunucu kur ve oyna**'ya basar. Windows güvenlik duvarı sorarsa özel ağa izin verir.
+2. Diğeri sunucunun adresini yazıp **Bağlan**'a basar. Aynı bilgisayarda `127.0.0.1`, aynı evde `192.168...` ile
+   başlayan yerel adres (`ipconfig` gösterir). Tek bilgisayarda denemek için oyunu iki kez aç.
+3. İnternet üzerinden oynamak için kuranın modeminde **UDP 24555** kapısı yönlendirilmelidir.
+
+Ayrı sunucu: `Gameoneshot.exe --headless -- --server`. Kötü bağlantı denemesi:
+`Gameoneshot.exe -- --connect=127.0.0.1 --lag=100 --jitter=20 --loss=2`. Bütün seçenekler
+`src/game/launch_options.gd` başındadır.
 
 ## Belgeler
 

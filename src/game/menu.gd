@@ -1,0 +1,106 @@
+class_name Menu
+extends Control
+## Giriş ekranı: antrenman, sunucu kurma, sunucuya bağlanma. Komut satırı seçeneği varsa
+## ekran atlanır (LaunchOptions).
+
+static var _started := false
+
+var _address := LineEdit.new()
+var _party := CheckBox.new()
+var _notice := Label.new()
+
+
+func _ready() -> void:
+	_build()
+	var default_port := int(Balance.num("net.port"))
+	if not _started:
+		_started = true
+		LaunchOptions.current = LaunchOptions.parse(OS.get_cmdline_user_args(), default_port)
+		var options := LaunchOptions.current
+		if options.is_server:
+			_open(LaunchOptions.SERVER_SCENE)
+		elif options.is_host or options.address:
+			_open(LaunchOptions.ONLINE_SCENE)
+	_address.text = LaunchOptions.current.address
+	_notice.text = LaunchOptions.current.notice
+
+
+func host() -> void:
+	var options := _fresh_options()
+	options.is_host = true
+	options.same_party = _party.button_pressed
+	# Parti denemesi dost ateşinin görüldüğü sarı bölgede yapılır (B4).
+	options.zone = "yellow" if options.same_party else "red"
+	_open(LaunchOptions.ONLINE_SCENE)
+
+
+func join() -> void:
+	var options := _fresh_options()
+	options.set_address(_address.text)
+	if options.address.is_empty():
+		_notice.text = "Önce sunucunun adresini yaz. Aynı bilgisayar için 127.0.0.1"
+		_address.grab_focus()
+		return
+	_open(LaunchOptions.ONLINE_SCENE)
+
+
+## Kötü bağlantı benzetimi komut satırından gelir ve menüde kaybolmaz.
+func _fresh_options() -> LaunchOptions:
+	var old := LaunchOptions.current
+	var options := LaunchOptions.new()
+	options.port = int(Balance.num("net.port"))
+	options.lag_ms = old.lag_ms
+	options.jitter_ms = old.jitter_ms
+	options.loss_percent = old.loss_percent
+	LaunchOptions.current = options
+	return options
+
+
+func _open(scene: String) -> void:
+	get_tree().change_scene_to_file.call_deferred(scene)
+
+
+func _build() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var back := ColorRect.new()
+	back.color = Color(0.055, 0.067, 0.078)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(back)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 380
+	column.add_theme_constant_override("separation", 12)
+	center.add_child(column)
+
+	var title := Label.new()
+	title.text = "Gameoneshot"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 40)
+	column.add_child(title)
+	_add_button(column, "Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE)).grab_focus.call_deferred()
+	column.add_child(HSeparator.new())
+	_add_button(column, "Sunucu kur ve oyna", host)
+	_party.text = "Herkes aynı partide (dost ateşi %25)"
+	column.add_child(_party)
+	column.add_child(HSeparator.new())
+	_address.placeholder_text = "Sunucu adresi, örnek 192.168.1.20"
+	_address.text_submitted.connect(func(_text: String) -> void: join())
+	column.add_child(_address)
+	_add_button(column, "Bağlan", join)
+	column.add_child(HSeparator.new())
+	_add_button(column, "Çıkış", func() -> void: get_tree().quit())
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.add_theme_color_override("font_color", Color(0.9, 0.7, 0.45))
+	column.add_child(_notice)
+
+
+func _add_button(parent: Control, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size.y = 40
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button

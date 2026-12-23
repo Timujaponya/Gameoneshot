@@ -87,7 +87,8 @@ func show_state(previous: Array, current: FighterState, def: FighterDef, rules: 
 	global_position = place + _slip
 	rotation.y = lerp_angle(previous[FighterState.FIELDS.find(&"yaw")], current.yaw, alpha)
 
-	if current.action != _seen_action or current.attack_index != _seen_attack or current.action_tick < _seen_tick:
+	# Sunucu düzeltmesi eylemi birkaç adım geri alabilir; bu yeni bir eylem değildir.
+	if current.action != _seen_action or current.attack_index != _seen_attack or current.action_tick < _seen_tick - 4:
 		_seen_action = current.action
 		_seen_attack = current.attack_index
 		_from_hand = _hand

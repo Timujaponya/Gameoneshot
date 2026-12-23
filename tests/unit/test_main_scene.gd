@@ -8,8 +8,7 @@ var game: TrainingGround
 
 
 func before_each() -> void:
-	var path: String = ProjectSettings.get_setting("application/run/main_scene")
-	game = (load(path) as PackedScene).instantiate()
+	game = (load(LaunchOptions.TRAINING_SCENE) as PackedScene).instantiate()
 	tree.root.add_child(game)
 	await tree.process_frame
 
