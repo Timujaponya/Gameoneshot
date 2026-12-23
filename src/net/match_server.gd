@@ -357,15 +357,31 @@ func _broadcast() -> void:
 			if message.engines.size() < 16 and engine.position.distance_to(message.own.position) < _camp_range:
 				message.engines.append(engine)
 				message.owned_engines.append(game.engines.is_owner(game, engine, session.fighter_id))
+		for rig: Rigs.Rig in game.rigs.all.values():
+			if message.rigs.size() < 24 and rig.position.distance_to(message.own.position) < _object_range:
+				message.rigs.append(rig)
 		for shot: Projectile in world.projectiles.values():
 			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(message.own.position) < _view_range:
 				message.shots.append(shot)
 		for field: Field in world.fields.values():
-			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range:
+			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range \
+					and game.danger.is_field_seen(game, session.fighter_id, field):
 				message.fields.append(field)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
 		_send_buildings(session, message.own.position)
 		_send_news(session)
+		if world.tick % Tracks.SEND_EVERY == 0:
+			_send_tracks(session)
+
+
+## Sık yenilendiği için kayıp paket yinelenmez.
+func _send_tracks(session: Session) -> void:
+	var player := game.players[session.fighter_id]
+	var had := not player.prints.is_empty()
+	player.prints = game.tracks.seen_by(game, session.fighter_id)
+	if had or not player.prints.is_empty():
+		_transport.send(session.peer, NetCodec.tracks(player.prints, world.tick, player.followed_trail,
+				func(one: Tracks.Print) -> bool: return game.tracks.is_trick_seen(game, session.fighter_id, one)), false)
 
 
 ## Yakındaki değişmiş yapılar. Uzaklaşan oyuncunun bildiği eski hâli durur, dönünce yenilenir.

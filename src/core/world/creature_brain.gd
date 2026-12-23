@@ -34,6 +34,9 @@ var _health := 0.0
 var _is_returning := false
 var _wander := Vector3.ZERO
 var _wander_wait := 0
+## Ulaşamadığı yerden vuran; bir süre ondan kaçar.
+var _flee_ticks := 0
+var _flee_from := Vector3.ZERO
 
 
 func _init(balance: Node, creature: String, home_position: Vector3, random: RandomNumberGenerator) -> void:
@@ -62,6 +65,14 @@ func think(me: FighterState, def: FighterDef, players: Array[FighterState], aren
 	_health = me.health
 	var target := _choose_target(me, players, arena, is_hurt)
 	if target == null:
+		if is_hurt:
+			_run_from_perch(me, players, arena)
+		if _flee_ticks > 0:
+			_flee_ticks -= 1
+			var away := (me.position - _flee_from).normalized()
+			steering.walk(input, me, me.position + away * 8.0, 0.5, 1.0, arena)
+			input.buttons |= Press.SPRINT
+			return input
 		_stroll(input, me, arena)
 		return input
 	_fight(input, me, def, target, arena, may_strike)
@@ -81,7 +92,7 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 	var best_distance := INF
 	for s in players:
 		var distance := me.position.distance_to(s.position)
-		if s.is_down() or _is_returning or s.position.distance_to(home) > _leash + _strike_range:
+		if s.is_down() or _is_returning or is_perched(s, me, arena) or s.position.distance_to(home) > _leash + _strike_range:
 			continue
 		# Peşine düştüğünü bırakmaz; vurulunca en yakındakine döner.
 		var is_known := s.id == target_id or (is_hurt and distance < _notice_range)
@@ -98,6 +109,22 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 		_wait = 0
 	target_id = new_id
 	return best
+
+
+## Kayanın ya da duvarın tepesine çıkmış olana yerden ulaşılmaz (10.10).
+static func is_perched(s: FighterState, me: FighterState, arena: CombatArena) -> bool:
+	return s.position.y > arena.base_height(s.position.x, s.position.z) + 1.5 and s.position.y > me.position.y + 1.5 \
+			and (s.grounded or s.action == Action.CLIMB)
+
+
+## Tepeden oklanan yaratık orada durup ölmez, atanın görüşünden uzaklaşır.
+func _run_from_perch(me: FighterState, players: Array[FighterState], arena: CombatArena) -> void:
+	var nearest := INF
+	for s in players:
+		if not s.is_down() and is_perched(s, me, arena) and s.position.distance_to(me.position) < nearest:
+			nearest = s.position.distance_to(me.position)
+			_flee_from = Vector3(s.position.x, me.position.y, s.position.z)
+			_flee_ticks = 240
 
 
 ## Dünyanın dışında (tek başına sınanan yaratık) ışık ve ses yoktur.

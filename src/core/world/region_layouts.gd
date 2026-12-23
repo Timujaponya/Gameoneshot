@@ -111,6 +111,7 @@ static func world() -> RegionLayout:
 	_lay_red(layout, clear)
 	_lay_black(layout, clear)
 	_lay_borders(layout, clear)
+	_lay_cliffs(layout, clear)
 	_scatter(layout, clear, Rect2(-240, -240, 480, 480), 1150, 5521)
 	for quarter in 4:
 		_add_sites(layout, clear, Rect2((quarter % 2) * 240 - 240, (quarter / 2) * 240 - 240, 240, 240), 411 + quarter)
@@ -254,6 +255,18 @@ static func _lay_borders(layout: RegionLayout, clear: Clear) -> void:
 			if clear.is_free(at):
 				layout.arena.add_on_ground(at.x, at.y, Vector3(0.45, 3.0, 0.45), 0.0, "border")
 				clear.keep(Vector3(at.x, 0, at.y), 3.0)
+
+
+## Kırmızı dilimin ucunda iki dik kaya: ilki yalnızca halatla çıkılır, buz tutmuş ikincisine ancak köprüyle geçilir (10.10).
+static func _lay_cliffs(layout: RegionLayout, clear: Clear) -> void:
+	var at := Vector3(-200, 0, -212)
+	layout.arena.terrain.settle(at, 14.0)
+	layout.arena.add_on_ground(at.x - 7.0, at.z, Vector3(9, 8, 9), 0.0, "cliff")
+	layout.arena.add_on_ground(at.x + 7.0, at.z, Vector3(9, 8, 9), 0.0, "ice_cliff")
+	layout.add_place("İkiz Kayalar", at, 14.0)
+	layout.hide_secret(at + Vector3(8.5, 0, 0), "Buz tutmuş kayanın tepesinde bir yığın taş var. Ona tırmanılmaz; komşu kayadan geçilebilir.")
+	layout.places[-1].secret.y += 7.6
+	clear.keep(at, 16.0)
 
 
 static func _add_stone(layout: RegionLayout, name: String, at: Vector3, clear: Clear) -> void:

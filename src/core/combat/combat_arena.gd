@@ -28,7 +28,13 @@ class Box:
 		return center.y - size.y * 0.5
 
 
+## Tırmanılabilen yüzeyler (10.10). Oyuncu yapısı, ev ve çit değildir.
+const CLIMBABLE: Dictionary[String, bool] = {"rock": true, "ruin": true, "pillar": true, "cliff": true, "tower": true}
+const ROPE_REACH := 1.3
+
 var boxes: Array[Box] = []
+## Asılı halatlar: dibi (x, y, z) ve yüksekliği.
+var ropes: Dictionary[int, Vector4] = {}
 ## Alanın yarı kenarı; dışına çıkılamaz.
 var half_extent := 30.0
 ## Alanın çok uzağındaki kapalı odaların ortaları (Inner Domain); zeminleri düzdür.
@@ -64,6 +70,31 @@ func remove_box(box: Box) -> void:
 	boxes.erase(box)
 	for cell in box.cells:
 		_cells[cell].erase(box)
+
+
+## Baktığı yönde, ayakla baş arasında duran en yüksek yüzey; yoksa null.
+func wall_ahead(point: Vector3, forward: Vector3, reach: float) -> Box:
+	var probe := point + forward * reach
+	var best: Box = null
+	for box: Box in _cells.get(_cell(probe), []):
+		var local := box.to_local(probe)
+		if absf(local.x) <= box.size.x * 0.5 and absf(local.z) <= box.size.z * 0.5 \
+				and box.top() > point.y + STEP_HEIGHT and box.bottom() < point.y + 1.0 and (best == null or box.top() > best.top()):
+			best = box
+	return best
+
+
+## Bu yüzeyde, yanında ve tepeye ulaşan bir halat var mı.
+func has_rope(point: Vector3, top: float) -> bool:
+	for rope: Vector4 in ropes.values():
+		if Vector2(rope.x - point.x, rope.z - point.z).length() < ROPE_REACH and point.y > rope.y - 1.0 and rope.y + rope.w > top - 0.6:
+			return true
+	return false
+
+
+## Tutunup çıkılabilir mi: kısa yüzey elle, uzunu halatla (10.10).
+func may_climb(wall: Box, point: Vector3, free_height: float) -> bool:
+	return CLIMBABLE.has(wall.look) and (wall.top() - base_height(point.x, point.z) <= free_height or has_rope(point, wall.top()))
 
 
 ## Noktanın içinde ya da en çok margin kadar uzağında olduğu en yakın kutu; yoksa null.

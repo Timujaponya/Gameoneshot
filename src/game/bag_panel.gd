@@ -116,6 +116,8 @@ func _show_details() -> void:
 	facts.append("%.1f kg" % item.kg())
 	if item.def.warmth > 0.0:
 		facts.append("sıcaklık +%d" % roundi(item.def.warmth))
+	if item.def.hides_trail:
+		facts.append("8: izini sil ya da ters bas")
 	if item.def.is_parchment:
 		facts.append("M: haritanı çiz")
 	if item.is_starter:
@@ -155,6 +157,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
 	elif item.def.engine:
 		_ask_button(actions, "Önüne kur", Op.USE, _selected, 0)
+	elif item.def.rig:
+		_ask_button(actions, "Önündeki yüzeye as" if item.def.rig == "rope" else "Önündeki boşluğa kur", Op.USE, _selected)
 	elif item.def.pitches:
 		_ask_button(actions, "Kamp kur", Op.USE, _selected)
 	elif item.sheet:

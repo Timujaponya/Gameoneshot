@@ -3,7 +3,7 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -21,6 +21,9 @@ class Scene:
 	var engines: Engines
 	## (SiegeEngine) -> benim mi.
 	var owns: Callable
+	var rigs: Rigs
+	## Karakterin seçebildiği izler.
+	var prints: Array[Tracks.Print] = []
 	var layout: RegionLayout
 	## Chart.stages; boşsa araştırılacak yer aranmaz.
 	var stages: PackedByteArray = []
@@ -87,6 +90,9 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 			best_distance = distance
 	if best >= 0:
 		return _create(Kind.CAMP if scene.tents[best].is_open_to(me.id) else Kind.FORCE, best)
+	var rig := scene.rigs.near(me.position, reach) if scene.rigs else null
+	if rig:
+		return _create(Kind.RIG, rig.id)
 	for i in layout.bind_points.size():
 		if me.position.distance_to(layout.bind_points[i].position) < reach + 0.6:
 			return _create(Kind.BIND, i)
@@ -97,7 +103,13 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 		if (scene.stages[i] == Chart.Stage.REACHED or (scene.stages[i] == Chart.Stage.RESEARCHED and place.has_secret)) \
 				and Vector2(me.position.x - spot.x, me.position.z - spot.z).length() < range:
 			return _create(Kind.SURVEY, i)
-	return Interaction.new()
+	best_distance = reach
+	for print in scene.prints:
+		var distance := print.at.distance_to(Vector2(me.position.x, me.position.z))
+		if distance < best_distance:
+			best = print.id
+			best_distance = distance
+	return _create(Kind.TRACK, best) if best >= 0 else Interaction.new()
 
 
 ## Vahşi doğadan kendi alanına giriş ritüeli (B7). Savaşta ve odanın içinde yapılmaz.

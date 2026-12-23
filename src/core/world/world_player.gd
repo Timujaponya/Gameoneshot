@@ -29,6 +29,8 @@ enum Note {
 	ENGINE_TOO_WORN, NO_SIEGE_AMMO,
 	LOADOUT_SAVED, LOADOUT_MISSING, MILESTONE,
 	MAP_DRAWN, MAP_COPIED, NO_PARCHMENT, NOTHING_TO_DRAW, JOURNAL_FULL, FOREIGN_MAP,
+	## amount: Tracks.read ve Danger._warn bitleri.
+	TRACK_READ, DANGER_NEAR, NEEDS_TRAIL_KIT, GAIT_SET, RIG_READY, RIG_BAD_GROUND, RIG_LIMIT,
 }
 
 class Message:
@@ -103,6 +105,13 @@ var is_trade_changed := false
 var is_chart_changed := false
 var is_growth_changed := true
 var is_ink_changed := true
+## Son seçtiği izler; ekrandakiyle aynıdır, etkileşim buna bakar.
+var prints: Array[Tracks.Print] = []
+## İzlediği iz ve XP'sini aldığı izler (10.7).
+var followed_trail := 0
+var read_trails: Dictionary[int, bool] = {}
+## Belirtisini sezdiği yuvalar (10.9).
+var sensed_nests: Dictionary[int, bool] = {}
 ## Okumak istediği harita; içeriği gönderilince null.
 var reading: MapSheet
 ## Açık arazide hazırlanan dizilim (9.16): (sınıf, mastery); yoksa x -1.

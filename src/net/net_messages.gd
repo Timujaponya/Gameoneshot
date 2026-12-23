@@ -51,6 +51,7 @@ class Snapshot:
 	## Görünen kamplar; sandığın içi gitmez.
 	var tents: Array[Campsites.Tent] = []
 	var engines: Array[SiegeEngine] = []
+	var rigs: Array[Rigs.Rig] = []
 	## engines sırasıyla: alıcının mı.
 	var owned_engines: Array[bool] = []
 	var shots: Array[Projectile] = []

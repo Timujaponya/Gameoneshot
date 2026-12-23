@@ -35,6 +35,8 @@ enum Op {
 	MARK, UNMARK, SHARE_MARK,
 	## text: noktalar; target: çizgi sırası; text: noktalar, boşsa siler.
 	DRAW_LINE, RUB_LINE, SET_ROUTE,
+	## target: Tracks.Gait.
+	GAIT,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -72,6 +74,9 @@ var climate: Climate
 var camps: Campsites
 var maps: Cartography
 var desk: MapDesk
+var tracks: Tracks
+var danger: Danger
+var rigs: Rigs
 var domains: Domains
 var society: Society
 var senses: Senses
@@ -131,6 +136,10 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
 	desk = MapDesk.new(balance)
+	tracks = Tracks.new(balance)
+	danger = Danger.new(balance)
+	rigs = Rigs.new(balance, region.arena)
+	_scene.rigs = rigs
 	domains = Domains.new(balance, region)
 	society = Society.new(balance, region, random_seed)
 	senses = Senses.new(balance, combat, climate, camps, region)
@@ -175,6 +184,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.SEIZE: ticks.call("engines.seize_s"),
 		Interaction.Kind.MEND_ENGINE: ticks.call("engines.mend_s"),
 		Interaction.Kind.SABOTAGE: ticks.call("engines.sabotage_s"),
+		Interaction.Kind.RIG: ticks.call("rigs.take_s"),
+		Interaction.Kind.TRACK: ticks.call("tracks.read_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -336,6 +347,9 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			if not combat.fighters[id].is_down():
 				maps.walk(players[id], combat.fighters[id].position)
 	desk.step(self)
+	tracks.step(self, events)
+	danger.step(self)
+	rigs.step()
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
 	objects.clean(combat.tick, people)
@@ -390,6 +404,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return _save_loadout(player, target)
 		Op.USE_LOADOUT:
 			return _use_loadout(id, target)
+		Op.GAIT:
+			return _set_gait(id, target)
 		Op.INVITE:
 			return _invite(id, target)
 		Op.EXPEL:
@@ -492,6 +508,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		job.target = id
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
+		_scene.prints = player.prints
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)
@@ -545,10 +562,10 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	match job.kind:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
 				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND, \
-				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE:
+				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE, Interaction.Kind.RIG:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
-		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE:
+		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK:
 			return not is_disturbed and not s.in_combat() and s.action == FighterState.Action.FREE \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SELF_HELP:
@@ -588,6 +605,10 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			engines.seize(self, id, engines.all[job.target])
 		Interaction.Kind.MEND_ENGINE:
 			engines.mend(self, id, engines.all[job.target])
+		Interaction.Kind.RIG:
+			rigs.take_down(self, id, rigs.all[job.target])
+		Interaction.Kind.TRACK:
+			tracks.read(self, id, job.target)
 		Interaction.Kind.SABOTAGE:
 			engines.sabotage(self, id, engines.all[job.target])
 		Interaction.Kind.FORCE:
@@ -717,6 +738,14 @@ func _use(id: int, bag_index: int) -> bool:
 		players[id].inventory.remove_from_bag(bag_index, 1)
 		sync_gear(id)
 		return true
+	if item.def.rig:
+		var note := rigs.place(self, id, Rigs.KEYS.find(item.def.rig) as Rigs.Kind)
+		players[id].tell(note, item.def)
+		if note != WorldPlayer.Note.RIG_READY:
+			return false
+		players[id].inventory.remove_from_bag(bag_index, 1)
+		sync_gear(id)
+		return true
 	if item.def.is_ammo():
 		# Kullanmak, atılacak oku ya da cıvatayı seçer (9.32).
 		s.ammo = item.def.id
@@ -750,6 +779,19 @@ func _pitch(id: int, bag_index: int) -> bool:
 	camps.pitch(at, s.yaw, player.account, id, risk)
 	player.tell(WorldPlayer.Note.CAMP_PITCHED)
 	sync_gear(id)
+	return true
+
+
+## İz silme ve ters basma iz takımı ister, dövüşte yapılmaz (10.8).
+func _set_gait(id: int, wanted: int) -> bool:
+	var s := combat.fighters[id]
+	if wanted < 0 or wanted >= Tracks.Gait.size() or s.in_combat():
+		return false
+	if wanted != Tracks.Gait.NORMAL and players[id].inventory.find_in_bag(func(item: Item) -> bool: return item.def.hides_trail) < 0:
+		players[id].tell(WorldPlayer.Note.NEEDS_TRAIL_KIT)
+		return false
+	s.gait = wanted
+	players[id].tell(WorldPlayer.Note.GAIT_SET, null, wanted)
 	return true
 
 
@@ -868,6 +910,8 @@ func sync_gear(id: int) -> void:
 	combat.change_def(id, _def_of(player))
 	combat.fighters[id].load = load_of(player.inventory)
 	_count_arrows(player, combat.fighters[id])
+	if player.inventory.find_in_bag(func(item: Item) -> bool: return item.def.hides_trail) < 0:
+		combat.fighters[id].gait = Tracks.Gait.NORMAL
 	sync_growth(id)
 
 

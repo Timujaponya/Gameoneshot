@@ -231,6 +231,8 @@ func _show_status(s: FighterState, def: FighterDef, rules: CombatRules) -> void:
 			parts.append("%s %.1f" % [Effects.NAMES[status], s.effects[status] * CombatRules.DT])
 	if s.focusing:
 		parts.append("odaklanıyor")
+	if s.gait != Tracks.Gait.NORMAL:
+		parts.append("izini siliyor" if s.gait == Tracks.Gait.SWEEPING else "ters iz bırakıyor")
 	if def.shot:
 		var arrow := ItemCatalog.shared(Balance).by_id(s.ammo)
 		parts.append("%s: %d" % [arrow.name, s.ammo_left] if arrow and s.ammo_left > 0

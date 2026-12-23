@@ -48,6 +48,10 @@ var ammo := ""
 var is_parchment := false
 ## Taşıyan, yönünü ve yerini daha iyi bilir (10.3).
 var is_compass := false
+## Kurulunca halat ya da köprü olur: Rigs.KEYS (10.10); yoksa boş.
+var rig := ""
+## Taşıyan izini silebilir ya da ters basabilir (10.8).
+var hides_trail := false
 
 
 func is_ammo() -> bool:
