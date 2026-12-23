@@ -7,16 +7,9 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Antrenman kuklası modeli | `src/game/fighter_view.gd` | Karakterin ahşap renkli hâli | Sonra |
 | Duvar, sütun, ateş kaynağı | `src/game/training_ground.gd`, `scenes/main.tscn` | Düz kutular; ateş yalnızca ışık | Sonra |
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
-| Ağaç ve ruh bağı taşını bağlama | `src/game/region_view.gd` | Modeller hazır: `prop_tree_dead.glb` (6,5 m, `y` ölçeği kutu yüksekliği / 6,5), `prop_soulstone.glb`. Pivot çarpışma kutusunun merkezi | 3 |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
-| Kaynakları bağlama | `src/game/vein_views.gd` | Modeller hazır, pivot yerde: `prop_vein_iron` (damar `mat_ore`), `prop_timber`, `prop_herb` | 4 |
-| İş yerlerini bağlama | `src/game/region_view.gd` | Modeller hazır: `prop_forge`, `prop_bench`, `prop_cauldron`, `prop_stall`, `prop_terminal` (`mat_glow` ışıklı). Ön yüzleri -Z, kutunun meydana bakan yüzü +Z: modeli Y ekseninde 180° çevir. Pivot kutu merkezi ama kutunun alt 0,4 m'si gömülü: modeli 0,4 m yukarı kaldır | 4 |
-| Tüccar | `src/game/region_view.gd` | Kapsül; `chr_wanderer` yeter | 4 |
-| Yer eşyalarını bağlama | `src/game/object_views.gd` | Modeller hazır: `wpn_axe_iron` ve `wpn_pickaxe_iron` (sap -Z, balta ağzı -Y), `prop_potion` (`mat_liquid` rengi kodla), `prop_ingot`, `prop_ore`, `prop_hide`. Yerdeki kereste ve onarım takımı için model yok | 4 |
+| Yerdeki onarım takımı, kamp takımı ve et suyu | `src/game/object_views.gd` | Küçük kutu; öteki eşyaların modeli bağlı | 4 |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
-| Yay, ok ve kalkanı bağlama | `src/game/weapon_props.gd` | `wpn_bow` (kirişsiz, uçlar (0, 0,2, ±0,62), kiriş kodda), `wpn_arrow` (-Z boyunca, geçici ok Y boyunca olduğu için döndür; uç `mat_tip`), `wpn_shield_round` (yüzü -Z) | 6 |
-| Taret, kapan ve mayını bağlama | `src/game/fighter_view.gd`, `src/game/magic_views.gd` | `prop_turret`, `prop_snare`, `prop_mine` (`mat_glow`), pivot yerde | 6 |
-| Hortlağı bağlama | `src/game/fighter_view.gd` | `chr_wraith`, düğümleri `chr_ghoul` ile aynı. Bacak salınımını küçült (yaklaşık 0,2): tam salınımda etek ikiye ayrılıyor. Pençesi yarı saydam değil, bedenle aynı saydamlığı ver | 6 |
 
 ## Takım bağlama
 
