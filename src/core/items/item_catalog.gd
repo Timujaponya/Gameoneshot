@@ -2,16 +2,14 @@ class_name ItemCatalog
 extends RefCounted
 ## items.json içindeki bütün eşya türleri. Sunucu ve istemci aynı dosyadan aynı numaraları çıkarır.
 
-static var _shared: ItemCatalog
-
 var _defs: Array[ItemDef] = [null]
 var _ids: Dictionary[String, int] = {}
 
 
 static func shared(balance: Node) -> ItemCatalog:
-	if _shared == null:
-		_shared = ItemCatalog.new(balance)
-	return _shared
+	if not balance.cache.has("items"):
+		balance.cache["items"] = ItemCatalog.new(balance)
+	return balance.cache["items"]
 
 
 func _init(balance: Node) -> void:

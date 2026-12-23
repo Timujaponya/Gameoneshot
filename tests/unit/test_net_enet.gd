@@ -6,15 +6,14 @@ const PORT := 24999
 
 func test_two_clients_over_udp() -> void:
 	var balance := tree.root.get_node("Balance")
-	var arena := RegionLayouts.training().arena
 	var host := EnetTransport.host(PORT, 4, 2.0)
 	check(host != null, "sunucu %d kapısını açamadı" % PORT)
 	if host == null:
 		return
-	var server := MatchServer.new(host, balance, arena, RegionLayouts.training().bind_points[0].spawns)
+	var server := MatchServer.new(host, balance, RegionLayouts.Map.TRAINING)
 	var clients: Array[MatchClient] = []
 	for i in 2:
-		clients.append(MatchClient.new(EnetTransport.join("127.0.0.1", PORT, 2.0), balance, arena))
+		clients.append(MatchClient.new(EnetTransport.join("127.0.0.1", PORT, 2.0), balance))
 	var step := func(amount: int, move: Vector2) -> void:
 		for i in amount:
 			await tree.physics_frame
