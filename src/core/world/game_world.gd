@@ -473,7 +473,7 @@ func _expel(id: int, other: int) -> bool:
 func _survey(id: int, place: int) -> void:
 	var finders: Array[WorldPlayer] = [players[id]]
 	for other: int in players:
-		if other != id and combat.parties.get(id, 0) != 0 and combat.parties.get(other, 0) == combat.parties[id] \
+		if other != id and combat.fighters[id].party != 0 and combat.fighters[other].party == combat.fighters[id].party \
 				and not combat.fighters[other].is_down() and maps.shares(combat.fighters[id].position, combat.fighters[other].position):
 			finders.append(players[other])
 	if maps.research(place, finders, climate.days):

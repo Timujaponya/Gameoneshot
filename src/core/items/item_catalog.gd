@@ -42,6 +42,7 @@ func _init(balance: Node) -> void:
 		if balance.has_value(path + "stack"):
 			def.stack = int(balance.num(path + "stack"))
 		def.repairs = balance.has_value(path + "repairs")
+		def.is_arrow = balance.has_value(path + "arrow")
 		def.pitches = balance.has_value(path + "pitches")
 		_defs.append(def)
 		_ids[key] = def.id

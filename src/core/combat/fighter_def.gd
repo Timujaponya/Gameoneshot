@@ -3,14 +3,21 @@ extends RefCounted
 ## Bir savaşçının değişmeyen değerleri: tür (can, poise, boy) ile kuşanılan eşyaların (silah, zırh) birleşimi.
 
 ## Ağda giden tür numarası bu listedeki yerdir.
-const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden"]
+const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden",
+		"wraith", "raised_ghoul", "turret"]
 
 var kind := 0
-## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri; 0 boş.
-var gear: PackedInt32Array = [0, 0, 0, 0, 0]
+## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.
+var gear: PackedInt32Array = [0, 0, 0, 0, 0, 0]
 var health := 0.0
 var stamina := 0.0
 var poise := 0.0
+## Yalnızca yetenek kullananlarda sıfırdan büyüktür.
+var essence := 0.0
+## Sert kontrolün işleyen payı; bosslarda düşüktür (9.2 özel boss istisnaları).
+var control_taken := 1.0
+## Yerinde durur, itilmez (taret).
+var is_fixed := false
 ## 0 zırhsız, 1 en ağır zırh (B3 Kaçış: zırh seçimi mobilite seçimidir).
 var armor_weight := 0.0
 var mass := 1.0
@@ -34,6 +41,21 @@ var special_index := -1
 var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
+## Silahın kendi yuvasındaki yetenek (9.14); yoksa 0.
+var skill := 0
+## Kuşanılan silahın kalite ve durumdan gelen hasar payı.
+var weapon_power := 1.0
+## Yay gibi çekilip bırakılan silahın atışı; yoksa null.
+var shot: AttackDef
+var shot_speed := Vector2.ZERO
+var shot_gravity := 0.0
+var shot_radius := 0.0
+var shot_life := 0
+## Kalkanın yarıçapı; kalkansızda 0 (9.28).
+var shield_radius := 0.0
+## Block'un yarı yayı ve hasar azaltması; sıfırsa ortak değer.
+var guard_half_arc := 0.0
+var guard_reduction := 0.0
 
 
 ## Durumdaki tür ve kuşanılanlara göre tanım. Sunucu ve istemci aynı sonucu bulur; sonuç paylaşılır,
@@ -45,7 +67,8 @@ static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> Fig
 			return null
 		for slot in worn.size():
 			var item := ItemCatalog.shared(balance).by_id(Item.id_in(worn[slot]))
-			if worn[slot] != 0 and (item == null or item.slot != slot or Item.condition_in(worn[slot]) >= Item.Condition.size()):
+			var wanted := ItemDef.Slot.WEAPON if slot == Inventory.SPARE else slot
+			if worn[slot] != 0 and (item == null or item.slot != wanted or Item.condition_in(worn[slot]) >= Item.Condition.size()):
 				return null
 		balance.cache[key] = _build(balance, KINDS[kind_id], worn)
 	return balance.cache[key]
@@ -53,7 +76,7 @@ static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> Fig
 
 ## Türün kendi başlangıç takımıyla yeni bir tanım.
 static func load_from(balance: Node, name: String) -> FighterDef:
-	var worn: PackedInt32Array = [0, 0, 0, 0, 0]
+	var worn: PackedInt32Array = [0, 0, 0, 0, 0, 0]
 	for item in starter_gear(balance, name):
 		worn[item.slot] = item.id
 	return _build(balance, name, worn)
@@ -74,9 +97,10 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 	def.gear = worn.duplicate()
 	for key: String in ["health", "stamina", "poise", "mass"]:
 		def.set(key, balance.num(path + key))
-	for key: String in ["scale", "speed"]:
+	for key: String in ["scale", "speed", "essence", "control_taken"]:
 		if balance.has_value(path + key):
 			def.set(key, balance.num(path + key))
+	def.is_fixed = balance.has_value(path + "is_fixed")
 	def.bleeds = balance.has_value(path + "bleeds")
 	def.bleed_ticks = CombatRules.to_ticks(balance.num("downed.bleed_s"))
 	# Eşya kuşanmayan türlerin silahı ve zırhı kendi bedenidir.
@@ -90,7 +114,8 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		def.weapon = balance.text(path + "weapon")
 	var base_damage: float = balance.num(path + "damage_factor") if balance.has_value(path + "damage_factor") else 1.0
 	var damage_factor := base_damage
-	for code in worn:
+	for slot in Inventory.SPARE:
+		var code := worn[slot]
 		var item := ItemCatalog.shared(balance).by_id(Item.id_in(code))
 		if item == null:
 			continue
@@ -99,7 +124,8 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		power *= balance.list("condition.weapon" if item.slot == ItemDef.Slot.WEAPON else "condition.armor")[Item.condition_in(code)]
 		if item.slot == ItemDef.Slot.WEAPON:
 			def.weapon = item.weapon
-			damage_factor = item.damage_factor * power * base_damage
+			def.weapon_power = item.damage_factor * power
+			damage_factor = def.weapon_power * base_damage
 		else:
 			var zone := item.slot - ItemDef.Slot.HEAD
 			def.armor[zone] = item.armor * power
@@ -133,9 +159,30 @@ func _load_weapon(balance: Node, windup_factor: float, damage_factor: float) -> 
 		attacks.append(AttackDef.load_from(balance, path + "attacks." + attack_name, windup_factor, damage_factor))
 	for attack_name: String in balance.list(path + "light_chain"):
 		light_chain.append(names.find(attack_name))
+	if balance.has_value(path + "skill"):
+		skill = AbilityBook.shared(balance).by_key(balance.text(path + "skill")).id
+	if balance.has_value(path + "shot"):
+		_load_shot(balance, path + "shot.", damage_factor)
+	if balance.has_value(path + "shield"):
+		shield_radius = balance.num(path + "shield.radius")
+		guard_half_arc = deg_to_rad(balance.num(path + "shield.arc_deg")) * 0.5
+		guard_reduction = balance.num(path + "shield.damage_reduction")
 	heavy_index = names.find(balance.text(path + "heavy"))
 	if heavy_index < 0 or light_chain.is_empty() or light_chain.has(-1):
 		push_error("Silahın saldırı listesi bozuk: %s" % path)
+
+
+func _load_shot(balance: Node, path: String, damage_factor: float) -> void:
+	shot = AttackDef.new()
+	shot.name = "shot"
+	shot.damage_type = "pierce"
+	for field: String in ["damage", "penetration", "poise_damage", "knockback", "block_cost"]:
+		shot.set(field, balance.num(path + field))
+	shot.damage *= damage_factor
+	shot_speed = balance.num_range(path + "speed")
+	shot_gravity = balance.num(path + "gravity")
+	shot_radius = balance.num(path + "radius")
+	shot_life = CombatRules.to_ticks(balance.num(path + "life_s"))
 
 
 static func _material(balance: Node, name: String) -> Dictionary:

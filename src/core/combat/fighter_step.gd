@@ -6,8 +6,9 @@ extends RefCounted
 const Action := FighterState.Action
 const Press := CombatInput.Press
 ## Aynı adımda birden çok tuşa basılırsa savunma önce gelir.
-const BUFFERED: Array[CombatInput.Press] = [Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL, Press.HEAVY,
-		Press.LIGHT, Press.JUMP]
+const BUFFERED: Array[CombatInput.Press] = [Press.SKILL_5, Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL,
+		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
+const DEFENCES := Press.DODGE | Press.PARRY | Press.BLOCK
 
 const GROUND_SNAP := 0.12
 
@@ -17,10 +18,11 @@ static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: Co
 	var events: Array[CombatEvent] = []
 	_count_down(s, rules)
 	_buffer_buttons(s, input, rules)
-	_advance_action(s, def, events)
+	_advance_action(s, input, def, rules, events)
 	if s.buffered_button != 0:
 		_try_buffered(s, input, def, rules, events)
 	_hold_block(s, input)
+	s.focusing = def.essence > 0.0 and s.action == Action.FREE and s.grounded and input.holds(Press.FOCUS)
 	_turn(s, input, def, rules)
 	_move(s, input, def, rules, arena)
 	_regenerate(s, def, rules)
@@ -36,7 +38,7 @@ static func spend_stamina(s: FighterState, amount: float, rules: CombatRules) ->
 
 static func dodge_cost(s: FighterState, def: FighterDef, rules: CombatRules) -> float:
 	var burden := rules.dodge_weight_cost * def.armor_weight + rules.load_dodge_cost * s.load
-	return def.stamina * rules.dodge_cost_fraction * (1.0 + burden)
+	return def.stamina * rules.dodge_cost_fraction * (1.0 + burden) * Edges.cost(s, Edges.Kind.DODGE)
 
 
 ## Yükün ve içilen iksirin yürüyüşe etkisi; kapasitenin üstü yavaşlatır (9.17, 9.18, B19).
@@ -71,8 +73,29 @@ static func parry_length(rules: CombatRules) -> int:
 	return rules.parry_startup_ticks + rules.parry_window_ticks + rules.parry_recovery_ticks
 
 
+## Kullanılan yetenek; kullanmıyorsa null.
+static func casting(s: FighterState, rules: CombatRules) -> AbilityDef:
+	return rules.book.by_id(s.cast_id) if s.action == Action.CAST else null
+
+
+## Yeteneği yarıda keser. Hazırlıkta kesilenin beklemesi kısalır, harcanan geri gelmez (9.6).
+static func break_cast(s: FighterState, def: FighterDef, rules: CombatRules, events: Array[CombatEvent]) -> void:
+	var ability := casting(s, rules)
+	if ability.is_breakable_at(s.action_tick):
+		var slot := rules.book.slot_of(s, def, ability)
+		if slot >= 0:
+			s.cooldowns[slot] = mini(s.cooldowns[slot], roundi(ability.cooldown * rules.interrupted_cooldown))
+	var event := CombatEvent.create(CombatEvent.Type.INTERRUPTED, s.id, s.position)
+	event.ability = ability.id
+	events.append(event)
+	s.start(Action.FREE, 0)
+
+
 static func _count_down(s: FighterState, rules: CombatRules) -> void:
 	s.combat_ticks = maxi(0, s.combat_ticks - 1)
+	for slot in s.cooldowns.size():
+		s.cooldowns[slot] = maxi(0, s.cooldowns[slot] - 1)
+	Effects.count_down(s)
 	s.pushed_ticks = maxi(0, s.pushed_ticks - 1)
 	s.stagger_grace = maxi(0, s.stagger_grace - 1)
 	s.buffered_ticks = maxi(0, s.buffered_ticks - 1)
@@ -97,20 +120,73 @@ static func _buffer_buttons(s: FighterState, input: CombatInput, rules: CombatRu
 			return
 
 
-static func _advance_action(s: FighterState, def: FighterDef, events: Array[CombatEvent]) -> void:
+static func _advance_action(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
+		events: Array[CombatEvent]) -> void:
 	if s.action == Action.FREE:
 		return
+	if s.cast_hold > 0:
+		s.cast_hold -= 1
+		if s.cast_hold > 0:
+			return
 	s.action_tick += 1
+	if s.action == Action.DRAW:
+		_hold_draw(s, input, def, rules, events)
+		return
+	if s.action == Action.CAST:
+		var ability := casting(s, rules)
+		if ability.still and ability.is_breakable_at(s.action_tick) and s.action_tick > rules.cast_grace_ticks \
+				and input.move.length() > 0.3:
+			break_cast(s, def, rules, events)
+			return
+		if s.action_tick == ability.windup:
+			events.append(_cast_event(CombatEvent.Type.CAST, s, ability))
+	if s.action == Action.SWAP and s.action_tick >= s.action_length:
+		# 9.14: değişim beklemeyi sıfırlamaz; her silahın yeteneği kendi süresini taşır.
+		var waiting := s.cooldowns[AbilityBook.Slot.WEAPON]
+		s.cooldowns[AbilityBook.Slot.WEAPON] = s.cooldowns[AbilityBook.SPARE_COOLDOWN]
+		s.cooldowns[AbilityBook.SPARE_COOLDOWN] = waiting
+		events.append(CombatEvent.create(CombatEvent.Type.SWAPPED, s.id, s.position))
 	if s.action == Action.ATTACK and s.action_tick == def.attacks[s.attack_index].windup:
 		events.append(CombatEvent.create(CombatEvent.Type.SWING, s.id, s.position))
 	if s.action != Action.BLOCK and s.action != Action.DOWN and s.action_tick >= s.action_length:
 		s.start(Action.FREE, 0)
 
 
+static func _cast_event(type: CombatEvent.Type, s: FighterState, ability: AbilityDef) -> CombatEvent:
+	var event := CombatEvent.create(type, s.id, s.position)
+	event.ability = ability.id
+	return event
+
+
+static func _denied(s: FighterState, lack: CombatEvent.Lack) -> CombatEvent:
+	var event := CombatEvent.create(CombatEvent.Type.DENIED, s.id, s.position)
+	event.zone = lack
+	return event
+
+
+## Yay: tuş bırakılınca ok çıkar. Uzun bekletmek stamina yer; tükenince yay iner (9.33, 9.34).
+static func _hold_draw(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
+		events: Array[CombatEvent]) -> void:
+	if s.action_tick > rules.draw_full_ticks + rules.draw_steady_ticks:
+		spend_stamina(s, rules.draw_hold_cost * CombatRules.DT, rules)
+		if s.exhausted:
+			s.start(Action.FREE, 0)
+			return
+	if input.holds(Press.LIGHT) or not Archery.is_ready(s, rules):
+		return
+	var event := CombatEvent.create(CombatEvent.Type.SHOT, s.id, s.position)
+	event.power = Archery.draw_of(s, rules)
+	event.yaw = s.yaw + Archery.sway(s, def, rules)
+	events.append(event)
+	s.start(Action.LOOSE, rules.loose_ticks)
+
+
 static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
 		events: Array[CombatEvent]) -> void:
 	var button := s.buffered_button
-	var is_defence := button == Press.DODGE or button == Press.PARRY or button == Press.BLOCK
+	var is_defence := button & DEFENCES != 0
+	var skill := CombatInput.SKILLS.find(button)
+	var is_rooted := s.effects[Effects.Status.ROOT] > 0
 	var extra := 0.0
 	match s.action:
 		Action.FREE:
@@ -124,18 +200,47 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 				extra = def.cancel_cost
 			elif s.action_tick < attack.cancel_recovery_tick:
 				return
+		Action.CAST:
+			var current := casting(s, rules)
+			if s.action_tick < current.windup + current.active + current.recovery / 2 \
+					and not (is_defence and current.is_breakable_at(s.action_tick)):
+				return
+		Action.DRAW:
+			if not is_defence:
+				return
+		Action.LOOSE:
+			if not is_defence and skill < 0:
+				return
+		Action.STAGGER:
+			# 9.3: yalnızca kontrol bozma, o da sersemletmede.
+			if skill != AbilityBook.Slot.BREAK or s.effects[Effects.Status.STUN] == 0:
+				return
 		_:
 			return
 
+	if skill >= 0:
+		_try_skill(s, skill, def, rules, events)
+		return
+	if button == Press.SWAP:
+		s.buffered_button = 0
+		if def.gear[Inventory.SPARE] == 0:
+			events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
+			return
+		s.start(Action.SWAP, rules.swap_ticks)
+		return
 	if def.attacks.is_empty() and (button == Press.LIGHT or button == Press.HEAVY):
 		s.buffered_button = 0
-		events.append(CombatEvent.create(CombatEvent.Type.DENIED, s.id, s.position))
+		events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
 		return
+	var is_draw := button == Press.LIGHT and def.shot != null
 	var attack_index := -1
 	var cost := extra
 	match button:
 		Press.LIGHT:
-			attack_index = _next_light(s, def)
+			if is_draw:
+				cost += rules.draw_cost
+			else:
+				attack_index = _next_light(s, def)
 		Press.HEAVY:
 			attack_index = def.heavy_index
 		Press.SPECIAL:
@@ -145,24 +250,28 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 				return
 		Press.DODGE:
 			cost += dodge_cost(s, def, rules)
-			if not s.grounded or s.dodge_chain >= rules.dodge_max_chain:
+			if not s.grounded or s.dodge_chain >= rules.dodge_max_chain or is_rooted:
 				return
 		Press.PARRY:
-			cost += rules.parry_cost
+			cost += rules.parry_cost * Edges.cost(s, Edges.Kind.GUARD)
 		Press.JUMP:
 			cost += rules.jump_cost
-			if not s.grounded or s.action != Action.FREE:
+			if not s.grounded or s.action != Action.FREE or is_rooted:
 				return
 	if attack_index >= 0:
 		cost += attack_cost(s, def.attacks[attack_index], rules)
 	s.buffered_button = 0
 	if s.exhausted or s.stamina < cost:
-		events.append(CombatEvent.create(CombatEvent.Type.DENIED, s.id, s.position))
+		events.append(_denied(s, CombatEvent.Lack.STAMINA))
 		return
+	if s.action == Action.CAST and casting(s, rules).is_breakable_at(s.action_tick):
+		break_cast(s, def, rules, events)
 	if cost > 0.0:
 		spend_stamina(s, cost, rules)
 
 	match button:
+		Press.LIGHT when is_draw:
+			s.start(Action.DRAW, 0)
 		Press.LIGHT, Press.HEAVY, Press.SPECIAL:
 			s.start(Action.ATTACK, def.attacks[attack_index].total())
 			s.attack_index = attack_index
@@ -184,6 +293,31 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			events.append(CombatEvent.create(CombatEvent.Type.JUMPED, s.id, s.position))
 
 
+static func _try_skill(s: FighterState, slot: int, def: FighterDef, rules: CombatRules, events: Array[CombatEvent]) -> void:
+	s.buffered_button = 0
+	var ability := rules.book.in_slot(s, def, slot)
+	if ability == null:
+		events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
+	elif s.cooldowns[slot] > 0:
+		events.append(_denied(s, CombatEvent.Lack.COOLDOWN))
+	elif s.essence < ability.essence:
+		events.append(_denied(s, CombatEvent.Lack.ESSENCE))
+	elif ability.stamina > 0.0 and (s.exhausted or s.stamina < ability.stamina):
+		events.append(_denied(s, CombatEvent.Lack.STAMINA))
+	else:
+		if ability.stamina > 0.0:
+			spend_stamina(s, ability.stamina, rules)
+		if ability.essence > 0.0:
+			s.essence -= ability.essence
+			s.essence_delay = rules.essence_delay_ticks
+		s.cooldowns[slot] = ability.cooldown
+		s.start(Action.CAST, ability.total())
+		s.cast_id = ability.id
+		events.append(_cast_event(CombatEvent.Type.CAST_STARTED, s, ability))
+		if ability.windup == 0:
+			events.append(_cast_event(CombatEvent.Type.CAST, s, ability))
+
+
 static func _next_light(s: FighterState, def: FighterDef) -> int:
 	var place := def.light_chain.find(s.attack_index) if s.action == Action.ATTACK else -1
 	return def.light_chain[(place + 1) % def.light_chain.size()]
@@ -203,6 +337,8 @@ static func _turn(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 	match s.action:
 		Action.ATTACK:
 			rate = def.attacks[s.attack_index].turn_rate_at(s.action_tick)
+		Action.CAST:
+			rate = minf(rate, casting(s, rules).turn)
 		Action.DODGE, Action.STAGGER, Action.DOWN:
 			return
 	s.yaw = wrapf(rotate_toward(s.yaw, input.aim_yaw, rate * CombatRules.DT), -PI, PI)
@@ -213,10 +349,13 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 	var forward := Vector2(s.forward().x, s.forward().z)
 	var target := Vector2.ZERO
 	var acceleration := rules.acceleration if s.grounded else rules.air_acceleration
+	var is_rooted := s.effects[Effects.Status.ROOT] > 0 or def.is_fixed
 	s.sprinting = false
 	match s.action:
 		Action.FREE:
-			s.sprinting = input.holds(Press.SPRINT) and not s.exhausted and s.grounded \
+			if s.focusing:
+				wish = Vector2.ZERO
+			s.sprinting = input.holds(Press.SPRINT) and not s.exhausted and s.grounded and not is_rooted \
 					and s.load <= 1.0 and s.drinking == 0 \
 					and wish.length() > 0.5 and wish.normalized().dot(forward) > 0.5
 			target = wish * (rules.sprint_speed if s.sprinting else rules.walk_speed)
@@ -235,6 +374,16 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 					acceleration = INF
 				_:
 					target = wish * rules.walk_speed * 0.3
+		Action.CAST:
+			var ability := casting(s, rules)
+			target = wish * rules.walk_speed * ability.move
+			if ability.dash != 0.0 and ability.phase_at(s.action_tick) == AttackDef.Phase.ACTIVE:
+				target = forward * ability.dash / (ability.active * CombatRules.DT)
+				acceleration = INF
+		Action.DRAW:
+			target = wish * rules.walk_speed * rules.draw_move
+		Action.LOOSE, Action.SWAP:
+			target = wish * rules.walk_speed * 0.6
 		Action.DODGE:
 			var travel := maxf(0.4, 1.0 - rules.dodge_weight_distance * def.armor_weight - rules.load_dodge_distance * s.load)
 			var fast := s.action_tick < rules.dodge_iframe_ticks
@@ -245,14 +394,16 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 		Action.STAGGER, Action.DOWN:
 			acceleration = rules.stagger_friction
 	if not is_inf(acceleration):
-		target *= def.speed * pace(s, rules)
+		target *= def.speed * pace(s, rules) * Effects.pace(s, rules)
 	if s.pushed_ticks > 0 and not is_inf(acceleration):
 		target = Vector2.ZERO
 		acceleration = rules.stagger_friction
+	if is_rooted:
+		target = Vector2.ZERO
 	var flat := Vector2(s.velocity.x, s.velocity.z)
 	flat = target if is_inf(acceleration) else flat.move_toward(target, acceleration * CombatRules.DT)
 	if s.sprinting:
-		spend_stamina(s, rules.sprint_cost * (1.0 + rules.load_sprint_cost * s.load) * CombatRules.DT, rules)
+		spend_stamina(s, rules.sprint_cost * (1.0 + rules.load_sprint_cost * s.load) * Edges.cost(s, Edges.Kind.RUN) * CombatRules.DT, rules)
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT
@@ -275,11 +426,20 @@ static func _regenerate(s: FighterState, def: FighterDef, rules: CombatRules) ->
 		var rate := rules.regen_combat if s.in_combat() else rules.regen_rest
 		if s.action == Action.BLOCK:
 			rate *= rules.block_regen_factor
+		if s.focusing:
+			rate *= rules.focus_stamina_factor
 		rate *= 1.0 - rules.wound_stamina_regen * wound_effect(s, BodyZones.Zone.HEAD, rules)
 		if s.fatigue_ticks > 0:
 			rate *= 1.0 - rules.fatigue_stamina_regen
 		rate *= 1.0 - rules.chill_stamina_regen * s.chill
 		s.stamina = minf(def.stamina, s.stamina + rate * CombatRules.DT)
+	if s.essence_delay > 0:
+		s.essence_delay -= 1
+	elif def.essence > 0.0:
+		var flow := (rules.essence_combat if s.in_combat() else rules.essence_rest) * Edges.gain(s, Edges.Kind.ESSENCE)
+		if s.focusing:
+			flow *= rules.focus_factor
+		s.essence = minf(def.essence, s.essence + flow * CombatRules.DT)
 	if s.stamina >= def.stamina * rules.exhausted_until:
 		s.exhausted = false
 	if not s.in_combat():

@@ -22,6 +22,8 @@ var lunge := 0.0
 ## Sıfırdan büyükse saldırı kılıçla değil, önündeki daireye tek anda vurur ve yerde önceden gösterilir (9.23).
 var area_radius := 0.0
 var area_offset := 0.0
+## Effects.Status -> adım: isabet edenin üstünde kalan etkiler (9.5, 9.32).
+var effects: Dictionary[int, int] = {}
 ## Hazırlığın iptal edilebildiği ilk adımlar ve toparlanmanın iptale açıldığı adım (9.9).
 var cancel_windup_ticks := 0
 var cancel_recovery_tick := 0

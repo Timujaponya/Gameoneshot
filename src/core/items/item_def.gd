@@ -39,6 +39,8 @@ var repairs := false
 var warmth := 0.0
 ## Kullanınca kamp kurar (10.12).
 var pitches := false
+## Yayla atılır (9.32).
+var is_arrow := false
 
 
 func is_wearable() -> bool:

@@ -6,14 +6,32 @@ extends RefCounted
 ## toplanır, en son uygulanır. Bu yüzden karşılıklı isabet mümkündür (9.11).
 
 const Action := FighterState.Action
+const Status := Effects.Status
+## Kalkanın pasif durduğu yer.
+const SHIELD_AT := Vector3(-0.3, 1.15, -0.35)
+const SHIELD_HALF_ARC := 1.2
+## Yeniden doğan savaşçıda da kalanlar.
+const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left"]
+
+class Summons:
+	## Çağrılıp henüz dünyaya gelmemiş varlık; Servants yerine getirir.
+	var source := 0
+	var ability: AbilityDef
+	var position := Vector3.ZERO
+	var yaw := 0.0
+
+
+class Landed:
+	## Yere, duvara ya da bedene saplanıp sağlam kalan ok (9.31).
+	var item := 0
+	var position := Vector3.ZERO
+
 
 var rules: CombatRules
 var arena: CombatArena
 var tick := 0
 var fighters: Dictionary[int, FighterState] = {}
 var defs: Dictionary[int, FighterDef] = {}
-## Savaşçının partisi; 0 partisiz, eksi sayılar birbirine hiç vurmayan yaratık türleri. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
-var parties: Dictionary[int, int] = {}
 ## Savaşçının bölgelerine şimdiye dek verilen can hasarı (B10 Bölgesel hasar); BodyZones.Zone sırasıyla.
 var zone_damage: Dictionary[int, PackedFloat32Array] = {}
 ## Dost ateşi çarpanı (B4). risk verilirse çarpan hedefin bulunduğu bölgeden okunur (B17).
@@ -21,6 +39,21 @@ var friendly_fire := 1.0
 var risk: RiskZones
 ## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
 var history: CombatHistory
+var projectiles: Dictionary[int, Projectile] = {}
+var fields: Dictionary[int, Field] = {}
+var summons: Array[Summons] = []
+var landed_arrows: Array[Landed] = []
+## Bu adımda çantadan eksilecek oklar: (savaşçı, eşya numarası).
+var spent_arrows: Array[Vector2i] = []
+## Eşya numarası -> ok ucu; verilmezse yalnızca hasarsız uç farkı olan kaba ok bilinir.
+var arrows: Dictionary[int, ArrowTip] = {}
+
+var _next_id := 1
+## Savaşçı -> yanmayı ve zehri başlatan.
+var _burners: Dictionary[int, int] = {}
+var _poisoners: Dictionary[int, int] = {}
+## Savaşçı -> son sayılan kaçışının başladığı adım.
+var _evaded: Dictionary[int, int] = {}
 
 
 func _init(combat_rules: CombatRules, combat_arena: CombatArena) -> void:
@@ -38,8 +71,16 @@ func add_fighter(id: int, def: FighterDef, position: Vector3, yaw: float = 0.0) 
 func remove_fighter(id: int) -> void:
 	fighters.erase(id)
 	defs.erase(id)
-	parties.erase(id)
 	zone_damage.erase(id)
+	_burners.erase(id)
+	_poisoners.erase(id)
+	_evaded.erase(id)
+	for shot in projectiles.keys():
+		if projectiles[shot].source == id:
+			projectiles.erase(shot)
+	for field in fields.keys():
+		if fields[field].source == id:
+			fields.erase(field)
 	if history:
 		history.forget(id)
 
@@ -51,8 +92,11 @@ func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
 	fresh.yaw = yaw
 	fresh.health = defs[id].health
 	fresh.stamina = defs[id].stamina
+	fresh.essence = defs[id].essence
 	fresh.kind = defs[id].kind
 	fresh.gear = defs[id].gear.duplicate()
+	for field in LASTING:
+		fresh.set(field, fighters[id].get(field))
 	fighters[id].apply_array(fresh.to_array())
 	zone_damage[id] = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	if history:
@@ -100,10 +144,11 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		if input == null:
 			input = CombatInput.new()
 			input.aim_yaw = s.yaw
-		events.append_array(FighterStep.step(s, input, defs[id], rules, arena))
+		for event in FighterStep.step(s, input, defs[id], rules, arena):
+			_begin(s, event, events)
 	_separate(ids, old_position)
 
-	var hits: Array[Array] = []
+	var strikes: Array[Strike] = []
 	var targets: Array[FighterState] = []
 	targets.assign(ids.map(func(id: int) -> FighterState: return fighters[id]))
 	for attacker in targets:
@@ -112,9 +157,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var attack := defs[attacker.id].attacks[attacker.attack_index]
 		if attack.phase_at(attacker.action_tick) != AttackDef.Phase.ACTIVE:
 			continue
-		var seen := targets
-		if history and seen_ticks.has(attacker.id):
-			seen = _seen_by(attacker, seen_ticks[attacker.id], targets)
+		var seen := _sight(attacker, seen_ticks, targets)
 		if attack.is_area() and attacker.action_tick != attack.windup:
 			continue
 		var swept := _strike_area(attacker, attack, seen) if attack.is_area() \
@@ -123,19 +166,32 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			# Kaçış iki tarafın gözünden de geçerlidir: ne kaçan ne de vuran haksız sonuç görür.
 			var shown_dodging := is_invulnerable(contact.target)
 			contact.target = fighters[contact.target.id]
-			if not shown_dodging and not is_invulnerable(contact.target) \
-					and damage_share(attacker.id, contact.target.id) > 0.0:
-				hits.append([attacker, attack, contact])
+			if damage_share(attacker.id, contact.target.id) <= 0.0:
+				continue
+			if shown_dodging or is_invulnerable(contact.target):
+				note_evasion(contact.target, attacker.id, events)
+				continue
+			var strike := Strike.new()
+			strike.source = attacker.id
+			strike.origin = attacker.position
+			strike.attack = attack
+			strike.contact = contact
+			strike.swing = attacker
+			strike.power = Edges.gain(attacker, Edges.Kind.WEAPON)
+			strikes.append(strike)
 		if swept.wall_point != null:
 			_end_swing(attacker, attack)
 			events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, attacker.id, swept.wall_point))
+	strikes.append_array(Caster.release(self, func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets), events))
+	strikes.append_array(Caster.fly(self, events))
+	strikes.append_array(Caster.tend_fields(self, events))
 	# Savunma, temas anındaki duruma göre okunur: aynı adımdaki başka bir vuruş onu bozmaz.
-	var defences := hits.map(func(hit: Array) -> Action:
-		var defence := _defence_against(hit[2].target, hit[0])
-		# Yer sarsıntısı savuşturulacak bir silah değildir; block veya kaçış gerekir.
-		return Action.FREE if hit[1].is_area() and defence == Action.PARRY else defence)
-	for i in hits.size():
-		_apply_hit(hits[i][0], hits[i][1], hits[i][2], defences[i], events)
+	var defences := strikes.map(_defence_against)
+	for i in strikes.size():
+		if damage_share(strikes[i].source, strikes[i].contact.target.id) > 0.0:
+			_apply(strikes[i], defences[i], events)
+	if tick % Effects.HURT_EVERY == 0:
+		_suffer(targets, events)
 	for s in targets:
 		if s.is_down() and s.blood_ticks > 0:
 			s.blood_ticks -= 1
@@ -154,6 +210,8 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 	var from_yaw := s.yaw
 	var events := FighterStep.step(s, input, defs[id], rules, arena)
 	for other in others:
+		if _is_ghost(s) or _is_ghost(other):
+			continue
 		var moved := Vector2(other.velocity.x, other.velocity.z) * CombatRules.DT
 		_shift(s, _separation(s, other, _flat(s.position - from), moved, defs[id].mass, defs[id].mass)[0])
 	if s.action == Action.ATTACK:
@@ -166,21 +224,133 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 	return events
 
 
-## Saldıranın hasarının hedefe işleyen payı: Inner Domain'de 0 (B7), parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
+## Saldıranın hasarının hedefe işleyen payı: Inner Domain'de 0 (B7), kendine ve kendi çağrılarına 0,
+## parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
 func damage_share(attacker_id: int, target_id: int) -> float:
-	if arena.is_in_room(fighters[target_id].position):
+	if arena.is_in_room(fighters[target_id].position) or lord_of(attacker_id) == lord_of(target_id):
 		return 0.0
-	var party: int = parties.get(attacker_id, 0)
-	if party < 0 and party == parties.get(target_id, 0):
+	var party := fighters[attacker_id].party if fighters.has(attacker_id) else 0
+	if party < 0 and party == fighters[target_id].party:
 		return 0.0
-	if party == 0 or party != parties.get(target_id, 0):
+	if party == 0 or party != fighters[target_id].party:
 		return 1.0
 	return risk.friendly_fire_at(fighters[target_id].position) if risk else friendly_fire
 
 
+## Çağrının sahibi; çağrı değilse kendisi.
+func lord_of(id: int) -> int:
+	return fighters[id].master if fighters.has(id) and fighters[id].master != 0 else id
+
+
+## İyileştirmenin işlediği: kendisi, çağrıları ve partisi. Düşman yaratıklar kendi aralarında da dosttur.
+func is_ally(id: int, other: int) -> bool:
+	return lord_of(id) == lord_of(other) \
+			or fighters.has(id) and fighters[id].party != 0 and fighters[id].party == fighters[other].party
+
+
 ## Kaçışın dokunulmazlık penceresi: yalnızca anlık vuruş ve mermilere karşı (B3 Kaçış).
 func is_invulnerable(s: FighterState) -> bool:
+	if s.action == Action.CAST:
+		var ability := FighterStep.casting(s, rules)
+		return ability.evades and ability.phase_at(s.action_tick) == AttackDef.Phase.ACTIVE
 	return s.action == Action.DODGE and s.action_tick < rules.dodge_iframe_ticks
+
+
+## Dumanın içindeki, dışarıdaki yaratıklara görünmez.
+func is_hidden(s: FighterState) -> bool:
+	return fields.values().any(func(field: Field) -> bool: return field.ability.hides and field.covers(s))
+
+
+## Kaçılan vuruş; bir kaçış bir kez sayılır.
+func note_evasion(s: FighterState, attacker_id: int, events: Array[CombatEvent]) -> void:
+	var began := tick - s.action_tick
+	if _evaded.get(s.id, -1) == began:
+		return
+	_evaded[s.id] = began
+	events.append(CombatEvent.create(CombatEvent.Type.EVADED, s.id, s.position, attacker_id))
+
+
+func launch(shot: Projectile) -> void:
+	shot.id = _take_id()
+	projectiles[shot.id] = shot
+
+
+func add_field(field: Field) -> void:
+	field.id = _take_id()
+	fields[field.id] = field
+
+
+func arrow_of(item: int) -> ArrowTip:
+	if not arrows.has(item):
+		arrows[item] = ArrowTip.new()
+	return arrows[item]
+
+
+## Sağlam kalan ok geri alınabilir (9.31).
+func land_arrow(shot: Projectile, at: Vector3, surface: String) -> void:
+	if shot.arrow == 0 or not arrow_of(shot.arrow).keeps.has(surface):
+		return
+	var landed := Landed.new()
+	landed.item = shot.arrow
+	landed.position = at
+	landed_arrows.append(landed)
+
+
+## Kaldırılabilecek en yakın yaratık ölüsü; yoksa null.
+func body_near(point: Vector3, reach: float) -> FighterState:
+	var best: FighterState = null
+	for s: FighterState in fighters.values():
+		if s.party < 0 and s.master == 0 and s.is_down() and s.blood_ticks == 0 and s.position.distance_to(point) <= reach \
+				and (best == null or s.position.distance_to(point) < best.position.distance_to(point)):
+			best = s
+	return best
+
+
+func ability_power(s: FighterState, ability: AbilityDef) -> float:
+	return Edges.gain(s, Edges.Kind.ABILITY) * (defs[s.id].weapon_power if ability.with_weapon else 1.0)
+
+
+## Kalkan kaldırılmadan da öndeki mermiyi tutar; elindeki işle meşgulken tutmaz (9.28). Yoksa null.
+func shield_center(s: FighterState) -> Variant:
+	if defs[s.id].shield_radius <= 0.0 or s.action in [Action.ATTACK, Action.DODGE, Action.STAGGER, Action.DOWN, Action.SWAP]:
+		return null
+	return s.to_world(SHIELD_AT)
+
+
+func heal(id: int, amount: float, source: int, ability: int, events: Array[CombatEvent]) -> void:
+	var s := fighters[id]
+	var limit := FighterStep.max_health(s, defs[id], rules)
+	var healed := minf(amount, limit - s.health)
+	if s.is_down() or healed <= 0.0:
+		return
+	s.health += healed
+	var event := CombatEvent.create(CombatEvent.Type.HEALED, source, s.position, id)
+	event.damage = healed
+	event.ability = ability
+	events.append(event)
+
+
+## Süreli etkileri işler (9.1, 9.5). share: dost ateşinde süre de azalır.
+func afflict(s: FighterState, effects: Dictionary[int, int], source: int, events: Array[CombatEvent]) -> void:
+	var share := damage_share(source, s.id)
+	if share <= 0.0:
+		return
+	s.combat_ticks = rules.in_combat_ticks
+	for status in effects:
+		var was_free := s.effects[status] == 0
+		var ticks := Effects.apply(s, status as Status, roundi(effects[status] * share), defs[s.id], rules)
+		if ticks <= 0:
+			continue
+		if status == Status.BURN:
+			_burners[s.id] = source
+		elif status == Status.POISON:
+			_poisoners[s.id] = source
+		elif status == Status.STUN and (s.action != Action.STAGGER or s.action_length - s.action_tick < ticks):
+			_stagger(s, ticks, source, events)
+		if was_free:
+			var event := CombatEvent.create(CombatEvent.Type.AFFLICTED, source, s.position, s.id)
+			event.zone = status
+			events.append(event)
 
 
 ## Alanda duran sürekli hasar. Dokunulmazlık, block ve parry bunu engellemez (B3 Kaçış).
@@ -193,24 +363,32 @@ func apply_sustained_damage(target_id: int, amount: float) -> Array[CombatEvent]
 	return events
 
 
-## Alan saldırısı: dairedekilere aynı anda vurur, arkasına saklanılan engel korur (9.23, B2 Fiziksel isabet).
 func _strike_area(s: FighterState, attack: AttackDef, targets: Array[FighterState]) -> BladeSweep.Result:
 	var result := BladeSweep.Result.new()
-	var center := attack.area_center(s)
+	result.contacts = area_contacts(s, attack.area_center(s), attack.area_radius, PI, false, targets)
+	return result
+
+
+## Alandakiler: arkasına saklanılan engel korur (9.23, B2 Fiziksel isabet). is_remote: etki gökten iner, engel aranmaz.
+func area_contacts(s: FighterState, center: Vector3, radius: float, half_arc: float, is_remote: bool,
+		targets: Array[FighterState]) -> Array[BladeSweep.Contact]:
+	var contacts: Array[BladeSweep.Contact] = []
 	for target in targets:
-		if target.id == s.id or target.is_down() or _flat(target.position - center).length() > attack.area_radius \
+		if target.id == s.id or target.is_down() or _flat(target.position - center).length() > radius \
 				or absf(target.position.y - center.y) > BodyZones.HEIGHT:
 			continue
+		if half_arc < PI and s.angle_to_point(target.position) > half_arc:
+			continue
 		var chest := target.position + Vector3.UP
-		if arena.first_hit(s.position + Vector3.UP, chest) != null:
+		if not is_remote and arena.first_hit(s.position + Vector3.UP, chest) != null:
 			continue
 		var contact := BladeSweep.Contact.new()
 		contact.target = target
 		contact.zone = BodyZones.Zone.TORSO
 		contact.point = chest
 		contact.facing_cos = 1.0
-		result.contacts.append(contact)
-	return result
+		contacts.append(contact)
+	return contacts
 
 
 func _sweep(s: FighterState, from: Vector3, from_yaw: float, targets: Array[FighterState]) -> BladeSweep.Result:
@@ -225,6 +403,49 @@ func _scales() -> Dictionary[int, float]:
 		if defs[id].scale != 1.0:
 			scales[id] = defs[id].scale
 	return scales
+
+
+func _take_id() -> int:
+	_next_id = _next_id % 60000 + 1
+	return _next_id
+
+
+## Savaşçının olayından dünyada doğanlar: ok, ölü arayan çağrı.
+func _begin(s: FighterState, event: CombatEvent, events: Array[CombatEvent]) -> void:
+	if event.type == CombatEvent.Type.SHOT:
+		Caster.shoot(self, s, event.yaw, event.power)
+	elif event.type == CombatEvent.Type.CAST_STARTED:
+		var ability := rules.book.by_id(event.ability)
+		if ability.needs_body > 0.0 and body_near(s.position, ability.needs_body) == null:
+			# Ortada ölü yoksa yetenek hiç başlamamış sayılır.
+			s.cooldowns[rules.book.slot_of(s, defs[s.id], ability)] = 0
+			s.essence += ability.essence
+			s.start(Action.FREE, 0)
+			event.type = CombatEvent.Type.DENIED
+			event.zone = CombatEvent.Lack.NO_BODY
+	events.append(event)
+
+
+func _is_ghost(s: FighterState) -> bool:
+	return s.action == Action.CAST and rules.book.by_id(s.cast_id).ghost
+
+
+## Yanma ve zehir: dokunulmazlık, block ve parry bunları durdurmaz (B3 Kaçış).
+func _suffer(targets: Array[FighterState], events: Array[CombatEvent]) -> void:
+	var share := Effects.HURT_EVERY * CombatRules.DT
+	for s in targets:
+		if s.is_down() or arena.is_in_room(s.position):
+			continue
+		for pair: Array in [[Status.BURN, rules.burn_per_s, _burners], [Status.POISON, rules.poison_per_s, _poisoners]]:
+			if s.effects[pair[0]] > 0 and not s.is_down():
+				s.combat_ticks = rules.in_combat_ticks
+				_lose_health(s, pair[1] * share, pair[2].get(s.id, -1), events)
+
+
+func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets: Array[FighterState]) -> Array[FighterState]:
+	if history and seen_ticks.has(attacker.id):
+		return _seen_by(attacker, seen_ticks[attacker.id], targets)
+	return targets
 
 
 func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> Array[FighterState]:
@@ -243,7 +464,7 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 		for j in range(i + 1, ids.size()):
 			var b := fighters[ids[j]]
 			# Birbirine uzak çiftler hesaba girmez; geniş haritada çoğu böyledir.
-			if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0:
+			if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0 or _is_ghost(a) or _is_ghost(b):
 				continue
 			var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
 					_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)
@@ -286,79 +507,159 @@ func _shift(s: FighterState, offset: Vector2) -> void:
 	s.position = arena.push_out(s.position + Vector3(offset.x, 0, offset.y), _radius(s.id), defs[s.id].height())
 
 
-func _defence_against(target: FighterState, attacker: FighterState) -> Action:
-	var angle := target.angle_to_point(attacker.position)
-	if target.action == Action.PARRY and angle <= rules.parry_half_arc:
-		var into := target.action_tick - rules.parry_startup_ticks
-		if into >= 0 and into < rules.parry_window_ticks:
+func _defence_against(strike: Strike) -> Action:
+	var target := strike.contact.target
+	var def := defs[target.id]
+	var angle := target.angle_to_point(strike.origin)
+	# Yer sarsıntısı, alev ve ışın savuşturulacak bir silah değildir; block veya kaçış gerekir.
+	if strike.can_parry():
+		if target.effects[Status.COUNTER] > 0 and angle <= rules.parry_half_arc:
 			return Action.PARRY
+		if target.action == Action.PARRY and angle <= rules.parry_half_arc:
+			var into := target.action_tick - rules.parry_startup_ticks
+			if into >= 0 and into < rules.parry_window_ticks:
+				return Action.PARRY
 	if target.action == Action.BLOCK and target.action_tick >= rules.block_raise_ticks \
-			and angle <= rules.block_half_arc:
+			and angle <= (def.guard_half_arc if def.guard_half_arc > 0.0 else rules.block_half_arc):
 		return Action.BLOCK
 	return Action.FREE
 
 
-func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.Contact, defence: Action,
-		events: Array[CombatEvent]) -> void:
-	var target := contact.target
+func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void:
+	var target := strike.contact.target
+	var attack := strike.attack
+	var contact := strike.contact
 	if target.is_down():
 		return
-	attacker.hit_ids.append(target.id)
-	attacker.combat_ticks = rules.in_combat_ticks
+	var attacker: FighterState = fighters.get(strike.source)
+	if strike.swing:
+		strike.swing.hit_ids.append(target.id)
+	if attacker:
+		attacker.combat_ticks = rules.in_combat_ticks
 	target.combat_ticks = rules.in_combat_ticks
 	if defence == Action.PARRY:
-		target.start(Action.FREE, 0)
-		events.append(CombatEvent.create(CombatEvent.Type.PARRIED, target.id, contact.point, attacker.id))
-		_stagger(attacker, rules.parry_stagger_ticks, target.id, events)
+		_parry(strike, events)
 		return
 
 	var def := defs[target.id]
-	var share := damage_share(attacker.id, target.id)
-	var event := CombatEvent.create(CombatEvent.Type.HIT, attacker.id, contact.point, target.id)
+	var share := damage_share(strike.source, target.id)
+	var event := CombatEvent.create(CombatEvent.Type.HIT, strike.source, contact.point, target.id)
+	event.ability = strike.ability
+	if strike.projectile and defence != Action.BLOCK and _is_shielded(target, strike.origin):
+		# 9.28: pasif kalkan mermiyi durdurur; ağırlığı yine de yorar.
+		event.type = CombatEvent.Type.BLOCKED
+		events.append(event)
+		FighterStep.spend_stamina(target, attack.block_cost * share * 0.5, rules)
+		return
 	event.zone = contact.zone
 	event.band = DamageRules.band_of(contact.facing_cos, rules)
 	event.power = clampf(attack.poise_damage * share / 50.0, 0.0, 1.0)
-	var behind := PI - target.angle_to_point(attacker.position) <= rules.back_half_arc
-	var critical := DamageRules.critical_factor(contact.zone, behind, rules)
+	var behind := PI - target.angle_to_point(strike.origin) <= rules.back_half_arc
+	var critical := DamageRules.critical_factor(contact.zone, behind, rules) if strike.can_crit else 1.0
 	var poise := attack.poise_damage * share
 	var push := attack.knockback * share
 	var guard_broken := false
+	var armor_left := rules.sunder_armor if target.effects[Status.SUNDER] > 0 else 1.0
+	var added: Dictionary[int, int] = {}
 	if defence == Action.BLOCK:
 		var strength := DamageRules.block_strength(target.stamina / def.stamina, rules)
 		event.type = CombatEvent.Type.BLOCKED
 		# Kılıç karşılayan silahta durur; zayıf nokta ve açı avantajı kalmaz (9.11, 9.28).
-		event.damage = DamageRules.health_damage(attack, def, BodyZones.Zone.ARMS, DamageRules.Band.SQUARE, 1.0, rules) \
-				* (1.0 - rules.block_reduction * strength)
+		var reduction := def.guard_reduction if def.guard_reduction > 0.0 else rules.block_reduction
+		event.damage = DamageRules.health_damage(attack, def, BodyZones.Zone.ARMS, DamageRules.Band.SQUARE, 1.0, rules, armor_left) \
+				* (1.0 - reduction * strength)
 		poise *= lerpf(1.0, rules.block_poise_factor, strength)
 		push *= 0.5
-		FighterStep.spend_stamina(target, attack.block_cost * share, rules)
+		FighterStep.spend_stamina(target, attack.block_cost * share * Edges.cost(target, Edges.Kind.GUARD), rules)
 		guard_broken = target.stamina <= 0.0
-		_end_swing(attacker, attack)
+		if strike.swing:
+			_end_swing(strike.swing, attack)
 	else:
-		event.damage = DamageRules.health_damage(attack, def, contact.zone, event.band, critical, rules)
+		event.damage = DamageRules.health_damage(attack, def, contact.zone, event.band, critical, rules, armor_left)
 		event.critical = critical > 1.0
-	event.damage *= share
+		var blocked: Array[int] = []
+		var had_burn := target.effects[Status.BURN] > 0
+		event.damage *= Effects.mix(target, attack.damage_type, rules, added, blocked)
+		for status in attack.effects:
+			if not blocked.has(status):
+				added[status] = maxi(added.get(status, 0), attack.effects[status])
+		if attack.damage_type == "wind" and had_burn:
+			_spread_fire(target, strike.source, events)
+	event.damage *= share * strike.power
 	if defence != Action.BLOCK:
 		zone_damage[target.id][contact.zone] += event.damage
 	events.append(event)
 
-	var away := target.position - attacker.position
+	var away := target.position - strike.origin
 	away.y = 0.0
-	if not away.is_zero_approx():
+	if not away.is_zero_approx() and push > 0.0 and not def.is_fixed:
 		target.velocity += away.normalized() * push / def.mass
 		target.pushed_ticks = rules.push_ticks
 	if def.bleeds:
 		# Yara ağırlığı: hasar, bölge, tür ve önceki yaralar birlikte (B9).
 		var wound: float = event.damage / def.health * rules.wound_zone[contact.zone] * rules.wound_type[attack.damage_type]
 		target.wounds[contact.zone] = minf(1.0, target.wounds[contact.zone] + wound)
-	_lose_health(target, event.damage, attacker.id, events)
+	if strike.drain > 0.0 and attacker and not attacker.is_down():
+		heal(attacker.id, minf(event.damage, target.health) * strike.drain, attacker.id, strike.ability, events)
+	if strike.projectile and defence != Action.BLOCK:
+		land_arrow(strike.projectile, target.position, "body")
+	_lose_health(target, event.damage, strike.source, events)
 	if target.is_down():
 		return
 	if guard_broken:
-		events.append(CombatEvent.create(CombatEvent.Type.GUARD_BROKEN, attacker.id, contact.point, target.id))
-		_stagger(target, rules.block_break_ticks, attacker.id, events)
+		events.append(CombatEvent.create(CombatEvent.Type.GUARD_BROKEN, strike.source, contact.point, target.id))
+		_stagger(target, rules.block_break_ticks, strike.source, events)
 	else:
-		_take_poise(target, poise, defence == Action.BLOCK, attacker.id, events)
+		if defence != Action.BLOCK:
+			_disturb_cast(target, poise, events)
+		_take_poise(target, poise, defence == Action.BLOCK, strike.source, events)
+		afflict(target, added, strike.source, events)
+
+
+## Kılıcı savuşturmak saldıranı sendeletir; mermiyi savuşturmak onu düşürür. Karşı duruş mermiyi
+## baktığı yöne geri savurur.
+func _parry(strike: Strike, events: Array[CombatEvent]) -> void:
+	var target := strike.contact.target
+	var is_counter := target.effects[Status.COUNTER] > 0
+	if target.action == Action.PARRY:
+		target.start(Action.FREE, 0)
+	var event := CombatEvent.create(CombatEvent.Type.PARRIED, target.id, strike.contact.point, strike.source)
+	event.ability = strike.ability
+	events.append(event)
+	if strike.swing:
+		_stagger(strike.swing, rules.parry_stagger_ticks, target.id, events)
+	elif is_counter:
+		var shot := strike.projectile
+		shot.source = target.id
+		shot.velocity = target.forward() * shot.velocity.length()
+		shot.position = target.position + Caster.HAND.rotated(Vector3.UP, target.yaw)
+		shot.left = maxi(shot.left, CombatRules.TICK_RATE)
+		launch(shot)
+
+
+func _is_shielded(target: FighterState, origin: Vector3) -> bool:
+	return shield_center(target) != null and target.angle_to_point(origin) <= SHIELD_HALF_ARC
+
+
+## Yanana vuran rüzgâr ateşi çevredeki düşmanlara sıçratır (9.5).
+func _spread_fire(from: FighterState, source: int, events: Array[CombatEvent]) -> void:
+	for s: FighterState in fighters.values():
+		if s.id != from.id and not s.is_down() and not is_ally(source, s.id) \
+				and s.position.distance_to(from.position) <= rules.gust_range:
+			afflict(s, {Status.BURN: rules.gust_burn_ticks}, source, events)
+
+
+## Darbe hazırlığı keser, kanalizeyi uzatır; ağır darbe ikisini de keser (B3 Cast tipleri).
+func _disturb_cast(s: FighterState, poise: float, events: Array[CombatEvent]) -> void:
+	var ability := FighterStep.casting(s, rules)
+	if ability == null or not ability.is_breakable_at(s.action_tick):
+		return
+	if poise >= rules.cast_break_poise:
+		FighterStep.break_cast(s, defs[s.id], rules, events)
+	elif ability.is_channel():
+		var more := mini(rules.cast_hold_ticks, rules.cast_hold_max_ticks - s.cast_held)
+		s.cast_hold += more
+		s.cast_held += more
 
 
 ## Poise birikir; dolunca ya da tek ağır darbeyle sendeletir (9.7). Evre çarpanı 9.24'tür.
@@ -366,18 +667,25 @@ func _take_poise(target: FighterState, amount: float, blocked: bool, source: int
 	if target.stagger_grace > 0:
 		return
 	if target.action == Action.ATTACK:
-		var attack := defs[target.id].attacks[target.attack_index]
-		amount *= rules.poise_phase_factor[attack.phase_at(target.action_tick)]
+		amount *= rules.poise_phase_factor[defs[target.id].attacks[target.attack_index].phase_at(target.action_tick)]
+	elif target.action == Action.CAST:
+		amount *= rules.poise_phase_factor[FighterStep.casting(target, rules).phase_at(target.action_tick)]
+	elif target.focusing:
+		amount *= rules.focus_poise
 	target.poise_taken += amount
 	target.poise_decay_delay = rules.poise_decay_delay_ticks
-	if target.poise_taken >= defs[target.id].poise or (not blocked and amount >= rules.poise_instant):
+	if target.poise_taken >= defs[target.id].poise * Edges.gain(target, Edges.Kind.POISE) \
+			or (not blocked and amount >= rules.poise_instant):
 		_stagger(target, rules.stagger_ticks, source, events)
 
 
 func _stagger(s: FighterState, ticks: int, source: int, events: Array[CombatEvent]) -> void:
 	if s.is_down():
 		return
+	if s.action == Action.CAST:
+		FighterStep.break_cast(s, defs[s.id], rules, events)
 	s.start(Action.STAGGER, ticks)
+	s.focusing = false
 	s.poise_taken = 0.0
 	s.stagger_grace = ticks + rules.stagger_grace_ticks
 	s.buffered_button = 0
@@ -388,6 +696,8 @@ func _lose_health(s: FighterState, amount: float, source: int, events: Array[Com
 	s.health = maxf(0.0, s.health - amount)
 	if s.health <= 0.0:
 		s.start(Action.DOWN, 0)
+		s.effects = Effects.none()
+		s.focusing = false
 		events.append(CombatEvent.create(CombatEvent.Type.DOWNED, source, s.position, s.id))
 		s.blood_ticks = defs[s.id].bleed_ticks if defs[s.id].bleeds else 0
 		if s.blood_ticks == 0:

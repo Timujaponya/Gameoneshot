@@ -204,7 +204,7 @@ func _greet(peer: int, hello: Array) -> void:
 		session.token = hello[1] if not hello[1].is_empty() else Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
 		_sessions.append(session)
 		game.add_player(session.fighter_id, account_of(session.token))
-		world.parties[session.fighter_id] = PARTY if _same_party else 0
+		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
 	session.has_chart = false
 	session.last_event = _event_number
 	session.heard_at = _now
@@ -218,7 +218,7 @@ func _greet(peer: int, hello: Array) -> void:
 	welcome.id = session.fighter_id
 	welcome.tick = world.tick
 	welcome.last_event = _event_number
-	welcome.party = world.parties[session.fighter_id]
+	welcome.party = world.fighters[session.fighter_id].party
 	welcome.map = _map
 	welcome.zone = _zone
 	welcome.day = game.climate.day

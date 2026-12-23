@@ -3,9 +3,11 @@ extends RefCounted
 ## Bir oyuncunun kuşandıkları ve ızgara çantası (B19). Yığınlar, yer arama ve ağırlık burada hesaplanır (9.17).
 ## Birden çok adımlı değişiklik copy() üzerinde denenir, tutarsa become() ile alınır; yarım kalan iş olmaz.
 
-const SLOTS := 5
+const SLOTS := 6
+## Savaşta değiştirilebilen yedek silahın yeri (9.13).
+const SPARE := 5
 
-## ItemDef.Slot sırasıyla; boş yuva null.
+## ItemDef.Slot sırasıyla, sonda yedek silah; boş yuva null.
 var worn: Array[Item] = []
 var bag: Array[Item] = []
 var grid := Vector2i.ZERO
@@ -99,6 +101,23 @@ func wear(index: int) -> bool:
 	return true
 
 
+## Çantadaki silahı yedek yerine koyar; oradaki çantaya geçer.
+func wear_spare(index: int) -> bool:
+	var item := in_bag(index)
+	if item == null or item.def.slot != ItemDef.Slot.WEAPON:
+		return false
+	swap_weapons()
+	var is_worn := wear(index)
+	swap_weapons()
+	return is_worn
+
+
+func swap_weapons() -> void:
+	var held := worn[ItemDef.Slot.WEAPON]
+	worn[ItemDef.Slot.WEAPON] = worn[SPARE]
+	worn[SPARE] = held
+
+
 func take_off(slot: int) -> bool:
 	if slot < 0 or slot >= SLOTS or worn[slot] == null:
 		return false
@@ -179,10 +198,14 @@ func gear(damaged_below: float) -> PackedInt32Array:
 ## Boş kalan yuvalara ücretsiz başlangıç eşyası koyar (B9 Ekipman kaybı). Kaç parça konduğunu döndürür.
 func fill_with(starter: Array[ItemDef]) -> int:
 	var given := 0
+	var taken: Array[int] = []
 	for def in starter:
-		if worn[def.slot] == null:
-			worn[def.slot] = Item.create(def)
-			worn[def.slot].is_starter = true
+		# Listedeki ikinci silah yedek yerine geçer.
+		var slot := Inventory.SPARE if taken.has(def.slot) else int(def.slot)
+		taken.append(def.slot)
+		if worn[slot] == null:
+			worn[slot] = Item.create(def)
+			worn[slot].is_starter = true
 			given += 1
 	return given
 

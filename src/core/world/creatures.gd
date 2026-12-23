@@ -117,4 +117,4 @@ func _give_birth(spot: Spot) -> void:
 	spot.body_until = 0
 	spot.brain = CreatureBrain.new(_balance, spot.creature, spot.home, _random)
 	_combat.add_fighter(spot.id, FighterDef.load_from(_balance, spot.creature), spot.home, _random.randf_range(-PI, PI))
-	_combat.parties[spot.id] = PARTY
+	_combat.fighters[spot.id].party = PARTY
