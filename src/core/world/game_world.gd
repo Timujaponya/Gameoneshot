@@ -67,6 +67,7 @@ var domains: Domains
 var society: Society
 var senses: Senses
 var buildings: Buildings
+var engines: Engines
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -120,6 +121,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	creatures.senses = senses
 	buildings = Buildings.new(balance, region.arena)
 	_scene.buildings = buildings
+	engines = Engines.new(balance, region.arena)
+	_scene.engines = engines
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -153,6 +156,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.BREAK: ticks.call("building.break_s"),
 		Interaction.Kind.CLEAR: ticks.call("building.clear_s"),
 		Interaction.Kind.MEND: ticks.call("building.mend_s"),
+		Interaction.Kind.SEIZE: ticks.call("engines.seize_s"),
+		Interaction.Kind.MEND_ENGINE: ticks.call("engines.mend_s"),
+		Interaction.Kind.SABOTAGE: ticks.call("engines.sabotage_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -303,6 +309,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	creatures.after_step(events, people)
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)
+	engines.step(self, inputs, events)
 	buildings.step(self, events)
 	economy.step(self)
 	society.step(self, events)
@@ -443,9 +450,16 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 			event.item = drunk.def.id
 			events.append(event)
 		return
+	if s.crew != 0:
+		if pressed & Press.INTERACT:
+			engines.leave(self, engines.all[s.crew])
+		return
 	var job := Interaction.new()
 	if buttons & Press.FINISH:
-		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach, not buildings.mendable(self, id).is_empty())
+		var engine := engines.near(s.position, reach, func(one: SiegeEngine) -> bool:
+			return engines.can_mend(self, one, id) or (not one.is_sabotaged and not engines.is_owner(self, one, id)))
+		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach, not buildings.mendable(self, id).is_empty(), engine,
+				engine != null and engines.is_owner(self, engine, id))
 	elif buttons & Press.RITUAL:
 		job = Interaction.for_ritual(s, layout)
 	elif player.preparing.x >= 0:
@@ -454,10 +468,13 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
+		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)
-	if job.kind == Interaction.Kind.LOOT or job.kind == Interaction.Kind.BIND:
+	if job.kind in [Interaction.Kind.LOOT, Interaction.Kind.BIND, Interaction.Kind.MAN]:
 		if pressed & Press.INTERACT:
-			if job.kind == Interaction.Kind.LOOT:
+			if job.kind == Interaction.Kind.MAN:
+				engines.man(self, id, engines.all[job.target])
+			elif job.kind == Interaction.Kind.LOOT:
 				_loot(id, objects.all[job.target], events)
 			else:
 				player.bound = job.target
@@ -502,7 +519,8 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	var s := combat.fighters[id]
 	match job.kind:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
-				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND:
+				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND, \
+				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE:
@@ -541,6 +559,12 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			buildings.clear_rubble(self, id)
 		Interaction.Kind.MEND:
 			buildings.mend(self, id)
+		Interaction.Kind.SEIZE:
+			engines.seize(self, id, engines.all[job.target])
+		Interaction.Kind.MEND_ENGINE:
+			engines.mend(self, id, engines.all[job.target])
+		Interaction.Kind.SABOTAGE:
+			engines.sabotage(self, id, engines.all[job.target])
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
 			society.justice.commit(self, Law.Crime.THEFT, id, camps.all[job.target].account)
@@ -658,6 +682,14 @@ func _use(id: int, bag_index: int) -> bool:
 	var item := players[id].inventory.in_bag(bag_index)
 	if item.def.pitches:
 		return _pitch(id, bag_index)
+	if item.def.engine:
+		var note := engines.place(self, id, SiegeEngine.KEYS.find(item.def.engine) as SiegeEngine.Kind)
+		players[id].tell(note)
+		if note != WorldPlayer.Note.ENGINE_PART and note != WorldPlayer.Note.ENGINE_READY:
+			return false
+		players[id].inventory.remove_from_bag(bag_index, 1)
+		sync_gear(id)
+		return true
 	if item.def.is_arrow:
 		# Kullanmak, yaya takılacak oku seçer (9.32).
 		s.ammo = item.def.id

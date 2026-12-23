@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 12
+const VERSION := 13
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -37,14 +37,14 @@ const OWN: Dictionary[StringName, As] = {
 	&"party": As.S16, &"master": As.U16, &"essence": As.FLOAT, &"essence_delay": As.U16, &"focusing": As.U8,
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
-	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8,
+	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8, &"crew": As.U16,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
 	&"kind", &"gear", &"blood_ticks", &"drinking",
-	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark",
+	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark", &"crew",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded", &"focusing"]
 
@@ -213,11 +213,23 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		_put_vector3(out, tent.position)
 		out.put_float(tent.yaw)
 		out.put_u8(int(tent.is_burning()) | int(tent.is_abandoned) << 1 | int(tent.is_forced) << 2)
+	out.put_u8(message.engines.size())
+	for i in message.engines.size():
+		var engine := message.engines[i]
+		out.put_u16(engine.id)
+		out.put_u8(engine.kind | engine.parts << 1 | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
+		_put_vector3(out, engine.position)
+		out.put_u16(_angle_code(engine.base_yaw))
+		out.put_u16(_angle_code(engine.yaw))
+		out.put_u16(_angle_code(engine.pitch))
+		out.put_u16(mini(engine.reload_ticks, 65535))
+		out.put_u16(engine.crew)
 	out.put_u8(message.shots.size())
 	for shot in message.shots:
 		out.put_u16(shot.id)
 		out.put_u16(shot.source)
 		out.put_u8(shot.ability)
+		out.put_u8(shot.engine)
 		_put_vector3(out, shot.position)
 		_put_vector3(out, shot.velocity)
 		out.put_float(shot.gravity)
@@ -593,10 +605,27 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 		tent.is_forced = flags & 4 != 0
 		message.tents.append(tent)
 	for i in reader.u8():
+		var engine := SiegeEngine.new()
+		engine.id = reader.u16()
+		var code := reader.u8()
+		engine.kind = code & 1 as SiegeEngine.Kind
+		engine.parts = code >> 1 & 7
+		engine.durability = [1.0, 0.5, 0.2][mini(code >> 4 & 3, 2)]
+		engine.is_sabotaged = code & 64 != 0
+		engine.is_mine = code & 128 != 0
+		engine.position = reader.vector3()
+		engine.base_yaw = _angle(reader.u16())
+		engine.yaw = _angle(reader.u16())
+		engine.pitch = _angle(reader.u16())
+		engine.reload_ticks = reader.u16()
+		engine.crew = reader.u16()
+		message.engines.append(engine)
+	for i in reader.u8():
 		var shot := Projectile.new()
 		shot.id = reader.u16()
 		shot.source = reader.u16()
 		shot.ability = reader.u8()
+		shot.engine = reader.u8()
 		shot.position = reader.vector3()
 		shot.velocity = reader.vector3()
 		shot.gravity = reader.real()

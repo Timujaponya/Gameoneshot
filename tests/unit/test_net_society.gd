@@ -166,3 +166,40 @@ func _free_ground() -> Vector3:
 				return probe.position
 	check(false, "yapı yeri yok")
 	return Vector3.ZERO
+
+
+func test_siege_engine_over_the_wire() -> void:
+	var site := _free_ground()
+	_put(ada, site)
+	server.game.give(ada.id, server_item("ballista_kit", 1))
+	server.game.give(ada.id, server_item("siege_bolt", 5))
+	run(40)
+	ada.request(Op.USE, ada.belongings.bag.find_custom(func(one: Item) -> bool: return one.def.key == "ballista_kit"))
+	_put(bora, site + Vector3(8, 0, 8))
+	run(40)
+	check_eq([ada.engines.all.size(), bora.engines.all.size()], [1, 1], "araç iki ekranda da yok")
+	var engine: SiegeEngine = server.game.engines.all.values()[0]
+	check(ada.engines.all[engine.id].is_mine and not bora.engines.all[engine.id].is_mine, "sahiplik yanlış")
+	_put(ada, engine.post())
+	run(20)
+	run(4, func(k: int) -> CombatInput: return command(Press.INTERACT if clients[k] == ada else 0, Vector2.ZERO, engine.base_yaw))
+	run(20)
+	check_eq(real(ada).crew, engine.id, "başına geçilmedi")
+	check_eq(bora.shown[ada.id].crew, engine.id, "mürettebat karşı ekranda yok")
+	engine.reload_ticks = 0
+	run(6, func(k: int) -> CombatInput: return command(Press.LIGHT if clients[k] == ada else 0, Vector2.ZERO, engine.base_yaw))
+	var was_seen := false
+	for i in 40:
+		run(1)
+		was_seen = was_seen or bora.shots.values().any(func(shot: Projectile) -> bool: return shot.engine == 1)
+	check(was_seen, "mermi karşı ekranda uçmadı")
+	server.game.engines.leave(server.game, engine)
+	_put(ada, site + Vector3(40, 0, 0))
+	_put(bora, engine.position + Vector3(1.6, 0, 0))
+	run(20)
+	run(CombatRules.to_ticks(balance.num("engines.sabotage_s")) + 40, func(k: int) -> CombatInput:
+		return command(Press.FINISH if clients[k] == bora else 0))
+	check(engine.is_sabotaged and ada.engines.all[engine.id].is_sabotaged, "sabotaj sahibine görünmedi (9.64)")
+	run(CombatRules.to_ticks(balance.num("engines.seize_s")) + 40, func(k: int) -> CombatInput:
+		return command(Press.INTERACT if clients[k] == bora else 0))
+	check(bora.engines.all[engine.id].is_mine and told[ada.id].has(Note.ENGINE_TAMPERED), "ele geçirme ulaşmadı")

@@ -29,6 +29,7 @@ K  sınıfın ve becerilerin
 J  kanıt görüntüsü al
 U  aranıyorsan teslim ol
 O  inşa kipi (loncan varsa)
+P  kuşatma aracını sök
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -61,6 +62,7 @@ var _veins := VeinViews.new()
 var _tents := TentViews.new()
 var _buildings := BuildingViews.new()
 var _build := BuildMode.new()
+var _engines := EngineViews.new()
 var _map_name := ""
 var _senses: Senses
 var _zone := -1
@@ -78,6 +80,7 @@ func _ready() -> void:
 	add_child(_tents)
 	add_child(_buildings)
 	add_child(_build)
+	add_child(_engines)
 	_reach = Balance.num("world_objects.reach")
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
@@ -145,6 +148,7 @@ func _process(delta: float) -> void:
 		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_tents.show_tents(client.tents, delta)
+		_engines.show_engines(client.engines.all, delta)
 		if _build.is_on:
 			_build.show_ghost(client.shown[player_id], client.buildings)
 		if client.layout.arena.is_in_room(client.shown[player_id].position):
@@ -229,6 +233,8 @@ func _ask_by_key(event: InputEvent) -> bool:
 		client.request(GameWorld.Op.EVIDENCE)
 	elif event.is_action_pressed(&"surrender"):
 		client.request(GameWorld.Op.SURRENDER)
+	elif event.is_action_pressed(&"dismantle") and client.engines.near(me.position, 2.0, func(one: SiegeEngine) -> bool: return one.is_mine):
+		client.request(GameWorld.Op.DISMANTLE)
 	elif event.is_action_pressed(&"quick_heal") or event.is_action_pressed(&"quick_stamina"):
 		var category := "heal" if event.is_action_pressed(&"quick_heal") else "stamina"
 		client.request(GameWorld.Op.USE, client.belongings.bag.find_custom(func(item: Item) -> bool:
@@ -325,6 +331,11 @@ func _read_input() -> CombatInput:
 		var input := _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
 		if _build.is_on:
 			input.buttons &= CombatInput.Press.SPRINT | CombatInput.Press.JUMP | CombatInput.Press.DODGE
+		var engine := _manned()
+		if engine:
+			# Namluyu W ve S kaldırıp indirir; kameranın yönü karışmaz.
+			var ahead := engine.forward()
+			input.move = Vector2(ahead.x, ahead.z) * Input.get_axis(&"move_back", &"move_forward")
 		if _hud.has_open_panel():
 			# Çanta açıkken fare çantanındır; yürünebilir ama vurulmaz.
 			input.buttons &= CombatInput.Press.SPRINT
@@ -525,9 +536,18 @@ func _prompt(me: FighterState) -> String:
 		return "Yere düştün. Kan kaybı: %d sn\n%s     G (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
 	if _build.is_on:
 		return _build.text(client.buildings, client.belongings)
+	var engine := _manned()
+	if engine:
+		return _engine_text(engine)
 	var job := _job_here(me)
 	var mending := "     G (basılı): onar" if _can_mend(me) else ""
 	match job.kind:
+		Interaction.Kind.MAN:
+			engine = client.engines.all[job.target]
+			return "E: %s başına geç     P: sök%s" % [_genitive(engine), "     G (basılı): onar" if engine.band() > 0 or engine.is_sabotaged else ""]
+		Interaction.Kind.SEIZE:
+			engine = client.engines.all[job.target]
+			return "E (basılı): %s ele geçir%s" % [_accusative(engine), "" if engine.is_sabotaged else "     G (basılı): boz"]
 		Interaction.Kind.STRUCTURE:
 			if _hud.has_open_panel():
 				return ""
@@ -572,3 +592,27 @@ func _prompt(me: FighterState) -> String:
 func _can_mend(me: FighterState) -> bool:
 	var found := client.buildings.aimed(me, func(piece: Piece) -> bool: return piece.band() > 0)
 	return not found.is_empty() and found[0].is_mine
+
+
+## Başında durduğu kuşatma aracı; yoksa null.
+func _manned() -> SiegeEngine:
+	var me: FighterState = client.world.fighters.get(player_id)
+	return client.engines.all.get(me.crew) if me else null
+
+
+func _engine_text(engine: SiegeEngine) -> String:
+	var ammo := client.engines.spec_of(engine).ammo
+	var have := 0
+	for item in client.belongings.bag:
+		have += item.count if item.def == ammo else 0
+	var state := "bozuk, onarılmalı" if engine.is_sabotaged else ("dolu" if engine.reload_ticks == 0 else "doluyor, %d sn" % ceili(engine.reload_ticks * CombatRules.DT))
+	return "%s: %s     %s: %d     Yükseliş: %d°\nSol tık: at   Fare: yön   W, S: yükselt, alçalt   E: bırak" % [
+			SiegeEngine.NAMES[engine.kind], state, ammo.name, have, roundi(rad_to_deg(engine.pitch))]
+
+
+static func _genitive(engine: SiegeEngine) -> String:
+	return "balistanın" if engine.kind == SiegeEngine.Kind.BALLISTA else "mancınığın"
+
+
+static func _accusative(engine: SiegeEngine) -> String:
+	return "balistayı" if engine.kind == SiegeEngine.Kind.BALLISTA else "mancınığı"

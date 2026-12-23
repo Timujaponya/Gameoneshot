@@ -40,6 +40,8 @@ var risk: RiskZones
 ## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
 var history: CombatHistory
 var projectiles: Dictionary[int, Projectile] = {}
+## Bu adımda çarpan kuşatma mermileri; position çarptığı yerdir.
+var impacts: Array[Projectile] = []
 var fields: Dictionary[int, Field] = {}
 var summons: Array[Summons] = []
 var landed_arrows: Array[Landed] = []

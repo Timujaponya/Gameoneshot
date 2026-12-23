@@ -127,6 +127,15 @@ const TEXTS: Dictionary[int, String] = {
 	Note.BANNER_CONTESTED: "Sancağınıza el konuyor",
 	Note.BANNER_LOST: "Bir yapınız ele geçirildi",
 	Note.BANNER_TAKEN: "Yapı artık loncanızın",
+	Note.ENGINE_BAD_GROUND: "Kuşatma aracı burada kurulamaz: düz, açık ve yerleşimden uzak bir yer gerek",
+	Note.ENGINE_LIMIT: "Daha çok kuşatma aracın olamaz",
+	Note.ENGINE_PART: "Parça kuruldu. Kalan parçaları da ekle",
+	Note.ENGINE_READY: "Araç hazır. E ile başına geç",
+	Note.ENGINE_SEIZED: "Araç artık senin",
+	Note.ENGINE_SABOTAGED: "Mekanizmayı bozdun",
+	Note.ENGINE_TAMPERED: "Kuşatma aracına el uzatıldı",
+	Note.ENGINE_TOO_WORN: "Bozuk araç sökülmez, önce onar",
+	Note.NO_SIEGE_AMMO: "Mühimmat yok: {item}",
 }
 
 

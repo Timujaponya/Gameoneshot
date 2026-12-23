@@ -50,6 +50,9 @@ class Snapshot:
 	var veins: Dictionary[int, ResourceNodes.Vein] = {}
 	## Görünen kamplar; sandığın içi gitmez.
 	var tents: Array[Campsites.Tent] = []
+	var engines: Array[SiegeEngine] = []
+	## engines sırasıyla: alıcının mı.
+	var owned_engines: Array[bool] = []
 	var shots: Array[Projectile] = []
 	var fields: Array[Field] = []
 

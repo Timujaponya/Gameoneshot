@@ -148,6 +148,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Yaya tak", Op.USE, _selected)
 	elif item.def.potion or item.def.heals_wound > 0.0:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
+	elif item.def.engine:
+		_ask_button(actions, "Önüne kur", Op.USE, _selected, 0)
 	elif item.def.pitches:
 		_ask_button(actions, "Kamp kur", Op.USE, _selected)
 	if stall.kind in ["camp", "vault", "depot", "chest"]:

@@ -37,7 +37,10 @@
     "herb": { "name": "Kanotu", "kg": 0.1, "grid": [1, 1], "stack": 20, "value": 3 },
     "hide": { "name": "Ham post", "kg": 1.0, "grid": [1, 1], "stack": 10, "value": 6 },
     "essence_shard": { "name": "Öz kırığı", "kg": 0.1, "grid": [1, 1], "stack": 10, "value": 20 },
-    "stone": { "name": "Taş", "kg": 1.0, "grid": [1, 1], "stack": 20, "value": 2 }
+    "stone": { "name": "Taş", "kg": 1.0, "grid": [1, 1], "stack": 20, "value": 2 },
+    "ballista_kit": { "name": "Balista takımı", "engine": "ballista", "kg": 14.0, "grid": [3, 3], "value": 130 },
+    "catapult_part": { "name": "Mancınık parçası", "engine": "catapult", "kg": 14.0, "grid": [3, 3], "value": 90 },
+    "siege_bolt": { "name": "Balista cıvatası", "kg": 1.0, "grid": [1, 2], "stack": 8, "value": 6 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",

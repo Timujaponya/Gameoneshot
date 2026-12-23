@@ -109,7 +109,7 @@ func _ready() -> void:
 	_center.add_theme_font_size_override("font_size", 26)
 	_place(_region, Control.PRESET_CENTER_TOP, Vector2(-160, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_region.add_theme_font_size_override("font_size", 16)
-	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -230), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -256), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -112), HORIZONTAL_ALIGNMENT_LEFT)
