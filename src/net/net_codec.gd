@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 26
+const VERSION := 27
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -442,6 +442,12 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		out.put_u16(clampi(ceili(tent.left_ticks * CombatRules.DT), 0, 65535))
 		_put_items(out, tent.chest.bag)
 		return out.data_array
+	var worker: Workers.Worker = world.workers.all.get(player.open_worker)
+	if worker:
+		out.put_u8(NetMessages.Stall.WORKER)
+		_put_items(out, worker.box.bag)
+		_put_view(out, world.workers.view(worker))
+		return out.data_array
 	if player.open_piece:
 		out.put_u8(NetMessages.Stall.STRUCTURE)
 		out.put_u8(player.open_piece.kind)
@@ -449,6 +455,8 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			_put_items(out, player.open_piece.chest.bag)
 		elif player.open_piece.kind == Piece.Kind.BANNER:
 			_put_view(out, world.society.view_at("banner", world, player))
+		elif player.open_piece.kind == Piece.Kind.WORKSHOP:
+			_put_view(out, world.workers.view_hire(world, player, true))
 		return out.data_array
 	if player.open_station < 0:
 		out.put_u8(NetMessages.Stall.CLOSED)
@@ -510,6 +518,12 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 		message.fuel_seconds = reader.u16()
 		message.left_seconds = reader.u16()
 		return message if _read_items(reader, catalog, message.chest) and reader.is_done() else null
+	if message.station == NetMessages.Stall.WORKER:
+		message.kind = "worker"
+		if not _read_items(reader, catalog, message.chest):
+			return null
+		message.view = _read_view(reader)
+		return message if reader.is_done() else null
 	if message.station == NetMessages.Stall.STRUCTURE:
 		var kind := reader.u8()
 		if kind >= Piece.KEYS.size():
@@ -517,7 +531,7 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 		message.kind = Piece.KEYS[kind]
 		if kind == Piece.Kind.CHEST and not _read_items(reader, catalog, message.chest):
 			return null
-		if kind == Piece.Kind.BANNER:
+		if kind == Piece.Kind.BANNER or kind == Piece.Kind.WORKSHOP:
 			message.view = _read_view(reader)
 		return message if reader.is_done() else null
 	if message.station >= layout.stations.size():

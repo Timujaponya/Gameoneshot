@@ -429,6 +429,10 @@
       "health": 110, "stamina": 130, "poise": 35, "mass": 1.1, "windup_factor": 1.2,
       "gear": ["leather_hood", "leather_vest", "leather_bracers", "leather_greaves"]
     },
+    "laborer": {
+      "health": 90, "stamina": 110, "poise": 25, "mass": 1.0, "windup_factor": 1.2,
+      "gear": ["leather_vest", "leather_bracers", "leather_greaves"]
+    },
     "holy_guard": {
       "health": 240, "stamina": 160, "poise": 80, "mass": 1.8, "windup_factor": 1.1, "armor_poise": 30,
       "gear": ["warden_blade", "iron_helm", "iron_cuirass", "leather_bracers", "leather_greaves"]

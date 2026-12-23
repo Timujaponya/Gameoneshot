@@ -98,4 +98,5 @@ static func _place(world: GameWorld, id: int, at: Vector3, yaw: float) -> void:
 		world.combat.history.forget(id)
 	world.players[id].open_station = -1
 	world.players[id].open_tent = 0
+	world.players[id].open_worker = 0
 	world.players[id].is_stall_changed = true

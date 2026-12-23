@@ -8,6 +8,8 @@ const Note := WorldPlayer.Note
 const TERMINAL: Array[String] = ["terminal"]
 const MERCHANT: Array[String] = ["merchant"]
 const TENT_REFRESH := 1800
+## Süren işin ilerleyişi.
+const WORKER_REFRESH := 300
 const REPAIRERS: Array[String] = ["merchant", "forge"]
 
 ## İş yeri sırası -> tüccar: her yerleşimin kasası, stoğu ve dolayısıyla fiyatı kendinindir (4.1-1).
@@ -49,7 +51,7 @@ func step(world: GameWorld) -> void:
 		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
 			player.open_station = -1
 			player.is_stall_changed = true
-		if player.open_piece and _open_structure(world, id) == null:
+		if player.open_piece and open_structure(world, id) == null:
 			player.open_piece = null
 			player.is_stall_changed = true
 		if player.open_tent != 0:
@@ -58,6 +60,12 @@ func step(world: GameWorld) -> void:
 				player.is_stall_changed = true
 			elif tick % TENT_REFRESH == 0:
 				# Ateşin ve kampın kalan süresi.
+				player.is_stall_changed = true
+		if player.open_worker != 0:
+			if world.workers.opened_by(world, id) == null:
+				player.open_worker = 0
+				player.is_stall_changed = true
+			elif tick % WORKER_REFRESH == 0:
 				player.is_stall_changed = true
 	for trade: Trade in trades.duplicate():
 		if not _is_trade_alive(world, trade):
@@ -89,6 +97,11 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 			if target == GameWorld.STRUCTURE_PLACE:
 				return _open_piece(world, id)
 			player.open_piece = null
+			player.open_worker = 0
+			if target >= GameWorld.WORKER_PLACE:
+				player.open_station = -1
+				player.open_tent = 0
+				return world.workers.open(world, id, target - GameWorld.WORKER_PLACE)
 			if target >= GameWorld.TENT_PLACE:
 				var tent: Campsites.Tent = world.camps.all.get(target - GameWorld.TENT_PLACE)
 				if tent == null or not tent.is_open_to(id) or not _is_by_tent(world, id, tent):
@@ -113,6 +126,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 		Op.CLOSE:
 			player.open_station = -1
 			player.open_tent = 0
+			player.open_worker = 0
 			player.open_piece = null
 			return true
 		Op.CRAFT:
@@ -366,6 +380,9 @@ func _open_chest(world: GameWorld, id: int) -> Inventory:
 		return null
 	if world.players[id].open_piece:
 		return world.players[id].open_piece.chest
+	var worker := world.workers.opened_by(world, id)
+	if worker:
+		return worker.box
 	var tent := _open_tent(world, id)
 	return tent.chest if tent else chest_of(world.players[id], world)
 
@@ -460,13 +477,14 @@ func _open_piece(world: GameWorld, id: int) -> bool:
 	var player := world.players[id]
 	player.open_station = -1
 	player.open_tent = 0
+	player.open_worker = 0
 	player.open_piece = found[1]
 	player.is_stall_changed = true
 	return true
 
 
 ## Açık parçanın yapısı; parça yıkıldıysa ya da uzaklaşıldıysa null.
-func _open_structure(world: GameWorld, id: int) -> Building:
+func open_structure(world: GameWorld, id: int) -> Building:
 	var piece := world.players[id].open_piece
 	for building: Building in world.buildings.all.values():
 		if building.pieces.get(piece.slot) == piece:
@@ -476,6 +494,9 @@ func _open_structure(world: GameWorld, id: int) -> Building:
 
 func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
 	for player: WorldPlayer in world.players.values():
+		if player.open_worker != 0 and world.workers.all.has(player.open_worker) and world.workers.all[player.open_worker].box == chest:
+			player.is_stall_changed = true
+			world.workers.on_box_changed(world, player.open_worker)
 		if player.open_station >= 0 and chest_of(player, world) == chest:
 			player.is_stall_changed = true
 		if player.open_piece and player.open_piece.chest == chest:

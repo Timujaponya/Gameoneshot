@@ -3,7 +3,7 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -59,6 +59,10 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if layout == null:
 		return Interaction.new()
 	var station := layout.station_near(me.position, reach + STATION_EXTRA)
+	# Tuttuğun işçi iş yerinin dibinde durur; hangisine yakınsan o açılır.
+	var worker := _nearest_worker(me, scene.fighters, reach + STATION_EXTRA)
+	if worker >= 0 and (station < 0 or me.position.distance_to(scene.fighters[worker].position) < me.position.distance_to(layout.stations[station].position)):
+		return _create(Kind.WORKER, worker)
 	if station >= 0:
 		return _create(Kind.STATION, station)
 	var engine := scene.engines.near(me.position, reach) if scene.engines else null
@@ -136,6 +140,16 @@ static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState]
 	if wounded < 0 and can_mend:
 		return _create(Kind.MEND, me.id)
 	return _create(Kind.FINISH, wounded) if wounded >= 0 else Interaction.new()
+
+
+static func _nearest_worker(me: FighterState, fighters: Dictionary[int, FighterState], reach: float) -> int:
+	var best := -1
+	for id in fighters:
+		if Workers.is_worker(id) and fighters[id].master == me.id and not fighters[id].is_down() \
+				and me.position.distance_to(fighters[id].position) < reach:
+			best = id
+			reach = me.position.distance_to(fighters[id].position)
+	return best
 
 
 static func _nearest_downed(me: FighterState, fighters: Dictionary[int, FighterState],

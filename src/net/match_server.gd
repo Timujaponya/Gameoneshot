@@ -269,6 +269,7 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
+	player.open_worker = 0
 	player.open_piece = null
 
 	var welcome := NetMessages.Welcome.new()
@@ -423,7 +424,7 @@ func _send_news(session: Session) -> void:
 		player.is_changed = false
 		_transport.send(session.peer, NetCodec.belongings(player), true)
 		# Sigorta ücretleri kuşanılana bağlıdır.
-		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0
+		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0 or player.open_worker != 0
 	if not session.has_chart or player.is_chart_changed or not player.chart.news.is_empty():
 		_transport.send(session.peer, NetCodec.chart(player, game.maps, not session.has_chart), true)
 		session.has_chart = true

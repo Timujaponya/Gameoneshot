@@ -4,7 +4,7 @@ extends VBoxContainer
 
 const Op := GameWorld.Op
 const Motion := Guilds.Motion
-const TABS: Array[String] = ["Lonca", "Savaş ve ittifak", "Sözleşmeler"]
+const TABS: Array[String] = ["Lonca", "Savaş ve ittifak", "Sözleşmeler", "İşçiler"]
 const RANKS: Array[String] = ["üye", "konsey", "lider"]
 const STYLES: Array[String] = ["Lider karar verir", "Konsey çoğunluğu", "Üye çoğunluğu", "Karma: parada ve kişilerde lider, düzende üyeler"]
 
@@ -12,12 +12,14 @@ var ask: Callable
 var drafts: Dictionary = {}
 
 var _view: Dictionary
+var _money := 0
 
 
-func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
+func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable, money: int = 0) -> void:
 	_view = view
 	drafts = old_drafts
 	ask = asked
+	_money = money
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
 	_show_page()
@@ -37,6 +39,9 @@ func _show_page() -> void:
 			return
 		2:
 			add_child(ContractRows.new(_view, drafts, ask))
+			return
+		3:
+			add_child(WorkerRows.hiring(_view.workers, _money, ask))
 			return
 	if _view.has("name"):
 		_show_guild()

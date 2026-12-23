@@ -16,14 +16,10 @@ static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int
 		balance: Node, luck: float = 0.0, mark: MakerMark = null) -> Result:
 	var trial := inventory.copy()
 	var is_gear := recipe.output.wears_out()
-	var quality_sum := 0
-	var amount := 0
-	for i in recipe.inputs.size():
-		var quality := trial.consume(recipe.inputs[i], recipe.amounts[i], is_gear)
-		if quality < 0:
-			return Result.NO_MATERIAL
-		quality_sum += quality
-		amount += recipe.amounts[i]
+	var quality_sum := _spend(recipe, trial, is_gear)
+	if quality_sum < 0:
+		return Result.NO_MATERIAL
+	var amount := _amount_of(recipe)
 	var made := Item.create(recipe.output, 1.0, recipe.count)
 	if is_gear:
 		made.quality = floor_quality(quality_sum, amount, practice, balance)
@@ -39,6 +35,40 @@ static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int
 		made.mark = mark
 	inventory.become(trial)
 	return Result.DONE
+
+
+## NPC işçinin yaptığı (B12 NPC emeği): ustalık, şans ve imza yoktur, takımın kalitesi sınırlıdır. İyi malzeme en sona kalır.
+static func hired(recipe: RecipeBook.Recipe, box: Inventory, balance: Node) -> Result:
+	var trial := box.copy()
+	var quality_sum := _spend(recipe, trial, false)
+	if quality_sum < 0:
+		return Result.NO_MATERIAL
+	var made := Item.create(recipe.output, 1.0, recipe.count)
+	made.quality = quality_sum / _amount_of(recipe)
+	if recipe.output.wears_out():
+		made.quality = mini(made.quality, int(balance.num("workers.gear_quality_max")))
+	if not trial.take(made, false):
+		return Result.NO_ROOM
+	box.become(trial)
+	return Result.DONE
+
+
+## Malzemeyi harcar, kalite toplamını döndürür; eksik varsa -1 (trial yarım kalır, atılır).
+static func _spend(recipe: RecipeBook.Recipe, trial: Inventory, best_first: bool) -> int:
+	var quality_sum := 0
+	for i in recipe.inputs.size():
+		var quality := trial.consume(recipe.inputs[i], recipe.amounts[i], best_first)
+		if quality < 0:
+			return -1
+		quality_sum += quality
+	return quality_sum
+
+
+static func _amount_of(recipe: RecipeBook.Recipe) -> int:
+	var total := 0
+	for amount in recipe.amounts:
+		total += amount
+	return total
 
 
 static func upgrade_material(item: Item, balance: Node) -> ItemDef:
