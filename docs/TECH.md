@@ -98,6 +98,9 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 
 - `Society` pano, bounty, itibar, muhafız ve lonca isteklerinin kapısıdır; `GameWorld.act` ona aktarır. Kayıtlar hesapla
   anahtarlanır, ağa ve ekrana oyuncunun kalıcı numarası gider.
+- `Diplomacy` otoriteleri, tanınan savaşları ve ittifakları, `Contracts` sözleşme ve borçları tutar; önergeler `GuildHall`, para
+  `Notary` üzerinden geçer. Bir eylemin tanınan savaşa girip girmediğini yalnızca `Society.is_war_act` söyler; yeni bir suç
+  eklerken otoritelerin `excuses` listesine de bak. Yerleşim eklenince `society.json` authorities'e yazılmalıdır.
 - `Justice` suçu görür (`Law` tanık ve cezayı tutar), `Guards` muhafızları yürütür. Muhafız da savaşçıdır ve kendi rastgelelik
   üretecini kullanır; `world.random` sırasını bozma.
 - `Buildings` 3 m ızgaradaki `Piece`'leri tutar; destek zinciri temelden yayılır, desteksiz kalan düşer. `Engines` kuşatma

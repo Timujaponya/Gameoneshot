@@ -62,6 +62,45 @@
     "max_proposals": 8,
     "proposal_s": 172800.0
   },
+  "authorities": {
+    "_kural": "12.1, 12.3, 12.4 Bölgesel otoriteler (ÖNERİ, V-87; adları ve sınırları B22 açık sorusudur). towns: bağlı yerleşimler. combatants: savaşan loncaların üyelerinden başka kimin savaşçı sayıldığı (ally, mercenary). excuses: savaşanlar arasında suç sayılmayanlar. town_peace: 1 ise yerleşimin içinde savaş tanınmaz. consent: 1 ise savaş ancak iki taraf da isterse tanınır. fee: harç, lonca kasasından",
+    "valley": {
+      "name": "Vadi Meclisi", "towns": ["Külkapı"], "combatants": [],
+      "excuses": ["assault", "sabotage"], "town_peace": 1, "consent": 1, "fee": 50
+    },
+    "crown": {
+      "name": "Akçapınar Tahtı", "towns": ["Akçapınar"], "combatants": ["ally"],
+      "excuses": ["assault", "murder", "sabotage"], "town_peace": 1, "consent": 0, "fee": 200
+    },
+    "steppe": {
+      "name": "Bozkır Divanı", "towns": ["Tozluhan", "Donuk Karakol"], "combatants": ["ally", "mercenary"],
+      "excuses": ["assault", "murder", "sabotage", "theft"], "town_peace": 0, "consent": 0, "fee": 120
+    }
+  },
+  "war": {
+    "_kural": "12.1, 12.3 Savaş tanıma (ÖNERİ, V-87). notice_s: tanınan savaşın başlamasına kalan ihbar süresi, katılan müttefik için de geçer. length_s: tanınma süresi. truce_s: biten savaştan sonra aynı iki loncanın yeniden isteyemediği süre. ask_s: yanıtsız savaş isteğinin ve ittifak teklifinin ömrü. max_asked: bir loncanın bir otoritede aynı anda istediği savaş",
+    "notice_s": 600.0,
+    "length_s": 604800.0,
+    "truce_s": 259200.0,
+    "ask_s": 172800.0,
+    "max_asked": 2
+  },
+  "contracts": {
+    "_kural": "12.4, 12.5 Sözleşme (ÖNERİ, V-88). hours: seçilebilen süreler, gerçek saat. bond_share: teminatlıda yapacak olanın yatırdığı pay. answer_s: ödeme ya da dava için beklenen süre. hearing_s: karşı tarafın delil sunma süresi. closed_s: kapanan kaydın ömrü. debt_s: ödenmeyen borcun ömrü. guard_range: korumanın sayıldığı uzaklık. repeat_s: aynı düşmanın yeniden sayılma süresi. proof_weight: davada delilin ağırlığı, kalanı sicil; margin: bundan yakın tartı ortadan bölünür",
+    "hours": [1, 6, 24, 72],
+    "bond_share": 0.25,
+    "max_offered": 5,
+    "max_felled": 50,
+    "offer_s": 86400.0,
+    "answer_s": 86400.0,
+    "hearing_s": 3600.0,
+    "closed_s": 86400.0,
+    "debt_s": 259200.0,
+    "guard_range": 25.0,
+    "repeat_s": 3600.0,
+    "proof_weight": 0.6,
+    "margin": 0.15
+  },
   "reputation": {
     "_kural": "B13 İtibar ve dolandırıcılığa karşı (ÖNERİ, V-65). evidence_range: kanıtta görünen oyuncuların uzaklığı; evidence_max: saklanan kanıt sayısı",
     "evidence_range": 40.0,

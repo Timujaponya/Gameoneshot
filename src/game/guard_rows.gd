@@ -22,7 +22,12 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 		_show_custody(_view.held)
 	else:
 		_show_standing()
+		_show_debt()
 		_show_report()
+		if _view.has("authority"):
+			WarRows.show_law(self, _view.authority)
+			for war: Dictionary in _view.wars.filter(func(one: Dictionary) -> bool: return not one.asked):
+				UiKit.row_label(self, WarRows.war_text(war))
 
 
 func _show_custody(held: Dictionary) -> void:
@@ -47,6 +52,16 @@ func _show_standing() -> void:
 		UiKit.row_label(self, "Sürgünsün: %s daha hizmet alamazsın." % _span(int(_view.exile)), UiKit.WARN)
 	else:
 		UiKit.row_label(self, "Burada aranmıyorsun.", UiKit.DIM)
+
+
+## Yargıcın yazdığı sözleşme borcu (12.5, 12.8).
+func _show_debt() -> void:
+	var debt := int(_view.get("debt", 0))
+	if debt == 0:
+		return
+	var line := UiKit.row(self)
+	UiKit.row_label(line, "Yargıç kararıyla %d para borcun var. Ödeyene dek bu otoritenin yerleşimleri sana hizmet vermez." % debt, UiKit.WARN)
+	UiKit.button(line, "%d para öde" % debt, func() -> void: ask.call(Op.PAY_DEBT, 0, 0, ""))
 
 
 func _show_cases() -> void:

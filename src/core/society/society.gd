@@ -14,6 +14,8 @@ var bounties: Bounties
 var reputation: Reputation
 var justice: Justice
 var hall: GuildHall
+var diplomacy: Diplomacy
+var notary: Notary
 ## Serbest işlerin şikâyetine karar verebilenlerin numaraları (B13 moderatör); sunucuyu açan belirler.
 var moderators: PackedInt32Array = []
 
@@ -32,6 +34,8 @@ func _init(balance: Node, layout: RegionLayout, random_seed: int) -> void:
 	_balance = balance
 	justice = Justice.new(balance, layout, random_seed)
 	hall = GuildHall.new(balance)
+	diplomacy = Diplomacy.new(balance)
+	notary = Notary.new(balance)
 	board = JobBoard.new(balance)
 	bounties = Bounties.new(balance)
 	reputation = Reputation.new(balance)
@@ -47,6 +51,7 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 		_follow(world, event)
 	justice.step(world, events)
 	hall.step(world)
+	notary.step(world)
 	if tick % GUIDE_EVERY == 0:
 		_check_guides(world)
 	for job in board.step(tick):
@@ -70,6 +75,8 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 		return _take_evidence(world, id)
 	if op >= Op.BUILD:
 		return _build(world, id, op, amount, target)
+	if op >= Op.OFFER_CONTRACT:
+		return notary.act(world, id, op, amount, target, text)
 	if op >= Op.FOUND_GUILD:
 		return hall.act(world, id, op, amount, target, text)
 	if op >= Op.SURRENDER:
@@ -165,6 +172,53 @@ func on_tamper(world: GameWorld, id: int, engine: SiegeEngine, crime: Law.Crime 
 
 func on_guild_gone(world: GameWorld, guild: int) -> void:
 	world.buildings.orphan(guild)
+	hall.on_guild_gone(world, guild)
+
+
+## Hesabın savaştaki tarafı (12.4); savaşçı sayılmıyorsa Diplomacy.NOBODY.
+func side_in(world: GameWorld, war: Diplomacy.War, account: String) -> int:
+	var guild := hall.guilds.of(account)
+	return diplomacy.side_of(war, guild.id if guild else 0, notary.contracts.side_in(war.id, account), world.combat.tick)
+
+
+## Bu yerleşimin otoritesi, tanıdığı bir savaşın karşı tarafları arasındaki bu eylemi suç saymıyor mu (12.1). Kayıtlar
+## kâtiptedir; muhafız kimin hangi loncadan olduğunu açıklamaz (12.6). at: olay yeri, bilinmiyorsa INF.
+func is_war_act(world: GameWorld, town: String, crime: Law.Crime, culprit: String, victim: String, at: Vector3 = Vector3.INF) -> bool:
+	var authority := diplomacy.authority_of(town)
+	if authority == null or culprit.is_empty() or victim.is_empty() or not authority.excuses.has(crime) \
+			or (authority.keeps_town_peace and at != Vector3.INF and authority.towns.has(world.layout.place_name_at(at))):
+		return false
+	return diplomacy.live(authority.key).any(func(war: Diplomacy.War) -> bool:
+		var side := side_in(world, war, culprit)
+		var other := side_in(world, war, victim)
+		return side != Diplomacy.NOBODY and other != Diplomacy.NOBODY and side != other)
+
+
+## Kâtipte ve muhafız masasında görünen: yerel yasa ve tanınan savaşlar. Tanınan savaşın tarafları ilan edilir, üyeleri
+## edilmez; bekleyen isteği yalnızca iki tarafı görür (12.6).
+func view_war(world: GameWorld, player: WorldPlayer) -> Dictionary:
+	var town := world.layout.stations[player.open_station].town if player.open_station >= 0 else ""
+	var authority := diplomacy.authority_of(town)
+	if authority == null:
+		return {}
+	var tick := world.combat.tick
+	var mine := hall.guilds.of(player.account)
+	var me := mine.id if mine else 0
+	var seconds := func(until: int) -> int: return _seconds(until - tick)
+	var name_of := func(guild: int) -> String: return hall.guilds.all[guild].name if hall.guilds.all.has(guild) else "dağılmış lonca"
+	return {
+		"authority": {"name": authority.name, "allies": authority.takes_allies, "mercenaries": authority.takes_mercenaries,
+				"excuses": authority.excuses, "peace": authority.keeps_town_peace, "consent": authority.needs_consent, "fee": authority.fee},
+		"wars": diplomacy.live(authority.key).filter(func(war: Diplomacy.War) -> bool:
+			return war.state == Diplomacy.State.ACTIVE or war.guilds.has(me)).map(func(war: Diplomacy.War) -> Dictionary:
+				return {"id": war.id, "names": Array(war.names), "allies": war.allies.map(func(side: Dictionary) -> Array: return side.keys().map(name_of)),
+						"asked": war.state == Diplomacy.State.ASKED, "starts": seconds.call(war.starts_tick), "left": seconds.call(war.ends_tick),
+						"side": war.side_of(me), "main": war.guilds.has(me), "peace": war.peace,
+						"may_join": me != 0 and authority.takes_allies and not war.has(me) and diplomacy.side_open_to(war, me) != Diplomacy.NOBODY}),
+		"pacts": diplomacy.pacts.filter(func(one: Diplomacy.Pact) -> bool: return one.guilds.has(me)).map(func(one: Diplomacy.Pact) -> Dictionary:
+			var other := one.guilds[1] if one.guilds[0] == me else one.guilds[0]
+			return {"name": name_of.call(other), "signed": one.is_signed, "asked": one.guilds[0] == me, "broken": diplomacy.broken.get(other, 0)}),
+	}
 
 
 ## Loncanın yapıları: [yer, parça sayısı, bakımı ödenmiş gün].
@@ -385,6 +439,8 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 		Type.DIED:
 			var hunter := source if world.players.has(source) and source != target else _felled.get(target, -1) as int
 			_felled.erase(target)
+			if world.players.has(target):
+				notary.on_fall(world, hunter, target)
 			if not world.players.has(hunter) or hunter == target:
 				return
 			if target >= Creatures.FIRST_ID:
@@ -578,7 +634,7 @@ static func _seconds(ticks: int) -> int:
 func to_data(tick: int) -> Dictionary:
 	return {"board": board.to_data(tick), "bounties": bounties.to_data(tick), "reputation": reputation.to_data(tick),
 			"law": justice.law.to_data(tick),
-			"guilds": hall.guilds.to_data(tick)}
+			"guilds": hall.guilds.to_data(tick), "diplomacy": diplomacy.to_data(tick), "contracts": notary.contracts.to_data(tick)}
 
 
 func apply_data(data: Dictionary, tick: int) -> void:
@@ -589,3 +645,6 @@ func apply_data(data: Dictionary, tick: int) -> void:
 		justice.law.apply_data(data.law, tick)
 	if data.has("guilds"):
 		hall.guilds.apply_data(data.guilds, tick)
+	if data.has("diplomacy"):
+		diplomacy.apply_data(data.diplomacy, tick)
+		notary.contracts.apply_data(data.contracts, tick)
