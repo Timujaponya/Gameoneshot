@@ -16,11 +16,21 @@ GDD'de AÇIK olan veya belgede yazmayan konularda seçilen en basit makul yol. A
 | V-10 | Sendeleme sonrası | 9.7 | 1 sn poise koruması (sonsuz sendeletme olmasın); azalan verim Aşama 6'da | `combat.json` poise |
 | V-11 | İtme | 9.12 | Yürüyen, duranı çakışmanın beşte biri kadar iter | `combat.json` movement |
 | V-12 | Hit-stop | B2 Okunabilirlik | Yalnızca görüntü durur, kural zamanı akar; çevrimiçinde kaçış ve parry pencereleri kaymaz | `feel.json` |
-| V-13 | Can 0 | B9 | Aşama 3'e dek antrenmanda ve çevrimiçinde yere düşen 3-4 sn sonra başa döner | `training_ground.gd`, `match_server.gd` |
+| V-13 | Can 0 | B9 | Antrenmanda kukla ve oyuncu 3-4 sn sonra başa döner. Çevrimiçinde Aşama 3 kuralları geçerlidir (V-23) | `training_ground.gd` |
 | V-14 | Son vuruş yazısı | B19 | "Bölge, açı, hasar" yazısı yalnızca antrenman alanında görünür | `hud.gd` |
 | V-15 | Tuşlar | belgede yok | Sol tık/R saldırı, sağ tık block, Q parry, Space kaçış, F zıplama, V kamera | `player_controls.gd` |
 | V-16 | Dost ateşi neyi azaltır | B4 | Çarpan can hasarının yanında poise hasarına, itmeye ve block bedeline de uygulanır; %0'da kılıç dostun içinden geçer. Yoksa yeşil bölgede dost sendeletilebilirdi | `combat_world.gd` |
 | V-17 | Gecikme telafisi | belgede yok | Hedefin yeri saldıranın gördüğü andan alınır (en çok 0,25 sn). Block ve parry şimdiki durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir | `combat_world.gd`, `net.json` |
 | V-18 | Kopan karakter | B9 | Savaştaysa veya yerdeyse 10 sn daha dünyada kalır; olduğu yerde, baktığı yöne block tutar. Savaş dışındaysa hemen ayrılır. Süre içinde dönen oyuncu aynı karaktere geçer | `net.json`, `passive_defence.gd` |
 | V-19 | Rakip hakkında giden bilgi | B19 | Rakibin staminası, poise'ı ve reddedilen tuşları istemciye gönderilmez | `net_codec.gd` |
-| V-20 | Çevrimiçi alanın bölgesi | B17 | Bölgeler Aşama 5'te gelene dek sunucu tek bölgedir: kırmızı. "Aynı partide" seçilirse sarı | `menu.gd`, `launch_options.gd` |
+| V-20 | Çevrimiçi alanın bölgesi | B17 | Bölgeler Aşama 5'te gelene dek sunucu tek bölgedir: Kül Vadisi, sarı. "Aynı partide" bunu değiştirmez; bölge `--zone` ile seçilir | `launch_options.gd` |
+| V-21 | Kaybın kapsamı | B9 Ekipman kaybı, 11.1 | Bölge oranı kuşanılanlara uygulanır, en az bir parça düşer. Çantanın tamamı cesette kalır | `death_rules.gd` |
+| V-22 | Nesne ömrü ve sınırı | 4.1-2 | Ceset 180 sn; bölgede en çok 60 eşya, 12 ceset. Sınır aşılınca önce kimsenin görmediği, sonra sahipsiz, sonra en eski nesne silinir | `items.json` world_objects |
+| V-23 | Yere düşme | B9 Düşme ve yara | 30 sn kan kaybı. Hafif yarada kendi toparlanır (5 sn) veya yardım alır (3 sn); ağır yarada (0,75 üstü) yardım 6 sn, kendine müdahale sargı bezi ister. Bitirme 2 sn, vazgeçme 1,5 sn basılı tutmadır | `items.json` downed |
+| V-24 | Öz yorgunluğu | 11.2 | 120 sn savaş dışı süre: can üst sınırı -%20, stamina yenilenmesi -%30. Ruh bağı taşının yanında 4 kat hızlı geçer | `items.json` fatigue |
+| V-25 | Yaranın etkisi | B9, 9.21 | Baş stamina yenilenmesini, gövde can yenilenmesini, kol saldırı bedelini, bacak hızı etkiler; 0,35'ten sonra başlar | `items.json` wounds |
+| V-26 | Yeniden doğunca silah | belgede yok | Boş yuvalara ücretsiz başlangıç takımı konur; yoksa silahsız kalan oyuncu oynayamaz (yumruk 9.40 sonraki iş). Aşama 4'te satılamaz yapılmalı | `game_world.gd` |
+| V-27 | Çanta | 9.13, 9.17 | Izgara ve ağırlık gelene dek 12 yuvalık liste. Savaşta kuşanılmaz | `items.json` bag |
+| V-28 | Boss darbesi | 9.23, 9.29 | Alan darbesi parry edilemez, kaçışla geçilir. Boss 180-300 sn arasında yeniden doğar | `combat.json`, `creatures.json` |
+| V-29 | Yaratık sırası | B18 | Aynı kişiye saldıran yaratıklar vuruşlarını en az 1,5 sn arayla başlatır; kalabalık okunabilir kalır | `creatures.json` strike_gap_s |
+| V-30 | Çıkış yapan oyuncu | B9 Bağlantı kopması | Yerdeyken ayrılmak ölümdür. Kalıcı kayıt Aşama 4'te geldiği için ayrılan oyuncunun eşyası o zamana dek saklanmaz | `game_world.gd` |

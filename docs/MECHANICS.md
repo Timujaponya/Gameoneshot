@@ -30,7 +30,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
 | Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | 🟨 parti ve bölge çarpanı; bölgeler Aşama 5'te |
 | Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ✅ |
-| AoE ve boss telegraph'ı | 9.23 | 3 | ⬜ |
+| AoE ve boss telegraph'ı | 9.23 | 3 | 🟨 yer işareti ve boss darbesi; oyuncu AoE'si Aşama 6'da |
 | Kontrol etkilerinde azalan verim, ortak direnç | 9.1, 9.2 | 6 | ⬜ |
 | Kontrol bozma | 9.3 | 6 | ⬜ |
 | Cast tipleri ve kesme | B3 Cast tipleri, 9.6 | 6 | ⬜ |
@@ -48,16 +48,17 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
-| Can 0'da yere düşme, kan kaybı, kurtarma, bitirme | B9 Düşme ve yara | 3 | ⬜ |
-| Bölgesel yara | B9 Düşme ve yara | 3 | ⬜ |
-| Ceset | B9, 4.1-2 | 3 | ⬜ |
-| Yeniden doğuş noktası | 11.1 | 3 | ⬜ |
-| Öz yorgunluğu, kalıcı XP kaybı olmaması | 11.2 | 3 | ⬜ |
-| Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | ⬜ |
-| Sabit ödül havuzu | B10 Sabit havuz | 3 | ⬜ |
-| Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ⬜ |
-| Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | ⬜ |
-| Boss parçasının bölgesel hasarı | B10 Bölgesel hasar | 3 | ⬜ |
+| Can 0'da yere düşme, kan kaybı, kurtarma, bitirme | B9 Düşme ve yara | 3 | ✅ |
+| Bölgesel yara | B9 Düşme ve yara | 3 | ✅ |
+| Yaratık ve boss: fark etme, kovalama, dönme, doğuş penceresi | B18 | 3 | ✅ |
+| Ceset | B9, 4.1-2 | 3 | ✅ |
+| Yeniden doğuş noktası | 11.1 | 3 | ✅ |
+| Öz yorgunluğu, kalıcı XP kaybı olmaması | 11.2 | 3 | ✅ |
+| Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | 🟨 dört oran da testli; oyunda tek bölge var, dördü Aşama 5'te |
+| Sabit ödül havuzu | B10 Sabit havuz | 3 | ✅ |
+| Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ✅ |
+| Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | 🟨 eşya ve ceset; kamp ve yapı kendi aşamalarında |
+| Boss parçasının bölgesel hasarı | B10 Bölgesel hasar | 3 | ✅ |
 | Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ⬜ |
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ⬜ |
 | Sigorta | B9 Sigorta | 4 | ⬜ |
