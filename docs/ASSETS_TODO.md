@@ -10,10 +10,13 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Ağaç ve ruh bağı taşını bağlama | `src/game/region_view.gd` | Modeller hazır: `prop_tree_dead.glb` (6,5 m, `y` ölçeği kutu yüksekliği / 6,5), `prop_soulstone.glb`. Pivot çarpışma kutusunun merkezi | 3 |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
 | Kaynakları bağlama | `src/game/vein_views.gd` | Modeller hazır, pivot yerde: `prop_vein_iron` (damar `mat_ore`), `prop_timber`, `prop_herb` | 4 |
-| İş yerlerini bağlama | `src/game/region_view.gd` | Modeller hazır, pivot çarpışma kutusunun merkezi, ön yüz -Z: `prop_forge`, `prop_bench`, `prop_cauldron`, `prop_stall`, `prop_terminal` (`mat_glow` ışıklı) | 4 |
+| İş yerlerini bağlama | `src/game/region_view.gd` | Modeller hazır: `prop_forge`, `prop_bench`, `prop_cauldron`, `prop_stall`, `prop_terminal` (`mat_glow` ışıklı). Ön yüzleri -Z, kutunun meydana bakan yüzü +Z: modeli Y ekseninde 180° çevir. Pivot kutu merkezi ama kutunun alt 0,4 m'si gömülü: modeli 0,4 m yukarı kaldır | 4 |
 | Tüccar | `src/game/region_view.gd` | Kapsül; `chr_wanderer` yeter | 4 |
 | Yer eşyalarını bağlama | `src/game/object_views.gd` | Modeller hazır: `wpn_axe_iron` ve `wpn_pickaxe_iron` (sap -Z, balta ağzı -Y), `prop_potion` (`mat_liquid` rengi kodla), `prop_ingot`, `prop_ore`, `prop_hide`. Yerdeki kereste ve onarım takımı için model yok | 4 |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
+| Yay, ok ve kalkanı bağlama | `src/game/weapon_props.gd` | `wpn_bow` (kirişsiz, uçlar (0, 0,2, ±0,62), kiriş kodda), `wpn_arrow` (-Z boyunca, geçici ok Y boyunca olduğu için döndür; uç `mat_tip`), `wpn_shield_round` (yüzü -Z) | 6 |
+| Taret, kapan ve mayını bağlama | `src/game/fighter_view.gd`, `src/game/magic_views.gd` | `prop_turret`, `prop_snare`, `prop_mine` (`mat_glow`), pivot yerde | 6 |
+| Hortlağı bağlama | `src/game/fighter_view.gd` | `chr_wraith`, düğümleri `chr_ghoul` ile aynı. Bacak salınımını küçült (yaklaşık 0,2): tam salınımda etek ikiye ayrılıyor. Pençesi yarı saydam değil, bedenle aynı saydamlığı ver | 6 |
 
 ## Takım bağlama
 
@@ -27,7 +30,7 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 ## Üretim sırası
 
-Sıra: Aşama 6'nın ilk altı maddesi (oyuncunun elinde ve savaşta göründüğü için), Aşama 5, Aşama 6'nın kalanı. Ölçü genişlik × yükseklik × derinlik, metre.
+Sıra: Aşama 5, Aşama 6'nın kalanı. Ölçü genişlik × yükseklik × derinlik, metre.
 
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
@@ -41,12 +44,6 @@ Sıra: Aşama 6'nın ilk altı maddesi (oyuncunun elinde ve savaşta göründü�
 
 **Aşama 6** (geçici hâlleri `src/game/weapon_props.gd`, `fighter_view.gd`, `magic_views.gd`)
 
-1. `wpn_bow`: kabza ortada, kollar ∓Z boyunca, 1,25 m; kirişsiz (kirişi kod +Y tarafında çizer).
-2. `wpn_arrow`: 0,72 m; uç ayrı malzeme `mat_tip` (ahşap, demir, köz rengi kodla verilir).
-3. `wpn_shield_round`: yarıçap 0,4 m, yüzü -Z'ye, pivot ortada.
-4. `prop_turret`: üç ayaklı, yatık yaylı, 1,4 m, pivot yerde.
-5. `chr_wraith`: `chr_ghoul` ile aynı düğüm adları ve pivotlar.
-6. `prop_snare`, `prop_mine`: çap 0,6 m, pivot yerde.
 7. Av mızrağı, ateş kabı, buz mızrağı mermisi.
 8. Duman ve alev dokusu: yumuşak kenarlı, saydam, 256 px.
 9. Yetenek simgeleri: 25 adet, 64 px, adlar `data/balance/abilities.json` anahtarları.
@@ -90,3 +87,10 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/prop_vein_iron.glb` | Codex | Hayır |
 | `models/wpn_axe_iron.glb` | Codex | Hayır |
 | `models/wpn_pickaxe_iron.glb` | Codex | Hayır |
+| `models/chr_wraith.glb` | Codex | Hayır |
+| `models/prop_mine.glb` | Codex | Hayır |
+| `models/prop_snare.glb` | Codex | Hayır |
+| `models/prop_turret.glb` | Codex | Hayır |
+| `models/wpn_arrow.glb` | Codex | Hayır |
+| `models/wpn_bow.glb` | Codex | Hayır |
+| `models/wpn_shield_round.glb` | Codex | Hayır |
