@@ -124,7 +124,7 @@ Sahne:
 - [x] 7.3 İtibar ve şikâyet kaydı (B13)
 - [x] 7.4 Görüş ve gizlilik (B14, B17)
 - [x] 7.5 Muhafız ve tanıklık, ceza (B14, 12.7–12.9). Test: tanıksız suç bilinmez
-- [ ] 7.6 Lonca, yetki, depo (B15)
-- [ ] 7.7 İnşa, destek grafiği, çöküş, bakım (9.51–9.58, B15)
+- [x] 7.6 Lonca, yetki, depo (B15)
+- [x] 7.7 İnşa, destek grafiği, çöküş, bakım (9.51–9.58, B15)
 - [ ] 7.8 Kuşatma aracı ve ele geçirme (9.59–9.65)
 - [ ] 7.9 İki oyunculu denemeler, `v0.7`, son rapor

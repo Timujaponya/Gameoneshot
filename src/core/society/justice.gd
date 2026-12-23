@@ -31,6 +31,8 @@ var _defence := 0
 var _fights: Dictionary[Vector2i, Fight] = {}
 ## Teslim olan -> teslim olduğu yer.
 var _surrendered: Dictionary[int, Vector3] = {}
+## (yağmacı, yapı) -> saldırının sayıldığı son adım.
+var _raids: Dictionary[Vector2i, int] = {}
 ## Teslim olmuşa vurduğu için uyarılanlar.
 var _warned: Dictionary[int, bool] = {}
 
@@ -51,6 +53,9 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 	for pair: Vector2i in _fights.keys():
 		if _fights[pair].last + _defence < tick:
 			_fights.erase(pair)
+	for pair: Vector2i in _raids.keys():
+		if _raids[pair] < tick:
+			_raids.erase(pair)
 	for id: int in _surrendered.keys():
 		if not world.players.has(id) or world.combat.fighters[id].position.distance_to(_surrendered[id]) > SURRENDER_ROOM:
 			_surrendered.erase(id)
@@ -117,6 +122,16 @@ func commit(world: GameWorld, crime: Crime, id: int, victim: String) -> Law.Deed
 	return deed
 
 
+## Yapıya süren saldırı tek suçtur; yeni başladıysa true.
+func raid(world: GameWorld, id: int, building: int, crime: Crime, victim: String) -> bool:
+	var pair := Vector2i(id, building)
+	var is_new := not _raids.has(pair)
+	_raids[pair] = world.combat.tick + CombatRules.to_ticks(_balance.num("law.raid_s"))
+	if is_new or crime == Crime.THEFT:
+		commit(world, crime, id, victim)
+	return is_new
+
+
 ## Bu yerleşimin muhafızı bu oyuncuyu arıyor mu.
 func is_wanted(world: GameWorld, town: String, id: int) -> bool:
 	return law.is_wanted(town, world.players[id].account) and not world.combat.held.has(id)
@@ -163,7 +178,8 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 
 ## Süren bir saldırının başlatanı mı; ona vurmak savunmadır.
 func _is_aggressor(id: int) -> bool:
-	return _fights.keys().any(func(pair: Vector2i) -> bool: return pair.x == id)
+	return _fights.keys().any(func(pair: Vector2i) -> bool: return pair.x == id) \
+			or _raids.keys().any(func(pair: Vector2i) -> bool: return pair.x == id)
 
 
 ## O an gören her yerleşimin dosyasına yazar. surrendered: vurulan teslim olmuşsa numarası; ilkinde uyarılır.

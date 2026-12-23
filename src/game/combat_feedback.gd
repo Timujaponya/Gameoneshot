@@ -74,6 +74,11 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			if event.ability == 0:
 				_freeze(event.source, Balance.num("feel.hit_stop_block_s"))
 			_burst(at, Color(0.55, 0.55, 0.52), 14, 3.0, 0.035)
+		Type.CRUMBLED:
+			_play(&"hit_heavy", at)
+			_play(&"wall", at)
+			camera.add_shake(0.25)
+			_burst(at, Color(0.42, 0.38, 0.33), 60, 4.0, 0.14)
 		Type.STAGGERED:
 			_play(&"stagger", at)
 		Type.DODGED, Type.JUMPED:

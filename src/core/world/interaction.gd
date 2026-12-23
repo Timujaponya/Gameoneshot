@@ -2,7 +2,7 @@ class_name Interaction
 extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
-enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE }
+enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -14,6 +14,9 @@ class Scene:
 	var objects: Dictionary[int, WorldObject] = {}
 	var veins: Dictionary[int, ResourceNodes.Vein] = {}
 	var tents: Dictionary[int, Campsites.Tent] = {}
+	var buildings: Buildings
+	## (Building, Piece) -> bana açık mı.
+	var opens: Callable
 	var layout: RegionLayout
 	## Chart.stages; boşsa araştırılacak yer aranmaz.
 	var stages: PackedByteArray = []
@@ -51,6 +54,13 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	var station := layout.station_near(me.position, reach + STATION_EXTRA)
 	if station >= 0:
 		return _create(Kind.STATION, station)
+	if scene.buildings:
+		var aimed := scene.buildings.aimed(me, func(piece: Piece) -> bool: return Buildings.USABLE.has(piece.kind))
+		if not aimed.is_empty():
+			var is_free: bool = aimed[1].kind == Piece.Kind.BANNER or scene.opens.call(aimed[0], aimed[1])
+			return _create(Kind.STRUCTURE if is_free else Kind.BREAK, aimed[1].kind)
+		if not scene.buildings.rubble_near(me.position, reach).is_empty():
+			return _create(Kind.CLEAR, 0)
 	best_distance = reach
 	for site in scene.veins:
 		var distance := me.position.distance_to(layout.sites[site].position)
@@ -87,14 +97,17 @@ static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
 	return _create(Kind.RITUAL, me.id)
 
 
-## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek, yerdeyken vazgeçmek (B9 Düşme ve yara).
+## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek ya da önündeki hasarlı parçayı onarmak (9.56), yerdeyken
+## vazgeçmek (B9 Düşme ve yara).
 static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dictionary[int, FighterDef],
-		reach: float) -> Interaction:
+		reach: float, can_mend: bool = false) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
 		return _create(Kind.GIVE_UP, me.id)
 	var wounded := _nearest_downed(me, fighters, defs, reach)
+	if wounded < 0 and can_mend:
+		return _create(Kind.MEND, me.id)
 	return _create(Kind.FINISH, wounded) if wounded >= 0 else Interaction.new()
 
 

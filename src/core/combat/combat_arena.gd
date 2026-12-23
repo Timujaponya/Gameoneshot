@@ -14,6 +14,9 @@ class Box:
 	var yaw: float
 	## Görünümün hangi modeli çizeceği ("stone", "tree", "wood"); kuralları etkilemez.
 	var look := "stone"
+	## Yapı parçasıysa Piece; dünyanın kendi engellerinde null.
+	var owner: RefCounted
+	var cells: Array[Vector2i] = []
 
 	func to_local(point: Vector3) -> Vector3:
 		return (point - center).rotated(Vector3.UP, -yaw)
@@ -39,7 +42,7 @@ const CELL_MARGIN := 1.0
 var _cells: Dictionary[Vector2i, Array] = {}
 
 
-func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "stone") -> void:
+func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "stone") -> Box:
 	var box := Box.new()
 	box.center = center
 	box.size = size
@@ -53,6 +56,26 @@ func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "s
 	for x in range(low.x, high.x + 1):
 		for z in range(low.y, high.y + 1):
 			_cells.get_or_add(Vector2i(x, z), []).append(box)
+			box.cells.append(Vector2i(x, z))
+	return box
+
+
+func remove_box(box: Box) -> void:
+	boxes.erase(box)
+	for cell in box.cells:
+		_cells[cell].erase(box)
+
+
+## Noktanın içinde ya da en çok margin kadar uzağında olduğu en yakın kutu; yoksa null.
+func box_at(point: Vector3, margin: float) -> Box:
+	var best: Box = null
+	for box: Box in _cells.get(_cell(point), []):
+		var local := box.to_local(point)
+		var distance := local.distance_to(local.clamp(box.size * -0.5, box.size * 0.5))
+		if distance <= margin:
+			margin = distance
+			best = box
+	return best
 
 
 ## Arazinin üstüne oturan kutu; sunk kadarı toprağa gömülür.

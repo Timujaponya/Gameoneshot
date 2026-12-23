@@ -12,6 +12,8 @@ class Session:
 	var fighter_id := 0
 	## Bu bağlantıya haritanın tamamı gitti mi.
 	var has_chart := false
+	## Bu bağlantıya gönderilen yapılar -> sürümü; işaret, sahibinin gözünden mi gönderildiği.
+	var buildings: Dictionary[int, int] = {}
 	## Bağlı değilse 0.
 	var peer := 0
 	var token: PackedByteArray
@@ -50,6 +52,7 @@ var _object_range := 0.0
 var _max_objects := 0
 var _camp_range := 0.0
 var _max_camps := 0
+var _building_range := 0.0
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
@@ -68,6 +71,7 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_max_objects = int(balance.num("net.max_objects"))
 	_camp_range = balance.num("camp.seen_range")
 	_max_camps = int(balance.num("camp.max_seen"))
+	_building_range = balance.num("building.seen_range")
 	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
 	world = game.combat
 	_save = save
@@ -214,6 +218,7 @@ func _greet(peer: int, hello: Array) -> void:
 		game.add_player(session.fighter_id, account_of(session.token))
 		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
 	session.has_chart = false
+	session.buildings.clear()
 	session.last_event = _event_number
 	session.heard_at = _now
 	var player := game.players[session.fighter_id]
@@ -222,6 +227,7 @@ func _greet(peer: int, hello: Array) -> void:
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
+	player.open_piece = null
 
 	var welcome := NetMessages.Welcome.new()
 	welcome.id = session.fighter_id
@@ -295,7 +301,27 @@ func _broadcast() -> void:
 			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range:
 				message.fields.append(field)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
+		_send_buildings(session, message.own.position)
 		_send_news(session)
+
+
+## Yakındaki değişmiş yapılar. Uzaklaşan oyuncunun bildiği eski hâli durur, dönünce yenilenir.
+func _send_buildings(session: Session, at: Vector3) -> void:
+	var mine := game.buildings.guild_id(game, session.fighter_id)
+	for building: Building in game.buildings.all.values():
+		if building.origin.distance_to(at) > _building_range:
+			continue
+		var is_mine := mine != 0 and building.guild == mine
+		var version := building.revision * 2 + int(is_mine)
+		if session.buildings.get(building.id, -1) != version:
+			session.buildings[building.id] = version
+			_transport.send(session.peer, NetCodec.building(building, is_mine), true)
+	for id: int in session.buildings.keys():
+		if not game.buildings.all.has(id):
+			session.buildings.erase(id)
+			var gone := Building.new()
+			gone.id = id
+			_transport.send(session.peer, NetCodec.building(gone, false), true)
 
 
 ## Yalnızca sahibini ilgilendirenler, değiştikçe. Sıra önemlidir: takas ve iş yeri çantadaki sıralara bakar.

@@ -1,0 +1,37 @@
+{
+  "building": {
+    "_kural": "B15 Loncalar ve yapılar, 9.51–9.58, 9.65 (ÖNERİ, V-69, V-70). cost: malzeme adedi. toughness: ahşap parçanın dayandığı hasar; stuff: malzemenin buna çarpanı; against: hasar türünün malzemeye işleyen payı (blast patlama, siege kuşatma mermisi). upkeep * parça ^ upkeep_growth: bir oyun gününün bakımı; grace_days ödenmeden sonra yıpranma, abandon_days sonra terk edilmiş sayılma. mend_cost, patch_cost: güvendeki ve savaştaki onarımın parça maliyetine oranı. claim_s: sancağın yanında kesintisiz hâkimiyet; claim_cost: işgalin bedeli",
+    "cost": { "foundation": 4, "wall": 4, "gate": 5, "floor": 3, "stair": 4, "pillar": 2, "plate": 2, "chest": 4, "banner": 3, "workshop": 10 },
+    "toughness": { "foundation": 900, "wall": 420, "gate": 340, "floor": 300, "stair": 300, "pillar": 260, "plate": 320, "chest": 160, "banner": 500, "workshop": 220 },
+    "stuff": { "wood": 1.0, "stone": 2.2, "metal": 1.6 },
+    "against": {
+      "wood": { "slash": 0.6, "pierce": 0.25, "blunt": 0.7, "blast": 1.0, "siege": 1.0 },
+      "stone": { "slash": 0.05, "pierce": 0.03, "blunt": 0.25, "blast": 0.4, "siege": 1.0 },
+      "metal": { "slash": 0.1, "pierce": 0.1, "blunt": 0.3, "blast": 0.5, "siege": 0.8 }
+    },
+    "max_pieces": 160,
+    "max_per_guild": 3,
+    "town_distance": 60.0,
+    "clearance": 24.0,
+    "spacing": 90.0,
+    "seen_range": 140.0,
+    "chest": [8, 6],
+    "break_s": 10.0,
+    "clear_s": 3.0,
+    "mend_s": 4.0,
+    "mend_cost": 0.4,
+    "patch_cost": 0.8,
+    "rubble_s": 1800.0,
+    "rubble_gives": 1,
+    "max_rubble": 24,
+    "falling_damage": 25.0,
+    "upkeep": 0.8,
+    "upkeep_growth": 1.35,
+    "grace_days": 1.0,
+    "abandon_days": 3.0,
+    "decay_per_day": 0.15,
+    "claim_s": 180.0,
+    "claim_cost": 60,
+    "claim_range": 10.0
+  }
+}

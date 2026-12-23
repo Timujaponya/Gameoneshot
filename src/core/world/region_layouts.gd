@@ -344,6 +344,7 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 		["gate", "Öz kapısı", Vector3(9.6, 0, -2.6), Vector3(1.8, 3.2, 0.5)],
 		["board", "Görev panosu", Vector3(-9.8, 0, 3.6), Vector3(2.0, 2.2, 0.4)],
 		["guard", "Muhafız karakolu", Vector3(3.0, 0, 6.4), Vector3(1.8, 1.2, 0.8)],
+		["registry", "Lonca kâtibi", Vector3(10.5, 0, -7.0), Vector3(1.6, 1.1, 0.8)],
 	]:
 		_add_station(layout, entry[0], entry[1], town, at, entry[2], entry[3])
 	for i in range(1, 13):

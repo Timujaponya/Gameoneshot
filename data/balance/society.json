@@ -27,6 +27,14 @@
     "max_mercenaries": 6,
     "raid_s": 60.0
   },
+  "guild": {
+    "_kural": "B15 Yönetim (ÖNERİ, V-68). fee: kuruluş ücreti. proposal_s: önergenin oylamada kaldığı süre",
+    "fee": 100,
+    "name_length": 24,
+    "max_members": 40,
+    "max_proposals": 8,
+    "proposal_s": 172800.0
+  },
   "reputation": {
     "_kural": "B13 İtibar ve dolandırıcılığa karşı (ÖNERİ, V-65). evidence_range: kanıtta görünen oyuncuların uzaklığı; evidence_max: saklanan kanıt sayısı",
     "evidence_range": 40.0,
@@ -44,6 +52,7 @@
     "_kural": "B14, 12.2, 12.7–12.9 (ÖNERİ, V-67). zones: yasanın işlediği ilk risk bölgeleri. defence_s: saldırganın son vuruşundan sonra karşılık vermenin savunma sayıldığı süre. told: tek anlatının inandırıcılığı, told_more: her ek tanık, told_max: anlatının tavanı; proof_support: kavgayı gösteren görüntü; holy_support: yalan sınayan muhafıza anlatılmış olması. mark_at: arananlar listesine giriş. proof: hüküm için gereken; fine, damages: para cezası ve tazminat; hours: nezaret (gerçek saat), toplamı law.hours sınırında (12.8). reward: katilin başına kasadan konan",
     "zones": 2,
     "defence_s": 20.0,
+    "raid_s": 120.0,
     "memory_s": 259200.0,
     "case_s": 259200.0,
     "told": 0.45,

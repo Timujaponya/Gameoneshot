@@ -103,3 +103,66 @@ func test_told_crime_needs_two_witnesses() -> void:
 	bora.request(Op.REPORT, -1, 0, 77 | Law.Crime.THEFT << 16)
 	run(30)
 	check(server.game.society.justice.law.is_wanted("Külkapı", "suçlu"), "iki tanık yetmedi")
+
+
+func test_guild_builds_and_a_rival_breaks_in_and_takes_over() -> void:
+	_open(ada, "registry", -0.6)
+	_open(bora, "registry", 0.6)
+	check_eq(ada.stall.kind, "registry", "kâtip açılmadı")
+	ada.request(Op.FOUND_GUILD, -1, 0, 0, "Kül Bekçileri")
+	bora.request(Op.FOUND_GUILD, -1, 0, 0, "Taş Kırıcılar")
+	run(40)
+	check_eq(ada.stall.view.get("name"), "Kül Bekçileri", "lonca ekranda yok")
+	check(not str(bora.stall.view).contains("Kül"), "üyelik sızdı (12.6)")
+
+	var site := _free_ground()
+	_put(ada, site)
+	for i in 4:
+		server.game.give(ada.id, server_item("wood", 10))
+	run(30)
+	ada.request(Op.BUILD, -1, 0, Piece.Kind.FOUNDATION)
+	run(20)
+	ada.request(Op.BUILD, -1, 0, Piece.Kind.BANNER)
+	run(30)
+	check_eq(ada.buildings.all.size(), 1, "yapı kurana görünmüyor")
+	var one: Building = server.game.buildings.all.values()[0]
+	check(ada.buildings.all[one.id].is_mine, "sahibi kendi yapısını tanımıyor")
+
+	_put(bora, site + Vector3(0, 0, 0.6))
+	_put(ada, site + Vector3(60, 0, 0))
+	run(60)
+	check_eq(bora.buildings.all[one.id].pieces.size(), 2, "yapı rakibe görünmüyor")
+	check(not bora.buildings.all[one.id].is_mine, "rakip sahip sanıldı")
+	server.game.buildings.strike(server.game, one.center_of(one.find(Piece.Kind.BANNER)), 60.0, "slash", bora.id, server.game._queued)
+	run(30)
+	check(told[ada.id].has(Note.UNDER_ATTACK), "saldırı haberi gitmedi")
+	bora.request(Op.OPEN, -1, 0, GameWorld.STRUCTURE_PLACE)
+	run(30)
+	check_eq(bora.stall.kind, "banner", "sancak açılmadı")
+	bora.request(Op.CLAIM)
+	run(30)
+	check(told[ada.id].has(Note.BANNER_CONTESTED), "el koyma haberi gitmedi")
+	one.claim_ticks = CombatRules.to_ticks(balance.num("building.claim_s")) - 60
+	run(120)
+	check_eq(one.guild, server.game.society.hall.guilds.of(server.game.players[bora.id].account).id, "yapı el değiştirmedi")
+	check(bora.buildings.all[one.id].is_mine and told[ada.id].has(Note.BANNER_LOST), "sonuç istemcilere ulaşmadı")
+
+
+func server_item(key: String, count: int) -> Item:
+	return Item.create(ItemCatalog.shared(balance).by_key(key), 1.0, count)
+
+
+## Kuralların yapıya izin verdiği düz bir yer.
+func _free_ground() -> Vector3:
+	var probe := FighterState.new()
+	probe.yaw = real(ada).yaw
+	for x in range(-90, 91, 6):
+		for z in range(-90, 91, 6):
+			probe.position = Vector3(x, server.world.arena.ground_height(Vector3(x, 50, z)), z)
+			if server.world.arena.push_out(probe.position, 2.0, 1.8).distance_to(probe.position) > 0.01:
+				continue
+			var plan := server.game.buildings.plan(probe)
+			if server.game.buildings._may_settle(server.game, plan.origin) and server.game.buildings._is_level(plan, Vector4i.ZERO):
+				return probe.position
+	check(false, "yapı yeri yok")
+	return Vector3.ZERO

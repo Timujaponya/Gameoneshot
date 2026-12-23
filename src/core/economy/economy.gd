@@ -49,6 +49,9 @@ func step(world: GameWorld) -> void:
 		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
 			player.open_station = -1
 			player.is_stall_changed = true
+		if player.open_piece and _open_structure(world, id) == null:
+			player.open_piece = null
+			player.is_stall_changed = true
 		if player.open_tent != 0:
 			if _open_tent(world, id) == null:
 				player.open_tent = 0
@@ -83,6 +86,9 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 	var item := player.inventory.in_bag(index)
 	match op:
 		Op.OPEN:
+			if target == GameWorld.STRUCTURE_PLACE:
+				return _open_piece(world, id)
+			player.open_piece = null
 			if target >= GameWorld.TENT_PLACE:
 				var tent: Campsites.Tent = world.camps.all.get(target - GameWorld.TENT_PLACE)
 				if tent == null or not tent.is_open_to(id) or not _is_by_tent(world, id, tent):
@@ -107,6 +113,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 		Op.CLOSE:
 			player.open_station = -1
 			player.open_tent = 0
+			player.open_piece = null
 			return true
 		Op.CRAFT:
 			return _craft(world, id, target)
@@ -356,6 +363,8 @@ func _collect(world: GameWorld, id: int, index: int) -> bool:
 func _open_chest(world: GameWorld, id: int) -> Inventory:
 	if world.combat.fighters[id].in_combat():
 		return null
+	if world.players[id].open_piece:
+		return world.players[id].open_piece.chest
 	var tent := _open_tent(world, id)
 	return tent.chest if tent else chest_of(world.players[id], world)
 
@@ -441,9 +450,34 @@ func _is_by_tent(world: GameWorld, id: int, tent: Campsites.Tent) -> bool:
 	return world.combat.fighters[id].position.distance_to(tent.position) <= _reach
 
 
+## Önündeki sandığı, sancağı ya da atölyeyi açar (B15).
+func _open_piece(world: GameWorld, id: int) -> bool:
+	var found := world.buildings.aimed(world.combat.fighters[id], func(piece: Piece) -> bool:
+		return Buildings.USABLE.has(piece.kind) and piece.kind != Piece.Kind.GATE)
+	if found.is_empty() or (found[1].kind != Piece.Kind.BANNER and not world.buildings.is_open_to(world, found[0], found[1], id)):
+		return false
+	var player := world.players[id]
+	player.open_station = -1
+	player.open_tent = 0
+	player.open_piece = found[1]
+	player.is_stall_changed = true
+	return true
+
+
+## Açık parçanın yapısı; parça yıkıldıysa ya da uzaklaşıldıysa null.
+func _open_structure(world: GameWorld, id: int) -> Building:
+	var piece := world.players[id].open_piece
+	for building: Building in world.buildings.all.values():
+		if building.pieces.get(piece.slot) == piece:
+			return building if building.distance_to(piece, world.combat.fighters[id].position + Vector3.UP) < _reach else null
+	return null
+
+
 func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
 	for player: WorldPlayer in world.players.values():
 		if player.open_station >= 0 and chest_of(player, world) == chest:
+			player.is_stall_changed = true
+		if player.open_piece and player.open_piece.chest == chest:
 			player.is_stall_changed = true
 		if player.open_tent != 0 and world.camps.all.has(player.open_tent) and world.camps.all[player.open_tent].chest == chest:
 			player.is_stall_changed = true
@@ -613,5 +647,7 @@ func is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
 		if tent.is_open_to(id) and _is_by_tent(world, id, tent) \
 				and kinds.any(func(kind: String) -> bool: return Campsites.crafts(tent, kind)):
 			return true
+	if (kinds.has("forge") or kinds.has("bench")) and world.buildings.has_workshop(world, id):
+		return true
 	var station := world.layout.station_near(world.combat.fighters[id].position, _reach, kinds)
 	return station >= 0 and not world.society.justice.is_barred(world, id, station)
