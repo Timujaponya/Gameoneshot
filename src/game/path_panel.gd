@@ -52,6 +52,7 @@ func refresh() -> void:
 		var made := UiKit.button(tabs, path.name, _view.bind(path.id))
 		made.add_theme_color_override("font_color", UiKit.QUALITY[3] if path.id == _path else (UiKit.TEXT if path.id == _viewed else UiKit.DIM))
 	_show_path(_book.path_of(_viewed))
+	_show_loadouts()
 	_column.add_child(HSeparator.new())
 	_show_skills()
 
@@ -93,6 +94,27 @@ func _show_ability(ability: AbilityDef) -> void:
 	if ability.blood > 0.0:
 		cost.append("%d can" % roundi(ability.blood))
 	UiKit.row_label(_column, "%s (%s, %d sn): %s" % [ability.name, ", ".join(cost), roundi(ability.cooldown * CombatRules.DT), ability.text])
+
+
+## Kayıtlı dizilimler (9.16).
+func _show_loadouts() -> void:
+	if _path == 0:
+		return
+	var catalog := ItemCatalog.shared(Balance)
+	for i in Loadout.COUNT:
+		var one := _growth.loadouts[i]
+		var line := UiKit.row(_column)
+		var parts: PackedStringArray = []
+		if one.path != 0:
+			parts.append(_book.path_of(one.path).name)
+			if one.mastery != 0:
+				parts.append(_book.mastery_of(one.mastery).name)
+			for id: int in [one.weapon, one.spare]:
+				if catalog.by_id(id):
+					parts.append(catalog.by_id(id).name)
+		UiKit.row_label(line, "Dizilim %d: %s" % [i + 1, ", ".join(parts) if one.path != 0 else "boş"], UiKit.TEXT if one.path != 0 else UiKit.DIM)
+		UiKit.button(line, "Şimdikini kaydet", func() -> void: asked.emit(Op.SAVE_LOADOUT, -1, 0, i))
+		UiKit.button(line, "Uygula", func() -> void: asked.emit(Op.USE_LOADOUT, -1, 0, i), one.path != 0)
 
 
 func _show_skills() -> void:

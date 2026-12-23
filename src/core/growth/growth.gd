@@ -13,12 +13,18 @@ var companion := 0.0
 var xp: PackedFloat32Array = []
 var surpass: PackedInt32Array = []
 var craft: PackedInt32Array = []
+## Meslek başına alınmış dönüm noktası ödülü sayısı (B8).
+var milestones: PackedInt32Array = []
+var loadouts: Array[Loadout] = []
 
 
 func _init(book: SkillBook) -> void:
 	xp.resize(book.all.size())
 	surpass.resize(book.all.size())
 	craft.resize(book.all.size())
+	milestones.resize(book.all.size())
+	for i in Loadout.COUNT:
+		loadouts.append(Loadout.new())
 
 
 func general_level(book: SkillBook, explored: int) -> int:
@@ -43,12 +49,14 @@ func free_craft(book: SkillBook, explored: int) -> int:
 	return book.craft_points(general_level(book, explored)) - _sum(craft)
 
 
-func is_mastery_open(book: SkillBook, wanted: int, abilities: AbilityBook) -> bool:
+## on_path: sınıfla birlikte değişecekse yeni sınıf; 0 şimdiki.
+func is_mastery_open(book: SkillBook, wanted: int, abilities: AbilityBook, on_path: int = 0) -> bool:
+	var wanted_path := on_path if on_path != 0 else path
 	var branch := abilities.mastery_of(wanted)
-	if branch == null or branch.ability == null or branch.path != path:
+	if branch == null or branch.ability == null or branch.path != wanted_path:
 		return false
 	for skill in book.all:
-		if skill.path == path:
+		if skill.path == wanted_path:
 			return level(skill, book) >= book.mastery_from
 	return false
 

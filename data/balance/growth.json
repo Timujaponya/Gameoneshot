@@ -18,6 +18,10 @@
     "count": 5,
     "money": 300
   },
+  "milestones": {
+    "_kural": "B8 karakter başına bir kez kazanılan kilometre taşı ödülleri (ÖNERİ). trade: her meslekte [seviye, eşya, adet]; güç vermez, araç ve malzeme verir. Süresi yoktur, geç başlayan da aynı yolla alır",
+    "trade": [[5, "repair_kit", 3], [15, "essence_shard", 2], [30, "essence_shard", 4], [50, "essence_shard", 8]]
+  },
   "growth_xp": {
     "_kural": "B8 (ÖNERİ). Yalnızca anlamlı kullanım: XP karşıdakinin zorluğuyla (threat = canı / 100, [threat_min, threat_max]) çarpılır; kukla, dost ve Inner Domain XP vermez. Aynı oyuncuyla uğraşmak giderek az verir: rival_half XP'de yarıya iner, saniyede rival_rest kadar unutulur",
     "damage": 0.25,

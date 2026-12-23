@@ -179,6 +179,14 @@ func station_near(at: Vector3, reach: float, kinds: Array[String] = []) -> int:
 	return best
 
 
+## Terminali olan ilk yerleşim; hiç yoksa boş.
+func first_town() -> String:
+	for station in stations:
+		if station.kind == "terminal":
+			return station.town
+	return ""
+
+
 ## Yerleşimin terminali; o yerleşim yoksa ilk terminal, hiç yoksa -1.
 func terminal_in(town: String) -> int:
 	var first := -1

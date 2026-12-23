@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 17
+const VERSION := 18
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -255,6 +255,10 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 		out.put_float(player.growth.xp[i])
 		out.put_u16(player.growth.surpass[i])
 		out.put_u8(player.growth.craft[i])
+		out.put_u8(player.growth.milestones[i])
+	for one in player.growth.loadouts:
+		for value: int in [one.path, one.mastery, one.weapon, one.spare]:
+			out.put_u8(value)
 	return out.data_array
 
 
@@ -267,6 +271,12 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
 		message.xp[i] = reader.real()
 		message.surpass[i] = reader.u16()
 		message.craft[i] = reader.u8()
+		message.milestones[i] = reader.u8()
+	for one in message.loadouts:
+		one.path = reader.u8()
+		one.mastery = reader.u8()
+		one.weapon = reader.u8()
+		one.spare = reader.u8()
 	return message if reader.is_done() else null
 
 
