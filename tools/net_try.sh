@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Ayrı süreçlerde ekransız bir sunucu ve iki bot istemci çalıştırır, sonunda özetlerini yazar.
 #   tools/net_try.sh [süre sn] [gidiş dönüş ms] [dalgalanma ms] [kayıp %] [kapı]
-# HARITA=vale verilirse Kül Vadisi, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
-# (son yarım saniyedeki olaylar dışında); vadide istemci yalnızca çevresindekileri görür.
+# HARITA=world ya da vale verilirse o harita, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
+# (son yarım saniyedeki olaylar dışında); ötekilerde istemci yalnızca çevresindekileri görür.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 godot="${GODOT:-godot}"
@@ -10,7 +10,7 @@ seconds="${1:-30}"
 port="${5:-24555}"
 logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
-"$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 3))" > "$logs/server.txt" 2>&1 &
+"$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 10))" > "$logs/server.txt" 2>&1 &
 sleep 1
 for i in 1 2; do
 	"$godot" --headless --path . -- --connect=127.0.0.1 --port="$port" --profile= --bot \

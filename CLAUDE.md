@@ -9,11 +9,11 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | İş | Komut |
 |---|---|
 | Godot'yu kur (bulut/Linux) | `tools/install_godot.sh` (`~/.local/bin` PATH'te olmalı) |
-| Bütün testler | `tools/test.sh` |
+| Bütün testler | `tools/test.sh` (dosyalar paralel, `ISCI=4` süreç sayısı; yaklaşık 1 dk) |
 | Adı eşleşen testler | `tools/test.sh dodge` |
 | Oyunu çalıştır | `godot --path .` |
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
-| Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=vale` konursa bölgede |
+| Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
@@ -23,7 +23,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
-- `src/core/world/`: bölge, yaratık, ölüm ve yeniden doğuş (`GameWorld`); `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
+- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim, kamp, keşif, Inner Domain; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
 - `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).

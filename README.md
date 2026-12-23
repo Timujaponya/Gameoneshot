@@ -20,17 +20,28 @@ Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda ya
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
 V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
 
-### Kül Vadisi
+### Dünya
 
-**Sunucu kur ve oyna** seni Külkapı yerleşimine koyar; tek başına da oynanır. Üç yuvada gulyabaniler, uzaktaki yıkıntıda
-Bekçi bekler. Ek tuşlar: **E** yerdekini al, ruh bağı taşına bağlan, basılı tutunca yardım et veya toparlan;
+**Sunucu kur ve oyna** seni yeşil bölgedeki Akçapınar'a koyar; tek başına da oynanır. Haritanın güneybatısı yeşil, güneydoğusu
+sarı, kuzeybatısı kırmızı, kuzeydoğusu siyahtır. Risk arttıkça ölünce kaybettiğin parça, partideki dost ateşi, yaratıklar ve
+ödül büyür; bölge adı ekranın üstünde yazar. **M** haritayı açar: yalnızca gittiğin yerler görünür, adlı yerleri **E** (basılı)
+ile araştırırsın. Dağ soğuktur; kürk giy ya da **Kamp takımı** kurup ateş yak. Ateşin uzaktan görünür.
+
+Kasabadaki **Öz kapısı** ya da savaş dışında **B** (basılı) seni Inner Domain'ine götürür: orada kimse sana zarar veremez, deponu
+kullanır ve üretirsin. Çıkınca girdiğin yere dönersin. **Y** yanındaki oyuncuyu davet eder.
+
+Yalnız Kül Vadisi'ni açmak için `Gameoneshot.exe -- --host --map=vale --world=vadi`.
+
+### Dövüş ve ölüm
+
+Adlı yuvalarda gulyabaniler, Kül Vadisi'nin yıkıntısında Bekçi, siyah bölgedeki Kor Avlusu'nda Kor Bekçi bekler. Ek tuşlar: **E** yerdekini al, ruh bağı taşına bağlan, basılı tutunca yardım et veya toparlan;
 **G** (basılı) yerdekini bitir, yerdeysen vazgeç; **I** çanta. Kırmızı daire yere inecek darbeyi gösterir, kaçışla çık.
 Ölünce çantan ve kuşandıklarının bir kısmı cesedinde kalır; üç dakika içinde dönüp alabilirsin, başkası da alabilir.
 
 ### Üretim ve ticaret
 
-Kayanın dibindeki damarı, ağacın dibindeki kütüğü ve kanotunu **E** (basılı) ile topla. Külkapı'daki örs, tezgâh ve kazanın
-yanında **E** üretim ekranını açar; **C** sargı bezi gibi elde yapılanları gösterir. Ürettiğini **Tüccar Mera**'ya sat ya da
+Kayanın dibindeki damarı, ağacın dibindeki kütüğü ve kanotunu **E** (basılı) ile topla. Kasabalardaki örs, tezgâh ve kazanın
+yanında **E** üretim ekranını açar; **C** sargı bezi gibi elde yapılanları gösterir. Ürettiğini tüccara sat ya da
 **Pazar terminali**'nde fiyatını yazıp ilana koy. Yanındaki oyuncuyla **T** takas açar. **1** ve **2** iksir içirir.
 Çantada (**I**) eşyayı seçince yapabileceklerin altında yazar.
 

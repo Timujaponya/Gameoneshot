@@ -8,7 +8,7 @@
 | 2. Çevrimiçi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.2, commit `2c59ba0` |
 | 3. Küçük döngü | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.3, commit `9f43177` |
 | 4. Üretim ve ekonomi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.4, commit `d761de9` |
-| 5. Dünya | Başlamadı | |
+| 5. Dünya | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.5, commit `c280190` |
 | 6. Karakter | Başlamadı | |
 | 7. Toplum | Başlamadı | |
 
@@ -109,11 +109,41 @@ ekran kartında kare hızı. İki bot Bekçi'yi çevrimiçi yenerken görülmedi
 **Bilinen sınır:** kaynaklar, iş yerleri, tüccar, ağaç, ruh taşı ve çoğu yer eşyası hâlâ geçici şekil. Elektrik kesilirse en çok
 son 20 saniye yiter. Parola yoktur; `kimlik.json` silinirse karaktere dönülemez.
 
+## Aşama 5
+
+**Ölçüt:** bölgelerin kayıp ve dost ateşi oranları farklı çalışıyor. **Sağlandı.** Sürüm commit'i: `c280190`
+
+Aynı partideki iki istemci, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpla dört bölgede aynı şeyi yaptı (`test_net_zones.gd`):
+
+| | Yeşil | Sarı | Kırmızı | Siyah |
+|---|---|---|---|---|
+| Parti arkadaşına bir vuruşun hasarı | 0 | 3,9 | 15,8 | 15,8 |
+| Ölünce düşen parça (4 parçadan) | 1 | 2 | 3 | 4 |
+
+- 480 metrelik kesintisiz dünya: dört dilim, dört yerleşim, bölgeye göre yaratık, damar ve ganimet; bölge adı ekranda.
+- Sisli harita, mini harita, dört keşif aşaması; gün döngüsü, biyom sıcaklığı, üşüme; ateşli ve sandıklı kamp.
+- Inner Domain: kapı veya ritüel, davet, kişisel depo, çıkınca girilen yere dönüş. Kasabada banka, karakolda depo.
+- 255 test var. Hepsi CI'da (Linux, Windows) geçiyor.
+- `HARITA=world tools/net_try.sh 40 100 20 2` (ayrı süreçler): sunucu ve iki bot istemci aynı sayıları gördü
+  (9 isabet, 2 düşme, 2 ölüm, 3 alınan eşya), tuştan onaya yaklaşık 200 ms.
+- `tools/economy_try.sh` dünyada: botlardan biri beş eşya üretip iki satış yaptı ve bir ilan verdi. Diğeri yolda öldüğü için
+  satış yapamadı. Sunucu `kill -9` ile öldürülüp açıldı; ikisi de aynı parayla (13 ve 0) döndü.
+- Kamp, harita, kapı, oda, depo ve banka ekranları gerçek tuş ve tıklamayla sanal ekranda denendi.
+- Windows `.exe` alındı; paketinin içeriği Linux'ta ekransız sunucu ve istemci olarak hatasız bağlandı.
+
+**Denenmedi:** insan eliyle oynanış, bölgelerin zorluk dengesi, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta
+açılması, gerçek ekran kartında kare hızı (dünya öncekinden çok büyük, yazılımsal çizimde yavaş), 4 saatlik günün ve 30 dakikalık
+kamp ömrünün gerçek zamanda geçmesi (testler süreyi hızlandırır).
+
+**Bilinen sınır:** kamp, kapılar, oda, kuleler ve biyom ağaçları geçici şekil. Keşif XP'si birikir ama Aşama 6'ya kadar harcanmaz.
+Harita çizme ve satma, mevsim ve yağış yok.
+
 ## Sonraki thread için
 
 - Önce [CLAUDE.md](../CLAUDE.md) ve [TECH.md](TECH.md) (Savaş çekirdeği bölümü), sonra [PLAN.md](PLAN.md) içindeki sıradaki aşama.
 - Yeni bulut ortamında `tools/install_godot.sh`; ekran görüntüsü için ayrıca `apt-get update && apt-get install -y mesa-vulkan-drivers`.
-- Aşama 5: bölge bugün sunucu başına tektir (`--zone`, V-20); dört bölge gelince kayıp, dost ateşi ve teslimat ücreti konuma göre
-  okunmalı. Yeni kalıcı alan `WorldSave`'e eklenir ve sürümü artar; `test_save.gd` gidiş dönüşü sınar.
+- Aşama 6: keşif XP'si `Cartography`'de birikiyor. Yeni kalıcı alan eklenince `SaveFile` sürümü artar; `test_save.gd` gidiş
+  dönüşü sınar. Bölge `RiskZones`'tan konumla okunur, sabit bölge varsayma.
+- İş yerini türüyle ararken oda içindekiler (`room >= 0`) sonda gelir; bu sırayı bozma.
 - Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); tek paket yaklaşık 1400 bayttır.
 - `data/balance/` içindeki bir bölüm yalnızca tek dosyada olabilir. Saldırı değerleri `combat.json`, his değerleri `feel.json`.

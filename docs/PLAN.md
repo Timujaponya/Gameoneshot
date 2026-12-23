@@ -92,13 +92,13 @@ Sahne:
 
 **Bitti:** bölgelerin kayıp ve dost ateşi oranları farklı çalışıyor.
 
-- [ ] 5.1 Dilim biçiminde dört bölge, bölge şeridi (B17, B19)
-- [ ] 5.2 Kayıp, dost ateşi, ödül ve zorluğun bölgeden okunması. Test: dört bölge ayrı ayrı
-- [ ] 5.3 Keşif haritası ve keşif XP'si (10.1, 10.11, 10.18, 10.20–10.24)
-- [ ] 5.4 Gün döngüsü, biyom, sıcaklık (B17)
-- [ ] 5.5 Kamp ve ömrü (10.12–10.15)
-- [ ] 5.6 Inner Domain: ritüel, davet, depo, girilen yere dönüş (B7, 10.36)
-- [ ] 5.7 `v0.5`
+- [x] 5.1 Dilim biçiminde dört bölge, bölge şeridi (B17, B19)
+- [x] 5.2 Kayıp, dost ateşi, ödül ve zorluğun bölgeden okunması. Test: dört bölge ayrı ayrı
+- [x] 5.3 Keşif haritası ve keşif XP'si (10.1, 10.11, 10.18, 10.20–10.24)
+- [x] 5.4 Gün döngüsü, biyom, sıcaklık (B17)
+- [x] 5.5 Kamp ve ömrü (10.12–10.15)
+- [x] 5.6 Inner Domain: ritüel, davet, depo, girilen yere dönüş (B7, 10.36)
+- [x] 5.7 `v0.5`
 
 ## 6. Karakter
 
