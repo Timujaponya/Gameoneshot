@@ -84,6 +84,18 @@ static func item_name(item: Item) -> String:
 	return " ".join(parts)
 
 
+## Yapan üstadın imzası (B12); imzasızsa boş.
+static func mark_text(item: Item) -> String:
+	if item.mark == null:
+		return ""
+	return "imza: %s%s" % [People.name_of(item.mark.maker), ", “%s”" % item.mark.words if item.mark.words else ""]
+
+
+## Alıcının bilmesi gerekenler: durum ve imza.
+static func facts_of(item: Item) -> Array:
+	return [condition_text(item), mark_text(item)].filter(func(one: String) -> bool: return one != "")
+
+
 static func condition_text(item: Item) -> String:
 	if not item.def.wears_out():
 		return ""

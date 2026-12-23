@@ -113,7 +113,7 @@ func _show_details() -> void:
 		return
 	var facts: PackedStringArray = [UiKit.item_name(item)]
 	if item.def.wears_out():
-		facts.append(UiKit.condition_text(item))
+		facts.append_array(UiKit.facts_of(item))
 	facts.append("%.1f kg" % item.kg())
 	if item.def.warmth > 0.0:
 		facts.append("sıcaklık +%d" % roundi(item.def.warmth))
@@ -178,6 +178,11 @@ func _offer_bag(actions: Node, item: Item) -> void:
 			var price := _merchant().offer_for(item, amount)
 			_ask_button(actions, "%d adet sat (%d)" % [amount, price] if price >= 0 else "Tüccar almıyor", Op.SELL, _selected,
 					amount, 0, price >= 0 and price <= stall.budget)
+	if stall.kind == "registry":
+		for one: Dictionary in stall.view.get("contracts", {}).get("mine", []):
+			if int(one.kind) == Contracts.Kind.CRAFT and int(one.state) == Contracts.State.SIGNED and not one.issuer \
+					and Notary.fits_order(item, one.item, int(one.quality)):
+				_ask_button(actions, "Siparişe teslim et: %s" % People.name_of(int(one.other)), Op.DELIVER_ORDER, _selected, 0, int(one.id))
 	if stall.kind == "terminal" and not item.is_starter:
 		var suggested := maxi(1, roundi(Worth.of(item, Balance) * item.count))
 		var line := UiKit.row(_details)

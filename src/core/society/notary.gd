@@ -83,7 +83,7 @@ func _offer(world: GameWorld, id: int, pay: int, code: int, text: String) -> boo
 	one.kind = kind as Kind
 	one.issuer = player.account
 	one.pay = pay
-	one.is_secured = code >> 14 & 1 == 1
+	one.is_secured = code >> 14 & 1 == 1 or one.kind == Kind.CRAFT
 	one.bond = bond_for(pay) if one.is_secured else 0
 	one.hours = int(_hours[hours])
 	var authority := authority_at(world, id)
@@ -107,6 +107,14 @@ func _offer(world: GameWorld, id: int, pay: int, code: int, text: String) -> boo
 			if one.side == Diplomacy.NOBODY:
 				player.tell(Note.NO_RIGHT)
 				return false
+		Kind.CRAFT:
+			var words := text.split(" ")
+			if words.size() != 2 or RecipeBook.shared(_balance).for_item(words[0]) == null \
+					or one.count < 1 or one.count > int(contracts.num("max_ordered")):
+				return false
+			one.item = words[0]
+			one.quality = clampi(words[1].to_int(), 0, _balance.list("quality.names").size() - 1)
+			one.town = _town_at(world, id)
 	if not contracts.may_offer(player.account):
 		player.tell(Note.JOB_LIMIT)
 		return false
@@ -193,9 +201,11 @@ func _settle(world: GameWorld, one: Contracts.Contract) -> void:
 	if one.due <= 0:
 		contracts.move_to(one, State.LAPSED, tick)
 		_give_back(world, one, true)
+		if one.kind == Kind.CRAFT:
+			world.society.reputation.count(one.worker, Reputation.Tally.FAILED)
 		_tell_both(world, one, Note.CONTRACT_OVER)
 	elif one.is_secured:
-		_pay_out(world, one, one.due)
+		_pay_out(world, one, one.due, one.bond_left())
 	else:
 		one.is_proven = true
 		contracts.move_to(one, State.CLAIMED, tick)
@@ -203,24 +213,61 @@ func _settle(world: GameWorld, one: Contracts.Contract) -> void:
 	_refresh(world)
 
 
+## Siparişteki eşyayı sözleşmenin yazıldığı yerleşimin kâtibine bırakır; sahibini oranın terminalinde bekler (B12, 4.1-1).
+## Kâtip yalnızca türe, kaliteye ve yeniliğe bakar: eşyayı kimin yaptığını imza söyler.
+func deliver(world: GameWorld, id: int, bag_index: int, target: int) -> bool:
+	var player := world.players[id]
+	var one := contracts.find(target)
+	if one == null or one.kind != Kind.CRAFT or one.state != State.SIGNED or one.worker != player.account:
+		player.tell(Note.CONTRACT_GONE)
+		return false
+	var item := player.inventory.in_bag(bag_index)
+	if not world.economy.is_near(world, id, DESK) or _town_at(world, id) != one.town:
+		return false
+	if not fits_order(item, one.item, one.quality):
+		player.tell(Note.ORDER_ONLY_NEW)
+		return false
+	var part := player.inventory.remove_from_bag(bag_index, mini(item.count, one.count - one.done))
+	part.is_insured = false
+	one.done += part.count
+	var customer := world.find_account(one.issuer)
+	world.economy.deliver(customer, part, one.town, world.combat.tick)
+	customer.tell(Note.ORDER_ARRIVED, part.def, part.count)
+	player.tell(Note.ORDER_DELIVERED, part.def, part.count)
+	world.sync_gear(id)
+	if one.done >= one.count:
+		_settle(world, one)
+	_refresh(world)
+	return true
+
+
+## İstemci de teslim düğmesini bununla gösterir.
+static func fits_order(item: Item, key: String, quality: int) -> bool:
+	return item.def.key == key and item.quality >= quality and not item.is_starter \
+			and (not item.def.wears_out() or item.durability >= 1.0 and item.ceiling >= 1.0)
+
+
 ## Ödemeyi yapar. Teminatlıda para emanetten çıkar; güven esaslıda çağıran onu ödeyenden almıştır.
-func _pay_out(world: GameWorld, one: Contracts.Contract, price: int) -> void:
+## bond: yapana dönen teminat; kalanı yaptıranındır.
+func _pay_out(world: GameWorld, one: Contracts.Contract, price: int, bond: int = one.bond) -> void:
 	one.due = price
 	contracts.move_to(one, State.PAID, world.combat.tick)
 	world.society.reputation.count(one.issuer, Reputation.Tally.PAID)
 	if price == one.pay:
 		world.society.reputation.count(one.worker, Reputation.Tally.DONE)
-	world.pay(one.worker, price + one.bond, Note.CONTRACT_PAID)
+	elif one.kind == Kind.CRAFT:
+		world.society.reputation.count(one.worker, Reputation.Tally.FAILED)
+	world.pay(one.worker, price + bond, Note.CONTRACT_PAID)
 	if one.is_secured:
-		world.pay(one.issuer, one.pay - price, Note.CONTRACT_REFUND)
+		world.pay(one.issuer, one.pay - price + one.bond - bond, Note.CONTRACT_REFUND)
 	world.tell_account(one.issuer, Note.CONTRACT_OVER)
 
 
 func _give_back(world: GameWorld, one: Contracts.Contract, was_signed: bool) -> void:
 	if one.is_secured:
-		world.pay(one.issuer, one.pay, Note.CONTRACT_REFUND)
-		if was_signed:
-			world.pay(one.worker, one.bond, Note.CONTRACT_REFUND)
+		var bond := one.bond_left() if was_signed else 0
+		world.pay(one.issuer, one.pay + (one.bond - bond if was_signed else 0), Note.CONTRACT_REFUND)
+		world.pay(one.worker, bond, Note.CONTRACT_REFUND)
 
 
 ## Süresi dolan sözleşme.
@@ -370,6 +417,10 @@ func authority_at(world: GameWorld, id: int) -> Diplomacy.Authority:
 	return world.society.diplomacy.authority_of(world.layout.stations[desk].town) if desk >= 0 else null
 
 
+func _town_at(world: GameWorld, id: int) -> String:
+	return world.layout.stations[world.layout.station_near(world.combat.fighters[id].position, _balance.num("stations.reach"), DESK)].town
+
+
 func _guild_of(world: GameWorld, account: String) -> int:
 	var guild := world.society.hall.guilds.of(account)
 	return guild.id if guild else 0
@@ -394,6 +445,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return {"id": one.id, "kind": one.kind, "state": one.state, "text": one.text, "pay": one.pay, "bond": one.bond, "secured": one.is_secured,
 					"done": one.done, "count": one.count, "hours": one.hours, "due": one.due, "proven": one.is_proven, "share": one.share,
 					"issuer": one.issuer == me, "other": world.number_of(one.other_side(me)), "spoke": one.proofs.has(me),
+					"item": one.item, "quality": one.quality, "town": one.town,
 					"foe": war.names[1 - one.side] if war and one.side >= 0 else "", "court": one.authority != "",
 					"record": Contracts.standing(world.society.reputation.record_of(one.other_side(me)),
 							world.society.reputation.upheld_against(one.other_side(me))),

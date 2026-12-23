@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 25
+const VERSION := 26
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -1204,6 +1204,10 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(ceili(item.ceiling * 255.0))
 	out.put_u8(item.quality | int(item.is_starter) << 2 | int(item.is_insured) << 3 | mini(item.patches, 15) << 4)
 	out.put_u8(cell_code(item))
+	if item.def.wears_out():
+		out.put_u16(item.mark.maker if item.mark else 0)
+		if item.mark:
+			_put_text(out, item.mark.words)
 	if item.def.key == "map":
 		# Haritanın yalnızca kapağı görünür; içeriği READ_MAP ister (10.2).
 		var sheet := item.sheet if item.sheet else MapSheet.new()
@@ -1248,6 +1252,12 @@ static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
 	item.patches = flags >> 4
 	var cell := reader.u8()
 	item.cell = Vector2i(cell & 15, cell >> 4)
+	if def.wears_out():
+		var maker := reader.u16()
+		if maker != 0:
+			item.mark = MakerMark.new()
+			item.mark.maker = maker
+			item.mark.words = _read_text(reader)
 	if def.key == "map":
 		item.sheet = MapSheet.new()
 		item.sheet.id = reader.u32()

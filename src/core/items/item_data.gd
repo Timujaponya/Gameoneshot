@@ -15,6 +15,8 @@ static func write(item: Item) -> Dictionary:
 		data.insured = true
 	if item.sheet:
 		data.sheet = item.sheet.write()
+	if item.mark:
+		data.mark = [item.mark.maker, item.mark.words]
 	return data
 
 
@@ -32,6 +34,10 @@ static func read(data: Dictionary, catalog: ItemCatalog) -> Item:
 	item.is_insured = data.get("insured", false)
 	if data.has("sheet"):
 		item.sheet = MapSheet.read(data.sheet)
+	if data.has("mark"):
+		item.mark = MakerMark.new()
+		item.mark.maker = int(data.mark[0])
+		item.mark.words = data.mark[1]
 	return item
 
 

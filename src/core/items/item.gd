@@ -21,6 +21,8 @@ var is_insured := false
 var cell := Vector2i.ZERO
 ## Çizilmiş haritanın içeriği (10.2); başka eşyada null.
 var sheet: MapSheet
+## Yapan üstadın imzası (B12); imzasızsa null.
+var mark: MakerMark
 
 
 static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int = 1) -> Item:
@@ -33,7 +35,7 @@ static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int 
 
 func copy() -> Item:
 	var other := Item.new()
-	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet"]:
+	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet", &"mark"]:
 		other.set(field, get(field))
 	return other
 

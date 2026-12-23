@@ -138,3 +138,31 @@ func test_debt_is_paid_at_the_guard_desk() -> void:
 	run(40)
 	check(told[bora.id].has(Note.DEBT_PAID), "alacaklı haber almadı")
 	check_eq(bora.belongings.money, 1060, "alacak")
+
+
+func test_order_is_written_filled_and_signed_on_screen() -> void:
+	_open(ada, "registry", -0.6)
+	_open(bora, "registry", 0.6)
+	People.sheets.clear()
+	var goods := RecipeBook.shared(balance).all.map(func(one: RecipeBook.Recipe) -> String: return one.output.key)
+	# Form sırası: Serbest iş, Koruma, Zanaat siparişi.
+	drafts[ada.id].merge({"hired": "Oyuncu %d" % bora.id, "pay": 80, "contract": 2, "ordered": goods.find("leather_hood"), "quality": 1, "count": 1})
+	_press(ada, 2, "Öner")
+	_press(bora, 2, "İmzala (teminat 20)")
+	check(_says(bora, 2, "0 / 1"), "sipariş yapanın ekranında yok")
+	var bag := server.game.players[bora.id].inventory
+	bag.bag.clear()
+	var hood := Item.create(ItemCatalog.shared(balance).by_key("leather_hood"), 1.0, 1)
+	hood.quality = 2
+	hood.mark = MakerMark.of(server.game.players[bora.id])
+	hood.mark.words = "Şafağa dek"
+	bag.take(hood, false)
+	server.game.players[bora.id].is_changed = true
+	run(60)
+	check(bora.belongings.bag[0].mark.words == "Şafağa dek", "imza istemciye geçmedi")
+	check(UiKit.mark_text(bora.belongings.bag[0]).contains("Şafağa dek"), "imza yazılmıyor")
+	bora.request(Op.DELIVER_ORDER, 0, 0, server.game.society.notary.contracts.all[0].id)
+	run(60)
+	check(told[ada.id].has(Note.ORDER_ARRIVED) and told[bora.id].has(Note.CONTRACT_PAID), "teslim haberi")
+	check_eq([ada.belongings.money, bora.belongings.money], [920, 1080], "ödeme")
+	check_eq(server.game.players[ada.id].parcels.size(), 1, "eşya terminalde")
