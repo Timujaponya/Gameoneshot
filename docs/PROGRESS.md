@@ -135,7 +135,7 @@ Aynı partideki iki istemci, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpla dö
 açılması, gerçek ekran kartında kare hızı (dünya öncekinden çok büyük, yazılımsal çizimde yavaş), 4 saatlik günün ve 30 dakikalık
 kamp ömrünün gerçek zamanda geçmesi (testler süreyi hızlandırır).
 
-**Bilinen sınır:** kamp, kapılar, oda, kuleler ve biyom ağaçları geçici şekil. 
+**Bilinen sınır:** kamp, kapılar, oda, kuleler ve biyom ağaçları geçici şekil.
 Harita çizme ve satma, mevsim ve yağış yok.
 
 ## Aşama 6
@@ -150,6 +150,7 @@ Harita çizme ve satma, mevsim ve yağış yok.
   Hasar, çağrı ve yer değiştirme hem sunucuda hem karşı ekranda görüldü.
 - Ayrı süreçlerde (`SINIF=... tools/net_try.sh`, aynı hat) yedi sınıfın botları dövüştü; isabet ve düşme sayıları üç tarafta aynıydı.
   Dünyada Mage ve Summoner 45 sn oynadı: 18 isabet, 5 yetenek, 2 ölüm, üç tarafta aynı.
+- 342 test var; hepsi yerelde geçiyor.
 - Bütün sınıf ve mastery yetenekleri, sınıf ekranı, çanta ve yay sanal ekranda çizilip kareleri incelendi.
 
 **Ölçüm notu:** 180 ms ve %5 kayıplı hatta ekran ile sunucunun uyuşması tek ölçümde 23 saldırının 17-23'ü arasında oynuyor. Bu
