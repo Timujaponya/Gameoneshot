@@ -22,7 +22,6 @@ class Welcome:
 	var id := 0
 	var tick := 0
 	var last_event := 0
-	var party := 0
 	var map := RegionLayouts.Map.TRAINING
 	## Tek bölgeli haritanın RiskZones.KEYS sırası.
 	var zone := 0

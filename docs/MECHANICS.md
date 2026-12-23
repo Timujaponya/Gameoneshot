@@ -95,7 +95,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Harita çizme, kopyalama ve satma, rota, notlar, pusula | 10.2–10.6 | K.9 | ✅ konumda büyünün etkisi öze odaklanmadır |
 | İz sürme, iz gizleme, tehlike belirtisi | 10.7–10.9 | K.9 | ✅ havanın ize etkisi K.10'da |
 | Tırmanma, halat, taşınır köprü | 10.10 | K.9 | ✅ düşme hasarı yok |
-| Rehberlik, grup konumu | 10.16, 10.17 | Sonra | ⬜ |
+| NPC rehber, oyuncu rehberliği (pano) | 10.16 | K.9 | ✅ |
+| Grup kurma, son bilinen konum, işaret taşı | 10.17 | K.9 | ✅ |
 | Mevsim, binek, kervan | B17 | Sonra | ⬜ |
 | Zindan ve özü, dünya olayları, NPC toplumu | B7, B18 | Sonra | ⬜ |
 

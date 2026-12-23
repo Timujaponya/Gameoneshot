@@ -156,6 +156,10 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 	if guard:
 		_defy(world, source, guard, event.type == Type.DIED)
 		return
+	if world.guides.by_id(target) and event.type == Type.DIED and _is_lawful(world, event.position):
+		# Rehberi öldürmek de cinayettir; davacısı yoktur.
+		_show(world, source, law.remember(Crime.MURDER, world.players[source].account, "", world.combat.tick))
+		return
 	target = world.combat.lord_of(target)
 	if not world.players.has(target) or target == source or world.combat.is_ally(source, target) \
 			or not _is_lawful(world, event.position):

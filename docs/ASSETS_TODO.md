@@ -69,6 +69,14 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
 20. Yapı, pivot yerde, önü -Z: `prop_barricade` 0,86 × 1,5 × 0,3.
 
+**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/rig_views.gd`, `region_view.gd`, `track_views.gd`)
+
+21. Arazi, pivot kutu merkezi: `prop_cliff` ve `prop_ice_cliff` 9 × 8,4 × 9. Tepesi düz ve yürünür; ağ kutudan en çok 0,3 m taşar. İlkinde tırmanılabilir çıkıntılar, ikincisinde pürüzsüz buz.
+22. Araç, önü -Z: `prop_rope_hook` (yalnızca demir kanca, 0,5 × 0,1 × 0,5; halatı kod uzatır); `prop_bridge` 1,4 × 0,2 × 6,6, pivot -Z'ye uzanan köprünün başında, 0,3 m içeride; `prop_cairn` işaret taşı yığını 0,45 × 0,55 × 0,4 ve önünde -Z'yi gösteren taş ok.
+23. Kasaba: `prop_guide_post` rehber direği, üç yön tahtası, 0,9 × 2,6 × 0,5, pivot yerde. Rehber takımı `gear_guide`: yol pelerini, sırt çantası; düğüm adları `chr_wanderer` ile aynı.
+24. Yerdeki ve çantadaki eşya: parşömen, çizilmiş harita, pusula, halat, taşınır köprü (katlı), iz takımı.
+25. İz dokusu `tex_tracks_atlas`: saydam, 512 × 128, yan yana ayak izi, pençe izi, kan, boğuşma, kül.
+
 ## Üreten kaydı
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset burada `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince bu tabloya da satır eklenir.

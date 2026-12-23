@@ -142,9 +142,18 @@ func _draw() -> void:
 		if tent.owner_id == _client.id:
 			draw_circle(to_map.call(tent.position), 4.0, CAMP)
 	if _client.party != 0:
-		for id in _client.shown:
-			if id != _client.id and id < Creatures.FIRST_ID and _client.shown[id].party == _client.party:
-				draw_circle(to_map.call(_client.shown[id].position), 3.5, PARTY)
+		for one in _client.companions:
+			if one.number == _client.id or one.seen_tick < 0:
+				continue
+			# Görünüyorsa tam yeri; haber kesildiyse son bilinen yeri içi boş halka (10.17).
+			var near: FighterState = _client.shown.get(one.number)
+			var at: Vector2 = to_map.call(near.position if near and one.is_live else _ground(one.at))
+			if one.is_live:
+				draw_circle(at, 3.5, PARTY)
+			else:
+				draw_arc(at, 3.5, 0, TAU, 12, Color(PARTY, 0.75), 1.3)
+			if is_big:
+				_write(at, People.name_of(one.number) + ("" if one.is_live else ", %d dk önce" % maxi(1, one.age / 60)), Color(PARTY, 1.0 if one.is_live else 0.75))
 	if is_outside:
 		_draw_me(me, to_map)
 	draw_rect(Rect2(Vector2.ZERO, size), UiKit.FRAME, false, 1.5)

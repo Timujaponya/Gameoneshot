@@ -1,10 +1,11 @@
 class_name Rigs
 extends RefCounted
-## Halat ve taşınır köprü (10.10). Sınırlı süre durur, herkes kullanır, herkes söküp alabilir. Arazi değişmez.
+## Halat ve taşınır köprü (10.10), baktığın yönü gösteren işaret taşı (10.17). Sınırlı süre durur, herkes kullanır, herkes
+## söker. Arazi değişmez.
 
 const Note := WorldPlayer.Note
-enum Kind { ROPE, BRIDGE }
-const KEYS: Array[String] = ["rope", "bridge"]
+enum Kind { ROPE, BRIDGE, SIGN }
+const KEYS: Array[String] = ["rope", "bridge", "sign"]
 
 class Rig:
 	var id := 0
@@ -34,6 +35,7 @@ var _arena: CombatArena
 var _next_id := 1
 var _life := 0
 var _per_player := 0
+var _signs := 0
 var _rope := 0.0
 var _bridge := Vector3.ZERO
 var _level := 0.0
@@ -46,6 +48,7 @@ func _init(balance: Node, arena: CombatArena) -> void:
 	_arena = arena
 	_life = CombatRules.to_ticks(balance.num("rigs.life_s"))
 	_per_player = int(balance.num("rigs.per_player"))
+	_signs = int(balance.num("rigs.signs"))
 	_rope = balance.num("rigs.rope_length")
 	var size: Array = balance.list("rigs.bridge_size")
 	_bridge = Vector3(size[0], size[1], size[2])
@@ -66,7 +69,7 @@ func place(world: GameWorld, id: int, kind: Kind) -> Note:
 	if s.in_combat() or s.action != FighterState.Action.FREE or not s.grounded or world.players[id].room >= 0:
 		return Note.RIG_BAD_GROUND
 	var number := world.players[id].number
-	if all.values().filter(func(one: Rig) -> bool: return one.owner == number).size() >= _per_player:
+	if all.values().filter(func(one: Rig) -> bool: return one.owner == number and one.kind != Kind.SIGN).size() >= _per_player:
 		return Note.RIG_LIMIT
 	var rig := _rope_at(s, world.combat.rules) if kind == Kind.ROPE else _bridge_at(world, s)
 	if rig == null:
@@ -75,6 +78,27 @@ func place(world: GameWorld, id: int, kind: Kind) -> Note:
 	rig.left = _life
 	add(rig)
 	return Note.RIG_READY
+
+
+## Yerden toplanan taşlarla yapılır, eşya istemez. İzi gören herkes okur; yönü yalan da olabilir.
+func put_sign(world: GameWorld, id: int) -> bool:
+	var s := world.combat.fighters[id]
+	var number := world.players[id].number
+	if s.in_combat() or s.action != FighterState.Action.FREE or not s.grounded or world.players[id].room >= 0 \
+			or world.is_in_town(s.position) or near(s.position + s.forward() * 0.8, 1.0):
+		return false
+	var mine := all.values().filter(func(one: Rig) -> bool: return one.owner == number and one.kind == Kind.SIGN)
+	if mine.size() >= _signs:
+		remove(mine[0])
+	var rig := Rig.new()
+	rig.kind = Kind.SIGN
+	rig.yaw = s.yaw
+	rig.position = s.position + s.forward() * 0.8
+	rig.position.y = _arena.ground_height(rig.position + Vector3.UP * 0.5)
+	rig.owner = number
+	rig.left = _life
+	add(rig)
+	return true
 
 
 ## Kancalı halat önündeki tırmanılabilir yüzeyin tepesine takılır.
@@ -130,7 +154,7 @@ func add(rig: Rig) -> void:
 	all[rig.id] = rig
 	if rig.kind == Kind.ROPE:
 		_arena.ropes[rig.id] = Vector4(rig.position.x, rig.position.y, rig.position.z, rig.length)
-	else:
+	elif rig.kind == Kind.BRIDGE:
 		var center := rig.position + rig.forward() * rig.length * 0.5 + Vector3.UP * (0.06 - _bridge.y * 0.5)
 		rig.box = _arena.add_box(center, Vector3(_bridge.x, _bridge.y, rig.length + 0.6), rig.yaw, "bridge")
 
@@ -151,7 +175,7 @@ func near(at: Vector3, reach: float) -> Rig:
 
 ## Söken alır; çantasında yer yoksa yerinde kalır.
 func take_down(world: GameWorld, id: int, rig: Rig) -> bool:
-	if not world.give(id, Item.create(ItemCatalog.shared(_balance).by_key(KEYS[rig.kind]))):
+	if rig.kind != Kind.SIGN and not world.give(id, Item.create(ItemCatalog.shared(_balance).by_key(KEYS[rig.kind]))):
 		return false
 	remove(rig)
 	return true

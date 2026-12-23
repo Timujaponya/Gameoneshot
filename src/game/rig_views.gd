@@ -1,9 +1,10 @@
 class_name RigViews
 extends Node3D
-## Asılı halatlar ve taşınır köprüler (10.10). Modeller geçici şekildir (ASSETS_TODO.md).
+## Asılı halatlar, taşınır köprüler (10.10) ve işaret taşları (10.17). Modeller geçici şekildir (ASSETS_TODO.md).
 
 const ROPE := Color(0.42, 0.34, 0.22)
 const WOOD := Color(0.27, 0.19, 0.12)
+const STONE := Color(0.42, 0.42, 0.4)
 const IRON := Color(0.33, 0.34, 0.37)
 
 var _views: Dictionary[int, Node3D] = {}
@@ -34,6 +35,13 @@ func _build(rig: Rigs.Rig) -> Node3D:
 			_add(root, _box(Vector3(0.1, 0.09, 0.1)), Vector3(0, 0.4 + i * 0.8, -0.4), ROPE.darkened(0.2))
 		_add(root, _box(Vector3(0.5, 0.07, 0.07)), Vector3(0, rig.length + 0.05, -0.55), IRON)
 		_add(root, _box(Vector3(0.07, 0.07, 0.5)), Vector3(0, rig.length + 0.05, -0.65), IRON)
+		return root
+	if rig.kind == Rigs.Kind.SIGN:
+		# Üst üste taşlar ve gösterdiği yöne dizilmiş ok.
+		for i in 4:
+			_add(root, _box(Vector3(0.42 - i * 0.09, 0.13, 0.36 - i * 0.08)), Vector3(0.02 * sin(i * 2.0), 0.06 + i * 0.13, 0), STONE.darkened(0.08 * (i % 2)))
+		for spot: Vector2 in [Vector2(0, -0.4), Vector2(0, -0.6), Vector2(0, -0.8), Vector2(-0.14, -0.66), Vector2(0.14, -0.66)]:
+			_add(root, _box(Vector3(0.12, 0.08, 0.12)), Vector3(spot.x, 0.04, spot.y), STONE.lightened(0.2))
 		return root
 	var width: float = Balance.list("rigs.bridge_size")[0]
 	for side: float in [-1.0, 1.0]:

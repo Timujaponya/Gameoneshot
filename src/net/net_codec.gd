@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 21
+const VERSION := 22
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -19,7 +19,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -98,7 +98,7 @@ static func kind_of(data: PackedByteArray) -> int:
 
 
 static func is_reliable(data: PackedByteArray) -> bool:
-	return not kind_of(data) in [Kind.INPUT, Kind.SNAPSHOT, Kind.TRACKS]
+	return not kind_of(data) in [Kind.INPUT, Kind.SNAPSHOT, Kind.TRACKS, Kind.PARTY]
 
 
 static func hello(token: PackedByteArray) -> PackedByteArray:
@@ -194,7 +194,6 @@ static func welcome(message: NetMessages.Welcome) -> PackedByteArray:
 	out.put_u16(message.id)
 	out.put_u32(message.tick)
 	out.put_u32(message.last_event)
-	out.put_u16(message.party)
 	out.put_u8(message.map)
 	out.put_u8(message.zone)
 	out.put_float(message.day)
@@ -208,7 +207,6 @@ static func read_welcome(data: PackedByteArray) -> NetMessages.Welcome:
 	message.id = reader.u16()
 	message.tick = reader.u32()
 	message.last_event = reader.u32()
-	message.party = reader.u16()
 	message.map = reader.u8() as RegionLayouts.Map
 	message.zone = reader.u8()
 	message.day = reader.real()
@@ -887,6 +885,38 @@ static func read_tracks(data: PackedByteArray) -> Array:
 		one.is_strange = code & 32 != 0
 		prints.append(one)
 	return [tick, prints] if reader.is_done() else []
+
+
+## Grubundakiler ve yerleri (10.17); öncü ilk sıradadır, kendisi de listededir.
+static func party(members: PackedInt32Array, companions: Dictionary[int, Parties.Companion], tick: int) -> PackedByteArray:
+	var out := _start(Kind.PARTY)
+	out.put_u32(tick)
+	out.put_u8(members.size())
+	for number in members:
+		var one: Parties.Companion = companions.get(number)
+		var is_known := one != null and one.seen_tick >= 0
+		out.put_u16(number)
+		out.put_u8(int(is_known) | int(is_known and one.is_live) << 1)
+		_put_point(out, one.at if is_known else Vector2.ZERO)
+		out.put_u16(clampi(floori((tick - one.seen_tick) * CombatRules.DT), 0, 65535) if is_known else 0)
+	return out.data_array
+
+
+## Birinci öğe gönderildiği adım, ikincisi üyeler; bozuksa boş.
+static func read_party(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var tick := reader.u32()
+	var members: Array[Parties.Companion] = []
+	for i in reader.u8():
+		var one := Parties.Companion.new()
+		one.number = reader.u16()
+		var state := reader.u8()
+		one.at = _read_point(reader)
+		one.age = reader.u16()
+		one.is_live = state & 2 != 0
+		one.seen_tick = tick if state & 1 else -1
+		members.append(one)
+	return [tick, members] if reader.is_done() else []
 
 
 static func _put_ink(out: StreamPeerBuffer, from: MapInk) -> void:
