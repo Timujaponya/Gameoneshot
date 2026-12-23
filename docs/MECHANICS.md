@@ -126,9 +126,9 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ✅ on parça, yalnızca loncalar (V-69, V-70) |
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
 | Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
-| Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | 🟨 balista ve mancınık; koçbaşı, kule, NPC mürettebat ve büyülü koruma yok (V-71) |
+| Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | ✅ balista, mancınık, koçbaşı, kule; tutulan mürettebat, mühür (V-71, V-85) |
 | Savaş tanıma, otoriteler, sözleşme | 12.1–12.5 | Sonra | ⬜ |
-| Yangın yayılımı | 9.52 | Sonra | ⬜ |
+| Yangın ve element yayılımı | 9.52 | K.11 | ✅ yalnızca yapı parçaları ve kuşatma araçları (V-86) |
 
 ## Uygulanmayacaklar
 

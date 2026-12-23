@@ -22,8 +22,8 @@ static func over(center: Vector3, size: Vector3, has_light: bool) -> Blaze:
 	for i in count:
 		var flame := CylinderMesh.new()
 		flame.top_radius = 0.0
-		flame.bottom_radius = 0.24
-		flame.height = 1.0
+		flame.bottom_radius = 0.32
+		flame.height = 1.2
 		flame.radial_segments = 6
 		var spot := Vector3(fposmod(i * 0.62 + 0.1, 1.0) - 0.5, 0, fposmod(i * 0.38 + 0.3, 1.0) - 0.5) * (size + Vector3(0.12, 0, 0.12))
 		# Bir kısmı üstte, bir kısmı yüzünde yanar.
@@ -41,7 +41,7 @@ static func over(center: Vector3, size: Vector3, has_light: bool) -> Blaze:
 		ball.height = 1.0
 		ball.radial_segments = 8
 		ball.rings = 4
-		blaze._puffs.append(blaze._add(ball, Vector3.ZERO, SMOKE, 0.5))
+		blaze._puffs.append(blaze._add(ball, Vector3.ZERO, SMOKE, 0.2))
 	if has_light:
 		blaze._light = OmniLight3D.new()
 		blaze._light.light_color = Color(1.0, 0.55, 0.25)
