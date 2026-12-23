@@ -1,6 +1,6 @@
 {
   "engines": {
-    "_kural": "9.59–9.64 (ÖNERİ, V-71). siege: yapıya işleyen hasar; damage: insana. speed, gravity: fiziksel balistik. pitch_deg: yükseliş aralığı; arc_deg: kurulduğu yönün iki yanına dönebildiği açı. wear: atış başına aşınma; pace: tekerleklinin itilme hızı, m/sn; move_wear: metre başına aşınma; helper_push: yardımcı başına itme payı; thrust: koçbaşı darbesinin erişimi, m; slope: tabanının altında izin verilen yükseklik farkı, m. open_wear_per_day: açıkta durmanın yıpratması. sabotaged_at: bozulan mekanizmanın en yüksek dayanıklılığı",
+    "_kural": "9.59–9.64 (ÖNERİ, V-71). siege: yapıya işleyen hasar; damage: insana. speed, gravity: fiziksel balistik. pitch_deg: yükseliş aralığı; arc_deg: kurulduğu yönün iki yanına dönebildiği açı. wear: atış başına aşınma; pace: tekerleklinin itilme hızı, m/sn; move_wear: metre başına aşınma; helper_push: yardımcı başına itme payı; thrust: koçbaşı darbesinin erişimi, m; slope: tabanının altında izin verilen yükseklik farkı, m. stock_max: araca yüklenebilen mühimmat. ward_strength: tam mührün emdiği hasar; ward_fade_per_day: mührün kendiliğinden sönmesi. open_wear_per_day: açıkta durmanın yıpratması. sabotaged_at: bozulan mekanizmanın en yüksek dayanıklılığı",
     "ballista": {
       "item": "ballista_kit", "parts": 1, "ammo": "siege_bolt", "type": "pierce",
       "speed": 46.0, "gravity": 9.8, "radius": 0.12, "burst": 0.0, "siege": 230.0,
@@ -20,6 +20,9 @@
       "reload_s": 3.2, "wear": 0.006, "toughness": 620
     },
     "tower": { "item": "tower_part", "parts": 4, "pace": 0.8, "turn_deg_s": 12, "move_wear": 0.0008, "wear": 0.0, "toughness": 800 },
+    "stock_max": 12,
+    "ward_strength": 450.0,
+    "ward_fade_per_day": 0.5,
     "max_helpers": 2,
     "helper_push": 0.25,
     "max_per_player": 3,
@@ -32,5 +35,15 @@
     "sabotage_s": 8.0,
     "mend_s": 5.0,
     "mend_wood": 2
+  },
+  "crews": {
+    "_kural": "9.60 NPC mürettebat (ÖNERİ, V-85). price: contract_s süren sözleşmenin peşin bedeli. call_range: aracın başını devredebilmek için uzaklık; follow: tutanı izleme aralığı; lost_range: bundan uzaktaki tutanı beklemeye geçer",
+    "price": 45,
+    "contract_s": 1800.0,
+    "per_player": 2,
+    "call_range": 14.0,
+    "follow": 2.2,
+    "lost_range": 70.0,
+    "body_s": 20.0
   }
 }

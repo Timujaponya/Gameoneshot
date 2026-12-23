@@ -32,6 +32,12 @@ var is_sabotaged := false
 var reload_ticks := 0
 ## Başındaki savaşçı; 0 boş.
 var crew := 0
+## Araca yüklenmiş mühimmat; mürettebat bundan atar (9.60).
+var stock := 0
+## Mürettebatın koruduğu yön; oyuncu devrederken neredeyse odur.
+var aim := 0.0
+## Büyülü korumanın kalanı, 0 yok (9.62).
+var ward := 0.0
 var held_buttons := 0
 var boxes: Array[CombatArena.Box] = []
 ## Yalnızca istemcide.

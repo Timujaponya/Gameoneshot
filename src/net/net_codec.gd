@@ -300,13 +300,14 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		var engine := message.engines[i]
 		out.put_u16(engine.id)
 		out.put_u8(engine.kind)
-		out.put_u8(engine.parts | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
+		out.put_u8(engine.parts | int(engine.ward > 0.0) << 3 | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
 		_put_vector3(out, engine.position)
 		out.put_u16(_angle_code(engine.base_yaw))
 		out.put_u16(_angle_code(engine.yaw))
 		out.put_u16(_angle_code(engine.pitch))
 		out.put_u16(mini(engine.reload_ticks, 65535))
 		out.put_u16(engine.crew)
+		out.put_u8(engine.stock if message.owned_engines[i] else 0)
 	out.put_u8(message.rigs.size())
 	for rig in message.rigs:
 		out.put_u16(rig.id)
@@ -715,7 +716,8 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 			return null
 		engine.kind = kind as SiegeEngine.Kind
 		var code := reader.u8()
-		engine.parts = code & 15
+		engine.parts = code & 7
+		engine.ward = code >> 3 & 1
 		engine.durability = [1.0, 0.5, 0.2][mini(code >> 4 & 3, 2)]
 		engine.is_sabotaged = code & 64 != 0
 		engine.is_mine = code & 128 != 0
@@ -725,6 +727,7 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 		engine.pitch = _angle(reader.u16())
 		engine.reload_ticks = reader.u16()
 		engine.crew = reader.u16()
+		engine.stock = reader.u8()
 		message.engines.append(engine)
 	for i in reader.u8():
 		var rig := Rigs.Rig.new()

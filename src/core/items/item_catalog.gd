@@ -50,6 +50,7 @@ func _init(balance: Node) -> void:
 			def.stack = int(balance.num(path + "stack"))
 		def.repairs = balance.has_value(path + "repairs")
 		def.engine = balance.text(path + "engine") if balance.has_value(path + "engine") else ""
+		def.wards = balance.has_value(path + "wards")
 		def.pitches = balance.has_value(path + "pitches")
 		def.is_parchment = balance.has_value(path + "parchment")
 		def.hides_trail = balance.has_value(path + "hides_trail")

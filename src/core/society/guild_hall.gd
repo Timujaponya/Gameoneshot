@@ -145,6 +145,13 @@ func tell_guild(world: GameWorld, id: int, note: Note, amount: int = 0) -> void:
 
 ## Kâtipte görünen: yalnızca kendi loncası (12.6).
 func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
+	var shown := _view_guild(world, player)
+	shown.crew = {"price": int(world.crews.num("price")), "minutes": roundi(world.crews.num("contract_s") / 60.0),
+			"mine": world.crews.count_of(player.account), "most": int(world.crews.num("per_player"))}
+	return shown
+
+
+func _view_guild(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var tick := world.combat.tick
 	var guild := guilds.of(player.account)
 	if guild == null:

@@ -102,8 +102,9 @@ func is_ready(engine: SiegeEngine) -> bool:
 
 
 func is_owner(world: GameWorld, engine: SiegeEngine, id: int) -> bool:
-	var guild := world.buildings.guild_id(world, id)
-	return engine.account == world.players[id].account or (engine.guild != 0 and engine.guild == guild)
+	var account := world.players[id].account if world.players.has(id) else world.crews.all[id].account
+	var guild := world.society.hall.guilds.of(account) if engine.guild != 0 else null
+	return engine.account == account or (guild != null and engine.guild == guild.id)
 
 
 ## Takımı önüne kurar; kurulmakta olan aynı aracın yanındaysa ona parça ekler (9.61). Eşyayı çağıran düşer.
@@ -154,20 +155,25 @@ func remove(engine: SiegeEngine) -> void:
 	all.erase(engine.id)
 
 
-## Boş ve çalışır aracın başına geçer (9.60).
+## Çalışır aracın başına geçer; başında mürettebat varsa oyuncu kontrolü devralır (9.60).
 func man(world: GameWorld, id: int, engine: SiegeEngine) -> bool:
 	var s := world.combat.fighters[id]
-	if engine.crew != 0 or not is_ready(engine) or not is_owner(world, engine, id) or s.action != FighterState.Action.FREE:
+	var is_relief := Crews.is_crewman(engine.crew) and not Crews.is_crewman(id)
+	if (engine.crew != 0 and not is_relief) or not is_ready(engine) or not is_owner(world, engine, id) or s.action != FighterState.Action.FREE:
 		return false
 	var at := _arena.push_out(engine.post(), BodyZones.RADIUS, BodyZones.HEIGHT)
 	at.y = _arena.ground_height(at + Vector3.UP * 0.5)
 	if at.distance_to(engine.position) > 3.5:
 		return false
+	if is_relief:
+		leave(world, engine)
+	if not Crews.is_crewman(id):
+		world.crews.step_aside(engine)
 	s.position = at
 	s.velocity = Vector3.ZERO
 	s.crew = engine.id
 	engine.crew = id
-	engine.held_buttons = Press.LIGHT
+	engine.held_buttons = Press.LIGHT | Press.HEAVY
 	return true
 
 
@@ -183,6 +189,7 @@ func step(world: GameWorld, inputs: Dictionary[int, CombatInput], events: Array[
 			# 9.63: açıkta duran araç yıpranır, kötü havada daha hızlı; sökülüp taşınan yıpranmaz.
 			var harsh := world.climate.sky_at(world.layout, engine.position).harsh()
 			engine.durability -= num("open_wear_per_day") * (1.0 + _storm_wear * harsh) * SECOND / _day
+			engine.ward = maxf(0.0, engine.ward - num("ward_fade_per_day") * SECOND / _day)
 			if engine.durability <= 0.0:
 				_break_up(world, engine, -1, events)
 				continue
@@ -198,8 +205,13 @@ func _work(world: GameWorld, engine: SiegeEngine, input: CombatInput, events: Ar
 		leave(world, engine)
 		return
 	var spec := spec_of(engine)
+	var buttons := input.buttons if input else 0
+	var pressed := buttons & ~engine.held_buttons
+	engine.held_buttons = buttons
+	if pressed & Press.HEAVY and world.players.has(engine.crew) and world.crews.relieve(world, engine, engine.crew):
+		return
 	# Yanındaki her yardımcı doldurmayı ve itmeyi hızlandırır (9.60).
-	var helpers := mini(int(num("max_helpers")), world.players.keys().filter(func(id: int) -> bool:
+	var helpers := mini(int(num("max_helpers")), (world.players.keys() + world.crews.all.keys()).filter(func(id: int) -> bool:
 		return id != engine.crew and is_owner(world, engine, id) and world.combat.fighters[id].action == FighterState.Action.FREE \
 				and engine.gap_to(world.combat.fighters[id].position) < 2.0).size())
 	if engine.is_wheeled():
@@ -209,21 +221,69 @@ func _work(world: GameWorld, engine: SiegeEngine, input: CombatInput, events: Ar
 	if engine.is_sabotaged or spec.siege <= 0.0:
 		return
 	engine.reload_ticks = maxi(0, engine.reload_ticks - 1 - helpers)
-	var buttons := input.buttons if input else 0
-	var is_pressed := buttons & ~engine.held_buttons & Press.LIGHT != 0
-	engine.held_buttons = buttons
-	if not is_pressed or engine.reload_ticks > 0:
-		return
-	if spec.ammo:
-		if world.players[engine.crew].inventory.consume(spec.ammo, 1) < 0:
-			world.players[engine.crew].tell(Note.NO_SIEGE_AMMO, spec.ammo)
-			return
+	if pressed & Press.LIGHT and engine.reload_ticks == 0 and (spec.ammo == null or _take_ammo(world, engine, spec)):
+		_fire(world, engine, spec, events)
+
+
+## Oyuncu önce çantasından, sonra araca yüklenenden atar; mürettebatın yalnızca yüklenmişi vardır.
+func _take_ammo(world: GameWorld, engine: SiegeEngine, spec: Spec) -> bool:
+	var player: WorldPlayer = world.players.get(engine.crew)
+	if player and player.inventory.consume(spec.ammo, 1) >= 0:
 		world.sync_gear(engine.crew)
-	_fire(world, engine, spec, events)
+		return true
+	if engine.stock > 0:
+		engine.stock -= 1
+		if engine.stock == 0 and player == null:
+			world.tell_account(world.crews.all[engine.crew].account, Note.CREW_OUT_OF_AMMO, engine.kind)
+		return true
+	if player:
+		player.tell(Note.NO_SIEGE_AMMO, spec.ammo)
+	return false
+
+
+## Oyuncunun yanındaki mühimmatı, sığdığı kadar, araca yükler.
+func load_stock(world: GameWorld, engine: SiegeEngine, id: int) -> void:
+	var ammo := spec_of(engine).ammo
+	if ammo == null:
+		return
+	var inventory := world.players[id].inventory
+	var amount := mini(int(num("stock_max")) - engine.stock, inventory.count_of(ammo))
+	if amount > 0 and inventory.consume(ammo, amount) >= 0:
+		engine.stock += amount
+		world.sync_gear(id)
+
+
+## Araçta kalan mühimmat yere düşer; hiçbir şey kaybolmaz.
+func _spill(world: GameWorld, engine: SiegeEngine) -> void:
+	if engine.stock > 0:
+		var at := engine.position + engine.forward() * -0.5
+		world.objects.drop_item(Item.create(spec_of(engine).ammo, 1.0, engine.stock), at, world.combat.tick)
+		engine.stock = 0
+
+
+## Tekerlekli araç yerinden kıpırdayamıyor mu.
+func is_stuck(world: GameWorld, engine: SiegeEngine) -> bool:
+	var at := engine.position + engine.forward() * 0.04
+	at.y = _arena.base_height(at.x, at.z)
+	return engine.is_wheeled() and not _may_roll(world, engine, at, engine.yaw)
+
+
+## Koçbaşının darbesinin değeceği bir şey var mı.
+func has_target(world: GameWorld, engine: SiegeEngine) -> bool:
+	var reach := spec_of(engine).thrust
+	var tip := engine.position + Vector3.UP + engine.forward() * (SiegeEngine.SIZES[engine.kind].z * 0.5 + 0.02)
+	return _arena.first_hit(tip, tip + engine.forward() * reach) != null or world.combat.fighters.values().any(func(s: FighterState) -> bool:
+		return not s.is_down() and s.position.distance_to(tip + engine.forward() * reach * 0.5 + Vector3.DOWN) < reach \
+				and world.combat.damage_share(engine.crew, s.id) > 0.0)
+
+
+## Oyuncuda karakterin baktığı yön (4.1-4), mürettebatta bırakılan ayar.
+static func _wanted_yaw(engine: SiegeEngine, s: FighterState) -> float:
+	return engine.aim if Crews.is_crewman(engine.crew) else s.yaw
 
 
 func _aim(engine: SiegeEngine, s: FighterState, input: CombatInput, spec: Spec) -> void:
-	var goal := engine.base_yaw + clampf(angle_difference(engine.base_yaw, s.yaw), -spec.arc, spec.arc)
+	var goal := engine.base_yaw + clampf(angle_difference(engine.base_yaw, _wanted_yaw(engine, s)), -spec.arc, spec.arc)
 	engine.yaw += clampf(angle_difference(engine.yaw, goal), -spec.turn, spec.turn)
 	if input:
 		var along := input.move.dot(Vector2(engine.forward().x, engine.forward().z))
@@ -240,7 +300,7 @@ func _roll(world: GameWorld, engine: SiegeEngine, s: FighterState, input: Combat
 	var pace := 0.0
 	if absf(push) > 0.3:
 		pace = spec.pace * (1.0 + num("helper_push") * helpers) * s.footing * (1.0 if push > 0.0 else -0.5) * CombatRules.DT
-	var turn := clampf(angle_difference(engine.yaw, s.yaw), -spec.turn, spec.turn)
+	var turn := clampf(angle_difference(engine.yaw, _wanted_yaw(engine, s)), -spec.turn, spec.turn)
 	for step: Vector2 in [Vector2(turn, pace), Vector2(0, pace), Vector2(turn, 0)]:
 		if absf(step.x) < 0.0001 and step.y == 0.0:
 			continue
@@ -334,6 +394,13 @@ func hurt(world: GameWorld, engine: SiegeEngine, damage: float, type: String, so
 	var lord := world.combat.lord_of(source)
 	if world.players.has(lord) and not is_owner(world, engine, lord):
 		world.society.on_tamper(world, lord, engine)
+	if engine.ward > 0.0:
+		# Büyülü koruma önce kendisi erir (9.62).
+		var held := minf(damage, engine.ward * num("ward_strength"))
+		engine.ward = maxf(0.0, engine.ward - held / num("ward_strength"))
+		if engine.ward < 0.01:
+			engine.ward = 0.0
+		damage -= held
 	engine.durability -= damage * _balance.num("building.against.wood." + type) / spec_of(engine).toughness
 	if engine.durability <= 0.0:
 		_break_up(world, engine, source, events)
@@ -341,6 +408,7 @@ func hurt(world: GameWorld, engine: SiegeEngine, damage: float, type: String, so
 
 func _break_up(world: GameWorld, engine: SiegeEngine, source: int, events: Array[CombatEvent]) -> void:
 	leave(world, engine)
+	_spill(world, engine)
 	remove(engine)
 	var event := CombatEvent.create(Type.CRUMBLED, source, engine.position + Vector3.UP * 0.6)
 	event.power = 1.0
@@ -352,6 +420,8 @@ func seize(world: GameWorld, id: int, engine: SiegeEngine) -> void:
 	if engine.crew != 0 or is_owner(world, engine, id):
 		return
 	world.society.on_tamper(world, id, engine, Law.Crime.THEFT)
+	if _breaks_ward(world, id, engine):
+		return
 	engine.account = world.players[id].account
 	engine.guild = world.buildings.guild_id(world, id)
 	world.players[id].tell(Note.ENGINE_SEIZED)
@@ -362,10 +432,33 @@ func sabotage(world: GameWorld, id: int, engine: SiegeEngine) -> void:
 	if engine.is_sabotaged or is_owner(world, engine, id):
 		return
 	world.society.on_tamper(world, id, engine)
+	if _breaks_ward(world, id, engine):
+		return
 	engine.is_sabotaged = true
 	engine.durability = minf(engine.durability, num("sabotaged_at"))
 	leave(world, engine)
 	world.players[id].tell(Note.ENGINE_SABOTAGED)
+
+
+## Korunan araca ilk el uzatan korumayı kırar, işi baştan yapması gerekir (9.62).
+func _breaks_ward(world: GameWorld, id: int, engine: SiegeEngine) -> bool:
+	if engine.ward <= 0.0:
+		return false
+	engine.ward = 0.0
+	world.players[id].tell(Note.WARD_BROKEN)
+	return true
+
+
+## Mührü yanındaki kendi aracına işler. Eşyayı çağıran düşer.
+func seal(world: GameWorld, id: int) -> bool:
+	var s := world.combat.fighters[id]
+	var engine := near(s.position, 2.5, func(one: SiegeEngine) -> bool: return is_owner(world, one, id) and is_ready(one) and one.ward < 0.9)
+	if engine == null or s.in_combat():
+		world.players[id].tell(Note.WARD_NOWHERE)
+		return false
+	engine.ward = 1.0
+	world.players[id].tell(Note.WARD_SET)
+	return true
 
 
 func can_mend(world: GameWorld, engine: SiegeEngine, id: int) -> bool:
@@ -399,6 +492,7 @@ func pack(world: GameWorld, id: int) -> bool:
 		var item := Item.create(spec_of(engine).item)
 		if not world.give(id, item):
 			world.objects.drop_item(item, s.position + Vector3(0.4 * i, 0, 0), world.combat.tick)
+	_spill(world, engine)
 	remove(engine)
 	return true
 
@@ -421,7 +515,7 @@ func to_data() -> Array:
 		return {"id": one.id, "kind": SiegeEngine.KEYS[one.kind], "account": one.account, "guild": one.guild,
 				"at": [one.position.x, one.position.y, one.position.z], "yaw": one.base_yaw, "pitch": one.pitch, "parts": one.parts,
 				"sabotaged": one.is_sabotaged, "durability": one.durability, "ceiling": one.ceiling, "patches": one.patches,
-				"reload": one.reload_ticks})
+				"reload": one.reload_ticks, "aim": one.yaw, "stock": one.stock, "ward": one.ward})
 
 
 func apply_data(rows: Array) -> void:
@@ -435,7 +529,8 @@ func apply_data(rows: Array) -> void:
 		one.guild = int(row.guild)
 		one.position = Vector3(row.at[0], row.at[1], row.at[2])
 		one.base_yaw = row.yaw
-		one.yaw = row.yaw
+		one.yaw = row.get("aim", row.yaw)
+		one.aim = one.yaw
 		one.pitch = row.pitch
 		one.parts = int(row.parts)
 		one.is_sabotaged = row.sabotaged
@@ -443,6 +538,8 @@ func apply_data(rows: Array) -> void:
 		one.ceiling = row.ceiling
 		one.patches = int(row.patches)
 		one.reload_ticks = int(row.reload)
+		one.stock = int(row.get("stock", 0))
+		one.ward = row.get("ward", 0.0)
 		add(one)
 
 

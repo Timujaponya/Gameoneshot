@@ -140,6 +140,16 @@ const TEXTS: Dictionary[int, String] = {
 	Note.ENGINE_TAMPERED: "Kuşatma aracına el uzatıldı",
 	Note.ENGINE_TOO_WORN: "Bozuk araç sökülmez, önce onar",
 	Note.NO_SIEGE_AMMO: "Mühimmat yok: {item}",
+	Note.WARD_SET: "Mühür işlendi: araç korunuyor",
+	Note.WARD_BROKEN: "Büyülü korumayı kırdın. Şimdi araca el uzatabilirsin",
+	Note.WARD_NOWHERE: "Mühür, dövüş dışında ve yanındaki kendi hazır aracına işlenir",
+	Note.CREW_HIRED: "Mürettebat {amount} dakika seninle",
+	Note.CREW_LIMIT: "Daha çok mürettebat tutamazsın",
+	Note.NO_CREW: "Yakında boşta mürettebatın yok. Lonca kâtibinde tutulur",
+	Note.CREW_TAKES_OVER: "Mürettebat son ayarınla sürdürüyor. E ile devralırsın",
+	Note.CREW_OUT_OF_AMMO: "Mürettebat: \"Mühimmat bitti.\"",
+	Note.CREW_DIED: "Mürettebatından biri öldü",
+	Note.CREW_LEFT: "Mürettebatın sözleşmesi doldu, ayrıldı",
 	Note.MAP_DRAWN: "Haritayı çizdin. Satabilir, verebilir ya da kopyalayabilirsin",
 	Note.MAP_COPIED: "Haritayı kopyaladın",
 	Note.NO_PARCHMENT: "Boş parşömen gerekiyor",
@@ -174,7 +184,7 @@ const TEXTS: Dictionary[int, String] = {
 }
 
 
-const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
+const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]

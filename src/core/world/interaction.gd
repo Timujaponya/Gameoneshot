@@ -62,7 +62,7 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if station >= 0:
 		return _create(Kind.STATION, station)
 	var engine := scene.engines.near(me.position, reach) if scene.engines else null
-	if engine and engine.crew == 0:
+	if engine and (engine.crew == 0 or Crews.is_crewman(engine.crew) and scene.owns.call(engine)):
 		if not scene.owns.call(engine):
 			return _create(Kind.SEIZE, engine.id)
 		if scene.engines.is_ready(engine):

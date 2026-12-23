@@ -46,7 +46,7 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 
 
 static func _look_of(engine: SiegeEngine) -> int:
-	return engine.kind | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8
+	return engine.kind | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8 | int(engine.ward > 0.0) << 9
 
 
 static func _reload_of(engine: SiegeEngine) -> int:
@@ -93,10 +93,25 @@ func _build(engine: SiegeEngine) -> Node3D:
 			_add(arm, Vector3(0.55, 0.16, 0.5), Vector3(0, 0.08, 1.95), IRON)
 			var stone := _add(load, Vector3(0.42, 0.38, 0.42), Vector3(0, 0.3, 1.95), Color(0.36, 0.36, 0.37))
 			stone.rotation = Vector3(0.4, 0.5, 0.2)
+	if engine.ward > 0.0:
+		_add_ward(root, engine)
 	var face := SiegeEngine.SIZES[engine.kind].z * 0.5 + 0.03 if engine.is_wheeled() else 0.42
 	for i in engine.band() * 2:
 		_add(root, Vector3(0.5, 0.05, 0.06), Vector3(0.25 * (i % 3 - 1), 0.5 + 0.2 * i, face), BROKEN).rotation.z = 0.7 * (i - 1)
 	return root
+
+
+## Büyülü koruma: tabanın çevresinde soluk ışıklı rünler (9.62).
+static func _add_ward(root: Node3D, engine: SiegeEngine) -> void:
+	var size := SiegeEngine.SIZES[engine.kind]
+	for i in 12:
+		var at := Vector3(sin(i * TAU / 12) * (size.x * 0.5 + 0.35), 0.06, cos(i * TAU / 12) * (size.z * 0.5 + 0.35))
+		var rune := _add(root, Vector3(0.09, 0.03, 0.34), at, Color(0.35, 0.6, 0.75))
+		rune.rotation.y = i * TAU / 12 + 0.5 * (i % 2)
+		var material := (rune.mesh as BoxMesh).material as StandardMaterial3D
+		material.emission_enabled = true
+		material.emission = Color(0.25, 0.6, 0.85)
+		material.emission_energy_multiplier = 1.6
 
 
 ## Çatılı, dört tekerlekli koçbaşı; kütüğü zincirle sallanır.

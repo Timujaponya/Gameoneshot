@@ -729,9 +729,11 @@ func _prompt(me: FighterState) -> String:
 	match job.kind:
 		Interaction.Kind.MAN:
 			engine = client.engines.all[job.target]
-			return "E: %s başına geç     P: sök%s" % [_genitive(engine), "     G (basılı): onar" if engine.band() > 0 or engine.is_sabotaged else ""]
+			return "E: %s başına geç%s     P: sök%s" % [_genitive(engine), " (mürettebattan devral)" if engine.crew != 0 else "", "     G (basılı): onar" if engine.band() > 0 or engine.is_sabotaged else ""]
 		Interaction.Kind.SEIZE:
 			engine = client.engines.all[job.target]
+			if engine.ward > 0.0:
+				return "E (basılı): %s koruyan mührü kır" % _accusative(engine)
 			return "E (basılı): %s ele geçir%s" % [_accusative(engine), "" if engine.is_sabotaged else "     G (basılı): boz"]
 		Interaction.Kind.STRUCTURE:
 			if _hud.has_open_panel():
@@ -800,13 +802,14 @@ func _engine_text(engine: SiegeEngine) -> String:
 		var blow := ""
 		if engine.kind == SiegeEngine.Kind.RAM:
 			blow = "Sol tık: vur%s   " % ("" if engine.reload_ticks == 0 else " (%d sn)" % ceili(engine.reload_ticks * CombatRules.DT))
-		return "%s: %s\n%sW, S: it, çek   Fare: yön   E: bırak" % [SiegeEngine.NAMES[engine.kind], health, blow]
+		return "%s: %s\n%sW, S: it, çek   Fare: yön   R: mürettebata bırak   E: bırak" % [SiegeEngine.NAMES[engine.kind], health, blow]
 	var ammo := client.engines.spec_of(engine).ammo
 	var have := 0
 	for item in client.belongings.bag:
 		have += item.count if item.def == ammo else 0
+	have += engine.stock
 	var state := "bozuk, onarılmalı" if engine.is_sabotaged else ("dolu" if engine.reload_ticks == 0 else "doluyor, %d sn" % ceili(engine.reload_ticks * CombatRules.DT))
-	return "%s: %s     %s: %d     Yükseliş: %d°\nSol tık: at   Fare: yön   W, S: yükselt, alçalt   E: bırak" % [
+	return "%s: %s     %s: %d     Yükseliş: %d°\nSol tık: at   Fare: yön   W, S: yükselt, alçalt   R: mürettebata bırak   E: bırak" % [
 			SiegeEngine.NAMES[engine.kind], state, ammo.name, have, roundi(rad_to_deg(engine.pitch))]
 
 
