@@ -9,6 +9,11 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
 | Ağaç, ruh bağı taşı | `src/game/region_view.gd` | Basit şekil. Codex kullanım sınırı yüzünden yarım kaldı; ağacın iğneleri düzeltilecek, taş hiç üretilmedi | 3 |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
+| Kaynaklar: demir damarı, kütük, kanotu | `src/game/vein_views.gd` | Basit şekiller; çarpışması yok, pivot yerde | 4 |
+| Örs ve ocak, tezgâh, kazan, tüccar tezgâhı, pazar terminali | `src/game/region_view.gd` | Basit şekiller; pivot çarpışma kutusunun merkezi, ölçüler `region_layouts.gd` | 4 |
+| Tüccar | `src/game/region_view.gd` | Kapsül; `chr_wanderer` yeter | 4 |
+| Yerdeki alet, iksir, külçe, cevher, kereste, post, onarım takımı | `src/game/object_views.gd` | Renkli kutu | 4 |
+| Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
 
 ## Takım bağlama
 
@@ -62,8 +67,3 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/wpn_sword_iron.glb` | Codex | Hayır |
 | `textures/tex_ground_moss_dirt_albedo.png` | Codex | Hayır |
 | `textures/tex_slam_mark_albedo.png` | Codex | Hayır |
-| Kaynaklar: demir damarı, kütük, kanotu | `src/game/vein_views.gd` | Basit şekiller; çarpışması yok, pivot yerde | 4 |
-| Örs ve ocak, tezgâh, kazan, tüccar tezgâhı, pazar terminali | `src/game/region_view.gd` | Basit şekiller; pivot çarpışma kutusunun merkezi, ölçüler `region_layouts.gd` | 4 |
-| Tüccar | `src/game/region_view.gd` | Kapsül; `chr_wanderer` yeter | 4 |
-| Yerdeki alet, iksir, külçe, cevher, kereste, post, onarım takımı | `src/game/object_views.gd` | Renkli kutu | 4 |
-| Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
