@@ -6,7 +6,7 @@ extends RefCounted
 const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden"]
 
 var kind := 0
-## ItemDef.Slot sırasıyla kuşanılan eşya numaraları; 0 boş.
+## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri; 0 boş.
 var gear: PackedInt32Array = [0, 0, 0, 0, 0]
 var health := 0.0
 var stamina := 0.0
@@ -44,8 +44,8 @@ static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> Fig
 		if kind_id < 0 or kind_id >= KINDS.size() or worn.size() != Inventory.SLOTS:
 			return null
 		for slot in worn.size():
-			var item := ItemCatalog.shared(balance).by_id(worn[slot])
-			if worn[slot] != 0 and (item == null or item.slot != slot):
+			var item := ItemCatalog.shared(balance).by_id(Item.id_in(worn[slot]))
+			if worn[slot] != 0 and (item == null or item.slot != slot or Item.condition_in(worn[slot]) >= Item.Condition.size()):
 				return null
 		balance.cache[key] = _build(balance, KINDS[kind_id], worn)
 	return balance.cache[key]
@@ -89,18 +89,23 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 	if balance.has_value(path + "weapon"):
 		def.weapon = balance.text(path + "weapon")
 	var damage_factor := 1.0
-	for id in worn:
-		var item := ItemCatalog.shared(balance).by_id(id)
+	for code in worn:
+		var item := ItemCatalog.shared(balance).by_id(Item.id_in(code))
 		if item == null:
 			continue
+		# Kalite güçlendirir, yıpranma zayıflatır; kırık parça tamamen işe yaramaz olmaz (9.38, 9.39).
+		var power: float = 1.0 + balance.num("quality.power") * Item.quality_in(code)
+		power *= balance.list("condition.weapon" if item.slot == ItemDef.Slot.WEAPON else "condition.armor")[Item.condition_in(code)]
 		if item.slot == ItemDef.Slot.WEAPON:
 			def.weapon = item.weapon
-			damage_factor = item.damage_factor
+			damage_factor = item.damage_factor * power
 		else:
 			var zone := item.slot - ItemDef.Slot.HEAD
-			def.armor[zone] = item.armor
+			def.armor[zone] = item.armor * power
 			def.armor_vs[zone] = _material(balance, item.material)
 			def.armor_weight = minf(1.0, def.armor_weight + item.weight)
+	if balance.has_value(path + "armor_poise"):
+		def.poise += balance.num(path + "armor_poise") * def.armor_weight
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
 	if balance.has_value(path + "special"):
 		def.special_index = def.attacks.size()

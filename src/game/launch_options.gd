@@ -6,14 +6,19 @@ extends RefCounted
 ##   --connect=ADRES      sunucuya bağlan
 ##   --port=24555  --zone=green|yellow|red|black  --party (herkes aynı partide)
 ##   --map=vale|training  Kül Vadisi ya da küçük dövüş alanı
+##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse vadide "kul-vadisi"
+##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
-##   --bot                karakteri kendi başına oynatır (deneme için)
+##   --bot                karakteri kendi başına oynatır (deneme için); --bot=trader toplar, üretir, satar
 ##   --quit-after-s=30    süre dolunca özet yazıp kapan (deneme için)
 
 const MENU_SCENE := "res://scenes/menu.tscn"
 const TRAINING_SCENE := "res://scenes/main.tscn"
 const ONLINE_SCENE := "res://scenes/online.tscn"
 const SERVER_SCENE := "res://scenes/server.tscn"
+
+const DEFAULT_WORLD := "kul-vadisi"
+const DEFAULT_PROFILE := "oyuncu"
 
 static var current := LaunchOptions.new()
 
@@ -27,7 +32,12 @@ var same_party := false
 var lag_ms := 0.0
 var jitter_ms := 0.0
 var loss_percent := 0.0
+## Boşsa dünya kaydedilmez.
+var world := ""
+## Boşsa karakter hatırlanmaz; her bağlantı yeni oyuncudur.
+var profile := ""
 var is_bot := false
+var is_trader := false
 var quit_after_s := 0.0
 ## Menüde gösterilecek son durum ("Bağlantı kurulamadı" gibi).
 var notice := ""
@@ -36,6 +46,8 @@ var notice := ""
 static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 	var options := LaunchOptions.new()
 	options.port = default_port
+	options.profile = DEFAULT_PROFILE
+	var world_name: Variant = null
 	for arg in args:
 		var value := arg.get_slice("=", 1) if arg.contains("=") else ""
 		match arg.get_slice("=", 0):
@@ -57,6 +69,10 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 					options.map = RegionLayouts.Map.TRAINING if value == "training" else RegionLayouts.Map.VALE
 				else:
 					push_error("Bilinmeyen harita: %s" % value)
+			"--world":
+				world_name = value.validate_filename()
+			"--profile":
+				options.profile = value.validate_filename()
 			"--party":
 				options.same_party = true
 			"--lag":
@@ -67,9 +83,16 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.loss_percent = clampf(value.to_float(), 0.0, 90.0)
 			"--bot":
 				options.is_bot = true
+				options.is_trader = value == "trader"
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
+	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map == RegionLayouts.Map.VALE else "")
 	return options
+
+
+## Kayıt dosyasının yolu; dünya kaydedilmiyorsa boş.
+func save_path() -> String:
+	return "user://dunyalar/%s.json" % world if world else ""
 
 
 ## "adres" ya da "adres:kapı".

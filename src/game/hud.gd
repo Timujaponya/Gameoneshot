@@ -23,6 +23,7 @@ const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
 var _stamina := _Bar.new(Color(0.42, 0.5, 0.27))
 var _help := Label.new()
+var _is_help_wanted := true
 var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
@@ -32,7 +33,13 @@ var _prompt := Label.new()
 var _wounds := Label.new()
 var _channel := _Bar.new(Color(0.72, 0.6, 0.32))
 var _message_left := 0.0
-var bag := InventoryPanel.new()
+var bag := BagPanel.new()
+var stall := StallPanel.new()
+var trade := TradePanel.new()
+var _purse := Label.new()
+var _news := Label.new()
+## [metin, kalan saniye]
+var _news_lines: Array[Array] = []
 var _notice := ""
 var _foe := "Kukla"
 var _foe_genitive := "Kuklanın"
@@ -93,10 +100,39 @@ func _ready() -> void:
 	_channel.size = Vector2(280, 10)
 	_channel.visible = false
 	add_child(_channel)
-	add_child(bag)
+	_place(_purse, Control.PRESET_BOTTOM_RIGHT, Vector2(-344, -46), HORIZONTAL_ALIGNMENT_RIGHT)
+	_place(_news, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -104), HORIZONTAL_ALIGNMENT_CENTER)
+	for panel: Control in [bag, stall, trade]:
+		add_child(panel)
+		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	bag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	bag.grow_vertical = Control.GROW_DIRECTION_BOTH
+	for panel: Control in [stall, trade]:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 24)
+
+
+## Açık panel varken fare onundur.
+func has_open_panel() -> bool:
+	return bag.visible or stall.visible or trade.visible
+
+
+func show_purse(money: int) -> void:
+	_purse.text = "I: çanta     Para: %d" % money
+
+
+## Alt ortada birkaç saniye duran kısa haber; en çok dördü birden görünür.
+func add_news(text: String) -> void:
+	_news_lines.append([text, 5.0])
+	if _news_lines.size() > 4:
+		_news_lines.pop_front()
+
+
+func _process(delta: float) -> void:
+	for line: Array in _news_lines.duplicate():
+		line[1] -= delta
+		if line[1] <= 0.0:
+			_news_lines.erase(line)
+	_news.text = "\n".join(_news_lines.map(func(line: Array) -> String: return line[0]))
 
 
 func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: float) -> void:
@@ -161,7 +197,13 @@ func show_mode(text: String) -> void:
 
 
 func toggle_help() -> void:
-	_help.visible = not _help.visible
+	_is_help_wanted = not _is_help_wanted
+	refresh_help()
+
+
+## Açık panel yardım yazısının üstüne biner; o sırada yazı gizlenir.
+func refresh_help() -> void:
+	_help.visible = _is_help_wanted and not has_open_panel()
 
 
 func show_event(event: CombatEvent, player_id: int) -> void:
@@ -183,9 +225,9 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 		CombatEvent.Type.PICKED_UP:
 			if mine:
 				_last.text = "Aldın: %s" % ItemCatalog.shared(Balance).by_id(event.item).name
-		CombatEvent.Type.BAG_FULL:
+		CombatEvent.Type.GATHERED:
 			if mine:
-				_last.text = "Çantan dolu"
+				_last.text = "Topladın: %s" % ItemCatalog.shared(Balance).by_id(event.item).name
 		CombatEvent.Type.TREATED:
 			_last.text = "Yaranı sardın"
 		CombatEvent.Type.BOUND:

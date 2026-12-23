@@ -12,6 +12,7 @@ const FIELDS: Array[StringName] = [
 	&"pushed_ticks", &"regen_delay", &"combat_ticks", &"poise_decay_delay", &"stagger_grace",
 	&"held_buttons", &"buffered_button", &"buffered_ticks",
 	&"kind", &"gear", &"blood_ticks", &"wounds", &"fatigue_ticks", &"channel_tick", &"channel_length",
+	&"load", &"drinking",
 ]
 
 var id := 0
@@ -44,7 +45,7 @@ var stagger_grace := 0
 var held_buttons := 0
 var buffered_button := 0
 var buffered_ticks := 0
-## FighterDef.KINDS içindeki yeri ve kuşandığı eşyaların numaraları: görünüm ve FighterDef bunlardan çıkar.
+## FighterDef.KINDS içindeki yeri ve kuşandığı eşyaların Item.code değerleri: görünüm ve FighterDef bunlardan çıkar.
 var kind := 0
 var gear: PackedInt32Array = [0, 0, 0, 0, 0]
 ## Yerdeyken kalan kan; 0 ise ölüdür (B9 Düşme ve yara).
@@ -56,6 +57,10 @@ var fatigue_ticks := 0
 ## Basılı tutularak yapılan işin (yardım, bitirme) ilerlemesi; iş yoksa channel_length 0'dır.
 var channel_tick := 0
 var channel_length := 0
+## Taşınan ağırlığın taşıma kapasitesine oranı (9.17).
+var load := 0.0
+## İçilen iksirin yavaşlatma derecesi: 0 içmiyor, 1 küçük, 2 büyük (9.18).
+var drinking := 0
 
 
 func to_array() -> Array:

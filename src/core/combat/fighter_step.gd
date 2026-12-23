@@ -34,8 +34,15 @@ static func spend_stamina(s: FighterState, amount: float, rules: CombatRules) ->
 		s.exhausted = true
 
 
-static func dodge_cost(def: FighterDef, rules: CombatRules) -> float:
-	return def.stamina * rules.dodge_cost_fraction * (1.0 + rules.dodge_weight_cost * def.armor_weight)
+static func dodge_cost(s: FighterState, def: FighterDef, rules: CombatRules) -> float:
+	var burden := rules.dodge_weight_cost * def.armor_weight + rules.load_dodge_cost * s.load
+	return def.stamina * rules.dodge_cost_fraction * (1.0 + burden)
+
+
+## Yükün ve içilen iksirin yürüyüşe etkisi; kapasitenin üstü yavaşlatır (9.17, 9.18, B19).
+static func pace(s: FighterState, rules: CombatRules) -> float:
+	var over := maxf(0.0, s.load - 1.0)
+	return maxf(rules.load_min_speed, 1.0 - rules.load_over_speed * over) * rules.drink_speed[clampi(s.drinking, 0, 2)]
 
 
 ## Kol yarası saldırıyı pahalılaştırır (B3 Stamina, B9 Sonraki etkiler).
@@ -137,7 +144,7 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 				s.buffered_button = 0
 				return
 		Press.DODGE:
-			cost += dodge_cost(def, rules)
+			cost += dodge_cost(s, def, rules)
 			if not s.grounded or s.dodge_chain >= rules.dodge_max_chain:
 				return
 		Press.PARRY:
@@ -210,6 +217,7 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 	match s.action:
 		Action.FREE:
 			s.sprinting = input.holds(Press.SPRINT) and not s.exhausted and s.grounded \
+					and s.load <= 1.0 and s.drinking == 0 \
 					and wish.length() > 0.5 and wish.normalized().dot(forward) > 0.5
 			target = wish * (rules.sprint_speed if s.sprinting else rules.walk_speed)
 			target *= 1.0 - rules.wound_speed * wound_effect(s, BodyZones.Zone.LEGS, rules)
@@ -228,7 +236,7 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 				_:
 					target = wish * rules.walk_speed * 0.3
 		Action.DODGE:
-			var travel := 1.0 - rules.dodge_weight_distance * def.armor_weight
+			var travel := maxf(0.4, 1.0 - rules.dodge_weight_distance * def.armor_weight - rules.load_dodge_distance * s.load)
 			var fast := s.action_tick < rules.dodge_iframe_ticks
 			var distance := rules.dodge_distance if fast else rules.dodge_recovery_distance
 			var ticks := rules.dodge_iframe_ticks if fast else rules.dodge_recovery_ticks
@@ -237,14 +245,14 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 		Action.STAGGER, Action.DOWN:
 			acceleration = rules.stagger_friction
 	if not is_inf(acceleration):
-		target *= def.speed
+		target *= def.speed * pace(s, rules)
 	if s.pushed_ticks > 0 and not is_inf(acceleration):
 		target = Vector2.ZERO
 		acceleration = rules.stagger_friction
 	var flat := Vector2(s.velocity.x, s.velocity.z)
 	flat = target if is_inf(acceleration) else flat.move_toward(target, acceleration * CombatRules.DT)
 	if s.sprinting:
-		spend_stamina(s, rules.sprint_cost * CombatRules.DT, rules)
+		spend_stamina(s, rules.sprint_cost * (1.0 + rules.load_sprint_cost * s.load) * CombatRules.DT, rules)
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT

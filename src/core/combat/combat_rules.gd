@@ -78,6 +78,14 @@ var wound_heal := 0.0
 var fatigue_stamina_regen := 0.0
 var fatigue_health := 0.0
 
+var load_dodge_distance := 0.0
+var load_dodge_cost := 0.0
+var load_sprint_cost := 0.0
+var load_over_speed := 0.0
+var load_min_speed := 0.0
+## FighterState.drinking sırasıyla.
+var drink_speed: PackedFloat32Array = []
+
 var armor_half := 0.0
 var square_min_cos := 0.0
 var oblique_min_cos := 0.0
@@ -164,6 +172,14 @@ static func load_from(balance: Node) -> CombatRules:
 	r.wound_heal = balance.num("wounds.heal_per_s")
 	r.fatigue_stamina_regen = balance.num("fatigue.stamina_regen_penalty")
 	r.fatigue_health = balance.num("fatigue.health_penalty")
+
+	r.load_dodge_distance = balance.num("bag.dodge_distance_penalty")
+	r.load_dodge_cost = balance.num("bag.dodge_cost_penalty")
+	r.load_sprint_cost = balance.num("bag.sprint_cost_penalty")
+	r.load_over_speed = balance.num("bag.over_speed")
+	r.load_min_speed = balance.num("bag.min_speed")
+	for factor: float in balance.list("potions.slow_speed"):
+		r.drink_speed.append(factor)
 
 	for key: String in ["armor_half", "square_min_cos", "oblique_min_cos", "head_critical", "back_critical"]:
 		r.set(key, balance.num("damage." + key))

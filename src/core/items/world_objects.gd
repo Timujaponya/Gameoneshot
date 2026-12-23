@@ -35,6 +35,11 @@ func leave_corpse(items: Array[Item], at: Vector3, yaw: float, owner_id: int, ti
 	return corpse
 
 
+## Kayıttan dönen nesne.
+func restore(kind: WorldObject.Kind, items: Array[Item], at: Vector3, yaw: float, tick: int, life: int) -> void:
+	_add(kind, items, at, tick, life).yaw = yaw
+
+
 ## Nesneden sıradaki eşya. Boşalan yerdeki eşya kalkar, ceset ömrü dolana dek kalır.
 func take_from(object: WorldObject) -> Item:
 	if object.items.is_empty():

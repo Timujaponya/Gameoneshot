@@ -2,7 +2,8 @@ class_name NetMessages
 extends RefCounted
 ## Sunucu ile istemci arasında gidip gelen iletilerin içeriği. Baytlara NetCodec çevirir.
 
-enum Reject { VERSION, FULL }
+## IN_USE: bu kimlikle bağlı ve konuşan başka bir istemci var.
+enum Reject { VERSION, FULL, IN_USE }
 
 ## İstemcinin tek adımlık girdisi ve o adımda rakipleri hangi sunucu adımında gördüğü.
 class Command:
@@ -44,17 +45,60 @@ class Snapshot:
 	var others: Array[FighterState] = []
 	var events: Array[NumberedEvent] = []
 	var objects: Array[WorldObject] = []
+	## Yakındaki açık kaynak damarları: RegionLayout.sites sırası -> damar.
+	var veins: Dictionary[int, ResourceNodes.Vein] = {}
 
 
-## İstemcinin envanter isteği. item_id, o yerde gördüğü eşyadır.
+## İstemcinin isteği. item_id ve cell, bag_index'te gördüğü eşya ve karesidir; eşyayla ilgisiz işte 0'dır.
 class Action:
 	var op := GameWorld.Op.WEAR
 	var bag_index := 0
 	var item_id := 0
+	var cell := 0
+	var amount := 0
+	var target := 0
 
 
 ## Yalnızca sahibine, değiştikçe ve güvenilir paketle gider.
 class Belongings:
 	var bound := 0
+	var money := 0
+	var fund := 0
 	var worn: Array[Item] = []
 	var bag: Array[Item] = []
+
+
+class Listing:
+	var id := 0
+	var item: Item
+	var price := 0
+	var is_mine := false
+
+
+## Açık iş yeri. kind'e göre tüccar ya da terminal alanları doludur.
+class Stall:
+	const CLOSED := 255
+	var station := CLOSED
+	var kind := ""
+	var budget := 0
+	var stock: Dictionary[String, int] = {}
+	var listings: Array[Listing] = []
+	var parcels: Array[Item] = []
+	var parcel_seconds: PackedInt32Array = []
+	## Kuşanma yuvası başına sigorta ücreti.
+	var insurance_fees: PackedInt32Array = []
+
+
+## Süren takas; partner 0 ise takas yoktur.
+class TradeView:
+	var partner := 0
+	var revision := 0
+	var my_money := 0
+	## Çantadaki sıralar.
+	var my_items: PackedInt32Array = []
+	var is_locked := false
+	var is_confirmed := false
+	var their_money := 0
+	var their_items: Array[Item] = []
+	var is_their_locked := false
+	var is_their_confirmed := false

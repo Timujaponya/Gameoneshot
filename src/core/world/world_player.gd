@@ -1,0 +1,76 @@
+class_name WorldPlayer
+extends RefCounted
+## Bir oyuncunun dünyadaki kaydı: envanter, para, ruh bağı. Oyuncu çıkınca da dünyada durur (B1 Dünya modeli).
+
+## Yaptığı işin sonucunu oyuncuya bildiren kısa haberler; metni istemci yazar.
+enum Note {
+	NO_ROOM, TOO_HEAVY, TOO_POOR, NOT_TRADABLE,
+	SOLD, BOUGHT, MERCHANT_BROKE, MERCHANT_FULL,
+	CRAFTED, NO_MATERIAL, MAX_QUALITY, UPGRADED, UPGRADE_LOST, REPAIRED, CANNOT_REPAIR,
+	LISTED, TOO_MANY_LISTINGS, LISTING_GONE, SALE, ORDERED, RETURNED,
+	INSURED, INSURANCE_PAID, INSURANCE_SHORT, INSURANCE_LOW,
+	TRADE_ASKED, TRADE_DONE, TRADE_CANCELLED, TRADE_NO_ROOM,
+	POTION_WAIT, STARTER_GIVEN, STARTER_HAS_ALL,
+}
+
+class Message:
+	var note: Note
+	var item := 0
+	var amount := 0
+
+
+class Parcel:
+	## Terminalde bekleyen teslimat (4.1-1).
+	var item: Item
+	var ready_tick := 0
+
+
+## Kalıcı kimlik; boşsa oyuncu kaydedilmez.
+var account := ""
+var inventory: Inventory
+## Ölünce doğacağı RegionLayout.bind_points sırası (11.1).
+var bound := 0
+var money := 0
+## Sigorta fonu: ölümde önce buradan kesilir (B9).
+var fund := 0
+var parcels: Array[Parcel] = []
+## Meslek -> yapılan üretim sayısı (B12 ustalık).
+var practice: Dictionary[String, int] = {}
+## İksir kategorisi -> bekleme bitişi ve tolerans (9.20).
+var potion_ready: Dictionary[String, int] = {}
+var tolerance: Dictionary[String, float] = {}
+var effects: Array[Potions.Effect] = []
+## Çevrimdışıyken pazardan gelen para; dönünce bildirilir.
+var income_away := 0
+## Dünyadan ayrılırkenki savaşçı durumu; hiç oynamadıysa ya da ölüyken ayrıldıysa null.
+var left_as: FighterState
+var is_dead_away := false
+
+# Aşağısı yalnızca bağlıyken anlamlıdır.
+var respawn_ticks := 0
+var held_buttons := 0
+var job := Interaction.new()
+var drink: Potions.Drink
+## Baktığı iş yerinin RegionLayout.stations sırası; yoksa -1.
+var open_station := -1
+## İstemciye yeniden gönderilmesi gerekenler.
+var is_changed := true
+var is_stall_changed := false
+var is_trade_changed := false
+var messages: Array[Message] = []
+
+
+func tell(note: Note, item: ItemDef = null, amount: int = 0) -> void:
+	var message := Message.new()
+	message.note = note
+	message.item = item.id if item else 0
+	message.amount = amount
+	messages.append(message)
+
+
+func pay(price: int) -> bool:
+	if price > money:
+		return false
+	money -= price
+	is_changed = true
+	return true

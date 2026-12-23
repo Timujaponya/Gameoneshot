@@ -26,12 +26,18 @@ func setup(zone: String, random_seed: int = 1) -> void:
 	layout.arena.half_extent = 100.0
 	layout.add_bind_point("Yerleşim", Vector3(0, 0, 60), 4, 3.0)
 	layout.add_bind_point("Taş", Vector3(60, 0, 0), 4, 3.0)
+	furnish(layout)
 	world = GameWorld.new(balance, layout, zone, random_seed)
-	a = world.add_player(A)
-	b = world.add_player(B)
+	a = world.add_player(A, "ada")
+	b = world.add_player(B, "bora")
 	place(A, Vector3.ZERO)
 	place(B, Vector3(0, 0, -1.4))
 	log.clear()
+
+
+## Alt sınıflar bölgeye iş yeri ve kaynak ekler.
+func furnish(_layout: RegionLayout) -> void:
+	pass
 
 
 func place(id: int, at: Vector3) -> void:
@@ -67,6 +73,20 @@ func item(key: String) -> Item:
 
 func bag(id: int) -> Array[Item]:
 	return world.players[id].inventory.bag
+
+
+## Eşyayı çantaya koyar (kuşandırmaz) ve çantadaki sırasını döndürür.
+func give(id: int, one: Item) -> int:
+	check(world.players[id].inventory.take(one, false), "test eşyası çantaya sığmadı")
+	world.sync_gear(id)
+	return bag(id).find(one)
+
+
+func item_of(key: String, amount: int = 1, quality: int = 0) -> Item:
+	var one := item(key)
+	one.count = amount
+	one.quality = quality
+	return one
 
 
 func worn_count(id: int) -> int:

@@ -84,14 +84,14 @@ func test_vale_opens_with_creatures_loot_and_bag() -> void:
 	check(await _wait(func() -> bool: return game._views.has(Creatures.FIRST_ID), 3.0), "gulyabani görünmedi")
 	var helm := Item.create(ItemCatalog.shared(tree.root.get_node("Balance")).by_key("warden_helm"))
 	var player := server.game.players[game.player_id]
-	player.inventory.bag.append(helm)
+	player.inventory.take(helm, false)
 	player.is_changed = true
 	check(await _wait(func() -> bool: return game.client.belongings.bag.size() > 0, 3.0), "çanta gelmedi")
 	me.combat_ticks = 0
 	me.position = server.game.layout.bind_points[0].spawns[0].origin
 	await _wait(func() -> bool: return game.client.shown[game.player_id].position.distance_to(me.position) < 1.0, 2.0)
 	me.combat_ticks = 0
-	game._hud.bag.asked.emit(GameWorld.Op.WEAR, 0)
+	game._hud.bag.asked.emit(GameWorld.Op.WEAR, 0, 0, 0)
 	check(await _wait(func() -> bool: return game._views[game.player_id].def.armor[BodyZones.Zone.HEAD] > 0.0, 3.0), "miğfer görünmedi")
 	check(game._hud._region.text.contains("Sarı Bölge"), "bölge şeridi: %s" % game._hud._region.text)
 	await _close()

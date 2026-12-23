@@ -1,0 +1,99 @@
+class_name BagGrid
+extends Control
+## Izgara çantanın çizimi ve sürükleme (B19). Eşyayı değiştirmez; seçimi ve taşıma isteğini bildirir.
+
+signal picked(index: int)
+signal used(index: int)
+signal moved(index: int, cell: Vector2i)
+
+const CELL := 50.0
+
+var items: Array[Item] = []
+var grid := Vector2i(8, 6)
+var selected := -1
+## Takasa konmuş olanlar soluk çizilir.
+var offered: PackedInt32Array = []
+
+var _held := -1
+var _grab := Vector2i.ZERO
+var _mouse := Vector2.ZERO
+
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(grid) * CELL
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse = event.position
+		if _held >= 0:
+			queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var cell := Vector2i((event.position / CELL).floor())
+		if event.pressed:
+			var index := _at(cell)
+			picked.emit(index)
+			if index >= 0:
+				_held = index
+				_grab = cell - items[index].cell
+				if event.double_click:
+					_held = -1
+					used.emit(index)
+		elif _held >= 0:
+			var index := _held
+			_held = -1
+			if index < items.size() and cell - _grab != items[index].cell:
+				# Yığının üstüne bırakılırsa birleşir; bunun için imlecin altındaki kare gider.
+				var under := _at(cell)
+				var to := cell if under >= 0 and under != index and items[under].stacks_with(items[index]) else cell - _grab
+				if Rect2i(Vector2i.ZERO, grid).has_point(to):
+					moved.emit(index, to)
+		accept_event()
+		queue_redraw()
+
+
+func _draw() -> void:
+	for x in grid.x:
+		for y in grid.y:
+			draw_rect(Rect2(Vector2(x, y) * CELL, Vector2.ONE * CELL).grow(-1), Color(0.1, 0.1, 0.1, 0.8))
+	for i in items.size():
+		if i != _held:
+			_draw_item(i, Vector2(items[i].cell) * CELL)
+	if _held >= 0 and _held < items.size():
+		_draw_item(_held, _mouse - (Vector2(_grab) + Vector2.ONE * 0.5) * CELL)
+
+
+func _draw_item(index: int, at: Vector2) -> void:
+	var item := items[index]
+	var place := Rect2(at, Vector2(item.def.grid) * CELL).grow(-2)
+	draw_rect(place, _tint(item).darkened(0.5 if offered.has(index) else 0.0))
+	draw_rect(place, UiKit.QUALITY[item.quality] if index == selected else UiKit.FRAME, false, 2.0 if index == selected else 1.0)
+	var font := get_theme_default_font()
+	var line := 0
+	for word in item.def.name.split(" "):
+		draw_string(font, place.position + Vector2(4, 13 + line * 12), word, HORIZONTAL_ALIGNMENT_LEFT, place.size.x - 5, 10,
+				UiKit.QUALITY[item.quality])
+		line += 1
+	if item.count > 1:
+		draw_string(font, place.end - Vector2(24, 5), str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, Color.WHITE)
+	if item.def.wears_out():
+		var bar := Rect2(place.position.x + 4, place.end.y - 6, place.size.x - 8, 3)
+		draw_rect(bar, Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.ceiling, 3)), Color(0.4, 0.38, 0.34))
+		var is_low := item.durability < Balance.num("condition.damaged_below")
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.durability, 3)), UiKit.WARN if is_low else Color(0.55, 0.62, 0.42))
+
+
+static func _tint(item: Item) -> Color:
+	if item.def.slot == ItemDef.Slot.WEAPON:
+		return Color(0.2, 0.22, 0.24)
+	if item.def.is_wearable():
+		return Color(0.22, 0.17, 0.12)
+	return Color(0.24, 0.13, 0.12) if item.def.potion else Color(0.16, 0.18, 0.14)
+
+
+func _at(cell: Vector2i) -> int:
+	for i in items.size():
+		if Rect2i(items[i].cell, items[i].def.grid).has_point(cell):
+			return i
+	return -1

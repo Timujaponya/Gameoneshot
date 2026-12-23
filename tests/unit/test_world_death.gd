@@ -23,7 +23,8 @@ func test_loss_share_follows_zone() -> void:
 
 
 func test_bag_stays_on_the_corpse() -> void:
-	bag(B).append_array([item("bandage"), item("essence_shard")])
+	give(B, item("bandage"))
+	give(B, item("essence_shard"))
 	_die(B)
 	check_eq(bag(B).size(), 0, "çanta oyuncuyla ışınlandı (11.1)")
 	var keys: Array = corpses()[0].items.map(func(one: Item) -> String: return one.def.key)

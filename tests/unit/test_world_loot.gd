@@ -45,7 +45,7 @@ func test_limit_removes_unseen_and_oldest_first() -> void:
 
 
 func test_wearing_changes_combat_values_out_of_combat_only() -> void:
-	bag(A).append(item("warden_blade"))
+	give(A, item("warden_blade"))
 	var blade := bag(A)[0].def.id
 	a.combat_ticks = 100
 	check(not world.act(A, GameWorld.Op.WEAR, 0, blade), "savaşta kuşanıldı (9.13)")
@@ -54,26 +54,27 @@ func test_wearing_changes_combat_values_out_of_combat_only() -> void:
 	check(world.act(A, GameWorld.Op.WEAR, 0, blade), "kuşanılamadı")
 	check_eq(world.combat.defs[A].weapon, "greatsword", "silah")
 	check_eq(bag(A)[0].def.key, "worn_sword", "eski silah çantaya geçmeli")
-	bag(A).append(item("leather_hood"))
+	give(A, item("leather_hood"))
 	world.act(A, GameWorld.Op.WEAR, 1, bag(A)[1].def.id)
 	check_near(world.combat.defs[A].armor[BodyZones.Zone.HEAD], 8.0, "başlık zırhı")
-	check_eq(a.gear, world.players[A].inventory.gear(), "görünen takım")
+	check_eq(a.gear, world.combat.defs[A].gear, "görünen takım")
 
 
 func test_heavy_armour_slows_dodge() -> void:
 	var light := world.combat.defs[A].armor_weight
+	var cost := FighterStep.dodge_cost(a, world.combat.defs[A], world.combat.rules)
 	for key: String in ["warden_helm", "warden_cuirass", "warden_gauntlets", "warden_greaves"]:
-		bag(A).append(item(key))
-	while not bag(A).is_empty() and bag(A)[0].def.key.begins_with("warden"):
-		world.act(A, GameWorld.Op.WEAR, 0, bag(A)[0].def.id)
-		if bag(A).size() > 0 and not bag(A)[0].def.key.begins_with("warden"):
-			bag(A).append(bag(A).pop_front())
+		check(world.act(A, GameWorld.Op.WEAR, give(A, item(key))), "kuşanılamadı: %s" % key)
 	check(world.combat.defs[A].armor_weight > light * 2.0, "ağırlık %f" % world.combat.defs[A].armor_weight)
+	check(FighterStep.dodge_cost(a, world.combat.defs[A], world.combat.rules) > cost, "kaçış pahalanmadı")
+	check(world.combat.defs[A].poise > balance.num("fighters.player.poise"), "zırhın poise katkısı yok (9.17)")
 
 
 func test_full_bag_leaves_item_on_ground() -> void:
-	for i in world.players[A].inventory.bag_size:
-		bag(A).append(item("essence_shard"))
+	while world.players[A].inventory.free_cell(item("iron_pickaxe").def).x >= 0:
+		give(A, item("iron_pickaxe"))
+	while world.players[A].inventory.free_cell(item("bandage").def).x >= 0:
+		give(A, item("steel_sword") if bag(A).is_empty() else item_of("small_potion", 5))
 	world.objects.drop_item(item("bandage"), Vector3(0, 0, 0.5), world.combat.tick)
 	_press_interact()
 	check_eq(count(Type.BAG_FULL), 1, "çanta dolu uyarısı")
@@ -83,7 +84,7 @@ func test_full_bag_leaves_item_on_ground() -> void:
 
 
 func test_bandage_treats_worst_wound() -> void:
-	bag(A).append(item("bandage"))
+	give(A, item("bandage"))
 	check(not world.act(A, GameWorld.Op.USE, 0, bag(A)[0].def.id), "yarasızken harcandı")
 	a.wounds = [0.1, 0.8, 0.0, 0.2]
 	check(world.act(A, GameWorld.Op.USE, 0, bag(A)[0].def.id), "kullanılamadı")

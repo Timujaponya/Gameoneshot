@@ -64,16 +64,26 @@ func test_objects_and_belongings_round_trip() -> void:
 	var object := NetCodec.read_snapshot(NetCodec.snapshot(_snapshot()), catalog).objects[0]
 	check_eq([object.id, object.kind, object.owner_id, object.position], [40000, WorldObject.Kind.CORPSE, B, Vector3(1, 2, 3)], "nesne")
 	check_eq([object.items.size(), object.items[0].def.key], [2, "steel_sword"], "içindekiler")
-	var inventory := Inventory.new(12)
-	inventory.fill_with(FighterDef.starter_gear(balance, "player"))
-	inventory.bag.append(Item.create(catalog.by_key("warden_helm"), 0.4))
-	var bytes := NetCodec.belongings(inventory, 1)
+	var player := WorldPlayer.new()
+	player.bound = 1
+	player.money = 123456
+	player.inventory = Inventory.new(Vector2i(8, 6))
+	player.inventory.fill_with(FighterDef.starter_gear(balance, "player"))
+	var helm := Item.create(catalog.by_key("warden_helm"), 0.4)
+	helm.quality = 2
+	helm.is_insured = true
+	helm.cell = Vector2i(5, 3)
+	player.inventory.bag.append(helm)
+	var bytes := NetCodec.belongings(player)
 	var got := NetCodec.read_belongings(bytes, catalog)
 	check_eq([got.bound, got.worn[0].def.key, got.worn[1], got.bag[0].def.key], [1, "worn_sword", null, "warden_helm"], "envanter")
 	check_near(got.bag[0].durability, 0.4, "sağlamlık", 0.01)
+	check_eq([got.money, got.bag[0].quality, got.bag[0].is_insured, got.bag[0].is_starter, got.bag[0].cell],
+			[123456, 2, true, false, Vector2i(5, 3)], "eşyanın gerisi")
+	check(got.worn[0].is_starter, "başlangıç takımı işareti")
 	for size in bytes.size():
 		check(NetCodec.read_belongings(bytes.slice(0, size), catalog) == null, "kesik envanter: %d" % size)
-	check(NetCodec.read_action(PackedByteArray([NetCodec.Kind.ACTION, 9, 0, 1])) == null, "bilinmeyen iş")
+	check(NetCodec.read_action(PackedByteArray([NetCodec.Kind.ACTION, 99, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])) == null, "bilinmeyen iş")
 
 
 func test_opponent_stamina_is_not_sent() -> void:
@@ -104,6 +114,7 @@ func test_truncated_and_random_packets_are_refused() -> void:
 		check(got == null or got.commands.size() < 3, "kesik girdi kabul edildi: %d" % size)
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
+	var layout := RegionLayouts.vale()
 	for i in 300:
 		var junk: PackedByteArray = []
 		for k in random.randi_range(0, 200):
@@ -113,6 +124,9 @@ func test_truncated_and_random_packets_are_refused() -> void:
 		NetCodec.read_hello(junk)
 		NetCodec.read_action(junk)
 		NetCodec.read_belongings(junk, ItemCatalog.shared(balance))
+		NetCodec.read_stall(junk, layout, ItemCatalog.shared(balance))
+		NetCodec.read_trade(junk, ItemCatalog.shared(balance))
+		NetCodec.read_notes(junk)
 		var got := NetCodec.read_input_batch(junk)
 		if got:
 			for one in got.commands:

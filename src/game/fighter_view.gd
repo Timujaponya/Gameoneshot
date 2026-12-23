@@ -323,7 +323,7 @@ func _build_body(def: FighterDef) -> void:
 
 ## Zırhı eksik bölge modelde görünür (B2 Fiziksel isabet); deri ile metal uzaktan ayrılır (B20).
 func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
-	var item := ItemCatalog.shared(Balance).by_id(def.gear[zone + ItemDef.Slot.HEAD])
+	var item := ItemCatalog.shared(Balance).by_id(Item.id_in(def.gear[zone + ItemDef.Slot.HEAD]))
 	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
 
 

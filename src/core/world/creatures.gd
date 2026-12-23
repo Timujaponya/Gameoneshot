@@ -81,6 +81,15 @@ func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> voi
 			_give_birth(spot)
 
 
+## Kayıttan dönen dünyada bu yuva yerinin yaratığı ölüdür; born_at'te doğar.
+func keep_dead(index: int, born_at: int) -> void:
+	var spot := spots[index]
+	spot.is_alive = false
+	spot.body_until = 0
+	spot.born_at = born_at
+	_combat.remove_fighter(spot.id)
+
+
 ## Ganimet önceliksiz, fiziksel olarak dağılır (B10). Hesaba kaç kişinin savaştığı girmez.
 func _fall(spot: Spot) -> void:
 	spot.is_alive = false

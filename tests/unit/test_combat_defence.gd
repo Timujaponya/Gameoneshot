@@ -21,7 +21,7 @@ func test_dodge_window_edges() -> void:
 
 func test_dodge_length_and_cost() -> void:
 	run(1, command(Press.DODGE, Vector2(1, 0)))
-	check_near(a.stamina, 100.0 - FighterStep.dodge_cost(player_def, rules), "maliyet")
+	check_near(a.stamina, 100.0 - FighterStep.dodge_cost(a, player_def, rules), "maliyet")
 	run(32)
 	check_eq(a.action, Action.DODGE, "32. adım")
 	run(1)

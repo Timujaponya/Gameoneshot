@@ -8,6 +8,8 @@ const STEP := 2.0
 const COLORS: Dictionary[String, Color] = {
 	"stone": Color(0.25, 0.26, 0.26), "rock": Color(0.23, 0.24, 0.24), "wood": Color(0.2, 0.15, 0.11),
 	"house": Color(0.27, 0.24, 0.21), "ruin": Color(0.29, 0.29, 0.3), "pillar": Color(0.34, 0.34, 0.35),
+	"forge": Color(0.24, 0.23, 0.23), "bench": Color(0.3, 0.21, 0.13), "cauldron": Color(0.17, 0.17, 0.18),
+	"merchant": Color(0.28, 0.2, 0.13), "terminal": Color(0.2, 0.23, 0.28),
 	"bind": Color(0.2, 0.25, 0.3), "tree": Color(0.14, 0.11, 0.09),
 }
 
@@ -19,6 +21,8 @@ func build(layout: RegionLayout) -> void:
 		_build_terrain(layout)
 	for box in layout.arena.boxes:
 		_build_box(box)
+	for station in layout.stations:
+		_add_sign(station)
 	for camp in layout.camps:
 		if camp.creature == "ghoul":
 			_build_nest(layout.arena, camp)
@@ -53,6 +57,45 @@ func _build_box(box: CombatArena.Box) -> void:
 			var mark := _add(holder, _box(Vector3(0.16, 1.1, box.size.z + 0.04)), Vector3(0, 0.3, 0), Color.WHITE)
 			mark.material_override = rune
 			_add_light(box.center + Vector3.UP * 1.8, Color(0.5, 0.75, 0.95), 1.6, 9.0)
+		"forge":
+			_add(holder, _box(Vector3(box.size.x, 0.8, box.size.z)), Vector3(0, ground, 0), COLORS["forge"])
+			_add(holder, _box(Vector3(0.75, 0.2, 0.32)), Vector3(-0.2, ground + 0.5, 0), Color(0.4, 0.42, 0.45))
+			_add(holder, _box(Vector3(0.5, 1.6, 0.8)), Vector3(0.55, ground + 0.8, 0.1), COLORS["pillar"].darkened(0.4))
+			_add_light(box.center + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.25), 2.6, 8.0)
+		"bench":
+			_add(holder, _box(Vector3(box.size.x, 0.12, box.size.z)), Vector3(0, ground + 0.85, 0), COLORS["bench"])
+			for side: float in [-1.0, 1.0]:
+				_add(holder, _box(Vector3(0.14, 0.9, box.size.z * 0.9)), Vector3(side * box.size.x * 0.4, ground + 0.4, 0), COLORS["bench"].darkened(0.25))
+			_add(holder, _box(Vector3(0.6, 0.05, 0.4)), Vector3(0.2, ground + 0.94, 0), Color(0.42, 0.3, 0.2))
+		"cauldron":
+			var pot := SphereMesh.new()
+			pot.radius = 0.55
+			pot.height = 0.95
+			_add(holder, pot, Vector3(0, ground + 0.5, 0), COLORS["cauldron"])
+			_add(holder, _cylinder(0.42, 0.42, 0.06), Vector3(0, ground + 0.95, 0), Color(0.32, 0.45, 0.24))
+			_add_light(box.center + Vector3.UP * 0.9, Color(0.5, 0.8, 0.35), 1.3, 5.0)
+		"merchant":
+			_add(holder, _box(Vector3(box.size.x, 1.0, box.size.z)), Vector3(0, ground + 0.5, 0), COLORS["merchant"])
+			for side: float in [-1.0, 1.0]:
+				_add(holder, _box(Vector3(0.1, 2.5, 0.1)), Vector3(side * 1.1, ground + 1.25, -0.2), COLORS["wood"])
+			_add(holder, _box(Vector3(box.size.x + 0.4, 0.08, 1.5)), Vector3(0, ground + 2.5, 0), Color(0.36, 0.16, 0.12)).rotation.x = 0.15
+			# Tezgâhın arkasındaki tüccar.
+			var body := CapsuleMesh.new()
+			body.radius = 0.27
+			body.height = 1.5
+			_add(holder, body, Vector3(0, ground + 0.8, 0.85), Color(0.23, 0.26, 0.2))
+			var head := SphereMesh.new()
+			head.radius = 0.16
+			head.height = 0.33
+			_add(holder, head, Vector3(0, ground + 1.68, 0.85), Color(0.55, 0.43, 0.35))
+			_add_light(box.center + Vector3.UP * 1.0, Color(1.0, 0.7, 0.4), 1.6, 7.0)
+		"terminal":
+			_add(holder, _box(box.size), Vector3.ZERO, COLORS["terminal"])
+			var glyph := StandardMaterial3D.new()
+			glyph.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			glyph.albedo_color = Color(0.72, 0.6, 0.92)
+			_add(holder, _box(Vector3(0.6, 0.9, box.size.z + 0.05)), Vector3(0, 0.35, 0), Color.WHITE).material_override = glyph
+			_add_light(box.center + Vector3.UP, Color(0.65, 0.5, 0.95), 1.8, 7.0)
 		"rock":
 			var rock := SphereMesh.new()
 			rock.radius = 0.5
@@ -63,6 +106,19 @@ func _build_box(box: CombatArena.Box) -> void:
 			_add(holder, rock, Vector3.ZERO, COLORS["rock"]).scale = box.size * Vector3(1.25, 1.1, 1.25)
 		_:
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
+
+
+func _add_sign(station: RegionLayout.Station) -> void:
+	var sign := Label3D.new()
+	sign.text = station.name
+	sign.font_size = 40
+	sign.pixel_size = 0.006
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.modulate = Color(0.85, 0.78, 0.62)
+	sign.outline_size = 10
+	sign.position = station.position + Vector3.UP * 3.1
+	sign.visibility_range_end = 22.0
+	add_child(sign)
 
 
 func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:

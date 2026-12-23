@@ -17,6 +17,8 @@ class Session:
 	var last_event := 0
 	var linger_ticks := 0
 	var packets := 0
+	## Son paketin geldiği an, saniye.
+	var heard_at := 0.0
 
 
 var game: GameWorld
@@ -25,6 +27,11 @@ var world: CombatWorld
 var tick_events: Array[CombatEvent] = []
 
 var _transport: NetTransport
+var _save: SaveFile
+var _catalog: ItemCatalog
+var _save_ticks := 0
+var _takeover_s := 0.0
+var _now := 0.0
 var _map: RegionLayouts.Map
 var _zone := 0
 var _sessions: Array[Session] = []
@@ -42,9 +49,9 @@ var _object_range := 0.0
 var _max_objects := 0
 
 
-## zone: B17 bölgesi (dost ateşi ve ekipman kaybı oranı). same_party: bütün oyuncular tek partide mi.
+## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: B17 bölgesi (dost ateşi ve ekipman kaybı oranı). same_party: bütün oyuncular tek partide mi.
 func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone: String = "red",
-		same_party: bool = false, random_seed: int = 1) -> void:
+		same_party: bool = false, random_seed: int = 1, save: SaveFile = null) -> void:
 	_transport = transport
 	_map = map
 	_zone = GameWorld.ZONES.find(zone)
@@ -58,12 +65,19 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_max_objects = int(balance.num("net.max_objects"))
 	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
 	world = game.combat
+	_save = save
+	_catalog = ItemCatalog.shared(balance)
+	_save_ticks = CombatRules.to_ticks(balance.num("save.every_s"))
+	_takeover_s = balance.num("net.takeover_s")
+	if save and save.state == SaveFile.Load.OK:
+		WorldSave.apply(game, save.data, balance)
 	world.history = CombatHistory.new(CombatRules.to_ticks(balance.num("net.max_rewind_s")))
 	transport.peer_left.connect(_on_peer_left)
 
 
 ## Bir 60 Hz sunucu adımı. now: saniye.
 func tick(now: float) -> void:
+	_now = now
 	for session in _sessions:
 		session.packets = 0
 	for packet in _transport.poll(now):
@@ -84,6 +98,18 @@ func tick(now: float) -> void:
 	_remove_lingering()
 	if world.tick % _snapshot_every == 0:
 		_broadcast()
+	if world.tick % _save_ticks == 0:
+		store()
+
+
+## Dünyayı kaydeder. Yazılamazsa false; oyun sürer, eski kayıt durur.
+func store() -> bool:
+	if _save == null:
+		return true
+	var is_stored := _save.write(WorldSave.write(game))
+	if not is_stored:
+		push_warning("Dünya kaydedilemedi: %s" % _save.path)
+	return is_stored
 
 
 func player_count() -> int:
@@ -91,11 +117,14 @@ func player_count() -> int:
 
 
 func close() -> void:
+	store()
 	_transport.close()
 
 
 func _receive(packet: NetTransport.Packet) -> void:
 	var session := _session_of(packet.peer)
+	if session:
+		session.heard_at = _now
 	match NetCodec.kind_of(packet.data):
 		NetCodec.Kind.HELLO:
 			if session == null:
@@ -113,8 +142,33 @@ func _receive(packet: NetTransport.Packet) -> void:
 				return
 			session.packets += 1
 			var request := NetCodec.read_action(packet.data)
-			if request:
-				game.act(session.fighter_id, request.op, request.bag_index, request.item_id)
+			if request and _is_current(session.fighter_id, request):
+				game.act(session.fighter_id, request.op, request.bag_index, request.item_id, request.amount, request.target)
+
+
+## Eşya isteğinde o sıradaki eşya hâlâ istemcinin gördüğü karedeyse; aynı türden başka bir eşya satılmasın.
+func _is_current(id: int, request: NetMessages.Action) -> bool:
+	if request.item_id == GameWorld.ANY_ITEM:
+		return true
+	var item := game.players[id].inventory.in_bag(request.bag_index)
+	return item != null and NetCodec.cell_code(item) == request.cell
+
+
+## Kayda anahtarın kendisi değil özeti yazılır.
+static func account_of(token: PackedByteArray) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(token)
+	return hashing.finish().hex_encode()
+
+
+## Yaratık numaralarına taşmadan boş bir savaşçı numarası.
+func _free_id() -> int:
+	while world.fighters.has(_next_id):
+		_next_id = _next_id % (Creatures.FIRST_ID - 1) + 1
+	var id := _next_id
+	_next_id = _next_id % (Creatures.FIRST_ID - 1) + 1
+	return id
 
 
 func _greet(peer: int, hello: Array) -> void:
@@ -122,6 +176,9 @@ func _greet(peer: int, hello: Array) -> void:
 		_transport.send(peer, NetCodec.reject(NetMessages.Reject.VERSION), true)
 		return
 	var session := _session_with_token(hello[1])
+	if session and session.peer != 0 and _now - session.heard_at < _takeover_s:
+		_transport.send(peer, NetCodec.reject(NetMessages.Reject.IN_USE), true)
+		return
 	if session:
 		# Kopan oyuncu karakterine döner; eski bağlantı hâlâ açık görünüyorsa kapatılır.
 		var old := session.peer
@@ -134,15 +191,20 @@ func _greet(peer: int, hello: Array) -> void:
 		return
 	else:
 		session = Session.new()
-		session.fighter_id = _next_id
-		_next_id += 1
+		session.fighter_id = _free_id()
 		session.peer = peer
-		session.token = Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
+		# Tanınan anahtar önceki karakterini geri alır. Tanınmayan da kabul edilir: istemci aynı adresteki başka bir
+		# dünyaya girince eski dünyadaki karakterinin anahtarını yitirmesin.
+		session.token = hello[1] if not hello[1].is_empty() else Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
 		_sessions.append(session)
-		game.add_player(session.fighter_id)
+		game.add_player(session.fighter_id, account_of(session.token))
 		world.parties[session.fighter_id] = PARTY if _same_party else 0
 	session.last_event = _event_number
-	game.players[session.fighter_id].is_changed = true
+	session.heard_at = _now
+	var player := game.players[session.fighter_id]
+	player.is_changed = true
+	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
+	player.open_station = -1
 
 	var welcome := NetMessages.Welcome.new()
 	welcome.id = session.fighter_id
@@ -205,11 +267,31 @@ func _broadcast() -> void:
 			if numbered.number > session.last_event and not is_private and is_near:
 				message.events.append(numbered)
 		message.objects = _near_objects(message.own.position)
+		for site in game.nodes.active:
+			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
+				message.veins[site] = game.nodes.active[site]
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
-		var player := game.players[session.fighter_id]
-		if player.is_changed:
-			player.is_changed = false
-			_transport.send(session.peer, NetCodec.belongings(player.inventory, player.bound), true)
+		_send_news(session)
+
+
+## Yalnızca sahibini ilgilendirenler, değiştikçe. Sıra önemlidir: takas ve iş yeri çantadaki sıralara bakar.
+func _send_news(session: Session) -> void:
+	var player := game.players[session.fighter_id]
+	if player.is_changed:
+		player.is_changed = false
+		_transport.send(session.peer, NetCodec.belongings(player), true)
+		# Sigorta ücretleri kuşanılana bağlıdır.
+		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0
+	if player.is_stall_changed:
+		player.is_stall_changed = false
+		_transport.send(session.peer, NetCodec.stall(player, game.layout, game.economy, world.tick, _catalog), true)
+	if player.is_trade_changed:
+		player.is_trade_changed = false
+		var trade := game.economy.trade_of(session.fighter_id)
+		_transport.send(session.peer, NetCodec.trade(trade, session.fighter_id, player.inventory), true)
+	if not player.messages.is_empty():
+		_transport.send(session.peer, NetCodec.notes(player.messages), true)
+		player.messages.clear()
 
 
 func _near_objects(at: Vector3) -> Array[WorldObject]:

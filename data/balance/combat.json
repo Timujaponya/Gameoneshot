@@ -201,9 +201,9 @@
     }
   },
   "fighters": {
-    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
+    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). armor_poise: en ağır zırhın poise katkısı (9.17). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
     "player": {
-      "health": 100, "stamina": 100, "poise": 50, "mass": 1.0, "windup_factor": 1.0, "bleeds": true,
+      "health": 100, "stamina": 100, "poise": 50, "mass": 1.0, "windup_factor": 1.0, "bleeds": true, "armor_poise": 30,
       "gear": ["worn_sword", "leather_vest", "leather_bracers", "leather_greaves"]
     },
     "dummy": {

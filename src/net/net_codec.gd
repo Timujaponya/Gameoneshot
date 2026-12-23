@@ -3,13 +3,14 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 3
+const VERSION := 4
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
+const MAX_LISTINGS := 200
 const COMMAND_SIZE := 12
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
@@ -25,13 +26,13 @@ const OWN: Dictionary[StringName, As] = {
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
 	&"stagger_grace": As.U16, &"held_buttons": As.U16, &"buffered_button": As.U16, &"buffered_ticks": As.U16,
 	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
-	&"channel_tick": As.U16, &"channel_length": As.U16,
+	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
-	&"kind", &"gear", &"blood_ticks",
+	&"kind", &"gear", &"blood_ticks", &"drinking",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded"]
 
@@ -189,30 +190,46 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 	out.put_u8(message.objects.size())
 	for object in message.objects:
 		_put_object(out, object)
+	out.put_u8(message.veins.size())
+	for site in message.veins:
+		out.put_u8(site)
+		out.put_u8(message.veins[site].left | int(message.veins[site].is_rich) << 7)
 	return out.data_array
 
 
 static func action(message: NetMessages.Action) -> PackedByteArray:
-	return PackedByteArray([Kind.ACTION, message.op, message.bag_index, message.item_id])
+	var out := _start(Kind.ACTION)
+	for value: int in [message.op, message.bag_index, message.item_id, message.cell]:
+		out.put_u8(value)
+	out.put_u32(message.amount)
+	out.put_u32(message.target)
+	return out.data_array
 
 
 static func read_action(data: PackedByteArray) -> NetMessages.Action:
-	if data.size() != 4 or data[1] >= GameWorld.Op.size():
-		return null
+	var reader := _reader(data)
+	var op := reader.u8()
 	var message := NetMessages.Action.new()
-	message.op = data[1] as GameWorld.Op
-	message.bag_index = data[2]
-	message.item_id = data[3]
+	message.bag_index = reader.u8()
+	message.item_id = reader.u8()
+	message.cell = reader.u8()
+	message.amount = reader.u32()
+	message.target = reader.u32()
+	if not reader.is_done() or op >= GameWorld.Op.size():
+		return null
+	message.op = op as GameWorld.Op
 	return message
 
 
-static func belongings(inventory: Inventory, bound: int) -> PackedByteArray:
+static func belongings(player: WorldPlayer) -> PackedByteArray:
 	var out := _start(Kind.BELONGINGS)
-	out.put_u8(bound)
-	for item in inventory.worn:
+	out.put_u8(player.bound)
+	out.put_u32(player.money)
+	out.put_u32(player.fund)
+	for item in player.inventory.worn:
 		_put_item(out, item)
-	out.put_u8(inventory.bag.size())
-	for item in inventory.bag:
+	out.put_u8(player.inventory.bag.size())
+	for item in player.inventory.bag:
 		_put_item(out, item)
 	return out.data_array
 
@@ -221,6 +238,8 @@ static func read_belongings(data: PackedByteArray, catalog: ItemCatalog) -> NetM
 	var reader := _reader(data)
 	var message := NetMessages.Belongings.new()
 	message.bound = reader.u8()
+	message.money = reader.u32()
+	message.fund = reader.u32()
 	for slot in Inventory.SLOTS:
 		message.worn.append(_read_item(reader, catalog))
 	for i in reader.u8():
@@ -229,6 +248,147 @@ static func read_belongings(data: PackedByteArray, catalog: ItemCatalog) -> NetM
 			return null
 		message.bag.append(item)
 	return message if reader.is_done() else null
+
+
+## Açık iş yerinin içeriği. Fiyatlar gitmez: istemci stoktan aynı hesapla bulur (Merchant, Market).
+static func stall(player: WorldPlayer, layout: RegionLayout, economy: Economy, tick: int, catalog: ItemCatalog) -> PackedByteArray:
+	var out := _start(Kind.STALL)
+	if player.open_station < 0:
+		out.put_u8(NetMessages.Stall.CLOSED)
+		return out.data_array
+	out.put_u8(player.open_station)
+	var kind := layout.stations[player.open_station].kind
+	if kind == "merchant":
+		out.put_u32(economy.merchant.budget)
+		out.put_u8(economy.merchant.goods.size())
+		for key in economy.merchant.goods:
+			out.put_u8(catalog.by_key(key).id)
+			out.put_u16(clampi(economy.merchant.goods[key].stock, 0, 65535))
+	elif kind == "terminal":
+		var listings := economy.market.listings.slice(-MAX_LISTINGS)
+		out.put_u16(listings.size())
+		for listing in listings:
+			out.put_u32(listing.id)
+			_put_item(out, listing.item)
+			out.put_u32(listing.price)
+			out.put_u8(int(listing.seller == player.account))
+		var parcels := player.parcels.slice(0, 255)
+		out.put_u8(parcels.size())
+		for parcel in parcels:
+			_put_item(out, parcel.item)
+			out.put_u16(clampi(ceili((parcel.ready_tick - tick) * CombatRules.DT), 0, 65535))
+		for item in player.inventory.worn:
+			out.put_u32(economy.market.insurance_fee(item) if item else 0)
+	return out.data_array
+
+
+static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: ItemCatalog) -> NetMessages.Stall:
+	var reader := _reader(data)
+	var message := NetMessages.Stall.new()
+	message.station = reader.u8()
+	if message.station == NetMessages.Stall.CLOSED:
+		return message if reader.is_done() else null
+	if message.station >= layout.stations.size():
+		return null
+	message.kind = layout.stations[message.station].kind
+	if message.kind == "merchant":
+		message.budget = reader.u32()
+		for i in reader.u8():
+			var def := catalog.by_id(reader.u8())
+			var stock := reader.u16()
+			if def == null:
+				return null
+			message.stock[def.key] = stock
+	elif message.kind == "terminal":
+		for i in reader.u16():
+			var listing := NetMessages.Listing.new()
+			listing.id = reader.u32()
+			listing.item = _read_item(reader, catalog)
+			listing.price = reader.u32()
+			listing.is_mine = reader.u8() != 0
+			if reader.broken or listing.item == null:
+				return null
+			message.listings.append(listing)
+		for i in reader.u8():
+			var item := _read_item(reader, catalog)
+			message.parcel_seconds.append(reader.u16())
+			if item == null:
+				return null
+			message.parcels.append(item)
+		for slot in Inventory.SLOTS:
+			message.insurance_fees.append(reader.u32())
+	return message if reader.is_done() else null
+
+
+## trade null ise takas kapanmıştır.
+static func trade(open: Trade, id: int, inventory: Inventory) -> PackedByteArray:
+	var out := _start(Kind.TRADE)
+	out.put_u16(open.other_side(id).id if open else 0)
+	if open == null:
+		return out.data_array
+	out.put_u32(open.revision)
+	for side: Trade.Stake in [open.side_of(id), open.other_side(id)]:
+		out.put_u32(side.money)
+		out.put_u8(int(side.is_locked) | int(side.is_confirmed) << 1)
+		out.put_u8(side.items.size())
+		for item in side.items:
+			# Kendi teklifi çantadaki sırasıyla, karşınınki içeriğiyle gider.
+			if side.id == id:
+				out.put_u8(inventory.bag.find(item))
+			else:
+				_put_item(out, item)
+	return out.data_array
+
+
+static func read_trade(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.TradeView:
+	var reader := _reader(data)
+	var message := NetMessages.TradeView.new()
+	message.partner = reader.u16()
+	if message.partner == 0:
+		return message if reader.is_done() else null
+	message.revision = reader.u32()
+	message.my_money = reader.u32()
+	var flags := reader.u8()
+	message.is_locked = flags & 1 != 0
+	message.is_confirmed = flags & 2 != 0
+	for i in reader.u8():
+		message.my_items.append(reader.u8())
+	message.their_money = reader.u32()
+	flags = reader.u8()
+	message.is_their_locked = flags & 1 != 0
+	message.is_their_confirmed = flags & 2 != 0
+	for i in reader.u8():
+		var item := _read_item(reader, catalog)
+		if item == null:
+			return null
+		message.their_items.append(item)
+	return message if reader.is_done() else null
+
+
+static func notes(messages: Array[WorldPlayer.Message]) -> PackedByteArray:
+	var out := _start(Kind.NOTES)
+	var count := mini(messages.size(), 255)
+	out.put_u8(count)
+	for i in count:
+		out.put_u8(messages[i].note)
+		out.put_u8(messages[i].item)
+		out.put_u32(maxi(0, messages[i].amount))
+	return out.data_array
+
+
+static func read_notes(data: PackedByteArray) -> Array[WorldPlayer.Message]:
+	var reader := _reader(data)
+	var messages: Array[WorldPlayer.Message] = []
+	for i in reader.u8():
+		var message := WorldPlayer.Message.new()
+		var note := reader.u8()
+		message.item = reader.u8()
+		message.amount = reader.u32()
+		if reader.broken or note >= WorldPlayer.Note.size():
+			return []
+		message.note = note as WorldPlayer.Note
+		messages.append(message)
+	return messages if reader.is_done() else []
 
 
 static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.Snapshot:
@@ -243,6 +403,13 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMes
 		message.events.append(_read_event(reader))
 	for i in reader.u8():
 		message.objects.append(_read_object(reader, catalog))
+	for i in reader.u8():
+		var site := reader.u8()
+		var vein := ResourceNodes.Vein.new()
+		var code := reader.u8()
+		vein.left = code & 0x7f
+		vein.is_rich = code & 0x80 != 0
+		message.veins[site] = vein
 	return message if reader.is_done() else null
 
 
@@ -290,8 +457,8 @@ static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) ->
 				for id: int in value:
 					out.put_u16(id)
 			As.GEAR:
-				for id: int in value:
-					out.put_u8(id)
+				for code: int in value:
+					out.put_u16(code)
 			As.WOUNDS:
 				for wound: float in value:
 					out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
@@ -323,7 +490,7 @@ static func _read_state(reader: Reader, fields: Array) -> FighterState:
 				s.set(field, ids)
 			As.GEAR:
 				for slot in s.gear.size():
-					s.gear[slot] = reader.u8()
+					s.gear[slot] = reader.u16()
 			As.WOUNDS:
 				for zone in s.wounds.size():
 					s.wounds[zone] = reader.u8() / 255.0
@@ -367,13 +534,36 @@ static func _read_event(reader: Reader) -> NetMessages.NumberedEvent:
 
 static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(item.def.id if item else 0)
-	out.put_u8(roundi(item.durability * 255.0) if item else 0)
+	if item == null:
+		return
+	out.put_u8(item.count)
+	# Yukarı yuvarlanır: az kalmış eşya kırık görünmesin.
+	out.put_u8(ceili(item.durability * 255.0))
+	out.put_u8(ceili(item.ceiling * 255.0))
+	out.put_u8(item.quality | int(item.is_starter) << 2 | int(item.is_insured) << 3 | mini(item.patches, 15) << 4)
+	out.put_u8(cell_code(item))
+
+
+static func cell_code(item: Item) -> int:
+	return item.cell.x | item.cell.y << 4
 
 
 static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
 	var def := catalog.by_id(reader.u8())
-	var durability := reader.u8() / 255.0
-	return Item.create(def, durability) if def else null
+	if def == null:
+		return null
+	var item := Item.create(def)
+	item.count = reader.u8()
+	item.durability = reader.u8() / 255.0
+	item.ceiling = reader.u8() / 255.0
+	var flags := reader.u8()
+	item.quality = flags & 3
+	item.is_starter = flags & 4 != 0
+	item.is_insured = flags & 8 != 0
+	item.patches = flags >> 4
+	var cell := reader.u8()
+	item.cell = Vector2i(cell & 15, cell >> 4)
+	return item
 
 
 ## Cesedin içindekilerden yalnızca sıradaki eşya ve sayı gider.

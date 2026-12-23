@@ -17,10 +17,10 @@ static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: Pack
 		return found
 	var chance: float = balance.num(path + "gear_chance")
 	var toughness: float = balance.num(path + "gear_toughness") * def.health
-	for id in def.gear:
-		if id == 0:
+	for code in def.gear:
+		if code == 0:
 			continue
-		var item := catalog.by_id(id)
+		var item := catalog.by_id(Item.id_in(code))
 		var left := part_durability(item, zone_damage, toughness)
 		# Zar her parça için atılır ki bir parçanın kırılması ötekilerin sonucunu değiştirmesin.
 		var drops := random.randf() < chance
