@@ -5,6 +5,7 @@ extends RefCounted
 
 const STEP_HEIGHT := 0.3
 const ROOM_HALF := 8.0
+const HALL_HALF := 17.0
 ## Odalar sınırdan en az bu kadar uzaktadır.
 const ROOM_GAP := 200.0
 
@@ -37,8 +38,10 @@ var boxes: Array[Box] = []
 var ropes: Dictionary[int, Vector4] = {}
 ## Alanın yarı kenarı; dışına çıkılamaz.
 var half_extent := 30.0
-## Alanın çok uzağındaki kapalı odaların ortaları (Inner Domain); zeminleri düzdür.
+## Alanın çok uzağındaki kapalı odaların ortaları (Inner Domain, sonra kapalı zindanlar); zeminleri düzdür.
 var rooms: Array[Vector3] = []
+## İlk kaç oda Inner Domain'dir; orada kimse zarar görmez (B7). Ötekiler HALL_HALF genişliğindedir.
+var haven_count := 0
 ## Yoksa zemin düzdür.
 var terrain: Terrain
 
@@ -171,6 +174,11 @@ func is_in_room(point: Vector3) -> bool:
 	return not rooms.is_empty() and point.x > half_extent + ROOM_GAP
 
 
+## Inner Domain'de mi: tek tam güvenli alan (B7).
+func is_haven(point: Vector3) -> bool:
+	return is_in_room(point) and room_at(point) < haven_count
+
+
 func room_at(point: Vector3) -> int:
 	if not is_in_room(point):
 		return -1
@@ -231,7 +239,7 @@ func push_out(point: Vector3, radius: float, height: float) -> Vector3:
 		point = Vector3(moved.x, point.y, moved.z)
 	var room := room_at(point)
 	if room >= 0:
-		var inside := ROOM_HALF - radius
+		var inside := (ROOM_HALF if room < haven_count else HALL_HALF) - radius
 		return Vector3(clampf(point.x, rooms[room].x - inside, rooms[room].x + inside), point.y,
 				clampf(point.z, rooms[room].z - inside, rooms[room].z + inside))
 	var limit := half_extent - radius

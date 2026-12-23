@@ -9,18 +9,26 @@ const KEYS: Array[String] = ["green", "yellow", "red", "black"]
 ## +X yönünden +Z yönüne doğru dilimlerin KEYS sırası.
 var slices: PackedInt32Array = []
 
+## Kapalı zindanlar, kapılarının bulunduğu bölgenin kurallarını taşır.
+var _layout: RegionLayout
 var _friendly_fire: PackedFloat32Array = []
 var _loss: Array[Vector2] = []
 
 
-func _init(balance: Node, zone_slices: PackedInt32Array) -> void:
+func _init(balance: Node, zone_slices: PackedInt32Array, layout: RegionLayout = null) -> void:
 	slices = zone_slices
+	_layout = layout if layout and not layout.lairs.is_empty() else null
 	for key in KEYS:
 		_friendly_fire.append(balance.num("friendly_fire." + key))
 		_loss.append(balance.num_range("equipment_loss." + key))
 
 
 func at(position: Vector3) -> int:
+	if _layout and _layout.arena.is_in_room(position):
+		var room := _layout.arena.room_at(position)
+		for lair in _layout.lairs:
+			if lair.room == room:
+				return slice_at(slices, lair.position)
 	return slice_at(slices, position)
 
 

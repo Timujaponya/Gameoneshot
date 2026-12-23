@@ -12,6 +12,11 @@
       "respawn_s": [60.0, 100.0], "needs_absence": 18.0,
       "pool": "ghoul"
     },
+    "crypt_keeper": {
+      "notice_range": 13.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 16.0, "strike_range": 2.2, "special_range": 3.8, "keep_range": 1.2, "pause_s": 0.75,
+      "pattern": ["light", "pause", "special", "light", "light", "pause", "heavy", "pause", "special", "pause"],
+      "respawn_s": [240.0, 360.0], "needs_absence": 0.0, "pool": "crypt_keeper"
+    },
     "warden": {
       "notice_range": 14.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 22.0,
       "strike_range": 2.3, "special_range": 4.2, "keep_range": 1.2,

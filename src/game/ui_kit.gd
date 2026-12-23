@@ -97,6 +97,8 @@ static func facts_of(item: Item) -> Array:
 
 
 static func condition_text(item: Item) -> String:
+	if item.def.opens_dungeon:
+		return "enerji %%%d, bütünlük %%%d" % [floori(item.durability * 100.0), roundi(item.ceiling * 100.0)]
 	if not item.def.wears_out():
 		return ""
 	var state: String = Balance.list("condition.names")[item.condition(Balance.num("condition.damaged_below"))]

@@ -14,5 +14,5 @@ static func as_new(item: Item, balance: Node) -> float:
 static func of(item: Item, balance: Node) -> float:
 	if item.is_starter:
 		return 0.0
-	var left := (item.durability + item.ceiling) * 0.5 if item.def.wears_out() else 1.0
+	var left := (item.durability + item.ceiling) * 0.5 if item.def.wears_out() or item.def.opens_dungeon else 1.0
 	return as_new(item, balance) * lerpf(SCRAP, 1.0, left)

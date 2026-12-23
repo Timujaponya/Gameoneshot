@@ -122,6 +122,11 @@
     "building_gap": 10.0,
     "take_s": 2.0
   },
+  "dungeon": {
+    "_kural": "B7 Zindan özü, B18 Zindanlar (ÖNERİ, V-93). Açık zindan: birth_cost her yeniden doğuşun özden aldığı, refill_s boş özün dolma süresi. Kapalı zindan: opening_cost özün enerjisinden, integrity_cost bütünlüğünden gider; essence_rest_s enerjinin sıfırdan dolması. least_share: tükenen zindanda kalan yaratık ve ganimet payı. life_s: açık kalma süresi, empty_s: boş kalınca dağılma",
+    "birth_cost": 0.05, "refill_s": 2400.0, "opening_cost": 0.6, "integrity_cost": 0.25, "essence_rest_s": 3000.0, "least_share": 0.35,
+    "life_s": 1500.0, "empty_s": 90.0, "party_max": 5, "company_range": 8.0
+  },
   "domain": {
     "_kural": "B7 Inner Domain, 10.36 (ÖNERİ, AÇIK kapsam V-53). ritual_s: vahşi doğada kesilebilir giriş ritüeli; yerleşimdeki kapı beklemez. company_range: sahibiyle birlikte giren davetlinin uzaklığı. vault: kişisel depo; depot: şehir bankası ve ileri karakol deposu",
     "ritual_s": 12.0,

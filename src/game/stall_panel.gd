@@ -68,6 +68,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_gate()
 		"door":
 			_show_door()
+		"rift":
+			_rows.add_child(DungeonRows.new(stall.view, belongings.bag, asked.emit))
 		"board":
 			_rows.add_child(BoardRows.new(stall.view, layout, belongings.money, _drafts, asked_in_writing.emit))
 		"guard":
@@ -149,7 +151,7 @@ func _show_gate() -> void:
 
 func _show_door() -> void:
 	_ask_button(_rows, "Çık", Op.LEAVE, 0, 0)
-	UiKit.row_label(_rows, "Çıkınca alan kapanır, konukların da girdikleri yere döner." if stall.is_owner else "Girdiğin yere dönersin.", UiKit.DIM)
+	UiKit.row_label(_rows, "Çıkınca alan kapanır, konukların da girdikleri yere döner." if stall.is_owner else "Girdiğin yere dönersin. Dövüşürken çıkılmaz.", UiKit.DIM)
 	for other in stall.people:
 		if stall.is_owner:
 			_ask_button(_rows, "%s: çıkar" % People.name_of(other), Op.EXPEL, 0, other)

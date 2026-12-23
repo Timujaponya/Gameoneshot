@@ -514,6 +514,8 @@ func _offer_path(me: FighterState) -> void:
 func _bot_route() -> Array[Vector3]:
 	var route: Array[Vector3] = []
 	for camp in client.layout.camps:
+		if camp.lair >= 0:
+			continue
 		route.append(camp.spots[0])
 	return route
 
@@ -650,7 +652,7 @@ func _show_status() -> void:
 	if me.is_down() and _hud.has_open_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
-	if client.layout.arena.is_in_room(me.position):
+	if client.layout.arena.is_haven(me.position):
 		_hud.show_safe_place(client.layout.place_name_at(me.position))
 		_hud.show_route("")
 		_hud.show_prompt(_prompt(me))

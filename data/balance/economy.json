@@ -23,6 +23,7 @@
     "iron_arrow": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 1], ["wood", 1]], "count": 15 },
     "hunting_bow": { "station": "bench", "trade": "leatherwork", "in": [["wood", 6], ["hide", 2]], "count": 1 },
     "wood_arrow": { "station": "bench", "trade": "leatherwork", "in": [["wood", 1]], "count": 12 },
+    "dungeon_essence": { "station": "cauldron", "trade": "medicine", "in": [["essence_shard", 10], ["iron_ingot", 2], ["herb", 4]], "count": 1 },
     "ember_arrow": { "station": "cauldron", "trade": "medicine", "in": [["wood_arrow", 10], ["essence_shard", 1]], "count": 10 },
     "iron_helm": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 3], ["hide", 1]], "count": 1 },
     "iron_cuirass": { "station": "forge", "trade": "smithing", "in": [["iron_ingot", 7], ["hide", 2]], "count": 1 },

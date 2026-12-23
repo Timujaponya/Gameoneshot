@@ -66,20 +66,24 @@ func leave(id: int, world: GameWorld) -> void:
 	var room := player.room
 	_place(world, id, player.outside, player.outside_yaw)
 	player.room = -1
-	if owners[room] == id:
+	if room < owners.size() and owners[room] == id:
 		for guest in people_in(room, world.players):
 			leave(guest, world)
 		owners[room] = 0
 
 
 func _move_in(id: int, room: int, world: GameWorld) -> void:
+	move_in(id, room, _layout.rooms[room] + Vector3(-1.5 + people_in(room, world.players).size() % 4, 0, 4.0), world)
+
+
+## Oyuncuyu bir odaya (Inner Domain ya da zindan) alır ve girdiği yeri anımsar.
+func move_in(id: int, room: int, at: Vector3, world: GameWorld) -> void:
 	var player := world.players[id]
 	var s := world.combat.fighters[id]
 	player.outside = s.position
 	player.outside_yaw = s.yaw
-	var count := people_in(room, world.players).size()
 	player.room = room
-	_place(world, id, _layout.rooms[room] + Vector3(-1.5 + count % 4, 0, 4.0), 0.0)
+	_place(world, id, at, 0.0)
 
 
 static func may_travel(s: FighterState) -> bool:

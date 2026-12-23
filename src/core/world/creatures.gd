@@ -5,6 +5,7 @@ extends RefCounted
 ## Yaratıklar oyuncularla aynı numara uzayını kullanır; her yuva yerinin numarası sabittir.
 const FIRST_ID := 1000
 const PARTY := -1
+const NEVER := 1 << 40
 
 class Spot:
 	var id := 0
@@ -15,12 +16,16 @@ class Spot:
 	## Ölü beden kalkınca 0.
 	var body_until := 0
 	var born_at := 0
+	## Zindandaysa RegionLayout.lairs sırası, değilse -1.
+	var lair := -1
 
 
 var spots: Array[Spot] = []
 ## RegionLayout.camps sırası -> yuvanın ilk yeri.
 var _nests: PackedInt32Array = []
 var senses: Senses
+## Zindan özleri; Dungeons kurulurken kendini yazar.
+var dungeons: Dungeons
 ## Dönüş süresi ve açlık mevsime uyar (B18); verilmezse uymaz.
 var climate: Climate
 
@@ -46,13 +51,44 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 	_strike_gap = CombatRules.to_ticks(balance.num("creatures.strike_gap_s"))
 	for camp in layout.camps:
 		_nests.append(spots.size())
-		for home in camp.spots:
-			var spot := Spot.new()
-			spot.id = FIRST_ID + spots.size()
-			spot.creature = camp.creature
-			spot.home = home
-			spots.append(spot)
+		for spot in _add_spots(camp):
 			_give_birth(spot)
+	_nests.append(spots.size())
+	# Kapalı zindanınkiler yalnızca zindan açılınca doğar.
+	for lair in layout.lairs:
+		for camp in lair.camps:
+			for spot in _add_spots(camp):
+				spot.born_at = NEVER
+
+
+func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
+	var added: Array[Spot] = []
+	for home in camp.spots:
+		var spot := Spot.new()
+		spot.id = FIRST_ID + spots.size()
+		spot.creature = camp.creature
+		spot.home = home
+		spot.lair = camp.lair
+		spots.append(spot)
+		added.append(spot)
+	return added
+
+
+## Kapalı zindanı doldurur: kapasite düştükçe olağan yaratık azalır, boss hep vardır (B18).
+func fill(lair: int, share: float) -> void:
+	var mine := spots.filter(func(spot: Spot) -> bool: return spot.lair == lair)
+	var common := mine.filter(_is_common)
+	var kept := ceili(common.size() * share)
+	for spot: Spot in mine:
+		if not _is_common(spot) or common.find(spot) < kept:
+			_give_birth(spot)
+
+
+## Kapanan zindanın yaratıkları kalkar.
+func clear(lair: int) -> void:
+	for i in spots.size():
+		if spots[i].lair == lair and (spots[i].is_alive or spots[i].body_until > 0):
+			keep_dead(i, NEVER)
 
 
 ## Yaratıkların bu adımdaki girdilerini ekler. Yuvasındaki yaratık, çevresinde oyuncu yoksa uyur.
@@ -87,14 +123,16 @@ func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> voi
 		if spot.body_until > 0 and _combat.tick >= spot.body_until:
 			spot.body_until = 0
 			_combat.remove_fighter(spot.id)
-		if spot.body_until == 0 and _combat.tick >= spot.born_at and _is_clear(spot, players):
+		if spot.body_until == 0 and _combat.tick >= spot.born_at and _is_clear(spot, players) \
+				and (spot.lair < 0 or dungeons.may_be_born(spot.lair)):
+			if spot.lair >= 0:
+				dungeons.born(spot.lair)
 			_give_birth(spot)
 
 
 ## Yuvada canlı yaratık var mı. nest: RegionLayout.camps sırası.
 func is_nest_alive(nest: int) -> bool:
-	var end := _nests[nest + 1] if nest + 1 < _nests.size() else spots.size()
-	return spots.slice(_nests[nest], end).any(func(spot: Spot) -> bool: return spot.is_alive)
+	return spots.slice(_nests[nest], _nests[nest + 1]).any(func(spot: Spot) -> bool: return spot.is_alive)
 
 
 ## Kayıttan dönen dünyada bu yuva yerinin yaratığı ölüdür; born_at'te doğar.
@@ -115,7 +153,8 @@ func _fall(spot: Spot) -> void:
 	spot.born_at = _combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * pace)
 	var s := _combat.fighters[spot.id]
 	var pool: String = _balance.text("creatures.%s.pool" % spot.creature)
-	var items := LootRules.roll(_balance, pool, _combat.defs[spot.id], _combat.zone_damage[spot.id], _random)
+	var share := dungeons.share_in(spot.lair) if spot.lair >= 0 else 1.0
+	var items := LootRules.roll(_balance, pool, _combat.defs[spot.id], _combat.zone_damage[spot.id], _random, share)
 	for i in items.size():
 		var angle := TAU * i / items.size() + s.yaw
 		var at := s.position + Vector3(cos(angle), 0, sin(angle)) * (0.7 + 0.12 * items.size())

@@ -123,6 +123,11 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.skin = Color(0.35, 0.2, 0.16)
 			view.plate = Color(0.2, 0.14, 0.13)
 			view.accent = Color(0.7, 0.26, 0.06)
+		"crypt_keeper":
+			view.cloth = Color(0.2, 0.2, 0.14)
+			view.skin = Color(0.46, 0.45, 0.36)
+			view.plate = Color(0.44, 0.42, 0.33)
+			view.accent = Color(0.16, 0.3, 0.2)
 		"wraith":
 			view.is_beast = true
 			view.beast_model = WRAITH_MODEL

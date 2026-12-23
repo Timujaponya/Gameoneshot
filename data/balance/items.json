@@ -58,7 +58,8 @@
     "bridge": { "name": "Taşınır köprü", "rig": "bridge", "kg": 9.0, "grid": [2, 4], "value": 70 },
     "barley": { "name": "Arpa", "kg": 0.2, "grid": [1, 1], "stack": 20, "value": 3 },
     "barley_soup": { "name": "Arpa çorbası", "potion": "barley_soup", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 5 },
-    "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 }
+    "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 },
+    "dungeon_essence": { "name": "Zindan özü", "opens_dungeon": true, "kg": 1.5, "grid": [2, 2], "value": 320 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",
@@ -165,6 +166,11 @@
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["steel_sword", 0.6]],
       "gear_chance": 0.95,
       "gear_toughness": 0.7
+    },
+    "crypt_keeper": {
+      "quality": 1,
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 0.6], ["large_potion", 0.7], ["dungeon_essence", 0.2], ["steel_sword", 0.3]],
+      "gear_chance": 0.7, "gear_toughness": 0.7
     },
     "warden": {
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5]],

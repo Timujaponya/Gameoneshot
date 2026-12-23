@@ -14,6 +14,26 @@ class Camp:
 	## Yaratık yuvası (B18). Her yer bir yaratığındır.
 	var creature := ""
 	var spots: Array[Vector3] = []
+	## Zindana aitse lairs sırası, değilse -1.
+	var lair := -1
+
+
+class Lair:
+	## Zindan (B18). Açık zindanın yaratıkları camps içindedir; kapalınınki yalnızca açılınca doğar.
+	var name := ""
+	## Açık zindanın ortası ya da kapalı zindanın dünyadaki kapısı.
+	var position := Vector3.ZERO
+	var facing := Vector3.ZERO
+	var radius := 0.0
+	## arena.rooms sırası; açık zindanda -1.
+	var room := -1
+	## Kapalı zindanın ortası ve içerideki çıkışın önü.
+	var center := Vector3.ZERO
+	var door := Vector3.ZERO
+	var camps: Array[Camp] = []
+
+	func is_closed() -> bool:
+		return room >= 0
 
 
 class Biome:
@@ -42,14 +62,17 @@ class Site:
 
 
 class Station:
-	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı).
+	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı),
+	## "rift" (B18 kapalı zindanın kapısı).
 	## Inner Domain odasında ayrıca "vault", "garden" ve "door".
 	var kind := ""
 	var name := ""
 	## Yerleşimin adı: tüccarın kasası ve teslimatlar yerleşime aittir (4.1-1).
 	var town := ""
-	## Inner Domain odasındaysa rooms sırası, değilse -1.
+	## Inner Domain ya da zindan odasındaysa arena.rooms sırası, değilse -1.
 	var room := -1
+	## "rift" ise lairs sırası.
+	var lair := -1
 	var position := Vector3.ZERO
 	## Önünde durulan yan (yerleşimin ortasına doğru).
 	var facing := Vector3.ZERO
@@ -79,7 +102,8 @@ var places: Array[Place] = []
 var sites: Array[Site] = []
 var stations: Array[Station] = []
 var posts: Array[Post] = []
-## Inner Domain'lerin açıldığı odalar; arena.rooms ile aynıdır.
+var lairs: Array[Lair] = []
+## Inner Domain'lerin açıldığı odalar; arena.rooms'un başındadırlar, ardından kapalı zindanlar gelir.
 var rooms: Array[Vector3] = []
 
 
@@ -118,13 +142,17 @@ func add_bind_point(point_name: String, at: Vector3, count: int, radius: float) 
 
 
 func add_camp(creature: String, at: Vector3, count: int, radius: float) -> void:
+	camps.append(make_camp(creature, at, count, radius))
+
+
+func make_camp(creature: String, at: Vector3, count: int, radius: float) -> Camp:
 	var camp := Camp.new()
 	camp.creature = creature
 	for i in count:
 		var spot := at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / count) * radius
 		spot.y = arena.base_height(spot.x, spot.z)
 		camp.spots.append(spot)
-	camps.append(camp)
+	return camp
 
 
 func add_place(place_name: String, at: Vector3, radius: float) -> void:
@@ -201,6 +229,10 @@ func terminal_in(town: String) -> int:
 ## Bulunulan yerin adı; adsız araziyse bölgenin adı.
 func place_name_at(at: Vector3) -> String:
 	if arena.is_in_room(at):
+		var room := arena.room_at(at)
+		for lair in lairs:
+			if lair.room == room:
+				return lair.name
 		return "Inner Domain"
 	for place in places:
 		if Vector2(at.x - place.position.x, at.z - place.position.z).length() < place.radius:

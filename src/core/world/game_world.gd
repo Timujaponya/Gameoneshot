@@ -49,6 +49,8 @@ enum Op {
 	SOW, REAP,
 	## Kâtibe siparişteki eşyayı bırak; target: sözleşme (Notary).
 	DELIVER_ORDER,
+	## Kapısında: çantadaki özle aç; grubunun açtığına gir (Dungeons).
+	OPEN_DUNGEON, ENTER_DUNGEON,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -100,6 +102,7 @@ var rigs: Rigs
 var parties: Parties
 var guides: Guides
 var domains: Domains
+var dungeons: Dungeons
 var garden: Garden
 var society: Society
 var senses: Senses
@@ -145,7 +148,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	layout = region
 	random.seed = random_seed
 	combat = CombatWorld.new(CombatRules.load_from(balance), region.arena)
-	risk = RiskZones.new(balance, region.slices_or(zone))
+	risk = RiskZones.new(balance, region.slices_or(zone), region)
 	combat.risk = risk
 	combat.arrows = ArrowTip.shared(balance)
 	servants = Servants.new(balance, combat)
@@ -154,6 +157,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		return experience.book.level_of(players[id].growth.companion) if players.has(id) else 0
 	objects = WorldObjects.new(balance, random)
 	creatures = Creatures.new(balance, region, combat, objects, random)
+	dungeons = Dungeons.new(balance, region, creatures)
 	flying = FlyingWeapons.new(balance)
 	scatter = Scatter.new(balance, region)
 	nodes = ResourceNodes.new(balance, region, risk, random)
@@ -301,7 +305,7 @@ func remember_fighter(id: int) -> void:
 	players[id].is_dead_away = combat.fighters[id].is_down()
 	players[id].left_as = null if players[id].is_dead_away else combat.fighters[id].copy()
 	if players[id].room >= 0:
-		# Inner Domain'den çıkan girdiği yere döner (10.36).
+		# Inner Domain'den ya da zindandan çıkan girdiği yere döner (10.36).
 		players[id].left_as.position = players[id].outside
 		players[id].left_as.yaw = players[id].outside_yaw
 
@@ -403,6 +407,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	rigs.step()
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
+	dungeons.step(self)
 	objects.clean(combat.tick, people)
 	return events
 
@@ -483,9 +488,13 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 		Op.LEAVE:
 			if player.room < 0 or layout.station_near(combat.fighters[id].position, _station_reach, DOOR) < 0:
 				return false
+			if not is_home(player) and combat.fighters[id].in_combat():
+				return false
 			domains.leave(id, self)
 			player.tell(WorldPlayer.Note.DOMAIN_LEFT)
 			return true
+		Op.OPEN_DUNGEON, Op.ENTER_DUNGEON:
+			return dungeons.act(self, id, op, bag_index)
 	if op >= Op.DRAW_MAP and op <= Op.SET_ROUTE:
 		return desk.act(self, id, op, bag_index, amount, target, text)
 	if op == Op.DELIVER_ORDER:
@@ -720,7 +729,7 @@ func _expel(id: int, other: int) -> bool:
 	if not players[id].guests.erase(other):
 		return false
 	players[id].tell(WorldPlayer.Note.DOMAIN_INVITE_ENDED, null, other)
-	if players[other].room >= 0 and domains.owners[players[other].room] == id:
+	if is_home(players[other]) and domains.owners[players[other].room] == id:
 		domains.leave(other, self)
 		players[other].tell(WorldPlayer.Note.DOMAIN_LEFT)
 	players[id].is_stall_changed = true
@@ -785,7 +794,7 @@ func _loot(id: int, object: WorldObject, events: Array[CombatEvent]) -> void:
 
 func _drop(id: int, bag_index: int, amount: int) -> bool:
 	var s := combat.fighters[id]
-	if players[id].room >= 0:
+	if is_home(players[id]):
 		# Oda sahibiyle birlikte kapanır; yerde kalan kaybolurdu.
 		players[id].tell(WorldPlayer.Note.DOMAIN_KEEP)
 		return false
@@ -941,6 +950,7 @@ func _respawn_dead(events: Array[CombatEvent]) -> void:
 		sync_gear(id)
 		var spawn := _free_spawn(player.bound)
 		combat.reset_fighter(id, spawn.origin, spawn.basis.get_euler().y)
+		player.room = -1
 		_tire(id)
 		sync_gear(id)
 		var s := combat.fighters[id]
@@ -1020,7 +1030,7 @@ func _choose(id: int, wanted: Vector2i) -> bool:
 	if wanted.y != 0 and not player.growth.is_mastery_open(experience.book, wanted.y, book, wanted.x):
 		player.tell(WorldPlayer.Note.MASTERY_CLOSED)
 		return false
-	if player.growth.path == 0 or is_in_town(s.position) or player.room >= 0:
+	if player.growth.path == 0 or is_in_town(s.position) or is_home(player):
 		_take_up(id, wanted)
 		return true
 	player.preparing = wanted
@@ -1050,6 +1060,11 @@ func _use_loadout(id: int, index: int) -> bool:
 	sync_gear(id)
 	var wanted := Vector2i(chosen.path, chosen.mastery)
 	return wanted == Vector2i(player.growth.path, player.growth.mastery) or _choose(id, wanted)
+
+
+## Inner Domain'de mi; kapalı zindan ev sayılmaz.
+func is_home(player: WorldPlayer) -> bool:
+	return player.room >= 0 and player.room < layout.rooms.size()
 
 
 func is_in_town(at: Vector3) -> bool:
@@ -1099,7 +1114,7 @@ func _spend_point(player: WorldPlayer, id: int, index: int, is_craft: bool) -> b
 func _free_points(player: WorldPlayer, id: int, is_craft: bool) -> bool:
 	var s := combat.fighters[id]
 	var points := player.growth.craft if is_craft else player.growth.surpass
-	var near_stone := player.room >= 0 or layout.bind_points.any(func(point: RegionLayout.BindPoint) -> bool:
+	var near_stone := is_home(player) or layout.bind_points.any(func(point: RegionLayout.BindPoint) -> bool:
 		return point.position.distance_to(s.position) < _station_reach)
 	if s.in_combat() or not near_stone:
 		player.tell(WorldPlayer.Note.NEEDS_STONE)

@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 28
+const VERSION := 29
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -19,7 +19,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -495,7 +495,7 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		var people := world.domains.open_to(id, world.players)
 		if kind == "door":
 			var room := layout.stations[player.open_station].room
-			out.put_u8(int(world.domains.owners[room] == id))
+			out.put_u8(int(room < world.domains.owners.size() and world.domains.owners[room] == id))
 			people = world.domains.people_in(room, world.players)
 			people.remove_at(people.find(id))
 		out.put_u8(people.size())
@@ -626,7 +626,7 @@ static func notes(messages: Array[WorldPlayer.Message]) -> PackedByteArray:
 	var count := mini(messages.size(), 255)
 	out.put_u8(count)
 	for i in count:
-		out.put_u8(messages[i].note)
+		out.put_u16(messages[i].note)
 		out.put_u8(messages[i].item)
 		out.put_u32(maxi(0, messages[i].amount))
 		out.put_u8(messages[i].place)
@@ -638,7 +638,7 @@ static func read_notes(data: PackedByteArray) -> Array[WorldPlayer.Message]:
 	var messages: Array[WorldPlayer.Message] = []
 	for i in reader.u8():
 		var message := WorldPlayer.Message.new()
-		var note := reader.u8()
+		var note := reader.u16()
 		message.item = reader.u8()
 		message.amount = reader.u32()
 		message.place = reader.u8()

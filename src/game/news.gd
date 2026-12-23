@@ -4,6 +4,12 @@ extends RefCounted
 
 const Note := WorldPlayer.Note
 const TEXTS: Dictionary[int, String] = {
+	Note.LAIR_STATE: "Zindanın özü %{amount} güçte. Tükendikçe yaratığı ve ganimeti azalır",
+	Note.DUNGEON_ENTERED: "Kapalı zindan. {amount} dakika sonra dağılır; içeride ölürsen eşyan kapının önüne düşer",
+	Note.DUNGEON_WEAK: "Öz yorgun: enerjisi %{amount}. Yanında ya da kişisel deponda dinlensin",
+	Note.DUNGEON_BUSY: "Bu zindanı başkaları açmış",
+	Note.DUNGEON_SPENT: "Bütünlüğü bitti: {item} dağıldı",
+	Note.DUNGEON_CLOSED: "Zindan dağıldı, kapının önüne döndün",
 	Note.NO_ROOM: "Çantanda yer yok",
 	Note.TOO_HEAVY: "Daha fazlasını taşıyamazsın",
 	Note.TOO_POOR: "Paran yetmiyor: {amount} gerekiyor",
@@ -233,7 +239,7 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
-	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
+	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
 ## İşçinin durma nedeni (Workers.State).
