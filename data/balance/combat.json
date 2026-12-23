@@ -1,0 +1,158 @@
+{
+  "combat": {
+    "_kural": "B3 Stamina, 9.21 (ÖNERİ). input_buffer: erken basılan tuşun bekletildiği süre",
+    "in_combat_s": 6.0,
+    "input_buffer_s": 0.18,
+    "rest_health_fraction_per_s": 0.03
+  },
+  "movement": {
+    "_kural": "B3 Stamina, 9.10 dönüş hızları (ÖNERİ). Hız m/sn, dönüş derece/sn",
+    "walk_speed": 3.4,
+    "sprint_speed": 5.8,
+    "block_speed": 1.7,
+    "backward_factor": 0.75,
+    "acceleration": 32.0,
+    "air_acceleration": 6.0,
+    "stagger_friction": 9.0,
+    "gravity": 20.0,
+    "jump_speed": 6.2,
+    "turn_deg_per_s": 720.0,
+    "push_share": 0.2
+  },
+  "stamina": {
+    "_kural": "B3 Stamina, 9.22 (ÖNERİ)",
+    "regen_combat_per_s": 16.0,
+    "regen_rest_per_s": 42.0,
+    "regen_delay_s": 0.6,
+    "block_regen_factor": 0.25,
+    "exhausted_until_fraction": 0.2,
+    "sprint_per_s": 11.0,
+    "jump_cost": 12.0
+  },
+  "dodge_motion": {
+    "_kural": "B3 Kaçış, 9.17 (ÖNERİ). Süre ve maliyet gdd_values.json/dodge içinde. weight_*: en ağır zırhın cezası",
+    "distance": 3.0,
+    "recovery_distance": 0.5,
+    "chain_reset_s": 0.6,
+    "weight_distance_penalty": 0.4,
+    "weight_cost_penalty": 0.3
+  },
+  "block": {
+    "_kural": "9.8, 9.28 (ÖNERİ). Açı, kalkansız kılıç için toplam yay",
+    "raise_s": 0.1,
+    "arc_deg": 130.0,
+    "damage_reduction": 0.85,
+    "poise_factor": 0.5,
+    "weak_below_fraction": 0.3,
+    "weak_strength": 0.4,
+    "break_stagger_s": 1.1
+  },
+  "parry": {
+    "_kural": "9.8, 9.29 (ÖNERİ)",
+    "startup_s": 0.05,
+    "window_s": 0.2,
+    "recovery_s": 0.4,
+    "arc_deg": 130.0,
+    "stamina_cost": 8.0,
+    "attacker_stagger_s": 1.2
+  },
+  "poise": {
+    "_kural": "9.7, 9.24 (ÖNERİ). Evre çarpanı: o evredeyken alınan poise hasarı",
+    "decay_delay_s": 2.0,
+    "decay_per_s": 25.0,
+    "instant_stagger_at": 45.0,
+    "stagger_s": 0.75,
+    "grace_s": 1.0,
+    "windup_factor": 1.0,
+    "active_factor": 0.6,
+    "recovery_factor": 1.25
+  },
+  "damage": {
+    "_kural": "9.25, 9.26, 9.27 (ÖNERİ). Açı bandı: vuruş yönü ile yüzey dikmesi arasındaki açının kosinüsü",
+    "armor_half": 30.0,
+    "square_min_cos": 0.75,
+    "oblique_min_cos": 0.4,
+    "square_factor": 1.0,
+    "oblique_factor": 0.8,
+    "glancing_factor": 0.45,
+    "zone_head": 1.0,
+    "zone_torso": 1.0,
+    "zone_arms": 0.75,
+    "zone_legs": 0.8,
+    "head_critical": 1.6,
+    "back_critical": 1.35,
+    "back_arc_deg": 110.0
+  },
+  "armor_materials": {
+    "_kural": "9.26 (ÖNERİ). Zırh değerinin hasar türüne karşı etkinliği",
+    "leather": { "slash": 1.0, "pierce": 0.7, "blunt": 0.8 },
+    "plate": { "slash": 1.4, "pierce": 1.0, "blunt": 0.6 },
+    "wood": { "slash": 0.8, "pierce": 1.2, "blunt": 0.9 }
+  },
+  "weapons": {
+    "_kural": "9.9, 9.10, 9.11, 9.24 (ÖNERİ). from/to: [yön°, eğim°, el yüksekliği m, el uzaklığı m]; yön + sol. cancel_*: evrenin oranı",
+    "longsword": {
+      "blade_length": 1.05,
+      "blade_radius": 0.05,
+      "cancel_cost": 6.0,
+      "light_chain": ["slash_right", "slash_low", "thrust"],
+      "heavy": "overhead",
+      "attacks": {
+        "slash_right": {
+          "windup_s": 0.3, "active_s": 0.13, "recovery_s": 0.38,
+          "from": [-85, 22, 1.35, 0.45], "to": [75, -12, 1.1, 0.45],
+          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 1.6,
+          "stamina_cost": 12, "block_cost": 15, "lunge": 0.55,
+          "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45,
+          "turn_windup": 260, "turn_active": 40, "turn_recovery": 160
+        },
+        "slash_low": {
+          "windup_s": 0.27, "active_s": 0.13, "recovery_s": 0.4,
+          "from": [85, -28, 1.0, 0.45], "to": [-75, -14, 0.95, 0.45],
+          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 1.6,
+          "stamina_cost": 12, "block_cost": 15, "lunge": 0.55,
+          "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45,
+          "turn_windup": 260, "turn_active": 40, "turn_recovery": 160
+        },
+        "thrust": {
+          "windup_s": 0.36, "active_s": 0.12, "recovery_s": 0.5,
+          "from": [0, 2, 1.18, 0.1], "to": [0, 2, 1.22, 0.85],
+          "type": "pierce", "damage": 26, "penetration": 20, "poise_damage": 24, "knockback": 2.4,
+          "stamina_cost": 15, "block_cost": 18, "lunge": 0.8,
+          "cancel_windup_until": 0.6, "cancel_recovery_from": 0.6,
+          "turn_windup": 200, "turn_active": 20, "turn_recovery": 120
+        },
+        "overhead": {
+          "windup_s": 0.62, "active_s": 0.14, "recovery_s": 0.62,
+          "from": [-8, 100, 1.65, 0.3], "to": [4, -38, 1.05, 0.6],
+          "type": "slash", "damage": 32, "penetration": 16, "poise_damage": 50, "knockback": 3.6,
+          "stamina_cost": 26, "block_cost": 34, "lunge": 0.8,
+          "cancel_windup_until": 0.55, "cancel_recovery_from": 0.7,
+          "turn_windup": 170, "turn_active": 15, "turn_recovery": 90
+        }
+      }
+    }
+  },
+  "fighters": {
+    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır",
+    "player": {
+      "health": 100, "stamina": 100, "poise": 50, "armor_weight": 0.25, "mass": 1.0, "windup_factor": 1.0,
+      "weapon": "longsword",
+      "armor_material": "leather",
+      "armor": { "head": 0, "torso": 16, "arms": 6, "legs": 8 }
+    },
+    "dummy": {
+      "health": 160, "stamina": 100, "poise": 60, "armor_weight": 0.4, "mass": 2.0, "windup_factor": 1.35,
+      "weapon": "longsword",
+      "armor_material": "wood",
+      "armor": { "head": 0, "torso": 20, "arms": 0, "legs": 10 }
+    }
+  },
+  "dummy_brain": {
+    "_kural": "Antrenman kuklası (ÖNERİ)",
+    "notice_range": 6.5,
+    "strike_range": 1.75,
+    "pause_s": 0.8,
+    "guard_s": 1.6
+  }
+}

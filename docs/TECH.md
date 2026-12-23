@@ -37,6 +37,17 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
    karar verir. Tek oyunculu kip aynı sunucu kodunu yerelde çalıştırır.
 4. **Denge veride durur.** ÖNERİ değerleri `data/balance/*.json` içindedir, `Balance` ile okunur.
 
+## Savaş çekirdeği (`src/core/combat/`)
+
+- `CombatWorld.step(girdiler)` bir 60 Hz adımdır ve olay listesi döndürür. Görünüm yalnızca durumu ve olayları okur.
+- `CombatInput` ağdan gidecek tek girdidir: hareket yönü, istenen bakış yönü, basılı tuşlar. Kamera bilgisi yoktur.
+- `FighterStep` tek savaşçıyı ilerletir ve başkalarına bakmaz; istemci tahmini bunu kullanabilir. İsabet `CombatWorld`'dedir.
+- `FighterState.to_array/apply_array` bütün değişen durumu taşır (yayın, geri sarma, uzlaşma).
+- Karakter ve kılıç çarpışması Jolt yerine saf hesapla yapılır (`CombatArena`, `BladeSweep`): tahmin ile sunucu aynı
+  sonucu verir ve geçmiş bir duruma karşı isabet sınanabilir. Engeller dönebilen kutudur; arazi gelince
+  `ground_height` genişletilir.
+- Vuruş anındaki duraksama yalnızca görünümdedir; kuralların zamanını durdurmaz.
+
 ## Bilinen sınırlar
 
 - Bu mimari prototip ölçeğindedir: tek sunucu süreci. Binlerce oyunculu ortak dünya ayrı bir ölçekleme işidir.

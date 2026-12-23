@@ -44,6 +44,35 @@ func num_range(path: String) -> Vector2:
 	return Vector2.ZERO
 
 
+func text(path: String) -> String:
+	var value: Variant = _find(path)
+	if value is String:
+		return value
+	push_error("Denge değeri metin değil veya yok: %s" % path)
+	return ""
+
+
+func list(path: String) -> Array:
+	var value: Variant = _find(path)
+	if value is Array:
+		return value
+	push_error("Denge değeri liste değil veya yok: %s" % path)
+	return []
+
+
+## Bölümün anahtarları. "_kural" gibi alt çizgiyle başlayan açıklamalar atlanır.
+func keys(path: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	var value: Variant = _find(path)
+	if value is Dictionary:
+		for key: String in value:
+			if not key.begins_with("_"):
+				found.append(key)
+	else:
+		push_error("Denge değeri bölüm değil veya yok: %s" % path)
+	return found
+
+
 func _find(path: String) -> Variant:
 	var current: Variant = _values
 	for key: String in path.split("."):

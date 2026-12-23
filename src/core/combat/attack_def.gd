@@ -1,0 +1,79 @@
+class_name AttackDef
+extends RefCounted
+## Tek bir saldırının değişmeyen değerleri. Süreler adım (tick) cinsindendir.
+
+enum Phase { WINDUP, ACTIVE, RECOVERY }
+
+var name := ""
+var windup := 0
+var active := 0
+var recovery := 0
+## Kılıcın aktif evredeki yolu: (yön rad, eğim rad, el yüksekliği, el uzaklığı).
+var from_pose := Vector4.ZERO
+var to_pose := Vector4.ZERO
+var damage_type := ""
+var damage := 0.0
+var penetration := 0.0
+var poise_damage := 0.0
+var knockback := 0.0
+var stamina_cost := 0.0
+var block_cost := 0.0
+var lunge := 0.0
+## Hazırlığın iptal edilebildiği ilk adımlar ve toparlanmanın iptale açıldığı adım (9.9).
+var cancel_windup_ticks := 0
+var cancel_recovery_tick := 0
+## Evrelere göre dönüş hızı, radyan/sn (9.10).
+var turn_windup := 0.0
+var turn_active := 0.0
+var turn_recovery := 0.0
+
+
+static func load_from(balance: Node, path: String, windup_factor: float) -> AttackDef:
+	var def := AttackDef.new()
+	def.name = path.get_slice(".", path.get_slice_count(".") - 1)
+	def.windup = CombatRules.to_ticks(balance.num(path + ".windup_s") * windup_factor)
+	def.active = CombatRules.to_ticks(balance.num(path + ".active_s"))
+	def.recovery = CombatRules.to_ticks(balance.num(path + ".recovery_s"))
+	def.from_pose = _pose(balance.list(path + ".from"))
+	def.to_pose = _pose(balance.list(path + ".to"))
+	def.damage_type = balance.text(path + ".type")
+	for key: String in ["damage", "penetration", "poise_damage", "knockback", "stamina_cost", "block_cost", "lunge"]:
+		def.set(key, balance.num("%s.%s" % [path, key]))
+	for key: String in ["turn_windup", "turn_active", "turn_recovery"]:
+		def.set(key, deg_to_rad(balance.num("%s.%s" % [path, key])))
+	def.cancel_windup_ticks = roundi(def.windup * balance.num(path + ".cancel_windup_until"))
+	def.cancel_recovery_tick = def.windup + def.active \
+			+ roundi(def.recovery * balance.num(path + ".cancel_recovery_from"))
+	return def
+
+
+func total() -> int:
+	return windup + active + recovery
+
+
+func phase_at(tick: int) -> Phase:
+	if tick < windup:
+		return Phase.WINDUP
+	return Phase.ACTIVE if tick < windup + active else Phase.RECOVERY
+
+
+func turn_rate_at(tick: int) -> float:
+	match phase_at(tick):
+		Phase.WINDUP:
+			return turn_windup
+		Phase.ACTIVE:
+			return turn_active
+	return turn_recovery
+
+
+## Aktif evrenin [0, 1] ilerlemesindeki kılıç duruşu. Görünüm de aynı yolu çizer:
+## oyuncunun gördüğü kılıç ile isabet eden kılıç aynıdır (9.11).
+func pose_at(progress: float) -> Vector4:
+	return from_pose.lerp(to_pose, progress)
+
+
+static func _pose(values: Array) -> Vector4:
+	if values.size() != 4:
+		push_error("Kılıç duruşu dört sayı olmalı: %s" % [values])
+		return Vector4.ZERO
+	return Vector4(deg_to_rad(values[0]), deg_to_rad(values[1]), values[2], values[3])
