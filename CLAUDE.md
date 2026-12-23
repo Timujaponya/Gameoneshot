@@ -14,6 +14,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Oyunu çalıştır | `godot --path .` |
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
 | Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=vale` konursa bölgede |
+| Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
@@ -23,6 +24,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/core/world/`: bölge, yaratık, ölüm ve yeniden doğuş (`GameWorld`); `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
+- `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
 - `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.
@@ -37,7 +39,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - AÇIK konudaki varsayımı `docs/ASSUMPTIONS.md`'ye yaz.
 - Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
 - Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
-- İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION` artar.
+- İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldSave` sürümü artar.
 - Rastgele kritik, hedef kilidi, otomatik nişan, günlük görev, satın alınabilir güç eklenmez.
 - `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.
 - Dal: `feat/`, `fix/`, `asset/`. Commit mesajı kısa, İngilizce ve kural numaralı.

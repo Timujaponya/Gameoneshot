@@ -59,24 +59,24 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ✅ |
 | Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | 🟨 eşya ve ceset; kamp ve yapı kendi aşamalarında |
 | Boss parçasının bölgesel hasarı | B10 Bölgesel hasar | 3 | ✅ |
-| Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ⬜ |
-| Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ⬜ |
-| Sigorta | B9 Sigorta | 4 | ⬜ |
+| Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | 🟨 silah, zırh ve alette; yapı Aşama 7'de |
+| Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
+| Sigorta | B9 Sigorta | 4 | ✅ |
 | Rün, efsanevi öz bağlama | B10 Efsanevi öz | Sonra | ⬜ |
 
 ## Üretim ve ekonomi
 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
-| Toplama, kaynak tükenmesi ve yeniden oluşma | B12 Toplama, B17 Kaynaklar | 4 | ⬜ |
-| Izgara envanter, ağırlık, fazla yük | 9.17, B19 | 4 | ⬜ |
-| Garantili normal üretim, kalite | B12 Üretim | 4 | ⬜ |
-| Tek para birimi | B11 | 4 | ⬜ |
-| NPC tüccar: bütçe, stok, fiyat | 4.1-1 | 4 | ⬜ |
-| Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | ⬜ |
-| İki taraflı onaylı birebir ticaret | 4.1-1 | 4 | ⬜ |
-| İksir kategorileri ve kullanım süresi | 9.18–9.21 | 4 | ⬜ |
-| Kalıcı veri | B1 Dünya modeli | 4 | ⬜ |
+| Toplama, kaynak tükenmesi ve yeniden oluşma | B12 Toplama, B17 Kaynaklar | 4 | ✅ |
+| Izgara envanter, ağırlık, fazla yük | 9.17, B19 | 4 | ✅ |
+| Garantili normal üretim, kalite | B12 Üretim | 4 | 🟨 kasabadaki ortak iş yerlerinde; özel atölye Aşama 7'de |
+| Tek para birimi | B11 | 4 | ✅ |
+| NPC tüccar: bütçe, stok, fiyat | 4.1-1 | 4 | ✅ |
+| Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | 🟨 tek bölgede; mesafe ve bölge etkisi Aşama 5'te |
+| İki taraflı onaylı birebir ticaret | 4.1-1 | 4 | ✅ |
+| İksir kategorileri ve kullanım süresi | 9.18–9.21 | 4 | ✅ |
+| Kalıcı veri | B1 Dünya modeli | 4 | ✅ tek sunucu, tek dosya |
 | NPC işçi, efsanevi usta, imza, sipariş sözleşmesi | B12 | Sonra | ⬜ |
 
 ## Dünya ve keşif

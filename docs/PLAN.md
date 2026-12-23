@@ -77,16 +77,16 @@ Sahne:
 
 **Bitti:** toplanan malzemeden üretilen eşya satılabiliyor, veriler yeniden başlatınca korunuyor.
 
-- [ ] 4.1 Izgara envanter, ağırlık, fazla yük (9.17, B19)
-- [ ] 4.2 Kalıcı kayıt: oyuncu, dünya, sürüm numarası, yarıda kesilen yazmaya dayanıklılık
-- [ ] 4.3 Kaynak noktaları, tükenme, başka yerde yeniden oluşma (B12, B17)
-- [ ] 4.4 Tarif ve garantili üretim, kalite (B12)
-- [ ] 4.5 Dayanıklılık, üç durum, onarım tavanı (4.1-3)
-- [ ] 4.6 Para ve NPC tüccar: bütçe, stok, fiyat (4.1-1). Test: tüccar parası yoktan oluşmaz
-- [ ] 4.7 Oyuncu pazarı: ilan, komisyon, ağırlığa göre teslimat (4.1-1)
-- [ ] 4.8 Birebir ticaret, iki taraflı onay (4.1-1)
-- [ ] 4.9 Sigorta (B9), iksirler (9.18–9.20)
-- [ ] 4.10 Eşya ve para çoğalmama testi, yeniden başlatma testi, `v0.4`
+- [x] 4.1 Izgara envanter, ağırlık, fazla yük (9.17, B19)
+- [x] 4.2 Kalıcı kayıt: oyuncu, dünya, sürüm numarası, yarıda kesilen yazmaya dayanıklılık
+- [x] 4.3 Kaynak noktaları, tükenme, başka yerde yeniden oluşma (B12, B17)
+- [x] 4.4 Tarif ve garantili üretim, kalite (B12)
+- [x] 4.5 Dayanıklılık, üç durum, onarım tavanı (4.1-3)
+- [x] 4.6 Para ve NPC tüccar: bütçe, stok, fiyat (4.1-1). Test: tüccar parası yoktan oluşmaz
+- [x] 4.7 Oyuncu pazarı: ilan, komisyon, ağırlığa göre teslimat (4.1-1)
+- [x] 4.8 Birebir ticaret, iki taraflı onay (4.1-1)
+- [x] 4.9 Sigorta (B9), iksirler (9.18–9.20)
+- [x] 4.10 Eşya ve para çoğalmama testi, yeniden başlatma testi, `v0.4`
 
 ## 5. Dünya
 

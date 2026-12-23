@@ -10,10 +10,10 @@ seconds="${1:-30}"
 port="${5:-24555}"
 logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
-"$godot" --headless --path . -- --server --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 3))" > "$logs/server.txt" 2>&1 &
+"$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 3))" > "$logs/server.txt" 2>&1 &
 sleep 1
 for i in 1 2; do
-	"$godot" --headless --path . -- --connect=127.0.0.1 --port="$port" --bot \
+	"$godot" --headless --path . -- --connect=127.0.0.1 --port="$port" --profile= --bot \
 		--lag="${2:-100}" --jitter="${3:-20}" --loss="${4:-2}" --quit-after-s="$seconds" > "$logs/client$i.txt" 2>&1 &
 done
 wait

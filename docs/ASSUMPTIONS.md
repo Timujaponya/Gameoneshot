@@ -29,8 +29,20 @@ GDD'de AÇIK olan veya belgede yazmayan konularda seçilen en basit makul yol. A
 | V-23 | Yere düşme | B9 Düşme ve yara | 30 sn kan kaybı. Hafif yarada kendi toparlanır (5 sn) veya yardım alır (3 sn); ağır yarada (0,75 üstü) yardım 6 sn, kendine müdahale sargı bezi ister. Bitirme 2 sn, vazgeçme 1,5 sn basılı tutmadır | `items.json` downed |
 | V-24 | Öz yorgunluğu | 11.2 | 120 sn savaş dışı süre: can üst sınırı -%20, stamina yenilenmesi -%30. Ruh bağı taşının yanında 4 kat hızlı geçer | `items.json` fatigue |
 | V-25 | Yaranın etkisi | B9, 9.21 | Baş stamina yenilenmesini, gövde can yenilenmesini, kol saldırı bedelini, bacak hızı etkiler; 0,35'ten sonra başlar | `items.json` wounds |
-| V-26 | Yeniden doğunca silah | belgede yok | Boş yuvalara ücretsiz başlangıç takımı konur; yoksa silahsız kalan oyuncu oynayamaz (yumruk 9.40 sonraki iş). Aşama 4'te satılamaz yapılmalı | `game_world.gd` |
-| V-27 | Çanta | 9.13, 9.17 | Izgara ve ağırlık gelene dek 12 yuvalık liste. Savaşta kuşanılmaz | `items.json` bag |
+| V-26 | Yeniden doğunca silah | belgede yok | Boş yuvalara ücretsiz başlangıç takımı konur; yoksa silahsız kalan oyuncu oynayamaz (yumruk 9.40 sonraki iş). Bu takım satılamaz, ilan ve takas edilemez; tüccarda eksikleri yeniden bedava alınır | `game_world.gd`, `economy.gd` |
+| V-27 | Çanta | 9.13, 9.17 | 8×6 ızgara, 36 kg cezasız sınır; iki katından fazlası alınmaz. Eşya döndürülmez. Savaşta kuşanılmaz | `items.json` bag |
 | V-28 | Boss darbesi | 9.23, 9.29 | Alan darbesi parry edilemez, kaçışla geçilir. Boss 180-300 sn arasında yeniden doğar | `combat.json`, `creatures.json` |
 | V-29 | Yaratık sırası | B18 | Aynı kişiye saldıran yaratıklar vuruşlarını en az 1,5 sn arayla başlatır; kalabalık okunabilir kalır | `creatures.json` strike_gap_s |
-| V-30 | Çıkış yapan oyuncu | B9 Bağlantı kopması | Yerdeyken ayrılmak ölümdür. Kalıcı kayıt Aşama 4'te geldiği için ayrılan oyuncunun eşyası o zamana dek saklanmaz | `game_world.gd` |
+| V-30 | Çıkış yapan oyuncu | B9 Bağlantı kopması | Yerdeyken ayrılmak ölümdür. Ayrılan oyuncunun yeri, eşyası, parası ve teslimatları saklanır | `world_player.gd` |
+| V-31 | Para | B9, B11 | Para bedensel değildir: ölünce düşmez, ağırlığı yoktur. Kayıp ekipman ve çantadadır | `world_player.gd` |
+| V-32 | Üretim yeri | B12 | Külkapı'da herkese açık ocak, tezgâh ve kazan; kullanım ücretsiz. Sargı bezi her yerde yapılır. Özel atölye inşa gelince (Aşama 7) | `economy.json` recipes, `region_layouts.gd` |
+| V-33 | Kalite | B12 | Dört basamak. En düşük kaliteyi malzeme ve 25 üretimlik alışkanlık belirler; %12 olasılıkla bir basamak fazla çıkar, aşağı şaşmaz. En üst basamak yalnızca kritik geliştirmeyle gelir | `items.json` quality |
+| V-34 | Kritik geliştirme | B10 | Son basamakta %60 başarı; başarısızlık eşyayı yok eder ve ekranda önceden yazar | `items.json` quality |
+| V-35 | Tüccarın parası | 4.1-1 | Kasaya para yalnızca kasabalının tükettiği mal kadar girer, üst sınırı vardır. Alış ve satış aynı stok basamağını kullandığı için al-sat ile kazanılmaz | `merchant.gd` |
+| V-36 | İlan süresi | 4.1-1 | İlan 24 saat durur, satılmazsa eşya terminale döner. Oyuncu başına 12 ilan. Fiyatı satıcı seçer, son satışların ortalaması yanında yazar | `economy.json` market_rules |
+| V-37 | Teslimat | 4.1-1 | Ücret 1 + 0,4 × kg^1,25; 15 sn sonra terminalden alınır. Bölge tek olduğu için mesafe hesaba girmez | `economy.json` market_rules |
+| V-38 | Sigorta | B9 Sigorta | Yalnızca kuşanılan parça sigortalanır; kurulum ve her ölümde ortalama değerin beşte biri, önce fondan sonra paradan kesilir. Para yetmezse o ölümde koruma yoktur | `economy.gd` |
+| V-39 | İksir | 9.18-9.20 | İçerken darbe alınca içim kesilir ama iksir harcanmaz. Tolerans saniyede 0,004 azalır | `items.json` potions |
+| V-40 | Kaynak yerleri | B12, B17 | Damar engel değildir, içinden yürünür. Tükenen damar 70-160 sn sonra başka yerde açılır. Aletsiz de toplanır, aletle iki kat hızlı | `economy.json` nodes |
+| V-41 | Oyuncu kimliği | belgede yok | Hesap ve parola yoktur. İstemci sunucunun verdiği rastgele anahtarı bilgisayarında saklar, sunucu yalnızca özetini tutar. Anahtar dosyası silinirse karaktere dönülemez | `identity.gd`, `match_server.gd` |
+| V-42 | Kapalı dünya | B1 Dünya modeli | Sunucu kapalıyken zaman durur. Kayıt 20 sn'de bir ve düzgün kapanışta yapılır; elektrik kesilirse en çok son 20 sn yiter. Okunamayan kaydın üstüne yazılmaz, sunucu açılmaz | `save_file.gd`, `server_host.gd` |

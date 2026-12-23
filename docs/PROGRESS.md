@@ -4,10 +4,10 @@
 |---|---|---|
 | 0. Hazırlık | Bitti (23 Aralık 2026) | commit `7058096` |
 | 1. Savaş hissi | Bitti (23 Aralık 2026), his testi Arda'da | commit `4845c82` |
-| 1B. Asset denemesi | Başlamadı | |
+| 1B. Asset denemesi | Yöntem çalışıyor, üretim sürüyor | modeller oyunda: commit `d761de9` |
 | 2. Çevrimiçi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.2, commit `2c59ba0` |
 | 3. Küçük döngü | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.3, commit `9f43177` |
-| 4. Üretim ve ekonomi | Başlamadı | |
+| 4. Üretim ve ekonomi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.4, commit `d761de9` |
 | 5. Dünya | Başlamadı | |
 | 6. Karakter | Başlamadı | |
 | 7. Toplum | Başlamadı | |
@@ -86,15 +86,34 @@ ikiden çok oyuncunun uzun süre oynaması.
 **Denenmedi:** insan eliyle oynanış ve zorluk, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta açılması, gerçek
 ekran kartında kare hızı. İki bot Bekçi'yi çevrimiçi yenerken görülmedi; boss'un yenilmesi ve ganimeti testlerde ve ağsız denemede doğrulandı.
 
-**Bilinen sınır:** modeller geçici şekildir, Codex zemin dokusu henüz araziye bağlı değil. Ayrılan oyuncunun eşyası saklanmaz
-(V-30, Aşama 4). Yazılımsal çizimde iki pencere birlikte çok yavaştır; kayıttaki yüksek tepki süresi bundandır.
+**Bilinen sınır:** yazılımsal çizimde iki pencere birlikte çok yavaştır; kayıttaki yüksek tepki süresi bundandır.
+
+## Aşama 4
+
+**Ölçüt:** toplanan malzemeden üretilen eşya satılabiliyor, veriler yeniden başlatınca korunuyor. **Sağlandı.** Sürüm commit'i: `d761de9`
+
+- Toplama (demir, kereste, kanotu), ızgara çanta ve ağırlık, garantili üretim ve kalite, aşınma, onarım, iksirler, sigorta.
+- Kasası sınırlı tüccar, ilanlı ve teslimatlı oyuncu pazarı, iki onaylı takas. Ücretsiz takım paraya çevrilemez.
+- Dünya kaydı: oyuncular, para, eşya, ilanlar, teslimatlar, tüccar, kaynaklar. Ayrılan oyuncu bıraktığı yerden sürer.
+- 209 test yerelde ve CI'da (Linux, Windows) geçiyor. Birinde bot, çantasına elle bir şey konmadan toplar, üretir, tüccara satar
+  ve ilan verir; ikinci oyuncu ilanı alır. Rastgele alışverişlerde eşya ve para çoğalmaz.
+- `tools/economy_try.sh` (ayrı süreçler, 100 ms, %2 kayıp): iki bot 200 sn'de toplayıp beşer eşya üretti, ikişer satış yaptı,
+  birer ilan verdi. Sunucu `kill -9` ile öldürülüp açıldı; iki oyuncu aynı parayla (13) döndü, kayıtta ilanlar da duruyor.
+- Bütün ekranlar sanal ekranda görüldü; üretim ve eşya seçimi gerçek fare tıklamasıyla denendi.
+- Codex'in karakter, zırh, silah, gulyabani, Bekçi, ev, çit, kaya, yıkıntı ve zemin modelleri oyuna bağlandı.
+- Windows `.exe` alındı; paketinin içeriği Linux'ta ekransız sunucu ve istemci olarak hatasız çalıştı.
+
+**Denenmedi:** insan eliyle oynanış, fiyatların ve toplama hızının uzun oyunda dengesi, iki ayrı bilgisayar ve gerçek internet,
+`.exe`'nin Windows'ta açılması, gerçek ekran kartında kare hızı. Takas iki insanla değil, bir ekran ve bir yapay istemciyle denendi.
+
+**Bilinen sınır:** kaynaklar, iş yerleri, tüccar, ağaç, ruh taşı ve çoğu yer eşyası hâlâ geçici şekil. Elektrik kesilirse en çok
+son 20 saniye yiter. Parola yoktur; `kimlik.json` silinirse karaktere dönülemez.
 
 ## Sonraki thread için
 
 - Önce [CLAUDE.md](../CLAUDE.md) ve [TECH.md](TECH.md) (Savaş çekirdeği bölümü), sonra [PLAN.md](PLAN.md) içindeki sıradaki aşama.
 - Yeni bulut ortamında `tools/install_godot.sh`; ekran görüntüsü için ayrıca `apt-get update && apt-get install -y mesa-vulkan-drivers`.
-- Aşama 3: yeni her kural sunucuda çalışır (TECH.md, Çevrimiçi). Yaratık ve ganimet `MatchServer` dünyasına girer; istemciye
-  `Snapshot` ile gider. Yaratık `DummyBrain` gibi yalnızca `CombatInput` üretir. İstemci şimdilik herkesi "player" tanımıyla çizer
-  (`MatchClient.def_of`); farklı savaşçı türleri için tür bilgisi pakete eklenmeli.
-- Durum paketi bütün savaşçıları taşır; kalabalıkta yakınlığa göre süzülmeli (tek paket yaklaşık 1400 bayt).
+- Aşama 5: bölge bugün sunucu başına tektir (`--zone`, V-20); dört bölge gelince kayıp, dost ateşi ve teslimat ücreti konuma göre
+  okunmalı. Yeni kalıcı alan `WorldSave`'e eklenir ve sürümü artar; `test_save.gd` gidiş dönüşü sınar.
+- Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); tek paket yaklaşık 1400 bayttır.
 - `data/balance/` içindeki bir bölüm yalnızca tek dosyada olabilir. Saldırı değerleri `combat.json`, his değerleri `feel.json`.
