@@ -5,7 +5,7 @@ extends Node3D
 
 enum Mode { ISOMETRIC, THIRD_PERSON }
 
-const SHOULDER := Vector3(0.55, 1.55, 0)
+const SHOULDER := Vector3(1.1, 1.9, 0)
 const CHEST_HEIGHT := 1.1
 
 var mode := Mode.ISOMETRIC
@@ -15,7 +15,7 @@ var arena: CombatArena
 
 var _camera := Camera3D.new()
 var _focus := Vector3.ZERO
-var _pitch := deg_to_rad(-12.0)
+var _pitch := deg_to_rad(-17.0)
 var _iso_yaw := 0.0
 var _iso_pitch := 0.0
 var _iso_range := Vector2.ZERO
@@ -41,8 +41,8 @@ func _ready() -> void:
 	_sensitivity = deg_to_rad(Balance.num("camera.mouse_deg_per_px"))
 	_shake_offset = Balance.num("feel.shake_max_offset_m")
 	_shake_decay = Balance.num("feel.shake_decay_per_s")
-	_iso_distance = lerpf(_iso_range.x, _iso_range.y, 0.35)
-	_third_distance = lerpf(_third_range.x, _third_range.y, 0.4)
+	_iso_distance = lerpf(_iso_range.x, _iso_range.y, 0.2)
+	_third_distance = lerpf(_third_range.x, _third_range.y, 0.5)
 	_camera.fov = 50.0
 	_camera.near = 0.1
 	add_child(_camera)

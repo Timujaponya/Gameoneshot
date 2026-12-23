@@ -14,6 +14,7 @@
     "acceleration": 32.0,
     "air_acceleration": 6.0,
     "stagger_friction": 9.0,
+    "push_s": 0.3,
     "gravity": 20.0,
     "jump_speed": 6.2,
     "turn_deg_per_s": 720.0,
@@ -101,23 +102,23 @@
         "slash_right": {
           "windup_s": 0.3, "active_s": 0.13, "recovery_s": 0.38,
           "from": [-85, 22, 1.35, 0.45], "to": [75, -12, 1.1, 0.45],
-          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 1.6,
-          "stamina_cost": 12, "block_cost": 15, "lunge": 0.55,
+          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 3.0,
+          "stamina_cost": 12, "block_cost": 15, "lunge": 0.35,
           "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45,
           "turn_windup": 260, "turn_active": 40, "turn_recovery": 160
         },
         "slash_low": {
           "windup_s": 0.27, "active_s": 0.13, "recovery_s": 0.4,
           "from": [85, -28, 1.0, 0.45], "to": [-75, -14, 0.95, 0.45],
-          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 1.6,
-          "stamina_cost": 12, "block_cost": 15, "lunge": 0.55,
+          "type": "slash", "damage": 20, "penetration": 8, "poise_damage": 18, "knockback": 3.0,
+          "stamina_cost": 12, "block_cost": 15, "lunge": 0.35,
           "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45,
           "turn_windup": 260, "turn_active": 40, "turn_recovery": 160
         },
         "thrust": {
           "windup_s": 0.36, "active_s": 0.12, "recovery_s": 0.5,
           "from": [0, 2, 1.18, 0.1], "to": [0, 2, 1.22, 0.85],
-          "type": "pierce", "damage": 26, "penetration": 20, "poise_damage": 24, "knockback": 2.4,
+          "type": "pierce", "damage": 26, "penetration": 20, "poise_damage": 24, "knockback": 3.8,
           "stamina_cost": 15, "block_cost": 18, "lunge": 0.8,
           "cancel_windup_until": 0.6, "cancel_recovery_from": 0.6,
           "turn_windup": 200, "turn_active": 20, "turn_recovery": 120
@@ -125,7 +126,7 @@
         "overhead": {
           "windup_s": 0.62, "active_s": 0.14, "recovery_s": 0.62,
           "from": [-8, 100, 1.65, 0.3], "to": [4, -38, 1.05, 0.6],
-          "type": "slash", "damage": 32, "penetration": 16, "poise_damage": 50, "knockback": 3.6,
+          "type": "slash", "damage": 32, "penetration": 16, "poise_damage": 50, "knockback": 4.6,
           "stamina_cost": 26, "block_cost": 34, "lunge": 0.8,
           "cancel_windup_until": 0.55, "cancel_recovery_from": 0.7,
           "turn_windup": 170, "turn_active": 15, "turn_recovery": 90
@@ -142,7 +143,7 @@
       "armor": { "head": 0, "torso": 16, "arms": 6, "legs": 8 }
     },
     "dummy": {
-      "health": 160, "stamina": 100, "poise": 60, "armor_weight": 0.4, "mass": 2.0, "windup_factor": 1.35,
+      "health": 160, "stamina": 100, "poise": 60, "armor_weight": 0.4, "mass": 1.2, "windup_factor": 1.35,
       "weapon": "longsword",
       "armor_material": "wood",
       "armor": { "head": 0, "torso": 20, "arms": 0, "legs": 10 }
@@ -152,6 +153,7 @@
     "_kural": "Antrenman kuklası (ÖNERİ)",
     "notice_range": 6.5,
     "strike_range": 1.75,
+    "keep_range": 1.25,
     "pause_s": 0.8,
     "guard_s": 1.6
   }

@@ -286,7 +286,7 @@ func _build_body(def: FighterDef) -> void:
 	if def.armor[Zone.TORSO] > 0:
 		_add(_body, _box(0.42, 0.42, 0.42), Vector3(0, 1.2, 0), plate, Zone.TORSO)
 	if not is_wooden:
-		var cape := _add(_body, _box(0.5, 0.95, 0.04), Vector3(0, 0.98, 0.26), accent, Zone.TORSO)
+		var cape := _add(_body, _box(0.42, 0.9, 0.04), Vector3(0, 0.98, 0.26), accent, Zone.TORSO)
 		cape.rotation.x = -0.12
 
 

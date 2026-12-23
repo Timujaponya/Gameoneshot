@@ -19,6 +19,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 ## Klasörler
 
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
+- `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.

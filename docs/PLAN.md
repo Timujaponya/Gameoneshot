@@ -17,24 +17,24 @@ Her madde tek bir PR'a sığacak ve kendi testi olacak büyüklüktedir. Bir aş
 
 Çekirdek kurallar (`src/core/combat/`, sahnesiz, sabit adımlı):
 
-- [ ] 1.1 Savaşçı durumu ve girdi yapısı; 60 Hz adım. Test: aynı girdi dizisi aynı sonucu verir.
-- [ ] 1.2 Stamina: harcama, savaşta yavaş ve dışında hızlı yenilenme, sıfırda kısıt (B3 Stamina, 9.22).
-- [ ] 1.3 Saldırı evreleri ve iptal maliyeti (9.9, 9.24). Test: evre süreleri, yalnız izinli evrede iptal.
-- [ ] 1.4 Dodge: 0,25 sn dokunulmazlık, 0,30 sn toparlanma, %30 stamina, art arda en çok 3 (B3 Kaçış). Test: pencerenin iki kenarı; alan hasarı dokunulmazlığı deler.
-- [ ] 1.5 Block: stamina ve poise tüketimi, düşük staminada zayıflama, yön (9.8, 9.28).
-- [ ] 1.6 Parry: pencere, saldırıyı durdurma, block'tan ucuz olma (9.8, 9.29).
-- [ ] 1.7 Poise birikimi ve sendeleme (9.7).
-- [ ] 1.8 Hasar: vücut bölgesi, zırh, açı bandı, konumsal kritik (9.25–9.27). Test: rastgelelik yok.
+- [x] 1.1 Savaşçı durumu ve girdi yapısı; 60 Hz adım. Test: aynı girdi dizisi aynı sonucu verir.
+- [x] 1.2 Stamina: harcama, savaşta yavaş ve dışında hızlı yenilenme, sıfırda kısıt (B3 Stamina, 9.22).
+- [x] 1.3 Saldırı evreleri ve iptal maliyeti (9.9, 9.24). Test: evre süreleri, yalnız izinli evrede iptal.
+- [x] 1.4 Dodge: 0,25 sn dokunulmazlık, 0,30 sn toparlanma, %30 stamina, art arda en çok 3 (B3 Kaçış). Test: pencerenin iki kenarı; alan hasarı dokunulmazlığı deler.
+- [x] 1.5 Block: stamina ve poise tüketimi, düşük staminada zayıflama, yön (9.8, 9.28).
+- [x] 1.6 Parry: pencere, saldırıyı durdurma, block'tan ucuz olma (9.8, 9.29).
+- [x] 1.7 Poise birikimi ve sendeleme (9.7).
+- [x] 1.8 Hasar: vücut bölgesi, zırh, açı bandı, konumsal kritik (9.25–9.27). Test: rastgelelik yok.
 
 Sahne:
 
-- [ ] 1.9 Karakter hareketi, koşma, zıplama; geçici kapsül modeli (9.12).
-- [ ] 1.10 İki kamera ve anında geçiş (B2 Kamera). Test: kamera değişince saldırı yönü ve isabet aynı (4.1-4).
-- [ ] 1.11 Kılıcın süpürdüğü alanla isabet; duvar saldırıyı durdurur (9.11, B2).
-- [ ] 1.12 Antrenman kuklası: vurulur, sendeler, saldırır, sıfırlanır.
-- [ ] 1.13 Vuruş hissi: hit-stop, sarsıntı, partikül, ses (B2 Okunabilirlik).
-- [ ] 1.14 Can ve stamina çubukları (B19). Hedef kilidi çubuğu yok.
-- [ ] 1.15 Uçtan uca dövüş testi, Windows derlemesi, `v0.1`.
+- [x] 1.9 Karakter hareketi, koşma, zıplama; geçici kapsül modeli (9.12).
+- [x] 1.10 İki kamera ve anında geçiş (B2 Kamera). Test: kamera değişince saldırı yönü ve isabet aynı (4.1-4).
+- [x] 1.11 Kılıcın süpürdüğü alanla isabet; duvar saldırıyı durdurur (9.11, B2).
+- [x] 1.12 Antrenman kuklası: vurulur, sendeler, saldırır, sıfırlanır.
+- [x] 1.13 Vuruş hissi: hit-stop, sarsıntı, partikül, ses (B2 Okunabilirlik).
+- [x] 1.14 Can ve stamina çubukları (B19). Hedef kilidi çubuğu yok.
+- [x] 1.15 Uçtan uca dövüş testi, Windows derlemesi, `v0.1`.
 
 ## 1B. Asset denemesi
 

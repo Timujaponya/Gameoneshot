@@ -14,6 +14,12 @@ Güncel durum: [docs/PROGRESS.md](docs/PROGRESS.md)
 3. Godot'yu aç, **Import** ile bu klasördeki `project.godot` dosyasını seç.
 4. **F5** ile oyunu çalıştır.
 
+## Oynamak
+
+Açılışta antrenman alanı ve kukla gelir. Tuşlar ekranda yazar (H gizler):
+WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
+V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırak.
+
 ## Belgeler
 
 | Dosya | İçerik |

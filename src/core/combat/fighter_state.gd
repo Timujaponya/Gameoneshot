@@ -9,7 +9,7 @@ const FIELDS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"stamina", &"poise_taken",
 	&"action", &"action_tick", &"action_length", &"attack_index", &"hit_ids",
 	&"dodge_direction", &"dodge_chain", &"dodge_chain_ticks", &"exhausted", &"sprinting", &"grounded",
-	&"regen_delay", &"combat_ticks", &"poise_decay_delay", &"stagger_grace",
+	&"pushed_ticks", &"regen_delay", &"combat_ticks", &"poise_decay_delay", &"stagger_grace",
 	&"held_buttons", &"buffered_button", &"buffered_ticks",
 ]
 
@@ -34,6 +34,8 @@ var dodge_chain_ticks := 0
 var exhausted := false
 var sprinting := false
 var grounded := true
+## Darbeyle geri kayarken yürüme girdisi işlemez.
+var pushed_ticks := 0
 var regen_delay := 0
 var combat_ticks := 0
 var poise_decay_delay := 0

@@ -8,3 +8,14 @@ GDD'de AÇIK olan veya belgede yazmayan konularda seçilen en basit makul yol. A
 | V-02 | Aralık verilen oranlar | B4, B17 | Tek sayı gereken yerde orta nokta: sarı bölge dost ateşi %25 (aralık %20–30) | `data/balance/` |
 | V-03 | Pazar komisyonu | B11 | %5 (aralık %3–8) | `data/balance/` |
 | V-04 | Yeşil bölgede dost ateşi | B4, B17 | B4 "güvenli ve orta bölgeler %20–30" der, B17 tablosu yeşile %0 yazar. Bölge tablosu daha ayrıntılı olduğu için yeşil %0 | `data/balance/` |
+| V-05 | Saldırının staminası | B3 Stamina | Temel kılıç vuruşları da "fiziksel yetenek" sayılır ve stamina harcar | `combat.json` weapons |
+| V-06 | Stamina bitince | B3 Stamina | Havuz %20'ye dönene dek yalnızca yürünür; sonra her eylem tam bedelini ister | `combat.json` stamina |
+| V-07 | Parry tuşu | 9.8, 9.29 | Block'tan ayrı eylem: 0,2 sn pencere, kaçırılırsa 0,4 sn açık kalınır | `combat.json` parry |
+| V-08 | Zayıf nokta | 9.25 | Baş her yönden, gövde yalnızca arkadan kritik verir | `combat.json` damage |
+| V-09 | Hangi bölge vuruldu | 9.11, 9.27 | O adımda kılıcın en derin girdiği bölge; açı bandı ilk değme anından. Dikey nişan yoktur, bölgeyi saldırı türü, mesafe ve konum seçer | `src/core/combat/blade_sweep.gd` |
+| V-10 | Sendeleme sonrası | 9.7 | 1 sn poise koruması (sonsuz sendeletme olmasın); azalan verim Aşama 6'da | `combat.json` poise |
+| V-11 | İtme | 9.12 | Yürüyen, duranı çakışmanın beşte biri kadar iter | `combat.json` movement |
+| V-12 | Hit-stop | B2 Okunabilirlik | Yalnızca görüntü durur, kural zamanı akar; çevrimiçinde kaçış ve parry pencereleri kaymaz | `feel.json` |
+| V-13 | Can 0 | B9 | Aşama 3'e dek antrenmanda yere düşen 3-4 sn sonra başa döner | `training_ground.gd` |
+| V-14 | Son vuruş yazısı | B19 | "Bölge, açı, hasar" yazısı yalnızca antrenman alanında görünür | `hud.gd` |
+| V-15 | Tuşlar | belgede yok | Sol tık/R saldırı, sağ tık block, Q parry, Space kaçış, F zıplama, V kamera | `player_controls.gd` |
