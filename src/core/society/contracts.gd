@@ -2,9 +2,9 @@ class_name Contracts
 extends RefCounted
 ## İki kişi arasındaki yazılı sözleşmeler ve ihlal borçları (12.4, 12.5). Para Notary'de el değiştirir.
 
-## GUARD ve SERVE nesneldir: yapılanı dünya sayar ve ödeme kendiliğinden olur. FREE'de bitti sözünü tarafların kararı,
+## CRAFT zanaat siparişidir (B12): korumalıdır, teslim edileni kâtip sayar. GUARD ve SERVE de nesneldir: yapılanı dünya sayar ve ödeme kendiliğinden olur. FREE'de bitti sözünü tarafların kararı,
 ## anlaşamazlarsa yargıç verir.
-enum Kind { FREE, GUARD, SERVE }
+enum Kind { FREE, GUARD, SERVE, CRAFT }
 ## CLAIMED: ödeme bekliyor. REFUSED: ödenmedi, dava edilebilir. HEARING: yargıç delil bekliyor. PAID'den sonrası kapanmıştır.
 enum State { OFFERED, SIGNED, CLAIMED, REFUSED, HEARING, PAID, LAPSED, BROKEN, JUDGED }
 
@@ -18,7 +18,7 @@ class Contract:
 	## Yapacak olanın yatırdığı teminat; yalnızca teminatlı sözleşmede.
 	var bond := 0
 	var is_secured := false
-	## GUARD'da dakika, SERVE'de devrilen düşman savaşçı.
+	## GUARD'da dakika, SERVE'de devrilen düşman savaşçı, CRAFT'ta eşya.
 	var count := 1
 	var done := 0
 	## GUARD'da dolmakta olan dakikanın adımları.
@@ -27,6 +27,10 @@ class Contract:
 	## SERVE'in savaşı ve tarafı.
 	var war := 0
 	var side := Diplomacy.NOBODY
+	## CRAFT'ta istenen eşyanın anahtarı, en düşük kalitesi ve teslim edileceği yerleşim.
+	var item := ""
+	var quality := 0
+	var town := ""
 	## Yazıldığı ve davasının görüleceği otorite; yerleşim bağlı değilse boş.
 	var authority := ""
 	var state := State.OFFERED
@@ -54,6 +58,10 @@ class Contract:
 
 	func earned() -> int:
 		return pay * done / count
+
+	## Süre dolunca işini bitirmeyene dönen teminat: siparişte teslim ettiği kadarı, sayılan öteki işlerde hepsi.
+	func bond_left() -> int:
+		return bond * done / count if kind == Kind.CRAFT else bond
 
 
 class Debt:
@@ -170,8 +178,8 @@ func ticks(key: String) -> int:
 	return CombatRules.to_ticks(num(key))
 
 
-const NUMBERS: Array[StringName] = [&"id", &"kind", &"pay", &"bond", &"count", &"done", &"ticks", &"hours", &"war", &"side", &"state", &"due"]
-const WORDS: Array[StringName] = [&"issuer", &"worker", &"text", &"authority", &"is_secured", &"is_proven", &"share"]
+const NUMBERS: Array[StringName] = [&"id", &"kind", &"pay", &"bond", &"count", &"done", &"ticks", &"hours", &"war", &"side", &"state", &"due", &"quality"]
+const WORDS: Array[StringName] = [&"issuer", &"worker", &"text", &"authority", &"is_secured", &"is_proven", &"share", &"item", &"town"]
 
 
 func to_data(tick: int) -> Dictionary:
@@ -197,9 +205,10 @@ func apply_data(data: Dictionary, tick: int) -> void:
 	for row: Dictionary in data.all:
 		var one := Contract.new()
 		for field in NUMBERS:
-			one.set(field, int(row[String(field)]))
+			one.set(field, int(row.get(String(field), 0)))
 		for field in WORDS:
-			one.set(field, row[String(field)])
+			# Sürüm 16 ve öncesinde sipariş alanları yoktu.
+			one.set(field, row.get(String(field), one.get(field)))
 		one.taken_tick = tick - int(row.taken)
 		one.ends_tick = tick + int(row.left)
 		for account: String in row.proofs:

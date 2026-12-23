@@ -117,6 +117,16 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 					and not [complaint.accuser, complaint.accused].has(account)
 			if is_done:
 				_settle(world, complaint, Reputation.State.UPHELD if amount == 1 else Reputation.State.REJECTED)
+		Op.SET_MOTTO:
+			is_done = _set_motto(world, id, text)
+		Op.JUDGE_MOTTO:
+			var maker := world.find_account(world.account_of(target))
+			is_done = maker != null and moderators.has(world.players[id].number) and maker.account != account \
+					and maker.motto_state in [WorldPlayer.Motto.WAITING, WorldPlayer.Motto.ALLOWED]
+			if is_done:
+				# Onaylı söz de geri alınabilir; yapılmış eşyadakine dokunulmaz.
+				maker.motto_state = WorldPlayer.Motto.ALLOWED if amount == 1 else WorldPlayer.Motto.REFUSED
+				world.tell_account(maker.account, Note.MOTTO_SET if amount == 1 else Note.MOTTO_REFUSED)
 	if is_done:
 		_refresh(world)
 	return is_done
@@ -234,6 +244,20 @@ static func clean(text: String, length: int) -> String:
 		if letter.unicode_at(0) >= 32 and letter.unicode_at(0) != 127:
 			kept += letter
 	return kept.strip_edges().left(length)
+
+
+## Üstadın imza sözü (B12). Moderatörü olan sunucuda onaylanana dek eşyaya yazılmaz; boş söz öncekini kaldırır.
+func _set_motto(world: GameWorld, id: int, text: String) -> bool:
+	var player := world.players[id]
+	if not MakerMark.is_any_master(player, world.experience.book, _balance):
+		return false
+	player.motto = clean(text, int(_balance.num("signature.words_length")))
+	if player.motto.is_empty():
+		player.motto_state = WorldPlayer.Motto.NONE
+	else:
+		player.motto_state = WorldPlayer.Motto.ALLOWED if moderators.is_empty() else WorldPlayer.Motto.WAITING
+		player.tell(Note.MOTTO_SET if moderators.is_empty() else Note.MOTTO_WAITING)
+	return true
 
 
 func _post(world: GameWorld, id: int, code: int, reward: int, text: String) -> bool:
@@ -593,7 +617,14 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var is_moderator := moderators.has(player.number)
 	var complaints := reputation.complaints.filter(func(one: Reputation.Complaint) -> bool:
 		return one.accuser == me or one.accused == me or (is_moderator and one.state == Reputation.State.WAITING))
+	var mottos: Array = []
+	if is_moderator:
+		for one: WorldPlayer in world.players.values() + world.away.values():
+			if one != player and one.motto_state in [WorldPlayer.Motto.WAITING, WorldPlayer.Motto.ALLOWED]:
+				mottos.append({"who": one.number, "text": one.motto, "state": one.motto_state})
 	return {
+		"master": MakerMark.is_any_master(player, world.experience.book, _balance), "motto": player.motto, "motto_state": player.motto_state,
+		"mottos": mottos,
 		"jobs": jobs.map(func(job: JobBoard.Job) -> Dictionary:
 			return {"id": job.id, "kind": job.kind, "name": describe(job), "text": job.text, "reward": job.reward, "state": job.state,
 					"done": job.done, "count": job.count, "left": _seconds(job.ends_tick - tick), "from": world.number_of(job.issuer), "to": world.number_of(job.taker),

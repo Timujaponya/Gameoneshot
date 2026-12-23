@@ -43,12 +43,16 @@ enum Op {
 	HIRE_GUIDE, SEND_OFF, ASK_NEWS,
 	## - (Crews).
 	HIRE_CREW,
+	## Kâtibe siparişteki eşyayı bırak; target: sözleşme (Notary).
+	DELIVER_ORDER,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
 	BOUNTY, PROTECT, HIRE,
 	## -; target: ilan, amount: kanıt, text; target: şikâyet, text; target: şikâyet, amount: 1 onay, 0 ret.
 	EVIDENCE, COMPLAIN, EXPLAIN, JUDGE,
+	## Üstadın imza sözü, text; target: oyuncu, amount: 1 onay, 0 ret (moderatör).
+	SET_MOTTO, JUDGE_MOTTO,
 	## -, teslim ol ya da vazgeç; target: oyuncu | suç << 16, amount: kanıt; -; - (Justice).
 	SURRENDER, REPORT, PAY_FINE, EXILE,
 	## text: ad; target: oyuncu; target: lonca; -; amount: para; target: tür | oyuncu << 4, amount: sayı; target: önerge, amount: 1 evet (GuildHall).
@@ -466,6 +470,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return true
 	if op >= Op.DRAW_MAP and op <= Op.SET_ROUTE:
 		return desk.act(self, id, op, bag_index, amount, target, text)
+	if op == Op.DELIVER_ORDER:
+		return item != null and society.notary.deliver(self, id, bag_index, target)
 	if op >= Op.POST_JOB and op < Op.TRADE_ASK:
 		return society.act(self, id, op, amount, target, text)
 	return economy.act(self, id, op, bag_index, amount, target)

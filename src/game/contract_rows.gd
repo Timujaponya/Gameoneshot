@@ -5,7 +5,7 @@ extends VBoxContainer
 const Op := GameWorld.Op
 const Kind := Contracts.Kind
 const State := Contracts.State
-const KINDS: Array[String] = ["Serbest iş", "Koruma", "Savaş hizmeti"]
+const KINDS: Array[String] = ["Serbest iş", "Koruma", "Savaş hizmeti", "Zanaat siparişi"]
 const STATES: Array[String] = ["imza bekliyor", "sürüyor", "ödeme bekliyor", "ödenmedi", "yargıçta", "ödendi", "kapandı", "yarıda bırakıldı", "karara bağlandı"]
 
 var ask: Callable
@@ -58,6 +58,8 @@ func _show(one: Dictionary) -> void:
 			if int(one.kind) == Kind.FREE:
 				_button(line, "Bitti", Op.CLAIM_CONTRACT, id)
 			_button(line, "Yarıda bırak", Op.END_CONTRACT, id)
+			if int(one.kind) == Kind.CRAFT:
+				UiKit.row_label(self, "    Bitirdiğini %s kâtibine getir, çantandan seçip teslim et." % one.town, UiKit.DIM)
 	elif state in [State.CLAIMED, State.REFUSED] and one.issuer:
 		_button(line, "%d öde" % int(one.due), Op.PAY_CONTRACT, id)
 		if state == State.CLAIMED and not one.proven:
@@ -85,11 +87,13 @@ func _show_court(one: Dictionary) -> void:
 func _show_form(has_court: bool) -> void:
 	UiKit.label(self, "Sözleşme öner", UiKit.TITLE)
 	UiKit.row_label(self, ("Teminatlıda ödül emanete alınır, yapacak olan da ödülün dörtte birini yatırır; yarıda bırakan onu yitirir. Güven esaslıda para baştan alınmaz. "
-			+ "Koruma ve savaş hizmetini dünya sayar, yapılan kadarı ödenir. Serbest işte anlaşamazsanız NPC yargıç delile ve sicile bakar.")
+			+ "Koruma, savaş hizmeti ve siparişi dünya sayar, yapılan kadarı ödenir. Serbest işte anlaşamazsanız NPC yargıç delile ve sicile bakar.")
 			if has_court else "Bu yerleşimin yargıcı yok: anlaşmazlıkta dava açılamaz.", UiKit.DIM)
 	var line := UiKit.row(self)
-	var kinds := KINDS.slice(0, 3 if _wars else 2)
-	var kind := _choice(line, "contract", kinds)
+	var kinds: Array[Kind] = [Kind.FREE, Kind.GUARD, Kind.CRAFT]
+	if _wars:
+		kinds.append(Kind.SERVE)
+	var kind := _choice(line, "contract", kinds.map(func(one: Kind) -> String: return KINDS[one]))
 	var secured := _choice(line, "secured", ["Teminatlı", "Güven esaslı"])
 	var spans: Array = Balance.list("contracts.hours")
 	var hours := _choice(line, "hours", spans.map(func(one: float) -> String: return "%d saat" % int(one)))
@@ -99,6 +103,9 @@ func _show_form(has_court: bool) -> void:
 	count.min_value = 1
 	count.value_changed.connect(func(now: float) -> void: drafts["count"] = int(now))
 	var war := _choice(line, "war", _wars.map(func(one: Dictionary) -> String: return " – ".join(PackedStringArray(one.names))))
+	var goods := RecipeBook.shared(Balance).all
+	var item := _choice(line, "ordered", goods.map(func(one: RecipeBook.Recipe) -> String: return one.output.name))
+	var quality := _choice(line, "quality", Balance.list("quality.names").map(func(one: String) -> String: return "en az " + one.to_lower()))
 	var text := LineEdit.new()
 	text.placeholder_text = "Yapılacak iş"
 	text.max_length = int(Balance.num("board.text_length"))
@@ -107,11 +114,16 @@ func _show_form(has_court: bool) -> void:
 	text.add_theme_font_size_override("font_size", 13)
 	text.text_changed.connect(func(now: String) -> void: drafts["work"] = now)
 	line.add_child(text)
-	var arrange := func(chosen: int) -> void:
+	var arrange := func(index: int) -> void:
+		var chosen := kinds[index]
 		text.visible = chosen == Kind.FREE
 		count.visible = chosen != Kind.FREE
-		unit.text = ["", "Yanında geçecek dakika", "Devrilecek düşman"][chosen]
+		unit.text = ["", "Yanında geçecek dakika", "Devrilecek düşman", "Adet"][chosen]
 		war.visible = chosen == Kind.SERVE
+		item.visible = chosen == Kind.CRAFT
+		quality.visible = chosen == Kind.CRAFT
+		# Sipariş her zaman korumalıdır (B12).
+		secured.visible = chosen != Kind.CRAFT
 	arrange.call(kind.selected)
 	kind.item_selected.connect(arrange)
 	line = UiKit.row(self)
@@ -124,9 +136,14 @@ func _show_form(has_court: bool) -> void:
 		var number := People.picked(who, drafts, "hired")
 		if number == 0:
 			return
-		var words := str(int(_wars[war.selected].id)) if kind.selected == Kind.SERVE else text.text
+		var chosen := kinds[kind.selected]
+		var words := text.text
+		if chosen == Kind.SERVE:
+			words = str(int(_wars[war.selected].id))
+		elif chosen == Kind.CRAFT:
+			words = "%s %d" % [goods[item.selected].output.key, quality.selected]
 		ask.call(Op.OFFER_CONTRACT, int(pay.value),
-				Notary.pack(number, kind.selected as Kind, secured.selected == 0, hours.selected, int(count.value)), words))
+				Notary.pack(number, chosen, secured.selected == 0, hours.selected, int(count.value)), words))
 
 
 static func _title(one: Dictionary) -> String:
@@ -135,6 +152,9 @@ static func _title(one: Dictionary) -> String:
 			return "Koruma: %d / %d dakika" % [int(one.done), int(one.count)]
 		Kind.SERVE:
 			return "Savaş hizmeti, %s karşısında: %d / %d düşman" % [one.foe if one.foe else "bitmiş savaş", int(one.done), int(one.count)]
+		Kind.CRAFT:
+			return "Sipariş, %s: %d / %d %s (en az %s)" % [one.town, int(one.done), int(one.count),
+					ItemCatalog.shared(Balance).by_key(one.item).name.to_lower(), Balance.list("quality.names")[int(one.quality)].to_lower()]
 	return "Serbest iş: “%s”" % one.text
 
 

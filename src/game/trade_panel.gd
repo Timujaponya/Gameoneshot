@@ -50,8 +50,7 @@ func show_trade(trade: NetMessages.TradeView, belongings: NetMessages.Belongings
 
 
 func _show_item(item: Item) -> void:
-	var condition := UiKit.condition_text(item)
-	UiKit.label(_column, "    " + UiKit.item_name(item) + (", " + condition if condition else ""), UiKit.QUALITY[item.quality])
+	UiKit.label(_column, "    " + UiKit.item_name(item) + "".join(UiKit.facts_of(item).map(func(one: String) -> String: return ", " + one)), UiKit.QUALITY[item.quality])
 
 
 static func _state(is_locked: bool, is_confirmed: bool) -> String:

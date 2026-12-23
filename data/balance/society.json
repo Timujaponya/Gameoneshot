@@ -86,11 +86,12 @@
     "max_asked": 2
   },
   "contracts": {
-    "_kural": "12.4, 12.5 Sözleşme (ÖNERİ, V-88). hours: seçilebilen süreler, gerçek saat. bond_share: teminatlıda yapacak olanın yatırdığı pay. answer_s: ödeme ya da dava için beklenen süre. hearing_s: karşı tarafın delil sunma süresi. closed_s: kapanan kaydın ömrü. debt_s: ödenmeyen borcun ömrü. guard_range: korumanın sayıldığı uzaklık. repeat_s: aynı düşmanın yeniden sayılma süresi. proof_weight: davada delilin ağırlığı, kalanı sicil; margin: bundan yakın tartı ortadan bölünür",
+    "_kural": "12.4, 12.5 Sözleşme (ÖNERİ, V-88). hours: seçilebilen süreler, gerçek saat. bond_share: teminatlıda yapacak olanın yatırdığı pay. answer_s: ödeme ya da dava için beklenen süre. hearing_s: karşı tarafın delil sunma süresi. closed_s: kapanan kaydın ömrü. debt_s: ödenmeyen borcun ömrü. guard_range: korumanın sayıldığı uzaklık. repeat_s: aynı düşmanın yeniden sayılma süresi. proof_weight: davada delilin ağırlığı, kalanı sicil; margin: bundan yakın tartı ortadan bölünür. max_ordered: bir zanaat siparişindeki en çok eşya (B12, V-89)",
     "hours": [1, 6, 24, 72],
     "bond_share": 0.25,
     "max_offered": 5,
     "max_felled": 50,
+    "max_ordered": 200,
     "offer_s": 86400.0,
     "answer_s": 86400.0,
     "hearing_s": 3600.0,

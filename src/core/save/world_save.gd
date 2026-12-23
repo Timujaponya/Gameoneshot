@@ -246,6 +246,8 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 	if player.sheet:
 		data.name = player.sheet.name
 		data.look = Array(player.sheet.look)
+	if player.motto:
+		data.motto = [player.motto, player.motto_state]
 	if player.left_as:
 		var s := player.left_as
 		data.state = {"at": _numbers(s.position), "yaw": s.yaw, "health": s.health, "stamina": s.stamina,
@@ -287,6 +289,9 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.sheet.name = data.name
 		for i in mini(data.look.size(), player.sheet.look.size()):
 			player.sheet.look[i] = int(data.look[i])
+	if data.has("motto"):
+		player.motto = data.motto[0]
+		player.motto_state = int(data.motto[1]) as WorldPlayer.Motto
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)

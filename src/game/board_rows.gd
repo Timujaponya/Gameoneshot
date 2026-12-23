@@ -31,6 +31,7 @@ func _init(view: Dictionary, layout: RegionLayout, money: int, old_drafts: Dicti
 	_show_form()
 	_show_bounties()
 	_show_reputation()
+	_show_mottos()
 
 
 func _show_jobs() -> void:
@@ -145,6 +146,26 @@ func _show_reputation() -> void:
 			line = UiKit.row(self)
 			var text := _writing(line, "reply", "Açıklaman")
 			UiKit.button(line, "Ekle", func() -> void: ask.call(Op.EXPLAIN, 0, int(one.id), text.text))
+
+
+## Üstadın imza sözü ve moderatörün baktıkları (B12).
+func _show_mottos() -> void:
+	if _view.get("master", false):
+		UiKit.label(self, "İmza sözün", UiKit.TITLE)
+		UiKit.row_label(self, "Üstadı olduğun meslekte yaptığın seçkin takıma adın yazılır. İstersen yanına kısa bir söz ekle; yapılmış eşyadaki değişmez.", UiKit.DIM)
+		var state: String = ["yok", "moderatör bekliyor", "onaylı", "onaylanmadı"][int(_view.motto_state)]
+		UiKit.row_label(self, "Şimdiki: %s" % ("“%s”, %s" % [_view.motto, state] if _view.motto else state))
+		var line := UiKit.row(self)
+		var text := _writing(line, "motto", "Kısa söz")
+		text.max_length = int(Balance.num("signature.words_length"))
+		UiKit.button(line, "Kaydet", func() -> void: ask.call(Op.SET_MOTTO, 0, 0, text.text))
+	for one: Dictionary in _view.get("mottos", []):
+		var line := UiKit.row(self)
+		var is_waiting := int(one.state) == WorldPlayer.Motto.WAITING
+		UiKit.row_label(line, "İmza sözü, %s: “%s”" % [People.name_of(int(one.who)), one.text], UiKit.TEXT if is_waiting else UiKit.DIM)
+		if is_waiting:
+			_button(line, "Onayla", Op.JUDGE_MOTTO, 1, int(one.who))
+		_button(line, "Reddet" if is_waiting else "Geri al", Op.JUDGE_MOTTO, 0, int(one.who))
 
 
 func _offer_complaint(job: Dictionary) -> void:

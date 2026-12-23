@@ -83,6 +83,12 @@
     "critical_from": 2,
     "critical_success": 0.6
   },
+  "signature": {
+    "_kural": "B12 Sözleşmeler ve imza (ÖNERİ, V-89). master_level: meslekte üstat sayılma seviyesi; quality_from: imzalanan en düşük kalite; words_length: imza sözünün harf sınırı",
+    "master_level": 20,
+    "quality_from": 2,
+    "words_length": 40
+  },
   "condition": {
     "_kural": "4.1-3, 9.37-9.39, 9.57 (ÖNERİ). Üç durum: sağlam, hasarlı, kırık. damaged_below: bu oranın altı hasarlı, 0 kırıktır. weapon, armor: durumların etkisi. *_wear: dayanıklılık puanı. ceiling_loss: tam onarımın tavandan düşürdüğü. patch_*: acil onarım; her yenisi patch_decay kadar az verir ve tavanı patch_growth kadar fazla düşürür",
     "names": ["sağlam", "hasarlı", "kırık"],

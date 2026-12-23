@@ -28,6 +28,7 @@ enum Note {
 	CONTRACT_SENT, CONTRACT_OFFERED, CONTRACT_SIGNED, CONTRACT_GONE, CONTRACT_TOO_LONG, CONTRACT_WRONG_SIDE, CONTRACT_CLAIMED,
 	CONTRACT_COUNTED, CONTRACT_DUE, CONTRACT_PAID, CONTRACT_REFUND, CONTRACT_REFUSED, CONTRACT_BROKEN, CONTRACT_OVER,
 	CONTRACT_SUED, CONTRACT_JUDGED, DEBT_SET, DEBT_PAID,
+	ORDER_ONLY_NEW, ORDER_DELIVERED, ORDER_ARRIVED, MOTTO_SET, MOTTO_WAITING, MOTTO_REFUSED,
 	NEEDS_GUILD, BUILD_BAD_GROUND, BUILD_NO_SUPPORT, BUILD_LIMIT, LOCK_BROKEN, UNDER_ATTACK, BUILDING_ON_FIRE,
 	BANNER_CLAIMED, BANNER_CONTESTED, BANNER_LOST, BANNER_TAKEN,
 	ENGINE_BAD_GROUND, ENGINE_LIMIT, ENGINE_PART, ENGINE_READY, ENGINE_SEIZED, ENGINE_SABOTAGED, ENGINE_TAMPERED,
@@ -42,6 +43,9 @@ enum Note {
 	## GUIDE_HIRED'da kalan borç; GUIDE_ARRIVED'da ödenen | yerin yönü << 24.
 	GUIDE_HIRED, GUIDE_ARRIVED, GUIDE_UNSURE, GUIDE_WAITS, GUIDE_LEFT, GUIDE_FLED, GUIDE_DIED, GUIDE_AWAY, GUIDE_NO_WAY, GUIDE_NEWS,
 }
+
+## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.
+enum Motto { NONE, WAITING, ALLOWED, REFUSED }
 
 class Message:
 	var note: Note
@@ -81,6 +85,9 @@ var vault: Inventory
 var depots: Dictionary[String, Inventory] = {}
 ## Meslek -> yapılan üretim sayısı (B12 ustalık).
 var practice: Dictionary[String, int] = {}
+## Üstadın imzasının yanına yazılan söz; sonradan değişse de eski eşyadaki kalır.
+var motto := ""
+var motto_state := Motto.NONE
 ## İksir kategorisi -> bekleme bitişi ve tolerans (9.20).
 var potion_ready: Dictionary[String, int] = {}
 var tolerance: Dictionary[String, float] = {}

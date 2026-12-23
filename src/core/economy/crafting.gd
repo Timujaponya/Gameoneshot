@@ -11,8 +11,9 @@ static func floor_quality(quality_sum: int, amount: int, practice: int, balance:
 	return mini(quality_sum / amount + skill, int(balance.num("quality.craft_max")))
 
 
+## mark: yapan bu meslekte üstatsa imzası; yalnızca yüksek sınıf takıma işlenir (B12).
 static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int, random: RandomNumberGenerator,
-		balance: Node, luck: float = 0.0) -> Result:
+		balance: Node, luck: float = 0.0, mark: MakerMark = null) -> Result:
 	var trial := inventory.copy()
 	var is_gear := recipe.output.wears_out()
 	var quality_sum := 0
@@ -34,6 +35,8 @@ static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int
 	# İyi işçilik ve sınırlı rastlantı (B12): yalnızca yukarı, en çok bir kalite.
 	if is_gear and random.randf() < balance.num("quality.luck") + luck:
 		made.quality = mini(made.quality + 1, int(balance.num("quality.craft_max")))
+	if is_gear and made.quality >= int(balance.num("signature.quality_from")):
+		made.mark = mark
 	inventory.become(trial)
 	return Result.DONE
 

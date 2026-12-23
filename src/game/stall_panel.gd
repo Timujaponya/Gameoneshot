@@ -193,7 +193,7 @@ func _show_terminal() -> void:
 			roundi(Balance.num("market_rules.listing_fee") * 100.0), roundi(Balance.num("market.sales_commission") * 100.0)], UiKit.DIM)
 	for listing in stall.listings:
 		var line := UiKit.row(_rows)
-		var condition := UiKit.condition_text(listing.item)
+		var condition := ", ".join(UiKit.facts_of(listing.item))
 		UiKit.row_label(line, UiKit.item_name(listing.item) + ("\n    " + condition if condition else ""), UiKit.QUALITY[listing.item.quality])
 		var delivery := market.delivery_fee(listing.item)
 		if listing.is_mine:
