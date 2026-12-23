@@ -28,7 +28,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"nodes": world.nodes.to_data(tick), "day": world.climate.day, "days": world.climate.days,
 		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants, "firsts": _write_firsts(world),
-		"market": world.economy.market.to_data(tick),
+		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick),
 	}
 
 
@@ -46,6 +46,9 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			player.bound = 0
 			player.chart = _blank_chart(world, player.chart.xp)
 		world.away[account] = player
+	_number_people(world)
+	if data.has("society"):
+		world.society.apply_data(data.society, tick)
 	world.climate.day = data.get("day", world.climate.day)
 	world.climate.days = int(data.get("days", 0))
 	world.economy.market.apply_data(data.market, tick, catalog)
@@ -77,6 +80,17 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		var town := world.layout.stations[station].town
 		if merchants.has(town):
 			world.economy.merchants[station].apply_data(merchants[town])
+
+
+## Aşama 7'den önceki kayıtta kalıcı numara yoktur.
+static func _number_people(world: GameWorld) -> void:
+	var last := 0
+	for player: WorldPlayer in world.away.values():
+		last = maxi(last, player.number)
+	for player: WorldPlayer in world.away.values():
+		if player.number == 0:
+			last += 1
+			player.number = last
 
 
 static func _write_depots(player: WorldPlayer) -> Dictionary:
@@ -173,7 +187,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		ready[category] = player.potion_ready[category] - tick
 	var data := {
 		"worn": ItemData.write_all(player.inventory.worn), "bag": ItemData.write_all(player.inventory.bag),
-		"money": player.money, "fund": player.fund, "bound": player.bound, "practice": player.practice,
+		"number": player.number, "money": player.money, "fund": player.fund, "bound": player.bound, "practice": player.practice,
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
@@ -215,6 +229,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	for town: String in data.get("depots", {}):
 		player.depots[town] = world.new_chest("domain.depot")
 		_fill_chest(player.depots[town], data.depots[town], player, tick, catalog, world)
+	player.number = int(data.get("number", 0))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)

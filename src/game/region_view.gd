@@ -160,6 +160,14 @@ func _build_box(box: CombatArena.Box) -> void:
 			veil.albedo_color = Color(0.55, 0.5, 0.85, 0.55)
 			_add(holder, _box(Vector3(box.size.x - 0.7, box.size.y - 0.4, 0.06)), Vector3.ZERO, Color.WHITE).material_override = veil
 			_add_light(box.center + Vector3.UP * 0.5, Color(0.6, 0.55, 0.95), 1.8, 7.0)
+		"board":
+			for side: float in [-1.0, 1.0]:
+				_add(holder, _box(Vector3(0.14, box.size.y, 0.14)), Vector3(side * box.size.x * 0.46, 0, 0), COLORS["wood"])
+			_add(holder, _box(Vector3(box.size.x, 1.2, 0.1)), Vector3(0, 0.35, 0), COLORS["bench"])
+			for i in 5:
+				var sheet := _add(holder, _box(Vector3(0.28, 0.36, 0.13)), Vector3(-0.74 + i * 0.37, 0.35 + 0.22 * sin(i * 2.3), 0), Color(0.62, 0.57, 0.45))
+				sheet.rotation.z = 0.12 * sin(i * 1.7)
+			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.4, 6.0)
 		"terminal":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["terminal"])
 			var glyph := StandardMaterial3D.new()

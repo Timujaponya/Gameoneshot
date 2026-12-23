@@ -175,11 +175,12 @@ func def_of(fighter_id: int) -> FighterDef:
 
 
 ## İstek yollar; sonucu sunucu bildirir. bag_index verilirse o sıradaki eşyayla ilgilidir.
-func request(op: GameWorld.Op, bag_index: int = -1, amount: int = 0, target: int = 0) -> void:
+func request(op: GameWorld.Op, bag_index: int = -1, amount: int = 0, target: int = 0, text: String = "") -> void:
 	var message := NetMessages.Action.new()
 	message.op = op
 	message.amount = maxi(0, amount)
 	message.target = maxi(0, target)
+	message.text = text
 	if bag_index >= 0:
 		if bag_index >= belongings.bag.size():
 			return

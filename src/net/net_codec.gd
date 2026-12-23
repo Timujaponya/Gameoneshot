@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 9
+const VERSION := 10
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -14,6 +14,7 @@ const MAX_LISTINGS := 200
 const COMMAND_SIZE := 14
 const MAX_SHOTS := 60
 const MAX_FIELDS := 40
+const MAX_TEXT_BYTES := 512
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -256,6 +257,8 @@ static func action(message: NetMessages.Action) -> PackedByteArray:
 		out.put_u8(value)
 	out.put_u32(message.amount)
 	out.put_u32(message.target)
+	if message.text:
+		out.put_data(message.text.to_utf8_buffer().slice(0, MAX_TEXT_BYTES))
 	return out.data_array
 
 
@@ -268,8 +271,12 @@ static func read_action(data: PackedByteArray) -> NetMessages.Action:
 	message.cell = reader.u8()
 	message.amount = reader.u32()
 	message.target = reader.u32()
-	if not reader.is_done() or op >= GameWorld.Op.size():
+	if reader.broken or op >= GameWorld.Op.size():
 		return null
+	var written := data.slice(reader.buffer.get_position())
+	if written.size() > MAX_TEXT_BYTES or not _is_plain(written):
+		return null
+	message.text = written.get_string_from_utf8()
 	message.op = op as GameWorld.Op
 	return message
 
@@ -347,6 +354,8 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
 	elif kind == "vault" or kind == "depot":
 		_put_items(out, Economy.chest_of(player, world).bag)
+	elif kind == "board":
+		_put_view(out, world.society.view(world, player))
 	elif kind == "gate" or kind == "door":
 		var id: int = world.players.find_key(player)
 		var people := world.domains.open_to(id, world.players)
@@ -408,6 +417,8 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	elif message.kind == "vault" or message.kind == "depot":
 		if not _read_items(reader, catalog, message.chest):
 			return null
+	elif message.kind == "board":
+		message.view = _read_view(reader)
 	elif message.kind == "gate" or message.kind == "door":
 		message.is_owner = message.kind == "door" and reader.u8() != 0
 		for i in reader.u8():
@@ -581,6 +592,44 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 			return null
 		message.fields.append(field)
 	return message if reader.is_done() else null
+
+
+## Seyrek giden, yazı ağırlıklı listeler (pano) JSON olarak gider.
+static func _put_view(out: StreamPeerBuffer, view: Dictionary) -> void:
+	var data := JSON.stringify(view).to_utf8_buffer()
+	out.put_u32(data.size())
+	out.put_data(data)
+
+
+static func _read_view(reader: Reader) -> Dictionary:
+	var size := reader.u32()
+	if not reader.has(size):
+		return {}
+	var written: PackedByteArray = reader.buffer.get_data(size)[1]
+	var json := JSON.new()
+	if not _is_plain(written) or json.parse(written.get_string_from_utf8()) != OK or not json.data is Dictionary:
+		reader.broken = true
+		return {}
+	return json.data
+
+
+## Geçerli UTF-8 mi. Motor bozuk diziye hata yazar; ağdan gelen önce burada elenir.
+static func _is_plain(data: PackedByteArray) -> bool:
+	var i := 0
+	while i < data.size():
+		var first := data[i]
+		var more := 0 if first > 0 and first < 0x80 else (1 if first >= 0xc2 and first < 0xe0 else (2 if first >= 0xe0 and first < 0xf0 else (3 if first >= 0xf0 and first < 0xf5 else -1)))
+		if more < 0 or i + more >= data.size():
+			return false
+		for k in range(1, more + 1):
+			if data[i + k] & 0xc0 != 0x80:
+				return false
+		# Aşırı uzun yazım, vekil kod ve sınırın üstü.
+		if (first == 0xe0 and data[i + 1] < 0xa0) or (first == 0xed and data[i + 1] >= 0xa0) \
+				or (first == 0xf0 and data[i + 1] < 0x90) or (first == 0xf4 and data[i + 1] >= 0x90):
+			return false
+		i += more + 1
+	return true
 
 
 static func _start(kind: Kind) -> StreamPeerBuffer:

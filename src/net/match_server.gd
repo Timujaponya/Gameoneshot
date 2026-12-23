@@ -40,7 +40,6 @@ var _sessions: Array[Session] = []
 var _same_party := false
 var _events: Array[NetMessages.NumberedEvent] = []
 var _event_number := 0
-var _next_id := 1
 
 var _max_players := 0
 var _snapshot_every := 1
@@ -149,7 +148,8 @@ func _receive(packet: NetTransport.Packet) -> void:
 			session.packets += 1
 			var request := NetCodec.read_action(packet.data)
 			if request and _is_current(session.fighter_id, request):
-				game.act(session.fighter_id, request.op, request.bag_index, request.item_id, request.amount, request.target)
+				game.act(session.fighter_id, request.op, request.bag_index, request.item_id, request.amount, request.target,
+						request.text)
 
 
 ## Eşya isteğinde o sıradaki eşya hâlâ istemcinin gördüğü karedeyse; aynı türden başka bir eşya satılmasın.
@@ -162,19 +162,27 @@ func _is_current(id: int, request: NetMessages.Action) -> bool:
 
 ## Kayda anahtarın kendisi değil özeti yazılır.
 static func account_of(token: PackedByteArray) -> String:
+	if token.is_empty():
+		return ""
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA256)
 	hashing.update(token)
 	return hashing.finish().hex_encode()
 
 
-## Yaratık numaralarına taşmadan boş bir savaşçı numarası.
-func _free_id() -> int:
-	while world.fighters.has(_next_id):
-		_next_id = _next_id % (Creatures.FIRST_ID - 1) + 1
-	var id := _next_id
-	_next_id = _next_id % (Creatures.FIRST_ID - 1) + 1
-	return id
+## Hesabın kalıcı numarası (WorldPlayer.number); yeni oyuncuya boş bir numara. Yaratık numaralarına taşmadan yer
+## kalmadıysa 0.
+func _id_for(account: String) -> int:
+	var known := game.number_of(account)
+	if known != 0:
+		return known
+	var taken: Dictionary[int, bool] = {}
+	for player: WorldPlayer in game.players.values() + game.away.values():
+		taken[player.number] = true
+	for id in range(1, Creatures.FIRST_ID):
+		if not taken.has(id):
+			return id
+	return 0
 
 
 func _greet(peer: int, hello: Array) -> void:
@@ -192,16 +200,16 @@ func _greet(peer: int, hello: Array) -> void:
 		session.commands = CommandQueue.new()
 		if old != 0:
 			_transport.drop(old)
-	elif _sessions.size() >= _max_players:
+	elif _sessions.size() >= _max_players or _id_for(account_of(hello[1])) == 0:
 		_transport.send(peer, NetCodec.reject(NetMessages.Reject.FULL), true)
 		return
 	else:
 		session = Session.new()
-		session.fighter_id = _free_id()
 		session.peer = peer
 		# Tanınan anahtar önceki karakterini geri alır. Tanınmayan da kabul edilir: istemci aynı adresteki başka bir
 		# dünyaya girince eski dünyadaki karakterinin anahtarını yitirmesin.
 		session.token = hello[1] if not hello[1].is_empty() else Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
+		session.fighter_id = _id_for(account_of(session.token))
 		_sessions.append(session)
 		game.add_player(session.fighter_id, account_of(session.token))
 		world.fighters[session.fighter_id].party = PARTY if _same_party else 0

@@ -6,6 +6,13 @@ var _defs: Array[ItemDef] = [null]
 var _ids: Dictionary[String, int] = {}
 
 
+## Oyuncular arasında el değiştirebilen türler, ad sırasıyla.
+func tradable() -> Array[ItemDef]:
+	var found := _defs.filter(func(def: ItemDef) -> bool: return def != null and def.value > 0)
+	found.sort_custom(func(a: ItemDef, b: ItemDef) -> bool: return a.name.naturalnocasecmp_to(b.name) < 0)
+	return found
+
+
 static func shared(balance: Node) -> ItemCatalog:
 	if not balance.cache.has("items"):
 		balance.cache["items"] = ItemCatalog.new(balance)

@@ -38,12 +38,12 @@ func step(world: GameWorld) -> void:
 	var tick := world.combat.tick
 	for merchant: Merchant in merchants.values():
 		if merchant.step(tick):
-			_refresh_stalls(world, "merchant")
+			refresh_stalls(world, "merchant")
 	for listing: Market.Listing in market.listings.duplicate():
 		if listing.ends_tick <= tick:
 			market.listings.erase(listing)
 			_return(world, listing)
-			_refresh_stalls(world, "terminal")
+			refresh_stalls(world, "terminal")
 	for id in world.players:
 		var player := world.players[id]
 		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
@@ -112,7 +112,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 		Op.REPAIR:
 			return _repair(world, id, target)
 		Op.STARTER:
-			if not _is_near(world, id, MERCHANT):
+			if not is_near(world, id, MERCHANT):
 				return false
 			var given := world.give_starter(id)
 			player.tell(Note.STARTER_GIVEN if given > 0 else Note.STARTER_HAS_ALL)
@@ -132,7 +132,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 		Op.INSURE:
 			return _insure(world, id, target)
 		Op.FUND:
-			if amount <= 0 or not _is_near(world, id, TERMINAL) or not player.pay(amount):
+			if amount <= 0 or not is_near(world, id, TERMINAL) or not player.pay(amount):
 				return false
 			player.fund += amount
 			return true
@@ -178,7 +178,7 @@ func warn_if_short(player: WorldPlayer) -> void:
 func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
 	var player := world.players[id]
 	var recipe := _recipes.by_id(recipe_id)
-	if recipe == null or (recipe.station and not _is_near(world, id, [recipe.station])):
+	if recipe == null or (recipe.station and not is_near(world, id, [recipe.station])):
 		return false
 	var result := Crafting.craft(recipe, player.inventory, player.practice.get(recipe.trade, 0), world.random, _balance,
 			world.craft_luck(id, recipe.trade))
@@ -195,7 +195,7 @@ func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
 func _upgrade(world: GameWorld, id: int, index: int) -> bool:
 	var player := world.players[id]
 	var def := player.inventory.in_bag(index).def
-	if def.station.is_empty() or not _is_near(world, id, [def.station]):
+	if def.station.is_empty() or not is_near(world, id, [def.station]):
 		return false
 	var result := Crafting.upgrade(index, player.inventory, world.random, _balance)
 	var notes: Dictionary[Crafting.Result, Note] = {
@@ -211,7 +211,7 @@ func _upgrade(world: GameWorld, id: int, index: int) -> bool:
 func _repair(world: GameWorld, id: int, place: int) -> bool:
 	var player := world.players[id]
 	var item := world.item_at(id, place)
-	if item == null or not _is_near(world, id, REPAIRERS):
+	if item == null or not is_near(world, id, REPAIRERS):
 		return false
 	if not WearRules.can_repair(item, _balance):
 		player.tell(Note.CANNOT_REPAIR, item.def)
@@ -244,7 +244,7 @@ func _sell(world: GameWorld, id: int, index: int, amount: int) -> bool:
 	player.money += price
 	player.tell(Note.SOLD, item.def, price)
 	world.sync_gear(id)
-	_refresh_stalls(world, "merchant")
+	refresh_stalls(world, "merchant")
 	return true
 
 
@@ -265,7 +265,7 @@ func _buy(world: GameWorld, id: int, def_id: int, amount: int) -> bool:
 	player.pay(price)
 	merchant.sell(def.key, amount, price)
 	player.tell(Note.BOUGHT, def, price)
-	_refresh_stalls(world, "merchant")
+	refresh_stalls(world, "merchant")
 	return true
 
 
@@ -273,7 +273,7 @@ func _list(world: GameWorld, id: int, index: int, price: int, amount: int) -> bo
 	var player := world.players[id]
 	var item := player.inventory.in_bag(index)
 	if amount <= 0 or amount > item.count or price <= 0 or price > int(_balance.num("market_rules.max_price")) \
-			or player.account.is_empty() or not _is_near(world, id, TERMINAL):
+			or player.account.is_empty() or not is_near(world, id, TERMINAL):
 		return false
 	if item.is_starter:
 		player.tell(Note.NOT_TRADABLE, item.def)
@@ -290,14 +290,14 @@ func _list(world: GameWorld, id: int, index: int, price: int, amount: int) -> bo
 	market.add(player.account, sold, price, world.combat.tick).town = _town_at(world, id)
 	player.tell(Note.LISTED, sold.def, price)
 	world.sync_gear(id)
-	_refresh_stalls(world, "terminal")
+	refresh_stalls(world, "terminal")
 	return true
 
 
 ## expected: alıcının gördüğü ilan bedeli.
 func _purchase(world: GameWorld, id: int, listing_id: int, expected: int) -> bool:
 	var player := world.players[id]
-	if not _is_near(world, id, TERMINAL):
+	if not is_near(world, id, TERMINAL):
 		return false
 	var listing := market.find(listing_id)
 	if listing == null or listing.price != expected:
@@ -311,7 +311,7 @@ func _purchase(world: GameWorld, id: int, listing_id: int, expected: int) -> boo
 		return false
 	market.listings.erase(listing)
 	market.record_sale(listing)
-	_deliver(player, listing.item, _town_at(world, id), world.combat.tick + CombatRules.to_ticks(_balance.num("market_rules.delivery_s")))
+	deliver(player, listing.item, _town_at(world, id), world.combat.tick + CombatRules.to_ticks(_balance.num("market_rules.delivery_s")))
 	player.tell(Note.ORDERED, listing.item.def, total)
 	var seller := world.find_account(listing.seller)
 	if seller:
@@ -322,24 +322,24 @@ func _purchase(world: GameWorld, id: int, listing_id: int, expected: int) -> boo
 			seller.tell(Note.SALE, listing.item.def, income)
 		else:
 			seller.income_away += income
-	_refresh_stalls(world, "terminal")
+	refresh_stalls(world, "terminal")
 	return true
 
 
 func _withdraw(world: GameWorld, id: int, listing_id: int) -> bool:
 	var player := world.players[id]
 	var listing := market.find(listing_id)
-	if listing == null or listing.seller != player.account or not _is_near(world, id, TERMINAL):
+	if listing == null or listing.seller != player.account or not is_near(world, id, TERMINAL):
 		return false
 	market.listings.erase(listing)
 	_return(world, listing)
-	_refresh_stalls(world, "terminal")
+	refresh_stalls(world, "terminal")
 	return true
 
 
 func _collect(world: GameWorld, id: int, index: int) -> bool:
 	var player := world.players[id]
-	if index < 0 or index >= player.parcels.size() or not _is_near(world, id, TERMINAL):
+	if index < 0 or index >= player.parcels.size() or not is_near(world, id, TERMINAL):
 		return false
 	var parcel := player.parcels[index]
 	if parcel.town != _town_at(world, id) or parcel.ready_tick > world.combat.tick or not world.give(id, parcel.item):
@@ -450,7 +450,7 @@ func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
 func _insure(world: GameWorld, id: int, place: int) -> bool:
 	var player := world.players[id]
 	var item := world.item_at(id, place)
-	if item == null or item.is_insured or not item.def.is_wearable() or not _is_near(world, id, TERMINAL):
+	if item == null or item.is_insured or not item.def.is_wearable() or not is_near(world, id, TERMINAL):
 		return false
 	if item.is_starter:
 		player.tell(Note.NOT_TRADABLE, item.def)
@@ -469,11 +469,11 @@ func _insure(world: GameWorld, id: int, place: int) -> bool:
 func _return(world: GameWorld, listing: Market.Listing) -> void:
 	var seller := world.find_account(listing.seller)
 	if seller:
-		_deliver(seller, listing.item, listing.town, world.combat.tick)
+		deliver(seller, listing.item, listing.town, world.combat.tick)
 		seller.tell(Note.RETURNED, listing.item.def)
 
 
-func _deliver(player: WorldPlayer, item: Item, town: String, ready_tick: int) -> void:
+func deliver(player: WorldPlayer, item: Item, town: String, ready_tick: int) -> void:
 	var parcel := WorldPlayer.Parcel.new()
 	parcel.item = item
 	parcel.town = town
@@ -584,7 +584,7 @@ func _show_trade(world: GameWorld, trade: Trade) -> void:
 			world.players[side.id].is_trade_changed = true
 
 
-func _refresh_stalls(world: GameWorld, kind: String) -> void:
+func refresh_stalls(world: GameWorld, kind: String) -> void:
 	for player: WorldPlayer in world.players.values():
 		if player.open_station >= 0 and world.layout.stations[player.open_station].kind == kind:
 			player.is_stall_changed = true
@@ -604,7 +604,7 @@ func _town_at(world: GameWorld, id: int) -> String:
 
 
 ## Kamp, temel üretim için tezgâh ve kazan yerine geçer (10.12).
-func _is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
+func is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
 	for tent: Campsites.Tent in world.camps.all.values():
 		if tent.is_open_to(id) and _is_by_tent(world, id, tent) \
 				and kinds.any(func(kind: String) -> bool: return Campsites.crafts(tent, kind)):

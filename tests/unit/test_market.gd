@@ -64,7 +64,7 @@ func test_offline_seller_is_paid() -> void:
 	check(act(B, Op.PURCHASE, 0, 100, id), "çevrimdışı satıcıdan alınamadı")
 	world.add_player(7, "ada")
 	check_eq(player(7).money, money + 95, "satıcının parası")
-	check(was_told(7, Note.SALE), "dönünce haber yok")
+	check(was_told(7, Note.EARNED_AWAY), "dönünce haber yok")
 
 
 func test_listing_limit() -> void:

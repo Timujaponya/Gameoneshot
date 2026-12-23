@@ -28,6 +28,7 @@ func open(options: LaunchOptions) -> bool:
 		problem = "%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % options.port
 		return false
 	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
+	server.game.society.moderators = options.moderators
 	return true
 
 

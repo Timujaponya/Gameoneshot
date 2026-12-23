@@ -26,6 +26,7 @@ Y  yanındakini alanına davet et
 1-4  yetenek, X  silkin, 5, 6  iksir
 Z (basılı)  odaklan        Tab  silah değiştir
 K  sınıfın ve becerilerin
+J  kanıt görüntüsü al
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -75,6 +76,9 @@ func _ready() -> void:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
 			if client:
 				client.request(op, index, amount, target))
+	_hud.stall.asked_in_writing.connect(func(op: GameWorld.Op, amount: int, target: int, text: String) -> void:
+		if client:
+			client.request(op, -1, amount, target, text))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -176,6 +180,8 @@ func _ask_by_key(event: InputEvent) -> bool:
 		var other := _player_near(me)
 		if other != 0:
 			client.request(GameWorld.Op.INVITE, -1, 0, other)
+	elif event.is_action_pressed(&"evidence"):
+		client.request(GameWorld.Op.EVIDENCE)
 	elif event.is_action_pressed(&"quick_heal") or event.is_action_pressed(&"quick_stamina"):
 		var category := "heal" if event.is_action_pressed(&"quick_heal") else "stamina"
 		client.request(GameWorld.Op.USE, client.belongings.bag.find_custom(func(item: Item) -> bool:
@@ -271,6 +277,9 @@ func _read_input() -> CombatInput:
 		if _hud.has_open_panel():
 			# Çanta açıkken fare çantanındır; yürünebilir ama vurulmaz.
 			input.buttons &= CombatInput.Press.SPRINT
+			if get_viewport().gui_get_focus_owner() is LineEdit:
+				# Yazarken harfler yürütmez.
+				input.move = Vector2.ZERO
 		return input
 	var me := client.shown.get(player_id, client.world.fighters[player_id]) as FighterState
 	if _trader:
@@ -317,8 +326,19 @@ func _connect() -> void:
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
-		_hud.add_news(News.text_of(message, client.layout)))
+		_hud.add_news(News.text_of(message, client.layout))
+		if message.note == WorldPlayer.Note.EVIDENCE_KEPT:
+			_save_picture(message.amount))
 	_hud.show_notice("%s adresine bağlanılıyor..." % _options.address if _retries == 0 else "Bağlantı koptu, yeniden deneniyor...")
+
+
+## Kanıtın görüntüsü oyuncunun kendi bilgisayarında kalır; geçerli olan sunucunun kaydıdır (B13).
+func _save_picture(number: int) -> void:
+	var picture := get_viewport().get_texture().get_image()
+	if picture == null:
+		return
+	DirAccess.make_dir_recursive_absolute("user://kanit")
+	picture.save_png("user://kanit/%d.png" % number)
 
 
 func _on_joined() -> void:

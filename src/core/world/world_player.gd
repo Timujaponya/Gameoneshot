@@ -16,6 +16,9 @@ enum Note {
 	DOMAIN_INVITED, DOMAIN_INVITE_SENT, DOMAIN_INVITE_ENDED, DOMAIN_ENTERED, DOMAIN_LEFT, DOMAIN_NONE_FREE, DOMAIN_KEEP,
 	LEVEL_UP, SKILL_UP, MASTERY_OPEN, PATH_SET, MASTERY_SET, MASTERY_CLOSED, PREPARING, PREPARE_STOPPED,
 	NEEDS_CAP, NO_POINTS, NO_OFFERING, NEEDS_STONE, POINTS_FREED,
+	EARNED_AWAY, JOB_POSTED, JOB_LIMIT, JOB_GONE, JOB_TAKEN, JOB_DROPPED, JOB_PAID, JOB_CLAIMED, JOB_REFUSED, JOB_LAPSED,
+	BOUNTY_PLACED, BOUNTY_ON_YOU, BOUNTY_EARNED, PROTECTED, NOT_ENOUGH_PROTECTION, HIRED, DEFENCE_PAID, PROTECTION_ENDED,
+	EVIDENCE_KEPT, COMPLAINT_WAITING, COMPLAINT_UPHELD, COMPLAINT_REJECTED, ACCUSED,
 }
 
 class Message:
@@ -36,6 +39,8 @@ class Parcel:
 
 ## Kalıcı kimlik; boşsa oyuncu kaydedilmez.
 var account := ""
+## Dünyadaki herkesin birbirini tanıdığı kalıcı numara; bağlıyken savaşçı numarası da budur.
+var number := 0
 var inventory: Inventory
 ## Ölünce doğacağı RegionLayout.bind_points sırası (11.1).
 var bound := 0
@@ -54,7 +59,7 @@ var practice: Dictionary[String, int] = {}
 var potion_ready: Dictionary[String, int] = {}
 var tolerance: Dictionary[String, float] = {}
 var effects: Array[Potions.Effect] = []
-## Çevrimdışıyken pazardan gelen para; dönünce bildirilir.
+## Çevrimdışıyken gelen para (pazar, görev, bounty); dönünce bildirilir.
 var income_away := 0
 ## Dünyadan ayrılırkenki savaşçı durumu; hiç oynamadıysa ya da ölüyken ayrıldıysa null.
 var left_as: FighterState

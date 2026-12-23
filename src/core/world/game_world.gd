@@ -27,6 +27,12 @@ enum Op {
 	INVITE, EXPEL, ENTER, LEAVE,
 	## Silahı yedek yere koy; target: sınıf; target: mastery (0 yok); target: beceri; target: meslek; -; -.
 	SPARE, PATH, MASTERY, SURPASS, CRAFT_POINT, FREE_SURPASS, OATH,
+	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
+	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
+	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
+	BOUNTY, PROTECT, HIRE,
+	## -; target: ilan, amount: kanıt, text; target: şikâyet, text; target: şikâyet, amount: 1 onay, 0 ret.
+	EVIDENCE, COMPLAIN, EXPLAIN, JUDGE,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -50,6 +56,7 @@ var climate: Climate
 var camps: Campsites
 var maps: Cartography
 var domains: Domains
+var society: Society
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -98,6 +105,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
 	domains = Domains.new(balance, region)
+	society = Society.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -144,6 +152,8 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.growth = Growth.new(experience.book)
 		player.vault = new_chest("domain.vault")
 		player.inventory.fill_with(starter_of(player))
+	if player.number == 0:
+		player.number = id
 	players[id] = player
 	camps.link(player.account, id)
 	if player.is_dead_away:
@@ -160,7 +170,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	player.is_dead_away = false
 	player.left_as = null
 	if player.income_away > 0:
-		player.tell(WorldPlayer.Note.SALE, null, player.income_away)
+		player.tell(WorldPlayer.Note.EARNED_AWAY, null, player.income_away)
 		player.income_away = 0
 	sync_gear(id)
 	return s
@@ -209,6 +219,33 @@ func find_account(account: String) -> WorldPlayer:
 	return away.get(account)
 
 
+## Kalıcı numaranın hesabı; öyle biri yoksa boş.
+func account_of(number: int) -> String:
+	for player: WorldPlayer in players.values() + away.values():
+		if player.number == number:
+			return player.account
+	return ""
+
+
+## Hesabın kalıcı numarası; yoksa 0.
+func number_of(account: String) -> int:
+	var player := find_account(account) if account else null
+	return player.number if player else 0
+
+
+## Para verir; sahibi bağlı değilse dönünce öğrenir.
+func pay(account: String, amount: int, note: WorldPlayer.Note) -> void:
+	var player := find_account(account)
+	if player == null or amount <= 0:
+		return
+	player.money += amount
+	player.is_changed = true
+	if players.values().has(player):
+		player.tell(note, null, amount)
+	else:
+		player.income_away += amount
+
+
 func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, float] = {}) -> Array[CombatEvent]:
 	var people := _people()
 	var all_inputs := inputs.duplicate()
@@ -241,6 +278,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)
 	economy.step(self)
+	society.step(self, events)
 	climate.advance()
 	if combat.tick % Cartography.EVERY_TICKS == 0:
 		for id: int in players:
@@ -252,7 +290,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 
 
 ## Oyuncunun isteği. item_id, istemcinin bag_index'te gördüğü eşyadır; tutmuyorsa istek eskimiştir.
-func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: int = 0, target: int = 0) -> bool:
+func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: int = 0, target: int = 0,
+		text: String = "") -> bool:
 	var player: WorldPlayer = players.get(id)
 	if player == null or combat.fighters[id].is_down():
 		return false
@@ -307,6 +346,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			domains.leave(id, self)
 			player.tell(WorldPlayer.Note.DOMAIN_LEFT)
 			return true
+	if op >= Op.POST_JOB and op < Op.TRADE_ASK:
+		return society.act(self, id, op, amount, target, text)
 	return economy.act(self, id, op, bag_index, amount, target)
 
 
