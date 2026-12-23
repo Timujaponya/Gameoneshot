@@ -57,6 +57,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `Effects` süreli etkiler, `Edges` gelişimin küçük payları. İkisi de `FighterState`'te taşınır.
 - `Servants` çağrı ve tareti yürütür (numaraları 5000-5999); onlar da `CombatInput` üretir.
 - `Experience` savaş olaylarından XP çıkarır, `Growth` oyuncunun kalıcı gelişimidir ve yalnızca sahibine gider.
+- `Grapple` boğuşan iki savaşçıyı birlikte yürütür. Fırlatılan ve düşürülen silahın eşyasını `FlyingWeapons` taşır: savaş dünyası
+  yalnızca eşya numarası bilir. `Scatter` çevredeki dal ve kayayı `WorldObject` PROP olarak koyar; bunlar kayda girmez.
 - `SkillBrain` deneme oyuncusuna yetenek kullandırır (`--bot --class=mage`).
 
 ## Dünya (`src/core/world/`, `src/core/items/`)

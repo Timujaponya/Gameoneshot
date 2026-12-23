@@ -11,6 +11,7 @@
 | 5. Dünya | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.5, commit `c280190` |
 | 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `388f8fa` |
 | 7. Toplum | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.7, commit `65cb00b` |
+| Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
 
 ## Aşama 0
 
@@ -184,6 +185,24 @@ hızlandırır), denge, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Win
 
 **Bilinen eksik:** koçbaşı, kuşatma kulesi, NPC mürettebat, büyülü koruma, yangın, hava. Yapı, araç ve muhafız modelleri geçici.
 Kalan işlerin listesi [PLAN.md](PLAN.md) sonunda.
+
+## Kalan işler K.3–K.6 (v0.8)
+
+Sürüm commit'i: `772617a`; hortlağın etek düzeltmesi hemen sonraki PR 51 ile girdi.
+
+- 21 mastery'nin hepsi açık. Yumruk, tekme, itme, boğuşma; silah düşürme, saklama, fırlatma, doğaçlama; hafif ve ağır arbalet;
+  üç kayıtlı dizilim ve zanaat dönüm noktaları. Kurallar: B8, 9.15, 9.16, 9.35, 9.36, 9.40–9.50. Varsayımlar: V-60, V-72 – V-76.
+- 496 test var. Mastery'ler, kapma, tekme ve silah fırlatma iki istemciyle 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta denendi.
+  Arbalet ve dizilimler ağ üzerinden ayrı denenmedi; dizilimin paketi ve kaydı gidiş dönüş sınandı.
+- Ayrı süreçlerde ranger ve warrior botlar dünyada 40 sn oynadı; isabet, düşme ve eşya sayıları üç tarafta aynıydı, düzeltme
+  0,00 m. Üretici botlarla sunucu `kill -9` ile kapatılıp kayıttan açıldı. Botlar yeni hareketleri ve arbaleti kullanmaz.
+- Yeni duruşlar, arbalet, dizilim paneli ve hortlağın eteği sanal ekranda görüntüyle kontrol edildi.
+
+**Denenmedi:** insan eliyle oynanış ve denge, yeni tuşların gerçek klavye ve farede rahatlığı, iki ayrı bilgisayar,
+`.exe`'nin Windows'ta açılması, gerçek ekran kartında kare hızı.
+
+**Bilinen eksik:** arbalet, dal, tazı, haberci, iblis ve barikat modelleri geçici. Öz bağı (9.46, 9.48) belgede tanımlı olmadığı
+için uygulanmadı.
 
 ## Sonraki thread için
 

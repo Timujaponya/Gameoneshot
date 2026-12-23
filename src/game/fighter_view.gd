@@ -36,6 +36,7 @@ const GEAR_PARTS: Dictionary[int, Array] = {
 ## Taret kollarının uçları kirişin uçlarına denk gelsin diye yayın yeri.
 const TURRET_BOW := Vector3(0, 1.3, -0.5)
 const ARM_PART := 0.34
+const LEG_SWING := 0.75
 const TRAIL_POINTS := 10
 const IDLE_HAND := Vector3(0.12, 1.02, -0.36)
 const IDLE_BLADE := Vector3(-0.12, 0.72, -0.55)
@@ -48,8 +49,8 @@ var is_wooden := false
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
 var beast_model := BEAST_MODEL
-## Bacak salınımı; hortlağın eteği tam adımda ikiye ayrılır.
-var leg_swing := 0.75
+## Etekli model: iki yarım etek tek parça gibi birlikte savrulur, adım atınca ortadan ayrılmaz.
+var has_skirt := false
 ## Bacaksız, kolsuz, yerinde duran taret ya da barikat.
 var is_machine := false
 var is_barricade := false
@@ -121,7 +122,7 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"wraith":
 			view.is_beast = true
 			view.beast_model = WRAITH_MODEL
-			view.leg_swing = 0.2
+			view.has_skirt = true
 			view.solidity = 0.7
 		"raised_ghoul":
 			view.is_beast = true
@@ -137,7 +138,7 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"herald":
 			view.is_beast = true
 			view.beast_model = WRAITH_MODEL
-			view.leg_swing = 0.2
+			view.has_skirt = true
 			view.solidity = 0.8
 			view.tint = Color(2.4, 2.1, 1.3)
 		"demon":
@@ -279,13 +280,15 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 	_body.position.y = lerpf(_body.position.y, height, smooth)
 
 	_stride = fposmod(_stride + speed * delta * 2.6, TAU)
-	var swing := clampf(speed / 5.0, 0.0, 1.0) * leg_swing * sin(_stride)
+	var swing := clampf(speed / 5.0, 0.0, 1.0) * LEG_SWING * sin(_stride)
 	if not s.grounded:
-		swing = leg_swing * 0.6
+		swing = LEG_SWING * 0.6
 	var way := signf(-local.z) if absf(local.z) > absf(local.x) * 0.5 else 1.0
 	var kick := _kick_height(s, tick)
 	for i in 2:
 		var target := kick if i == 1 and kick > 0.0 else swing * way * (1.0 if i == 0 else -1.0)
+		if has_skirt:
+			target = -0.2 * way * clampf(speed / 5.0, 0.0, 1.0) + 0.07 * swing
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target, 1.0 - exp(-24.0 * delta))
 
 

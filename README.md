@@ -18,7 +18,7 @@ Güncel durum: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda yazar (H gizler):
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
-V kamera, 1-4 yetenek, C sınıf, M mastery, N silah, Tab yedek silah, F1-F4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
+V kamera, 1-4 yetenek, C sınıf, M mastery, F5 silah, Ctrl tekme, N kap, 7 silahı fırlat, Tab yedek silah, F1-F4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
 
 ### Dünya
 
@@ -43,7 +43,14 @@ Adlı yuvalarda gulyabaniler, Kül Vadisi'nin yıkıntısında Bekçi, siyah bö
 İlk girişte bir sınıf seçersin; **K** aynı ekranı sonra da açar. Yedi sınıf da her silahı kullanır. **1** ve **2** sınıfın,
 **3** mastery'nin, **4** elindeki silahın yeteneğidir; **X** sersemletmeden kurtarır. **Tab** yedek silaha geçer, **Z** (basılı)
 odaklanıp soluğunu ve özünü çabuk toplar. Yayda sol tık basılı çeker, bırakınca atar. Beceriler kullandıkça gelişir; sınıf
-becerin 5 olunca mastery açılır.
+becerin 5 olunca mastery açılır. **K** ekranında sınıf, mastery ve silahlarını üç dizilime kaydedip geri çağırabilirsin.
+
+### Yumruk, boğuşma ve silah fırlatma
+
+Elin boşken yumruk atarsın. **Ctrl** tekme atar ve block'u yorar, block'tayken iter. **N** önündekini yakalar; tutarken sol tık
+vurur, **R** fırlatır, **Q** yorgun rakibin silahını düşürür. Yakalanınca **Space** ile çırpın ya da hemen **N** ile tersine çevir.
+**7** elindeki silahı fırlatır; düştüğü yerden **E** ile alınır. Elin boşken **Tab** yedeği çeker, yedek yeri boşsa eldekini saklar.
+Kaynakların yanındaki dal ve kaya da silah olur. Arbalette sol tık önce kurar; kurulduktan sonra basılı tutup bırakınca atar.
 
 ### Üretim ve ticaret
 
