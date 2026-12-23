@@ -6,7 +6,10 @@ extends RefCounted
 const Action := FighterState.Action
 const Press := CombatInput.Press
 ## Aynı adımda birden çok tuşa basılırsa savunma önce gelir.
-const BUFFERED: Array[CombatInput.Press] = [Press.DODGE, Press.PARRY, Press.BLOCK, Press.HEAVY, Press.LIGHT, Press.JUMP]
+const BUFFERED: Array[CombatInput.Press] = [Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL, Press.HEAVY,
+		Press.LIGHT, Press.JUMP]
+
+const GROUND_SNAP := 0.12
 
 
 static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
@@ -128,6 +131,11 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			attack_index = _next_light(s, def)
 		Press.HEAVY:
 			attack_index = def.heavy_index
+		Press.SPECIAL:
+			attack_index = def.special_index
+			if attack_index < 0:
+				s.buffered_button = 0
+				return
 		Press.DODGE:
 			cost += dodge_cost(def, rules)
 			if not s.grounded or s.dodge_chain >= rules.dodge_max_chain:
@@ -148,7 +156,7 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 		spend_stamina(s, cost, rules)
 
 	match button:
-		Press.LIGHT, Press.HEAVY:
+		Press.LIGHT, Press.HEAVY, Press.SPECIAL:
 			s.start(Action.ATTACK, def.attacks[attack_index].total())
 			s.attack_index = attack_index
 			events.append(CombatEvent.create(CombatEvent.Type.ATTACK_STARTED, s.id, s.position))
@@ -228,6 +236,8 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			acceleration = INF
 		Action.STAGGER, Action.DOWN:
 			acceleration = rules.stagger_friction
+	if not is_inf(acceleration):
+		target *= def.speed
 	if s.pushed_ticks > 0 and not is_inf(acceleration):
 		target = Vector2.ZERO
 		acceleration = rules.stagger_friction
@@ -238,9 +248,11 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT
-	s.position = arena.push_out(s.position, BodyZones.RADIUS, BodyZones.HEIGHT)
+	s.position = arena.push_out(s.position, def.radius(), def.height())
 	var ground := arena.ground_height(s.position)
-	s.grounded = s.position.y <= ground
+	# Yokuş aşağı yürürken ayak yerden kesilmez.
+	var snap := GROUND_SNAP if s.grounded and s.velocity.y <= 0.0 else 0.0
+	s.grounded = s.position.y <= ground + snap
 	if s.grounded:
 		s.position.y = ground
 		s.velocity.y = 0.0

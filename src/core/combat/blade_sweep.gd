@@ -28,12 +28,13 @@ static func blade_points(pose: Vector4, length: float) -> PackedVector3Array:
 
 ## Saldıranın önceki ve şimdiki yeri arasında, aktif evrenin [t0, t1] dilimini tarar.
 static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: float, def: FighterDef,
-		t0: float, t1: float, targets: Array[FighterState], arena: CombatArena) -> Result:
+		t0: float, t1: float, targets: Array[FighterState], arena: CombatArena,
+		scales: Dictionary[int, float] = {}) -> Result:
 	var result := Result.new()
 	var attack := def.attacks[attacker.attack_index]
 	var near: Array[FighterState] = []
-	var reach := def.blade_length + 2.0
 	for target in targets:
+		var reach := def.blade_length * def.scale + 2.0 * maxf(def.scale, scales.get(target.id, 1.0))
 		if target.id != attacker.id and not target.is_down() and not attacker.hit_ids.has(target.id) \
 				and target.position.distance_to(attacker.position) < reach:
 			near.append(target)
@@ -48,7 +49,7 @@ static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: floa
 		var yaw := lerp_angle(from_yaw, attacker.yaw, part)
 		var blade := blade_points(attack.pose_at(lerpf(t0, t1, part)), def.blade_length)
 		for k in 2:
-			blade[k] = origin + blade[k].rotated(Vector3.UP, yaw)
+			blade[k] = origin + (blade[k] * def.scale).rotated(Vector3.UP, yaw)
 		# Gövdeden kabzaya ve uca: ince duvarın arkasından vurulamaz.
 		var chest := Vector3(origin.x, blade[0].y, origin.z)
 		for segment: PackedVector3Array in [PackedVector3Array([chest, blade[0]]), blade]:
@@ -60,21 +61,21 @@ static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: floa
 			break
 		if not previous.is_empty():
 			for target in near:
-				_test_target(target, blade, previous, def.blade_radius, deepest, entry_cos, found)
+				_test_target(target, blade, previous, def.blade_radius * def.scale, scales.get(target.id, 1.0), deepest, entry_cos, found)
 		previous = blade
 	result.contacts.assign(found.values())
 	return result
 
 
 static func _test_target(target: FighterState, blade: PackedVector3Array, previous: PackedVector3Array,
-		blade_radius: float, deepest: Dictionary[int, float],
+		blade_radius: float, scale: float, deepest: Dictionary[int, float],
 		entry_cos: Dictionary[Vector2i, float], found: Dictionary[int, Contact]) -> void:
 	for index in BodyZones.CAPSULES.size():
 		var capsule := BodyZones.CAPSULES[index]
-		var bottom := target.to_world(capsule[1])
-		var top := target.to_world(capsule[2])
+		var bottom := target.to_world(capsule[1] * scale)
+		var top := target.to_world(capsule[2] * scale)
 		var near := Geometry3D.get_closest_points_between_segments(blade[0], blade[1], bottom, top)
-		var depth: float = capsule[3] + blade_radius - near[0].distance_to(near[1])
+		var depth: float = capsule[3] * scale + blade_radius - near[0].distance_to(near[1])
 		if depth <= 0.0:
 			continue
 		# Açı ilk değme anında, bölge en derin kesişimde belirlenir.

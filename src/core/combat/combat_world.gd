@@ -12,8 +12,10 @@ var arena: CombatArena
 var tick := 0
 var fighters: Dictionary[int, FighterState] = {}
 var defs: Dictionary[int, FighterDef] = {}
-## Savaşçının partisi; 0 partisiz. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
+## Savaşçının partisi; 0 partisiz, eksi sayılar birbirine hiç vurmayan yaratık türleri. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
 var parties: Dictionary[int, int] = {}
+## Savaşçının bölgelerine şimdiye dek verilen can hasarı (B10 Bölgesel hasar); BodyZones.Zone sırasıyla.
+var zone_damage: Dictionary[int, PackedFloat32Array] = {}
 ## Bölgenin dost ateşi çarpanı (B4, B17).
 var friendly_fire := 1.0
 ## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
@@ -36,6 +38,7 @@ func remove_fighter(id: int) -> void:
 	fighters.erase(id)
 	defs.erase(id)
 	parties.erase(id)
+	zone_damage.erase(id)
 	if history:
 		history.forget(id)
 
@@ -50,6 +53,7 @@ func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
 	fresh.kind = defs[id].kind
 	fresh.gear = defs[id].gear.duplicate()
 	fighters[id].apply_array(fresh.to_array())
+	zone_damage[id] = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	if history:
 		history.forget(id)
 
@@ -110,7 +114,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var seen := targets
 		if history and seen_ticks.has(attacker.id):
 			seen = _seen_by(attacker, seen_ticks[attacker.id], targets)
-		var swept := _sweep(attacker, old_position[attacker.id], old_yaw[attacker.id], seen)
+		if attack.is_area() and attacker.action_tick != attack.windup:
+			continue
+		var swept := _strike_area(attacker, attack, seen) if attack.is_area() \
+				else _sweep(attacker, old_position[attacker.id], old_yaw[attacker.id], seen)
 		for contact in swept.contacts:
 			# Kaçış iki tarafın gözünden de geçerlidir: ne kaçan ne de vuran haksız sonuç görür.
 			var shown_dodging := is_invulnerable(contact.target)
@@ -122,7 +129,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 			_end_swing(attacker, attack)
 			events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, attacker.id, swept.wall_point))
 	# Savunma, temas anındaki duruma göre okunur: aynı adımdaki başka bir vuruş onu bozmaz.
-	var defences := hits.map(func(hit: Array) -> Action: return _defence_against(hit[2].target, hit[0]))
+	var defences := hits.map(func(hit: Array) -> Action:
+		var defence := _defence_against(hit[2].target, hit[0])
+		# Yer sarsıntısı savuşturulacak bir silah değildir; block veya kaçış gerekir.
+		return Action.FREE if hit[1].is_area() and defence == Action.PARRY else defence)
 	for i in hits.size():
 		_apply_hit(hits[i][0], hits[i][1], hits[i][2], defences[i], events)
 	for s in targets:
@@ -158,6 +168,8 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 ## Saldıranın hasarının hedefe işleyen payı: parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
 func damage_share(attacker_id: int, target_id: int) -> float:
 	var party: int = parties.get(attacker_id, 0)
+	if party < 0 and party == parties.get(target_id, 0):
+		return 0.0
 	return friendly_fire if party != 0 and party == parties.get(target_id, 0) else 1.0
 
 
@@ -176,10 +188,38 @@ func apply_sustained_damage(target_id: int, amount: float) -> Array[CombatEvent]
 	return events
 
 
+## Alan saldırısı: dairedekilere aynı anda vurur, arkasına saklanılan engel korur (9.23, B2 Fiziksel isabet).
+func _strike_area(s: FighterState, attack: AttackDef, targets: Array[FighterState]) -> BladeSweep.Result:
+	var result := BladeSweep.Result.new()
+	var center := attack.area_center(s)
+	for target in targets:
+		if target.id == s.id or target.is_down() or _flat(target.position - center).length() > attack.area_radius \
+				or absf(target.position.y - center.y) > BodyZones.HEIGHT:
+			continue
+		var chest := target.position + Vector3.UP
+		if arena.first_hit(s.position + Vector3.UP, chest) != null:
+			continue
+		var contact := BladeSweep.Contact.new()
+		contact.target = target
+		contact.zone = BodyZones.Zone.TORSO
+		contact.point = chest
+		contact.facing_cos = 1.0
+		result.contacts.append(contact)
+	return result
+
+
 func _sweep(s: FighterState, from: Vector3, from_yaw: float, targets: Array[FighterState]) -> BladeSweep.Result:
 	var attack := defs[s.id].attacks[s.attack_index]
 	var t0 := float(s.action_tick - attack.windup) / attack.active
-	return BladeSweep.sweep(s, from, from_yaw, defs[s.id], t0, t0 + 1.0 / attack.active, targets, arena)
+	return BladeSweep.sweep(s, from, from_yaw, defs[s.id], t0, t0 + 1.0 / attack.active, targets, arena, _scales())
+
+
+func _scales() -> Dictionary[int, float]:
+	var scales: Dictionary[int, float] = {}
+	for id in defs:
+		if defs[id].scale != 1.0:
+			scales[id] = defs[id].scale
+	return scales
 
 
 func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> Array[FighterState]:
@@ -207,7 +247,7 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 func _separation(a: FighterState, b: FighterState, moved_a: Vector2, moved_b: Vector2, mass_a: float,
 		mass_b: float) -> PackedVector2Array:
 	var offset := _flat(b.position - a.position)
-	var overlap := BodyZones.RADIUS * 2.0 - offset.length()
+	var overlap := _radius(a.id) + _radius(b.id) - offset.length()
 	if overlap <= 0.0 or a.is_down() or b.is_down() or absf(a.position.y - b.position.y) >= BodyZones.HEIGHT:
 		return [Vector2.ZERO, Vector2.ZERO]
 	var normal := offset.normalized() if not offset.is_zero_approx() else Vector2.RIGHT
@@ -224,6 +264,10 @@ func _separation(a: FighterState, b: FighterState, moved_a: Vector2, moved_b: Ve
 	return [-normal * overlap * (1.0 - share_b), normal * overlap * share_b]
 
 
+func _radius(id: int) -> float:
+	return defs[id].radius() if defs.has(id) else BodyZones.RADIUS
+
+
 func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
@@ -231,7 +275,7 @@ func _flat(v: Vector3) -> Vector2:
 func _shift(s: FighterState, offset: Vector2) -> void:
 	if offset == Vector2.ZERO:
 		return
-	s.position = arena.push_out(s.position + Vector3(offset.x, 0, offset.y), BodyZones.RADIUS, BodyZones.HEIGHT)
+	s.position = arena.push_out(s.position + Vector3(offset.x, 0, offset.y), _radius(s.id), defs[s.id].height())
 
 
 func _defence_against(target: FighterState, attacker: FighterState) -> Action:
@@ -286,6 +330,8 @@ func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.C
 		event.damage = DamageRules.health_damage(attack, def, contact.zone, event.band, critical, rules)
 		event.critical = critical > 1.0
 	event.damage *= share
+	if defence != Action.BLOCK:
+		zone_damage[target.id][contact.zone] += event.damage
 	events.append(event)
 
 	var away := target.position - attacker.position

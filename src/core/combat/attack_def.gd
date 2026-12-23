@@ -19,6 +19,9 @@ var knockback := 0.0
 var stamina_cost := 0.0
 var block_cost := 0.0
 var lunge := 0.0
+## Sıfırdan büyükse saldırı kılıçla değil, önündeki daireye tek anda vurur ve yerde önceden gösterilir (9.23).
+var area_radius := 0.0
+var area_offset := 0.0
 ## Hazırlığın iptal edilebildiği ilk adımlar ve toparlanmanın iptale açıldığı adım (9.9).
 var cancel_windup_ticks := 0
 var cancel_recovery_tick := 0
@@ -40,12 +43,23 @@ static func load_from(balance: Node, path: String, windup_factor: float, damage_
 	for key: String in ["damage", "penetration", "poise_damage", "knockback", "stamina_cost", "block_cost", "lunge"]:
 		def.set(key, balance.num("%s.%s" % [path, key]))
 	def.damage *= damage_factor
+	if balance.has_value(path + ".area_radius"):
+		def.area_radius = balance.num(path + ".area_radius")
+		def.area_offset = balance.num(path + ".area_offset")
 	for key: String in ["turn_windup", "turn_active", "turn_recovery"]:
 		def.set(key, deg_to_rad(balance.num("%s.%s" % [path, key])))
 	def.cancel_windup_ticks = roundi(def.windup * balance.num(path + ".cancel_windup_until"))
 	def.cancel_recovery_tick = def.windup + def.active \
 			+ roundi(def.recovery * balance.num(path + ".cancel_recovery_from"))
 	return def
+
+
+func is_area() -> bool:
+	return area_radius > 0.0
+
+
+func area_center(s: FighterState) -> Vector3:
+	return s.position + s.forward() * area_offset
 
 
 func total() -> int:

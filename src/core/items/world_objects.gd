@@ -45,8 +45,8 @@ func take_from(object: WorldObject) -> Item:
 	return item
 
 
-## Ömrü dolanı kaldırır, sınırı aşan türü kırpar. watchers: oyuncuların yerleri.
-func clean(tick: int, watchers: Array[Vector3]) -> void:
+## Ömrü dolanı kaldırır, sınırı aşan türü kırpar. watchers: görebilecek oyuncular.
+func clean(tick: int, watchers: Array[FighterState]) -> void:
 	for id: int in all.keys():
 		if all[id].expires_tick <= tick:
 			all.erase(id)
@@ -63,8 +63,8 @@ func clean(tick: int, watchers: Array[Vector3]) -> void:
 			all.erase(ranked[i][3])
 
 
-func _is_seen(object: WorldObject, watchers: Array[Vector3]) -> bool:
-	return watchers.any(func(at: Vector3) -> bool: return at.distance_to(object.position) < _seen_range)
+func _is_seen(object: WorldObject, watchers: Array[FighterState]) -> bool:
+	return watchers.any(func(s: FighterState) -> bool: return s.position.distance_to(object.position) < _seen_range)
 
 
 func _add(kind: WorldObject.Kind, items: Array[Item], at: Vector3, tick: int, life: int) -> WorldObject:
