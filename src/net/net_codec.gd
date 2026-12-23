@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 10
+const VERSION := 11
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -15,6 +15,8 @@ const COMMAND_SIZE := 14
 const MAX_SHOTS := 60
 const MAX_FIELDS := 40
 const MAX_TEXT_BYTES := 512
+## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
+const WRITTEN: Array[String] = ["board", "guard"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -35,14 +37,14 @@ const OWN: Dictionary[StringName, As] = {
 	&"party": As.S16, &"master": As.U16, &"essence": As.FLOAT, &"essence_delay": As.U16, &"focusing": As.U8,
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
-	&"ammo": As.U8, &"ammo_left": As.U16,
+	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
 	&"kind", &"gear", &"blood_ticks", &"drinking",
-	&"party", &"master", &"focusing", &"cast_id", &"effects",
+	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded", &"focusing"]
 
@@ -354,8 +356,8 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
 	elif kind == "vault" or kind == "depot":
 		_put_items(out, Economy.chest_of(player, world).bag)
-	elif kind == "board":
-		_put_view(out, world.society.view(world, player))
+	elif WRITTEN.has(kind):
+		_put_view(out, world.society.view_at(kind, world, player))
 	elif kind == "gate" or kind == "door":
 		var id: int = world.players.find_key(player)
 		var people := world.domains.open_to(id, world.players)
@@ -417,7 +419,7 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	elif message.kind == "vault" or message.kind == "depot":
 		if not _read_items(reader, catalog, message.chest):
 			return null
-	elif message.kind == "board":
+	elif WRITTEN.has(message.kind):
 		message.view = _read_view(reader)
 	elif message.kind == "gate" or message.kind == "door":
 		message.is_owner = message.kind == "door" and reader.u8() != 0

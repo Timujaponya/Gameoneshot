@@ -93,6 +93,19 @@ const TEXTS: Dictionary[int, String] = {
 	Note.COMPLAINT_UPHELD: "Şikâyet onaylandı ve profile işlendi",
 	Note.COMPLAINT_REJECTED: "Şikâyet reddedildi",
 	Note.ACCUSED: "Hakkında şikâyet var. Panoda açıklamanı ekleyebilirsin",
+	Note.WANTED: "Muhafızlar seni arıyor. U ile teslim olabilirsin",
+	Note.NOT_WANTED: "Burada aranmıyorsun",
+	Note.SURRENDERED: "Teslim oldun. Kıpırdama, muhafız geliyor",
+	Note.ARRESTED: "Hüküm: {amount} para ya da nezaret. Karakolda seç",
+	Note.ACQUITTED: "Delil yetmedi, serbestsin",
+	Note.RELEASED: "Serbest bırakıldın",
+	Note.EXILED: "Sürgün edildin; bu yerleşim sana hizmet vermez",
+	Note.COMPENSATED: "Tazminat aldın: {amount} para",
+	Note.WARNED: "Muhafız uyardı: teslim olana vurma",
+	Note.REPORT_TAKEN: "Muhafız anlattığını yazdı",
+	Note.REPORT_KNOWN: "Bunu zaten anlatmıştın",
+	Note.LIE_CAUGHT: "Kutsal muhafız yalanını anladı",
+	Note.SERVICE_REFUSED: "Aranana ve sürgüne burada hizmet yok",
 }
 
 

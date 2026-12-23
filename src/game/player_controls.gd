@@ -25,7 +25,7 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"move_forward": KEY_W, &"move_back": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
 	&"attack_heavy": KEY_R, &"dodge": KEY_SPACE, &"parry": KEY_Q, &"sprint": KEY_SHIFT, &"jump": KEY_F,
 	&"toggle_camera": KEY_V, &"reset_training": KEY_T, &"toggle_help": KEY_H, &"release_mouse": KEY_ESCAPE,
-	&"interact": KEY_E, &"finish": KEY_G, &"ritual": KEY_B, &"invite": KEY_Y, &"evidence": KEY_J, &"toggle_bag": KEY_I,
+	&"interact": KEY_E, &"finish": KEY_G, &"ritual": KEY_B, &"invite": KEY_Y, &"evidence": KEY_J, &"surrender": KEY_U, &"toggle_bag": KEY_I,
 	&"trade": KEY_T, &"craft": KEY_C, &"toggle_map": KEY_M, &"quick_heal": KEY_5, &"quick_stamina": KEY_6,
 	&"skill_1": KEY_1, &"skill_2": KEY_2, &"skill_3": KEY_3, &"skill_4": KEY_4, &"skill_5": KEY_X,
 	&"swap_weapon": KEY_TAB, &"focus": KEY_Z, &"toggle_path": KEY_K,

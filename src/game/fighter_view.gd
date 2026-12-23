@@ -80,6 +80,7 @@ var _freeze_left := 0.0
 ## Duraksama yüzünden görüntünün kuraldan kaç adım geride olduğu.
 var _lag := 0.0
 var _slip := Vector3.ZERO
+var _sign := Label3D.new()
 
 
 ## Türün renkleri ve duruşu. accent oyuncunun pelerin rengidir.
@@ -115,6 +116,12 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.tint = Color(0.75, 1.35, 0.6)
 		"turret":
 			view.is_machine = true
+		"guard":
+			view.cloth = Color(0.16, 0.2, 0.28)
+			view.accent = Color(0.18, 0.28, 0.46)
+		"holy_guard":
+			view.cloth = Color(0.42, 0.4, 0.34)
+			view.accent = Color(0.66, 0.56, 0.3)
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)
@@ -125,6 +132,11 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 
 func setup(new_def: FighterDef) -> void:
 	def = new_def
+	_sign.position.y = BodyZones.HEIGHT + 0.35
+	_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_sign.pixel_size = 0.005
+	_sign.outline_size = 10
+	add_child(_sign)
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
 	if is_machine:
@@ -146,6 +158,13 @@ func setup(new_def: FighterDef) -> void:
 	add_child(_trail)
 
 
+## Muhafızların işareti herkesçe görülür (B14).
+func _show_mark(mark: int) -> void:
+	_sign.text = "tutuklu" if mark & FighterState.Mark.HELD else ("teslim oldu" if mark & FighterState.Mark.SURRENDERED
+			else ("aranıyor" if mark & FighterState.Mark.WANTED else ""))
+	_sign.modulate = Color(0.9, 0.35, 0.25) if mark == FighterState.Mark.WANTED else Color(0.85, 0.8, 0.65)
+
+
 ## Vuruş anındaki kısa duraksama (B2 Okunabilirlik). Yalnızca görüntü durur.
 func freeze(seconds: float) -> void:
 	_freeze_left = maxf(_freeze_left, seconds)
@@ -162,6 +181,7 @@ func body_position() -> Vector3:
 ## previous ve current art arda iki kural adımı, alpha aralarındaki oran.
 func show_state(previous: Array, current: FighterState, _def: FighterDef, rules: CombatRules, alpha: float, delta: float) -> void:
 	_fade_flash(delta, current.health / def.health, _status_color(current))
+	_show_mark(current.mark)
 	var old_position: Vector3 = previous[FighterState.FIELDS.find(&"position")]
 	var place := old_position.lerp(current.position, alpha)
 	if old_position.distance_to(current.position) > 2.0:
