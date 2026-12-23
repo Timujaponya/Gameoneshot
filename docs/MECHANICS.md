@@ -91,7 +91,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mini harita, bölge şeridi | B19 Arayüz dili | 5 | ✅ |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
-| Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ tarım yok |
+| Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ |
+| Inner Domain'de tarım | B7 Inner Domain | K.13 | ✅ V-92 |
 | Biyomlar, gün döngüsü | B17 | 5 | ✅ |
 | Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ hava dâhil; gölge ayrıca hesaplanmaz (V-66, V-84) |
 | Harita çizme, kopyalama ve satma, rota, notlar, pusula | 10.2–10.6 | K.9 | ✅ konumda büyünün etkisi öze odaklanmadır |

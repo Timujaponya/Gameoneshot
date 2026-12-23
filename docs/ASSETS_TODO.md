@@ -11,6 +11,8 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Yerdeki onarım takımı, kamp takımı ve et suyu | `src/game/object_views.gd` | Küçük kutu; öteki eşyaların modeli bağlı | 4 |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
 | Baş, 6 saç, 5 sakal (`chr_head_*`, `chr_hair_*`, `chr_beard_*`) | `src/game/face.gd` | Kodla kurulan küre ve kutular | K.7 |
+| Ekim yatağı 3,4 × 0,5 × 1,4 (`prop_garden_bed`); filiz ve olgun hâlde kanotu ve arpa | `src/game/region_view.gd` | Kutu toprak ve çubuk filizler; büyüme görünmez | K.13 |
+| İşçi önlüğü (`gear_worker_apron`), arpa demeti (`prop_barley`), çorba kâsesi (`prop_barley_soup`) | `src/game/fighter_view.gd`, `object_views.gd` | Deri takımlı insan; küçük kutu | K.13 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
 
 ## Takım bağlama

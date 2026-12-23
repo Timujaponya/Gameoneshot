@@ -142,6 +142,7 @@ static func _dig_rooms(layout: RegionLayout) -> void:
 			["bench", "Tezgâh", Vector3(-1.2, 0, -5.8), Vector3(1.8, 1.35, 0.9)],
 			["cauldron", "Kazan", Vector3(2.8, 0, -5.4), Vector3(1.0, 1.3, 1.0)],
 			["forge", "Örs ve ocak", Vector3(6.0, 0, -2.6), Vector3(1.5, 1.4, 1.0)],
+			["garden", "Ekim yatağı", Vector3(-6.0, 0, 1.4), Vector3(3.4, 0.5, 1.4)],
 		]:
 			_add_station(layout, entry[0], entry[1], "", layout.rooms[i], entry[2], entry[3])
 			layout.stations[-1].room = i

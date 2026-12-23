@@ -56,6 +56,8 @@
     "compass": { "name": "Pusula", "compass": true, "kg": 0.2, "grid": [1, 1], "value": 45 },
     "rope": { "name": "Kancalı halat", "rig": "rope", "kg": 2.0, "grid": [2, 1], "value": 30 },
     "bridge": { "name": "Taşınır köprü", "rig": "bridge", "kg": 9.0, "grid": [2, 4], "value": 70 },
+    "barley": { "name": "Arpa", "kg": 0.2, "grid": [1, 1], "stack": 20, "value": 3 },
+    "barley_soup": { "name": "Arpa çorbası", "potion": "barley_soup", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 5 },
     "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 }
   },
   "bag": {
@@ -122,6 +124,7 @@
       "small_potion": { "category": "heal", "amount": 25, "drink_s": 0.8, "slow": 1, "over_s": 1.5, "tolerance": 0.2 },
       "large_potion": { "category": "heal", "amount": 65, "drink_s": 2.2, "slow": 2, "over_s": 8.0, "tolerance": 0.35 },
       "stamina_tonic": { "category": "stamina", "amount": 60, "drink_s": 0.8, "slow": 1, "over_s": 3.0, "tolerance": 0.25 },
+      "barley_soup": { "category": "stamina", "amount": 45, "drink_s": 2.5, "slow": 2, "over_s": 15.0, "tolerance": 0.1 },
       "warm_broth": { "category": "warmth", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 }
     }
   },

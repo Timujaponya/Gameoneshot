@@ -592,6 +592,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return hall.view(world, player)
 		"banner":
 			return world.buildings.view(world, player)
+		"garden":
+			return world.garden.view(world, player)
 		"guide":
 			return world.guides.view(world, player)
 	return view(world, player)

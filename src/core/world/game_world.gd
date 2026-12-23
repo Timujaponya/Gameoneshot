@@ -45,6 +45,8 @@ enum Op {
 	HIRE_CREW,
 	## target: Workers.TRADES; açık işçide target: tarif; amount: yatırılan ücret; - (Workers).
 	HIRE_WORKER, SET_WORK, PAY_WORKER, DISMISS_WORKER,
+	## target: eşya türü, amount: yatak sayısı; - (Garden).
+	SOW, REAP,
 	## Kâtibe siparişteki eşyayı bırak; target: sözleşme (Notary).
 	DELIVER_ORDER,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
@@ -98,6 +100,7 @@ var rigs: Rigs
 var parties: Parties
 var guides: Guides
 var domains: Domains
+var garden: Garden
 var society: Society
 var senses: Senses
 var buildings: Buildings
@@ -173,6 +176,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	parties = Parties.new(balance)
 	guides = Guides.new(balance, region)
 	domains = Domains.new(balance, region)
+	garden = Garden.new(balance)
 	society = Society.new(balance, region, random_seed)
 	senses = Senses.new(balance, combat, climate, camps, region)
 	creatures.senses = senses
@@ -237,6 +241,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.chart = maps.new_chart()
 		player.growth = Growth.new(experience.book)
 		player.vault = new_chest("domain.vault")
+		player.plots = garden.new_plots()
 		player.inventory.fill_with(starter_of(player))
 	if player.number == 0:
 		player.number = id
@@ -466,6 +471,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return crews.hire(self, id)
 		Op.HIRE_WORKER, Op.SET_WORK, Op.PAY_WORKER, Op.DISMISS_WORKER:
 			return workers.act(self, id, op, amount, target)
+		Op.SOW, Op.REAP:
+			return garden.act(self, id, op, amount, target)
 		Op.INVITE:
 			return _invite(id, target)
 		Op.EXPEL:

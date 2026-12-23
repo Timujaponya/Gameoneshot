@@ -98,6 +98,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 
 - `Society` pano, bounty, itibar, muhafız ve lonca isteklerinin kapısıdır; `GameWorld.act` ona aktarır. Kayıtlar hesapla
   anahtarlanır, ağa ve ekrana oyuncunun kalıcı numarası gider.
+- `Workers` NPC işçileri, `Garden` ekim yatağını, `MakerMark` usta imzasını tutar. İşçi `CombatWorld`'de gerçek bir savaşçıdır (4900–4999).
 - `Diplomacy` otoriteleri, tanınan savaşları ve ittifakları, `Contracts` sözleşme ve borçları tutar; önergeler `GuildHall`, para
   `Notary` üzerinden geçer. Bir eylemin tanınan savaşa girip girmediğini yalnızca `Society.is_war_act` söyler; yeni bir suç
   eklerken otoritelerin `excuses` listesine de bak. Yerleşim eklenince `society.json` authorities'e yazılmalıdır.
