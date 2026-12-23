@@ -9,6 +9,7 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
 | Yerdeki onarım takımı, kamp takımı ve et suyu | `src/game/object_views.gd` | Küçük kutu; öteki eşyaların modeli bağlı | 4 |
+| Kampı bağlama | `src/game/tent_views.gd` | Modeller hazır, pivot yerde: `prop_tent` ve terk edilmişi `prop_tent_ruined` (girişi +Z, geçici prizmanın yerine (0, 0, -0,9)), `prop_bedroll` (baş ucu -Z), `prop_camp_chest` (kilidi +Z), `prop_campfire` (alev yok; alev, ışık ve duman kodda kalır) | 5 |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
 | Baş, 6 saç, 5 sakal (`chr_head_*`, `chr_hair_*`, `chr_beard_*`) | `src/game/face.gd` | Kodla kurulan küre ve kutular | K.7 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
@@ -30,7 +31,7 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
 1. Biyom: karlı çam, bozkır çalısı, yanık ağaç, bataklık ağacı; kar, bozkır, volkanik ve bataklık zemin dokuları.
-2. Kamp: çadır, yatak, sandık, ateş yeri, terk edilmiş kamp.
+2. Kamp: tamam (`prop_tent`, `prop_tent_ruined`, `prop_bedroll`, `prop_camp_chest`, `prop_campfire`).
 3. Yaratık: yeşil, donmuş ve kül gulyabani, Kor Bekçi. Mevcut modellerin renk değişimi; düğüm adları aynı.
 4. Yapı: Öz kapısı, oda çıkış kapısı, Dörtyol Kulesi, bölge sınır direği, gizli oyma taş.
 5. Inner Domain odası: duvar, zemin, kristaller; kişisel depo sandığı, banka sandığı.
@@ -126,3 +127,8 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/wpn_arrow.glb` | Codex | Hayır |
 | `models/wpn_bow.glb` | Codex | Hayır |
 | `models/wpn_shield_round.glb` | Codex | Hayır |
+| `models/prop_bedroll.glb` | Codex | Hayır |
+| `models/prop_camp_chest.glb` | Codex | Hayır |
+| `models/prop_campfire.glb` | Codex | Hayır |
+| `models/prop_tent.glb` | Codex | Hayır |
+| `models/prop_tent_ruined.glb` | Codex | Hayır |
