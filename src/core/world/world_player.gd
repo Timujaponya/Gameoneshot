@@ -12,12 +12,15 @@ enum Note {
 	TRADE_ASKED, TRADE_DONE, TRADE_CANCELLED, TRADE_NO_ROOM,
 	POTION_WAIT, STARTER_GIVEN, STARTER_HAS_ALL,
 	CAMP_PITCHED, CAMP_BAD_GROUND, CAMP_LIMIT, CAMP_ALARM, CAMP_FORCED, CAMP_NOT_EMPTY, CHEST_FULL, NO_FUEL, FIRE_FULL,
+	PLACE_REACHED, PLACE_RESEARCHED, SECRET_FOUND, FIRST_FOUND,
 }
 
 class Message:
 	var note: Note
 	var item := 0
 	var amount := 0
+	## Keşif haberlerinde RegionLayout.places sırası.
+	var place := 0
 
 
 class Parcel:
@@ -37,6 +40,7 @@ var money := 0
 ## Sigorta fonu: ölümde önce buradan kesilir (B9).
 var fund := 0
 var parcels: Array[Parcel] = []
+var chart: Chart
 ## Meslek -> yapılan üretim sayısı (B12 ustalık).
 var practice: Dictionary[String, int] = {}
 ## İksir kategorisi -> bekleme bitişi ve tolerans (9.20).
@@ -62,6 +66,7 @@ var open_tent := 0
 var is_changed := true
 var is_stall_changed := false
 var is_trade_changed := false
+var is_chart_changed := false
 var messages: Array[Message] = []
 
 
@@ -71,6 +76,11 @@ func tell(note: Note, item: ItemDef = null, amount: int = 0) -> void:
 	message.item = item.id if item else 0
 	message.amount = amount
 	messages.append(message)
+
+
+func tell_place(note: Note, place: int, xp: int) -> void:
+	tell(note, null, xp)
+	messages[-1].place = place
 
 
 func pay(price: int) -> bool:

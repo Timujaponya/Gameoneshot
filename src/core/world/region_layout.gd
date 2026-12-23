@@ -26,6 +26,13 @@ class Place:
 	var name := ""
 	var position := Vector3.ZERO
 	var radius := 0.0
+	## Kule ya da zirve: araştırınca çevre uzaktan görülür (10.11).
+	var is_lookout := false
+	## Ek araştırma isteyen sır (10.20); has_secret değilse yoktur.
+	var has_secret := false
+	var secret := Vector3.ZERO
+	## Yer araştırılınca verilen ipucu.
+	var hint := ""
 
 
 class Site:
@@ -110,6 +117,14 @@ func add_place(place_name: String, at: Vector3, radius: float) -> void:
 	place.position = at
 	place.radius = radius
 	places.append(place)
+
+
+## Son eklenen yere sır koyar.
+func hide_secret(at: Vector3, hint: String) -> void:
+	var place := places[-1]
+	place.has_secret = true
+	place.secret = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
+	place.hint = hint
 
 
 func add_site(kind: String, x: float, z: float) -> void:

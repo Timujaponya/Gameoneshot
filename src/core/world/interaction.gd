@@ -2,7 +2,7 @@ class_name Interaction
 extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
-enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE }
+enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -15,15 +15,17 @@ class Scene:
 	var veins: Dictionary[int, ResourceNodes.Vein] = {}
 	var tents: Dictionary[int, Campsites.Tent] = {}
 	var layout: RegionLayout
+	## Chart.stages; boşsa araştırılacak yer aranmaz.
+	var stages: PackedByteArray = []
 	var reach := 0.0
 
 
 var kind := Kind.NONE
-## Savaşçı, nesne, ruh bağı noktası, iş yeri, damar veya kamp numarası.
+## Savaşçı, nesne, ruh bağı noktası, iş yeri, damar, kamp veya RegionLayout.places numarası.
 var target := -1
 
 
-## Etkileşim tuşunun yapacağı iş: önce yaralıya yardım, sonra ganimet, iş yeri, kaynak, kamp, ruh bağı.
+## Etkileşim tuşunun yapacağı iş: önce yaralıya yardım, sonra ganimet, iş yeri, kaynak, kamp, ruh bağı, araştırma.
 static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	var reach := scene.reach
 	var objects := scene.objects
@@ -68,6 +70,13 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	for i in layout.bind_points.size():
 		if me.position.distance_to(layout.bind_points[i].position) < reach + 0.6:
 			return _create(Kind.BIND, i)
+	for i in scene.stages.size():
+		var place := layout.places[i]
+		var spot := place.secret if scene.stages[i] == Chart.Stage.RESEARCHED else place.position
+		var range := reach + STATION_EXTRA if scene.stages[i] == Chart.Stage.RESEARCHED else place.radius
+		if (scene.stages[i] == Chart.Stage.REACHED or (scene.stages[i] == Chart.Stage.RESEARCHED and place.has_secret)) \
+				and Vector2(me.position.x - spot.x, me.position.z - spot.z).length() < range:
+			return _create(Kind.SURVEY, i)
 	return Interaction.new()
 
 

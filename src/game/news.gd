@@ -45,9 +45,14 @@ const TEXTS: Dictionary[int, String] = {
 	Note.CHEST_FULL: "Sandıkta yer yok",
 	Note.NO_FUEL: "Ateş için kereste gerekiyor",
 	Note.FIRE_FULL: "Ateş şimdilik daha fazla odun almaz",
+	Note.PLACE_REACHED: "Keşfettin: {place}, {amount} XP",
+	Note.PLACE_RESEARCHED: "Araştırdın: {place}, {amount} XP. M: harita",
+	Note.SECRET_FOUND: "{place} sırrını verdi, {amount} XP",
+	Note.FIRST_FOUND: "Dünyada ilk kez araştırıldı: {place}",
 }
 
 
-static func text_of(message: WorldPlayer.Message) -> String:
+static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
 	var def := ItemCatalog.shared(Balance).by_id(message.item)
-	return TEXTS[message.note].format({"item": def.name if def else "", "amount": message.amount})
+	return TEXTS[message.note].format({"item": def.name if def else "", "amount": message.amount,
+			"place": layout.places[message.place].name if message.place < layout.places.size() else ""})

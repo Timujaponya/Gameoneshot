@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 6
+const VERSION := 7
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -402,6 +402,7 @@ static func notes(messages: Array[WorldPlayer.Message]) -> PackedByteArray:
 		out.put_u8(messages[i].note)
 		out.put_u8(messages[i].item)
 		out.put_u32(maxi(0, messages[i].amount))
+		out.put_u8(messages[i].place)
 	return out.data_array
 
 
@@ -413,11 +414,55 @@ static func read_notes(data: PackedByteArray) -> Array[WorldPlayer.Message]:
 		var note := reader.u8()
 		message.item = reader.u8()
 		message.amount = reader.u32()
+		message.place = reader.u8()
 		if reader.broken or note >= WorldPlayer.Note.size():
 			return []
 		message.note = note as WorldPlayer.Note
 		messages.append(message)
 	return messages if reader.is_done() else []
+
+
+## Kişisel harita. is_whole değilse yalnızca chart.news kareleri gider.
+static func chart(player: WorldPlayer, maps: Cartography, is_whole: bool) -> PackedByteArray:
+	var out := _start(Kind.CHART)
+	out.put_u8(int(is_whole))
+	if is_whole:
+		out.put_data(player.chart.cells)
+	else:
+		out.put_u16(player.chart.news.size())
+		for cell in player.chart.news:
+			out.put_u16(cell << 2 | player.chart.cells[cell])
+	out.put_u32(player.chart.xp)
+	for place in player.chart.stages.size():
+		var first: Cartography.First = maps.firsts.get(place)
+		var finder := 0 if first == null else (2 if first.accounts.has(player.account) else 1)
+		out.put_u8(player.chart.stages[place] | finder << 4)
+		if first:
+			out.put_u16(mini(first.day, 65535))
+	return out.data_array
+
+
+static func read_chart(data: PackedByteArray, cell_count: int, place_count: int) -> NetMessages.ChartView:
+	var reader := _reader(data)
+	var message := NetMessages.ChartView.new()
+	message.is_whole = reader.u8() != 0
+	if message.is_whole:
+		if not reader.has(cell_count):
+			return null
+		message.cells = reader.buffer.get_data(cell_count)[1]
+	else:
+		for i in reader.u16():
+			var code := reader.u16()
+			if reader.broken or code >> 2 >= cell_count:
+				return null
+			message.changes.append_array([code >> 2, code & 3])
+	message.xp = reader.u32()
+	for i in place_count:
+		var code := reader.u8()
+		message.stages.append(code & 15)
+		message.firsts.append(code >> 4)
+		message.first_days.append(reader.u16() if code >> 4 else 0)
+	return message if reader.is_done() else null
 
 
 static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.Snapshot:

@@ -18,7 +18,7 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"attack_heavy": KEY_R, &"dodge": KEY_SPACE, &"parry": KEY_Q, &"sprint": KEY_SHIFT, &"jump": KEY_F,
 	&"toggle_camera": KEY_V, &"reset_training": KEY_T, &"toggle_help": KEY_H, &"release_mouse": KEY_ESCAPE,
 	&"interact": KEY_E, &"finish": KEY_G, &"toggle_bag": KEY_I,
-	&"trade": KEY_T, &"craft": KEY_C, &"quick_heal": KEY_1, &"quick_stamina": KEY_2,
+	&"trade": KEY_T, &"craft": KEY_C, &"toggle_map": KEY_M, &"quick_heal": KEY_1, &"quick_stamina": KEY_2,
 	&"dummy_fight": KEY_1, &"dummy_still": KEY_2, &"dummy_guard": KEY_3, &"dummy_swing": KEY_4,
 }
 const MOUSE: Dictionary[StringName, MouseButton] = {

@@ -9,6 +9,7 @@ var player_id := 0
 var _views: Dictionary[int, FighterView] = {}
 var _previous: Dictionary[int, Array] = {}
 var _step_travel := 0.0
+var _region: RegionView
 
 @onready var _controls: PlayerControls = $Controls
 @onready var _camera: CameraRig = $CameraRig
@@ -53,9 +54,11 @@ func _set_up_stage(layout: RegionLayout) -> void:
 	_feedback.views = _views
 	_feedback.camera = _camera
 	_feedback.listener_id = player_id
-	var region := RegionView.new()
-	$Obstacles.add_child(region)
-	region.build(layout)
+	if _region:
+		_region.queue_free()
+	_region = RegionView.new()
+	$Obstacles.add_child(_region)
+	_region.build(layout)
 	if layout.arena.terrain:
 		# Antrenman alanının düz zemini ve ateşleri araziye uymaz.
 		for part: Node3D in [$Ground, $FireLeft, $FireRight]:
