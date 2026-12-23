@@ -7,9 +7,11 @@ const Type := CombatEvent.Type
 const Note := WorldPlayer.Note
 
 var book: SkillBook
-var _catalog: ItemCatalog
+var catalog: ItemCatalog
 var _amount: Dictionary[String, float] = {}
 var _threat := Vector2.ZERO
+## Seviye sırasıyla [seviye, eşya, adet].
+var _milestones: Array = []
 ## (oyuncu, karşısındaki oyuncu) -> yakın zamanda birbirinden alınan XP.
 var _rivalry: Dictionary[Vector2i, float] = {}
 ## Koşunun ölçüldüğü başlangıç noktası.
@@ -18,9 +20,10 @@ var _anchors: Dictionary[int, Vector3] = {}
 
 func _init(balance: Node) -> void:
 	book = SkillBook.shared(balance)
-	_catalog = ItemCatalog.shared(balance)
+	catalog = ItemCatalog.shared(balance)
 	for key: String in balance.keys("growth_xp"):
 		_amount[key] = balance.num("growth_xp." + key)
+	_milestones = balance.list("milestones.trade")
 	_threat = Vector2(_amount.threat_min, _amount.threat_max)
 
 
@@ -37,6 +40,26 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 
 func crafted(world: GameWorld, id: int, trade: String) -> void:
 	_gain(world, id, trade, _amount.crafted)
+	_reward_milestones(world, id, book.by_key(trade))
+
+
+## Meslekte bir kez kazanılan ödüller (B8). Süreye ya da ilk olmaya bağlı değildir; geç başlayan da aynısını alır.
+func _reward_milestones(world: GameWorld, id: int, skill: SkillBook.Skill) -> void:
+	if skill == null:
+		return
+	var player := world.players[id]
+	var level := player.growth.level(skill, book)
+	while player.growth.milestones[skill.index] < _milestones.size():
+		var step: Array = _milestones[player.growth.milestones[skill.index]]
+		if level < int(step[0]):
+			return
+		player.growth.milestones[skill.index] += 1
+		player.is_growth_changed = true
+		var reward := Item.create(catalog.by_key(step[1]), 1.0, int(step[2]))
+		player.tell(Note.MILESTONE, reward.def, reward.count)
+		player.messages[-1].place = skill.index
+		if not world.give(id, reward):
+			world.economy.deliver(player, reward, world.layout.first_town(), world.combat.tick)
 
 
 func _learn(world: GameWorld, event: CombatEvent) -> void:
@@ -110,7 +133,7 @@ func _skill_of(world: GameWorld, id: int, event: CombatEvent) -> String:
 	if event.ability == CombatEvent.SIEGE:
 		return ""
 	if event.ability == CombatEvent.THROW:
-		return _catalog.by_id(event.item).weapon
+		return catalog.by_id(event.item).weapon
 	if event.ability == CombatEvent.BRAWL and event.source == id:
 		return "fists"
 	if event.source != id or (ability and not ability.with_weapon):

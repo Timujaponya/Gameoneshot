@@ -171,18 +171,38 @@ static func _write_growth(growth: Growth, world: GameWorld) -> Dictionary:
 	var rows := {}
 	for skill in world.experience.book.all:
 		if growth.xp[skill.index] > 0.0 or growth.craft[skill.index] > 0:
-			rows[skill.key] = [growth.xp[skill.index], growth.surpass[skill.index], growth.craft[skill.index]]
+			rows[skill.key] = [growth.xp[skill.index], growth.surpass[skill.index], growth.craft[skill.index], growth.milestones[skill.index]]
 	var path := world.combat.rules.book.path_of(growth.path)
 	var mastery := world.combat.rules.book.mastery_of(growth.mastery)
 	return {"path": path.key if path else "", "mastery": mastery.key if mastery else "", "general": growth.general,
-			"companion": growth.companion, "skills": rows}
+			"companion": growth.companion, "skills": rows,
+			"loadouts": growth.loadouts.map(func(one: Loadout) -> Array: return _write_loadout(one, world))}
+
+
+static func _write_loadout(one: Loadout, world: GameWorld) -> Array:
+	var book := world.combat.rules.book
+	var path := book.path_of(one.path)
+	var mastery := book.mastery_of(one.mastery)
+	var row: Array = [path.key if path else "", mastery.key if mastery else ""]
+	for id: int in [one.weapon, one.spare]:
+		var def := world.experience.catalog.by_id(id)
+		row.append(def.key if def else "")
+	return row
+
+
+static func _path_id(key: String, book: AbilityBook) -> int:
+	return maxi(0, book.paths.find_custom(func(p: AbilityBook.Path) -> bool: return p != null and p.key == key))
+
+
+static func _mastery_id(key: String, book: AbilityBook) -> int:
+	return maxi(0, book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.key == key))
 
 
 static func _read_growth(data: Dictionary, world: GameWorld) -> Growth:
 	var book := world.combat.rules.book
 	var growth := Growth.new(world.experience.book)
-	growth.path = maxi(0, book.paths.find_custom(func(p: AbilityBook.Path) -> bool: return p != null and p.key == data.get("path", "")))
-	growth.mastery = maxi(0, book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.key == data.get("mastery", "")))
+	growth.path = _path_id(data.get("path", ""), book)
+	growth.mastery = _mastery_id(data.get("mastery", ""), book)
 	growth.general = data.get("general", 0.0)
 	growth.companion = data.get("companion", 0.0)
 	for key: String in data.get("skills", {}):
@@ -191,6 +211,16 @@ static func _read_growth(data: Dictionary, world: GameWorld) -> Growth:
 			growth.xp[skill.index] = data.skills[key][0]
 			growth.surpass[skill.index] = int(data.skills[key][1])
 			growth.craft[skill.index] = int(data.skills[key][2])
+			# Sürüm 9 ve öncesinde dönüm noktası yoktu; hak edilen ödül sonraki üretimde verilir.
+			growth.milestones[skill.index] = int(data.skills[key][3]) if data.skills[key].size() > 3 else 0
+	var rows: Array = data.get("loadouts", [])
+	for i in mini(rows.size(), Loadout.COUNT):
+		var one := growth.loadouts[i]
+		one.path = _path_id(rows[i][0], book)
+		one.mastery = _mastery_id(rows[i][1], book)
+		var catalog := world.experience.catalog
+		one.weapon = catalog.by_key(rows[i][2]).id if catalog.has_key(rows[i][2]) else 0
+		one.spare = catalog.by_key(rows[i][3]).id if catalog.has_key(rows[i][3]) else 0
 	return growth
 
 

@@ -27,6 +27,8 @@ enum Op {
 	INVITE, EXPEL, ENTER, LEAVE,
 	## Silahı yedek yere koy; target: sınıf; target: mastery (0 yok); target: beceri; target: meslek; -; -.
 	SPARE, PATH, MASTERY, SURPASS, CRAFT_POINT, FREE_SURPASS, OATH,
+	## target: kayıt sırası (Loadout).
+	SAVE_LOADOUT, USE_LOADOUT,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -375,6 +377,10 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return _spend_point(player, id, target, op == Op.CRAFT_POINT)
 		Op.FREE_SURPASS, Op.OATH:
 			return _free_points(player, id, op == Op.OATH)
+		Op.SAVE_LOADOUT:
+			return _save_loadout(player, target)
+		Op.USE_LOADOUT:
+			return _use_loadout(id, target)
 		Op.INVITE:
 			return _invite(id, target)
 		Op.EXPEL:
@@ -888,7 +894,7 @@ func _choose(id: int, wanted: Vector2i) -> bool:
 	if s.in_combat() or s.action != FighterState.Action.FREE or book.path_of(wanted.x) == null \
 			or wanted == Vector2i(player.growth.path, player.growth.mastery):
 		return false
-	if wanted.y != 0 and not player.growth.is_mastery_open(experience.book, wanted.y, book):
+	if wanted.y != 0 and not player.growth.is_mastery_open(experience.book, wanted.y, book, wanted.x):
 		player.tell(WorldPlayer.Note.MASTERY_CLOSED)
 		return false
 	if player.growth.path == 0 or is_in_town(s.position) or player.room >= 0:
@@ -897,6 +903,30 @@ func _choose(id: int, wanted: Vector2i) -> bool:
 	player.preparing = wanted
 	player.tell(WorldPlayer.Note.PREPARING)
 	return true
+
+
+func _save_loadout(player: WorldPlayer, index: int) -> bool:
+	if index < 0 or index >= Loadout.COUNT or player.growth.path == 0:
+		return false
+	player.growth.loadouts[index] = Loadout.of(player.growth, player.inventory)
+	player.is_growth_changed = true
+	player.tell(WorldPlayer.Note.LOADOUT_SAVED, null, index + 1)
+	return true
+
+
+## Silahlar savaş dışında hemen (9.13), sınıf ve mastery _choose kurallarıyla değişir (9.16).
+func _use_loadout(id: int, index: int) -> bool:
+	var player := players[id]
+	var s := combat.fighters[id]
+	if index < 0 or index >= Loadout.COUNT or player.growth.loadouts[index].path == 0 \
+			or s.in_combat() or s.action != FighterState.Action.FREE:
+		return false
+	var chosen := player.growth.loadouts[index]
+	if not chosen.arm(player.inventory):
+		player.tell(WorldPlayer.Note.LOADOUT_MISSING)
+	sync_gear(id)
+	var wanted := Vector2i(chosen.path, chosen.mastery)
+	return wanted == Vector2i(player.growth.path, player.growth.mastery) or _choose(id, wanted)
 
 
 func is_in_town(at: Vector3) -> bool:

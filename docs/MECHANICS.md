@@ -36,7 +36,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Cast tipleri ve kesme | B3 Cast tipleri, 9.6 | 6 | ✅ dört tip |
 | Öz enerjisi | B4 Öz enerjisi ve büyü, 9.22 | 6 | ✅ |
 | Element etkileşimleri | 9.5 | 6 | ✅ |
-| Silah setleri, yuvalar, dizilim değişimi | 9.13, 9.14, 9.16 | 6 | 🟨 iki silah, 5 yuva, sınıf hazırlığı; kayıtlı dizilim yok |
+| Silah setleri, yuvalar, dizilim değişimi | 9.13, 9.14, 9.16 | 6 | ✅ iki silah, 5 yuva, 3 kayıtlı dizilim (V-76) |
 | Ok, yerçekimi, yay çekişi, salınım | 9.30, 9.33, 9.34 | 6 | ✅ |
 | Ok toplama, mermi malzemesi | 9.31, 9.32 | 6 | ✅ |
 | Kalkan geometrisi | 9.28 | 6 | ✅ |
@@ -106,7 +106,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Silah kısıtının olmaması | B8 | 6 | ✅ |
 | Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ✅ |
 | Tek aktif mastery altyapısı | B8, 9.15 | 6 | ✅ 21 dalın hepsi: yetenek ve pasif |
-| Zanaatkârlık puanları | B8 | 6 | 🟨 seviyeye bağlı puan var; dönüm noktası ödülleri yok |
+| Zanaatkârlık puanları | B8 | 6 | ✅ V-61, V-76 |
 | Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 kimlik başına tek karakter; hesap olmadığı için kimlik dosyasını silen yeniden başlayabilir (V-41) |
 | Karakter yaratımı | B8 | Sonra | ⬜ |
 

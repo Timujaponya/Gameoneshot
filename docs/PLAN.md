@@ -147,7 +147,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 - [x] K.4a Yumruk, tekme, itme, boğuşma (9.40–9.44)
 - [x] K.4b Silah düşürme, saklama, fırlatma, doğaçlama (9.45–9.50)
 - [x] K.5 Arbalet (9.35, 9.36)
-- [ ] K.6 Kayıtlı dizilimler (9.16), zanaat dönüm noktası ödülleri (B8)
+- [x] K.6 Kayıtlı dizilimler (9.16), zanaat dönüm noktası ödülleri (B8)
 - [ ] K.7 Karakter yaratımı ve oyuncu adı (B8, V-62), hesap (V-41)
 - [ ] K.8 Kalan modeller ve gerçek sesler ([ASSETS_TODO.md](ASSETS_TODO.md)); gelen modelleri bağlama
 
