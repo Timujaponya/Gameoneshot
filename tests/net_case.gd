@@ -16,6 +16,8 @@ var links: Array[LoopbackTransport] = []
 var seen_events: Array[Array] = []
 var server_events: Array[CombatEvent] = []
 var now := 0.0
+## Kötü hattın rastgeleliği; aynı tohum aynı kayıpları verir.
+var link_seed := 7
 
 
 func before_each() -> void:
@@ -39,7 +41,7 @@ func start_server(zone: String = "red", same_party: bool = false,
 ## Süreler milisaniye, kayıp yüzde.
 func add_client(round_trip: float = 0.0, jitter: float = 0.0, loss: float = 0.0, token: PackedByteArray = []) -> MatchClient:
 	var link := hub.connect_client(100 + links.size())
-	var transport := BadLink.new(link, round_trip / 1000.0, jitter / 1000.0, loss / 100.0, 7 + links.size())
+	var transport := BadLink.new(link, round_trip / 1000.0, jitter / 1000.0, loss / 100.0, link_seed + links.size())
 	var client := MatchClient.new(transport, balance, token)
 	links.append(link)
 	clients.append(client)
