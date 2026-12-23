@@ -4,6 +4,10 @@ extends Node3D
 
 const ENEMY := Color(0.85, 0.16, 0.1)
 
+const MARK := preload("res://assets/textures/tex_slam_mark_albedo.png")
+## Görselin kenar boşluğu: halkanın dış çizgisi gerçek alanın sınırına denk gelir.
+const MARK_SCALE := 1.058
+
 var _marks: Dictionary[int, Node3D] = {}
 
 
@@ -33,12 +37,11 @@ func _is_winding_up(s: FighterState, def: FighterDef) -> bool:
 func _build(radius: float) -> Node3D:
 	var mark := Node3D.new()
 	add_child(mark)
-	var ring := TorusMesh.new()
-	ring.inner_radius = radius - 0.12
-	ring.outer_radius = radius
-	ring.rings = 48
-	ring.ring_segments = 4
-	_add(mark, ring, "Ring", 0.9).scale.y = 0.1
+	var ring := PlaneMesh.new()
+	ring.size = Vector2.ONE * radius * 2.0 * MARK_SCALE
+	var look: StandardMaterial3D = _add(mark, ring, "Ring", 0.95).material_override
+	look.albedo_texture = MARK
+	look.albedo_color = Color.WHITE
 	var fill := CylinderMesh.new()
 	fill.top_radius = radius
 	fill.bottom_radius = radius
