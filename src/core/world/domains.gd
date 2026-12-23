@@ -83,7 +83,7 @@ func _move_in(id: int, room: int, world: GameWorld) -> void:
 
 
 static func may_travel(s: FighterState) -> bool:
-	return not s.is_down() and not s.in_combat()
+	return not s.is_down() and not s.in_combat() and s.mark & FighterState.Mark.HELD == 0
 
 
 ## Yer değiştiren oyuncunun canı, yarası ve üşümesi aynı kalır.

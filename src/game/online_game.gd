@@ -27,6 +27,7 @@ Y  yanındakini alanına davet et
 Z (basılı)  odaklan        Tab  silah değiştir
 K  sınıfın ve becerilerin
 J  kanıt görüntüsü al
+U  aranıyorsan teslim ol
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -58,6 +59,7 @@ var _telegraphs := Telegraphs.new()
 var _veins := VeinViews.new()
 var _tents := TentViews.new()
 var _map_name := ""
+var _senses: Senses
 var _zone := -1
 var _reach := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
@@ -182,6 +184,8 @@ func _ask_by_key(event: InputEvent) -> bool:
 			client.request(GameWorld.Op.INVITE, -1, 0, other)
 	elif event.is_action_pressed(&"evidence"):
 		client.request(GameWorld.Op.EVIDENCE)
+	elif event.is_action_pressed(&"surrender"):
+		client.request(GameWorld.Op.SURRENDER)
 	elif event.is_action_pressed(&"quick_heal") or event.is_action_pressed(&"quick_stamina"):
 		var category := "heal" if event.is_action_pressed(&"quick_heal") else "stamina"
 		client.request(GameWorld.Op.USE, client.belongings.bag.find_custom(func(item: Item) -> bool:
@@ -352,6 +356,9 @@ func _on_joined() -> void:
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_hud.set_up_map(client, _region)
+	var camps := Campsites.new(Balance)
+	camps.all = client.tents
+	_senses = Senses.new(Balance, client.world, client.climate, camps, client.layout)
 	_retries = 0
 	_token = client.token
 	Identity.remember(Identity.key_for(_options, _slot), _token)
@@ -451,7 +458,10 @@ func _show_status() -> void:
 
 
 func _weather_at(at: Vector3) -> String:
-	return "%s   %d°C" % [client.climate.clock_text(), roundi(client.climate.temperature(client.layout, at))]
+	# Karakterin uzaktan ne kadar fark edildiği (B17 Gizlilik).
+	var seen := _senses.visibility(client.shown[player_id])
+	return "%s   %d°C   Görünürlük: %s" % [client.climate.clock_text(), roundi(client.climate.temperature(client.layout, at)),
+			"düşük" if seen < 0.7 else ("orta" if seen < 1.05 else "yüksek")]
 
 
 ## Etkileşimin adını sunucuyla aynı hesaptan çıkarır (Interaction).

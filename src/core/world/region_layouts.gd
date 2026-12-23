@@ -172,6 +172,8 @@ static func _lay_green(layout: RegionLayout, clear: Clear) -> void:
 	var city := Vector3(-120, 0, 120)
 	layout.arena.terrain.flatten(city, 32.0, 0.5)
 	_build_town(layout, city, "Akçapınar", "Tüccar Orhun", clear)
+	# Kutsal muhafız nadirdir: yalnızca başkentte (B14).
+	layout.add_post("Akçapınar", city + Vector3(-5.0, 0, 4.4), true)
 	# Şehrin çit dışındaki mahallesi; doğu kapısının önü boştur.
 	for i in 7:
 		var angle := deg_to_rad(60.0 + i * 40.0)
@@ -341,6 +343,7 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 		["terminal", "Pazar terminali", Vector3(8.0, 0, 4.0), Vector3(1.0, 2.8, 0.6)],
 		["gate", "Öz kapısı", Vector3(9.6, 0, -2.6), Vector3(1.8, 3.2, 0.5)],
 		["board", "Görev panosu", Vector3(-9.8, 0, 3.6), Vector3(2.0, 2.2, 0.4)],
+		["guard", "Muhafız karakolu", Vector3(3.0, 0, 6.4), Vector3(1.8, 1.2, 0.8)],
 	]:
 		_add_station(layout, entry[0], entry[1], town, at, entry[2], entry[3])
 	for i in range(1, 13):
@@ -350,6 +353,8 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 	arena.add_on_ground(at.x, at.z, STONE_SIZE, 0.6, "bind")
 	layout.add_bind_point(town, at, 6, 3.2)
 	layout.add_place(town, at, 15.0)
+	for side: float in [35.0, 215.0]:
+		layout.add_post(town, at + Vector3(cos(deg_to_rad(side)), 0, sin(deg_to_rad(side))) * 11.5)
 	clear.keep(at, 17.0)
 
 
@@ -357,6 +362,7 @@ static func _add_station(layout: RegionLayout, kind: String, name: String, town:
 	var spot := at + out
 	layout.arena.add_on_ground(spot.x, spot.z, size, atan2(-out.x, -out.z), kind)
 	layout.add_station(kind, name, spot, town)
+	layout.stations[-1].facing = -out.normalized()
 
 
 ## Yıkık avlu: arkasına saklanılabilen sütunlar, güneybatıya açık duvarlar (B2 Fiziksel isabet).

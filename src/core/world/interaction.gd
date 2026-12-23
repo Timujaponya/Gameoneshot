@@ -82,7 +82,7 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 
 ## Vahşi doğadan kendi alanına giriş ritüeli (B7). Savaşta ve odanın içinde yapılmaz.
 static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
-	if me.is_down() or me.in_combat() or layout.rooms.is_empty() or layout.arena.is_in_room(me.position):
+	if not Domains.may_travel(me) or layout.rooms.is_empty() or layout.arena.is_in_room(me.position):
 		return Interaction.new()
 	return _create(Kind.RITUAL, me.id)
 

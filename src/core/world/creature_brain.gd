@@ -12,6 +12,10 @@ const WANDER_RADIUS := 3.0
 var home := Vector3.ZERO
 ## Kovalanan savaşçı; yoksa -1.
 var target_id := -1
+var senses: Senses
+var steering := Steering.new()
+## Yuvası (muhafızda baktığı yer) uzaktaysa oraya koşar adım gider.
+var hurries := false
 
 var _random: RandomNumberGenerator
 var _notice_range := 0.0
@@ -30,7 +34,6 @@ var _health := 0.0
 var _is_returning := false
 var _wander := Vector3.ZERO
 var _wander_wait := 0
-var _steering := Steering.new()
 
 
 func _init(balance: Node, creature: String, home_position: Vector3, random: RandomNumberGenerator) -> void:
@@ -97,8 +100,10 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 	return best
 
 
-## Fark etme: uzaklık, arkadan yaklaşma, koşma ve görüş çizgisi (B17 Gizlilik'in en basit hâli).
+## Dünyanın dışında (tek başına sınanan yaratık) ışık ve ses yoktur.
 func _notices(me: FighterState, s: FighterState, arena: CombatArena) -> bool:
+	if senses:
+		return senses.notices(me, s, _notice_range, _behind_factor, _sprint_factor)
 	var reach := _notice_range
 	if me.angle_to_point(s.position) > deg_to_rad(100.0):
 		reach *= _behind_factor
@@ -112,14 +117,17 @@ func _notices(me: FighterState, s: FighterState, arena: CombatArena) -> bool:
 
 func _stroll(input: CombatInput, me: FighterState, arena: CombatArena) -> void:
 	if _is_returning:
-		_steering.walk(input, me, home, 0.5, 1.0, arena)
+		steering.walk(input, me, home, 0.5, 1.0, arena)
 		return
 	_wander_wait -= 1
 	if _wander_wait <= 0:
 		_wander_wait = _random.randi_range(150, 360)
 		var angle := _random.randf_range(0.0, TAU)
 		_wander = home + Vector3(cos(angle), 0, sin(angle)) * _random.randf_range(0.0, WANDER_RADIUS)
-	_steering.walk(input, me, _wander, 0.5, 0.4, arena)
+	if hurries and me.position.distance_to(home) > WANDER_RADIUS * 2.0:
+		steering.walk(input, me, home, 0.5, 1.0, arena)
+		return
+	steering.walk(input, me, _wander, 0.5, 0.4, arena)
 
 
 func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: FighterState, arena: CombatArena,
@@ -131,7 +139,7 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 	if me.action == Action.STAGGER:
 		_wait = maxi(_wait, _pause_ticks / 2)
 	elif distance > wanted:
-		_steering.walk(input, me, target.position, wanted * 0.9, 1.0, arena)
+		steering.walk(input, me, target.position, wanted * 0.9, 1.0, arena)
 		if distance > _strike_range * 2.5 and me.stamina > def.stamina * 0.4:
 			input.buttons |= Press.SPRINT
 	elif distance < _keep_range:
