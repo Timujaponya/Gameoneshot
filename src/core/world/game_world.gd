@@ -52,7 +52,10 @@ enum Op {
 	## -, teslim ol ya da vazgeç; target: oyuncu | suç << 16, amount: kanıt; -; - (Justice).
 	SURRENDER, REPORT, PAY_FINE, EXILE,
 	## text: ad; target: oyuncu; target: lonca; -; amount: para; target: tür | oyuncu << 4, amount: sayı; target: önerge, amount: 1 evet (GuildHall).
+	## MOTION'da text: savaş ve ittifak önergesinde karşı loncanın adı.
 	FOUND_GUILD, CALL_TO_GUILD, JOIN_GUILD, LEAVE_GUILD, GIVE_TO_GUILD, MOTION, VOTE,
+	## target: Notary.pack, amount: ödeme, text: iş ya da savaşın numarası; ötekilerde target: sözleşme; SUE'da amount: kanıt; - (Notary).
+	OFFER_CONTRACT, SIGN_CONTRACT, END_CONTRACT, CLAIM_CONTRACT, PAY_CONTRACT, REFUSE_CONTRACT, SUE, PAY_DEBT,
 	## target: parça | malzeme << 4; önündekini sök; kapıyı aç ya da kapa; amount: para, target: 1 kasadan; - (Buildings).
 	BUILD, DISMANTLE, SWING_GATE, UPKEEP, CLAIM,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.

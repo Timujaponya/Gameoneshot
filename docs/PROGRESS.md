@@ -16,6 +16,7 @@
 | Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, commit `e1c2a44` |
 | Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, commit `4ae3f71` |
 | Kalan iş K.11 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.12, commit `cd90fd7` |
+| Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13 |
 
 ## Aşama 0
 
@@ -275,6 +276,22 @@ Windows'ta açılması.
 
 **Bilinen eksik:** ağaç, ot, kamp ve kasaba yanmaz. Kule tek kat yüksekliğindedir. Koçbaşı, kule, tekerlek, mühür, mürettebat ve
 alev geçici şekildir; yangının ve tekerleğin kendi sesi yoktur.
+
+## Kalan iş K.12 (v0.13)
+
+- Üç bölgesel otorite, her birinin ayrı savaş yasası (12.1, 12.3). Lonca savaşı kâtipte önergeyle ister; tanınan savaşta taraflar
+  birbirine karşı o otoritenin saydığı eylemlerden suçlanmaz. İlansız savaş yine mümkündür, ama yerel hukukta suçtur.
+- Resmî ittifak, savaşa katılan müttefik ve sözleşmeli asker; savaşçı sayılmaları otoriteye göre değişir (12.4).
+- Teminatlı ve güven esaslı sözleşme: koruma, savaş hizmeti, serbest iş. Nesnel koşulda ödeme kendiliğinden olur, ihtilafta NPC
+  yargıç delile ve sicile bakar, ödenmeyen borç hizmet kısıtı getirir (12.5, 12.8). Varsayımlar: V-87, V-88.
+- Paket sürümü 25, kayıt sürümü 16; eski kayıt açılır. 668 test. Savaş isteği, kabulü, muhafız önünde gerçek kılıçla dövüş,
+  sözleşme, dava ve borç iki istemciyle 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta, ekranın kendi düğmeleriyle sınandı.
+
+**Denenmedi:** insan eliyle oynama, iki gerçek loncanın savaşı, 10 dakikalık ihbarın ve 7 günlük sürenin gerçek zamanda dolması
+(saat ileri alınarak sınandı), `.exe`'nin Windows'ta açılması.
+
+**Bilinen eksik:** tarafsız iki tanık bir savaş eylemini suç diye anlatabilir, muhafız bunu ayırt edemez. Savaşın dostu düşmanı
+karakterin üstünde görünmez (12.6 gereği). Zanaat sipariş sözleşmesi K.13'tedir.
 
 ## Sonraki thread için
 

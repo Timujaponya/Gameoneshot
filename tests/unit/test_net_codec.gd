@@ -83,7 +83,7 @@ func test_objects_and_belongings_round_trip() -> void:
 	check(got.worn[0].is_starter, "başlangıç takımı işareti")
 	for size in bytes.size():
 		check(NetCodec.read_belongings(bytes.slice(0, size), catalog) == null, "kesik envanter: %d" % size)
-	check(NetCodec.read_action(PackedByteArray([NetCodec.Kind.ACTION, 99, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])) == null, "bilinmeyen iş")
+	check(NetCodec.read_action(PackedByteArray([NetCodec.Kind.ACTION, 255, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])) == null, "bilinmeyen iş")
 
 
 func test_opponent_stamina_is_not_sent() -> void:

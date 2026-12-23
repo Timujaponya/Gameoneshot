@@ -140,7 +140,8 @@ func is_wanted(world: GameWorld, town: String, id: int) -> bool:
 ## Yakındaki iş yerleri bu oyuncuya kapalı mı (12.8 hizmet kısıtı).
 func is_barred(world: GameWorld, id: int, station: int) -> bool:
 	var one := world.layout.stations[station]
-	return one.town != "" and not POST.has(one.kind) and law.is_barred(one.town, world.players[id].account)
+	return one.town != "" and not POST.has(one.kind) and (law.is_barred(one.town, world.players[id].account)
+			or world.society.notary.is_barred(world, one.town, world.players[id].account))
 
 
 ## Vuruşların anlamı: ilk vuran saldırgandır, saldırgana ve arananlara vurmak suç değildir (12.2).
@@ -171,7 +172,7 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 			_show(world, source, _fights[pair].deed)
 		return
 	var is_surrendered := _surrendered.has(target)
-	if not is_surrendered and is_aggressor(target):
+	if not is_surrendered and _is_fair_game(world, source, target, event.position):
 		return
 	if not _fights.has(pair):
 		_fights[pair] = Fight.new()
@@ -186,6 +187,17 @@ func is_aggressor(id: int) -> bool:
 			or _raids.keys().any(func(pair: Vector2i) -> bool: return pair.x == id)
 
 
+## Saldırana karşılık vermek ve başkasını ondan korumak savunmadır. Tanınan savaşın dışından gelen ise tarafların
+## birbirine yaptığını bahane edemez (12.1, 12.2).
+func _is_fair_game(world: GameWorld, source: int, target: int, at: Vector3) -> bool:
+	if _raids.keys().any(func(pair: Vector2i) -> bool: return pair.x == target):
+		return true
+	var town := _nearest_town(world, at)
+	return _fights.keys().any(func(pair: Vector2i) -> bool:
+		return pair.x == target and (pair.y == source or not world.society.is_war_act(world, town, _fights[pair].deed.crime,
+				_fights[pair].deed.culprit, _fights[pair].deed.victim, at)))
+
+
 ## O an gören her yerleşimin dosyasına yazar. surrendered: vurulan teslim olmuşsa numarası; ilkinde uyarılır.
 func _show(world: GameWorld, id: int, deed: Law.Deed, surrendered: int = -1) -> void:
 	var s := world.combat.fighters[id]
@@ -198,6 +210,8 @@ func _show(world: GameWorld, id: int, deed: Law.Deed, surrendered: int = -1) -> 
 				world.players[id].tell(Note.WARNED)
 				continue
 		elif victim_id != null and law.is_wanted(town, deed.victim):
+			continue
+		elif world.society.is_war_act(world, town, deed.crime, deed.culprit, deed.victim, s.position):
 			continue
 		_accuse(world, town, deed.crime, id, deed.victim)
 
@@ -237,6 +251,9 @@ func _report(world: GameWorld, id: int, town: String, number: int, crime: int, e
 	var player := world.players[id]
 	var accused := world.account_of(number)
 	if accused.is_empty() or accused == player.account or player.account.is_empty() or not Law.REPORTABLE.has(crime):
+		return false
+	if world.society.is_war_act(world, town, crime as Crime, accused, player.account):
+		player.tell(Note.WAR_ACT)
 		return false
 	var is_holy := guards.is_holy(town)
 	if is_holy and not law.is_true(crime as Crime, accused):
@@ -368,7 +385,9 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var sentence: Law.Sentence = law.sentences.get(player.account)
 	var shown := law.open_cases(town, player.account).filter(func(one: Law.Case) -> bool:
 		return law.credibility(one) >= _balance.num("law.mark_at"))
-	return {
+	var authority := world.society.diplomacy.authority_of(town)
+	var picture := {
+		"debt": world.society.notary.contracts.in_debt(authority.key, player.account) if authority else 0,
 		"town": town, "holy": guards.is_holy(town), "wanted": law.is_wanted(town, player.account),
 		"exile": maxi(0, ceili((law.exiles.get(town, {}).get(player.account, tick) - tick) * CombatRules.DT)),
 		"held": {} if sentence == null else {"fine": sentence.fine, "owed": sentence.total() - sentence.fine,
@@ -378,3 +397,5 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 		"evidence": world.society.reputation.evidence_of(player.account).map(func(one: Reputation.Evidence) -> Dictionary:
 			return {"id": one.id, "place": one.place, "day": one.day, "fighting": one.fighting.map(world.number_of)}),
 	}
+	picture.merge(world.society.view_war(world, player))
+	return picture

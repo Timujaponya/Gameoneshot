@@ -6,7 +6,9 @@ extends RefCounted
 enum Rank { MEMBER, COUNCIL, LEADER }
 ## Kararı kimin verdiği: lider tek başına, konsey çoğunluğu, üye çoğunluğu; karma: para ve kişilerde lider, düzende üyeler.
 enum Style { LEADER, COUNCIL, VOTE, HYBRID }
-enum Motion { SPEND, EXPEL, RANK, CHARTER, HEIR }
+## WAR'dan sonrası başka loncalarladır (Diplomacy): value karşı lonca, PEACE ve JOIN_WAR'da savaş numarasıdır.
+enum Motion { SPEND, EXPEL, RANK, CHARTER, HEIR, WAR, PEACE, JOIN_WAR, ALLY, UNALLY }
+const PERSONAL: Array[Motion] = [Motion.SPEND, Motion.EXPEL, Motion.RANK, Motion.HEIR]
 
 class Charter:
 	var style := Style.LEADER
@@ -38,6 +40,9 @@ class Proposal:
 	## İlgili üye ve sayı (para, rütbe ya da tüzük).
 	var who := ""
 	var value := 0
+	## Savaş önergesinin sunulacağı otorite ve ekranda yazan karşı taraf.
+	var authority := ""
+	var about := ""
 	## Hesap -> evet mi.
 	var votes: Dictionary[String, bool] = {}
 	var ends_tick := 0
@@ -99,8 +104,15 @@ func of(account: String) -> Guild:
 	return null
 
 
+func by_name(name: String) -> Guild:
+	for guild: Guild in all.values():
+		if guild.name.to_lower() == name.strip_edges().to_lower():
+			return guild
+	return null
+
+
 func is_name_free(name: String) -> bool:
-	return not all.values().any(func(guild: Guild) -> bool: return guild.name.to_lower() == name.to_lower())
+	return by_name(name) == null
 
 
 func found(name: String, leader: String, tick: int) -> Guild:
@@ -153,7 +165,7 @@ func leave(guild: Guild, account: String) -> bool:
 func propose(guild: Guild, by: String, motion: Motion, who: String, value: int, tick: int) -> Proposal:
 	if not may(guild, by, guild.charter.move, tick) or guild.proposals.size() >= int(_balance.num("guild.max_proposals")):
 		return null
-	if (motion != Motion.CHARTER and not guild.members.has(who)) or (motion == Motion.SPEND and value <= 0) \
+	if (PERSONAL.has(motion) and not guild.members.has(who)) or (motion == Motion.SPEND and value <= 0) \
 			or (motion == Motion.EXPEL and who == guild.leader()) or (motion == Motion.RANK and (value < 0 or value >= Rank.size())):
 		return null
 	var one := Proposal.new()
@@ -173,7 +185,7 @@ func propose(guild: Guild, by: String, motion: Motion, who: String, value: int, 
 func verdict(guild: Guild, one: Proposal, tick: int) -> int:
 	var style := guild.charter.style
 	if style == Style.HYBRID:
-		style = Style.VOTE if one.motion in [Motion.RANK, Motion.CHARTER, Motion.HEIR] else Style.LEADER
+		style = Style.VOTE if one.motion >= Motion.RANK else Style.LEADER
 	var voters: Array = guild.members.keys()
 	if style == Style.LEADER:
 		voters = [acting_leader(guild, tick)]
@@ -189,7 +201,7 @@ func verdict(guild: Guild, one: Proposal, tick: int) -> int:
 ## Kabul edilen önergeyi uygular; para çıkışını çağıran öder. Kasa yetmezse false.
 func carry_out(guild: Guild, one: Proposal) -> bool:
 	guild.proposals.erase(one)
-	if one.motion != Motion.CHARTER and not guild.members.has(one.who):
+	if PERSONAL.has(one.motion) and not guild.members.has(one.who):
 		return false
 	match one.motion:
 		Motion.SPEND:
@@ -216,7 +228,7 @@ func to_data(tick: int) -> Dictionary:
 		return {"id": guild.id, "name": guild.name, "members": guild.members, "charter": guild.charter.to_code(), "heir": guild.heir,
 				"purse": guild.purse, "unseen": tick - guild.leader_seen,
 				"proposals": guild.proposals.map(func(one: Proposal) -> Dictionary:
-					return {"id": one.id, "motion": one.motion, "by": one.by, "who": one.who, "value": one.value, "votes": one.votes,
+					return {"id": one.id, "motion": one.motion, "by": one.by, "who": one.who, "value": one.value, "votes": one.votes, "authority": one.authority, "about": one.about,
 							"left": one.ends_tick - tick})})}
 
 
@@ -239,6 +251,8 @@ func apply_data(data: Dictionary, tick: int) -> void:
 			one.by = line.by
 			one.who = line.who
 			one.value = int(line.value)
+			one.authority = line.get("authority", "")
+			one.about = line.get("about", "")
 			one.ends_tick = tick + int(line.left)
 			for account: String in line.votes:
 				one.votes[account] = line.votes[account]

@@ -4,6 +4,7 @@ extends VBoxContainer
 
 const Op := GameWorld.Op
 const Motion := Guilds.Motion
+const TABS: Array[String] = ["Lonca", "Savaş ve ittifak", "Sözleşmeler"]
 const RANKS: Array[String] = ["üye", "konsey", "lider"]
 const STYLES: Array[String] = ["Lider karar verir", "Konsey çoğunluğu", "Üye çoğunluğu", "Karma: parada ve kişilerde lider, düzende üyeler"]
 
@@ -19,6 +20,24 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 	ask = asked
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
+	_show_page()
+
+
+func _show_page() -> void:
+	UiKit.clear(self)
+	var page: int = drafts.get("page", 0)
+	var line := UiKit.row(self)
+	for i in TABS.size():
+		UiKit.button(line, TABS[i], func() -> void:
+			drafts["page"] = i
+			_show_page.call_deferred(), i != page)
+	match page:
+		1:
+			add_child(WarRows.new(_view, drafts, ask))
+			return
+		2:
+			add_child(ContractRows.new(_view, drafts, ask))
+			return
 	if _view.has("name"):
 		_show_guild()
 	else:
@@ -162,6 +181,16 @@ static func _motion_text(one: Dictionary) -> String:
 			return "%s %s olsun" % [who, RANKS[int(one.value)]]
 		Motion.HEIR:
 			return "%s halef olsun" % who
+		Motion.WAR:
+			return "%s ile savaş tanınsın" % one.about
+		Motion.PEACE:
+			return "%s savaşından çekilelim" % one.about
+		Motion.JOIN_WAR:
+			return "%s savaşına katılalım" % one.about
+		Motion.ALLY:
+			return "%s ile ittifak" % one.about
+		Motion.UNALLY:
+			return "%s ile ittifak bitsin" % one.about
 	var charter := Guilds.Charter.from_code(int(one.value))
 	return "yeni tüzük: %s; çağrı %s, inşa %s, önerge %s, %d saat" % [STYLES[charter.style], RANKS[charter.invite], RANKS[charter.build],
 			RANKS[charter.move], charter.absence]
