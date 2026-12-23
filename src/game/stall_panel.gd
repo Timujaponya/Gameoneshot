@@ -68,6 +68,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_door()
 		"board":
 			_rows.add_child(BoardRows.new(stall.view, belongings.money, _drafts, asked_in_writing.emit))
+		"guard":
+			_rows.add_child(GuardRows.new(stall.view, _drafts, asked_in_writing.emit))
 		_:
 			_show_recipes()
 

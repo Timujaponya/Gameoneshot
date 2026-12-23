@@ -62,3 +62,44 @@ func test_board_job_and_bounty() -> void:
 	server.game._queued.append(server.world.kill(bora.id, ada.id))
 	run(30)
 	check(told[ada.id].has(Note.BOUNTY_EARNED), "bounty ödenmedi")
+
+
+func test_guard_catches_an_attacker_who_gives_up() -> void:
+	var post := server.game.layout.posts[0]
+	_put(ada, post.position + Vector3(-3, 0, -3))
+	_put(bora, post.position + Vector3(-3, 0, -4.4))
+	server.world.fighters[Guards.FIRST_ID].yaw = atan2(3, 3)
+	run(20)
+	real(ada).yaw = 0.0
+	var swing := func(k: int) -> CombatInput:
+		return command(Press.LIGHT if clients[k] == ada and server.world.tick % 40 < 5 else 0, Vector2.ZERO, 0.0)
+	for i in 30:
+		run(10, swing)
+		if told[ada.id].has(Note.WANTED):
+			break
+	check(told[ada.id].has(Note.WANTED), "muhafızın önünde vuran işaretlenmedi")
+	check(not told[bora.id].has(Note.WANTED), "vurulan işaretlendi")
+	run(20)
+	check(bora.shown[ada.id].mark & FighterState.Mark.WANTED != 0, "işaret karşı ekranda yok")
+	ada.request(Op.SURRENDER)
+	run(400)
+	check(told[ada.id].has(Note.ARRESTED), "teslim olan yakalanmadı")
+	_open(ada, "guard", 0.0)
+	check(ada.stall.view.has("held") and not ada.stall.view.held.is_empty(), "nezaret ekranda yok")
+	ada.request(Op.PAY_FINE)
+	run(30)
+	check(told[ada.id].has(Note.RELEASED) and told[bora.id].has(Note.COMPENSATED), "ödeyince çıkamadı")
+
+
+func test_told_crime_needs_two_witnesses() -> void:
+	_open(ada, "guard", -0.6)
+	_open(bora, "guard", 0.6)
+	var third := server.game.add_player(77, "suçlu")
+	_put(ada, real(ada).position)
+	third.position = Vector3(60, 0, 60)
+	ada.request(Op.REPORT, -1, 0, 77 | Law.Crime.THEFT << 16)
+	run(30)
+	check(not server.game.society.justice.law.is_wanted("Külkapı", "suçlu"), "tek tanık yetti")
+	bora.request(Op.REPORT, -1, 0, 77 | Law.Crime.THEFT << 16)
+	run(30)
+	check(server.game.society.justice.law.is_wanted("Külkapı", "suçlu"), "iki tanık yetmedi")

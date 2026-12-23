@@ -51,6 +51,16 @@ class Station:
 	## Inner Domain odasındaysa rooms sırası, değilse -1.
 	var room := -1
 	var position := Vector3.ZERO
+	## Önünde durulan yan (yerleşimin ortasına doğru).
+	var facing := Vector3.ZERO
+
+
+class Post:
+	## Yerleşim muhafızının durduğu yer (B14).
+	var town := ""
+	var position := Vector3.ZERO
+	## Yalanı anlayabilen nadir muhafız.
+	var is_holy := false
 
 
 ## Kayıtta ve ağda haritayı ayırt eden ad.
@@ -68,6 +78,7 @@ var camps: Array[Camp] = []
 var places: Array[Place] = []
 var sites: Array[Site] = []
 var stations: Array[Station] = []
+var posts: Array[Post] = []
 ## Inner Domain'lerin açıldığı odalar; arena.rooms ile aynıdır.
 var rooms: Array[Vector3] = []
 
@@ -146,6 +157,14 @@ func add_station(kind: String, station_name: String, at: Vector3, town: String =
 	station.town = town
 	station.position = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
 	stations.append(station)
+
+
+func add_post(town: String, at: Vector3, is_holy: bool = false) -> void:
+	var post := Post.new()
+	post.town = town
+	post.position = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
+	post.is_holy = is_holy
+	posts.append(post)
 
 
 ## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1.

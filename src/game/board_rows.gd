@@ -164,7 +164,7 @@ static func _names(kind: int) -> Array[String]:
 
 
 static func _people(numbers: Array) -> String:
-	return ", ".join(numbers.map(func(one: float) -> String: return "Oyuncu %d" % int(one)))
+	return ", ".join(numbers.map(func(one: float) -> String: return "Oyuncu %d" % int(one) if one > 0 else "yerleşim"))
 
 
 static func _proof(proof: Dictionary) -> String:

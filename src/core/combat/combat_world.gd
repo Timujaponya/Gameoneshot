@@ -11,7 +11,7 @@ const Status := Effects.Status
 const SHIELD_AT := Vector3(-0.3, 1.15, -0.35)
 const SHIELD_HALF_ARC := 1.2
 ## Yeniden doğan savaşçıda da kalanlar.
-const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left"]
+const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left", &"mark"]
 
 class Summons:
 	## Çağrılıp henüz dünyaya gelmemiş varlık; Servants yerine getirir.
@@ -54,6 +54,9 @@ var _burners: Dictionary[int, int] = {}
 var _poisoners: Dictionary[int, int] = {}
 ## Savaşçı -> son sayılan kaçışının başladığı adım.
 var _evaded: Dictionary[int, int] = {}
+## Muhafız -> vurabileceği savaşçılar; nezarettekiler. Society doldurur.
+var sworn: Dictionary[int, Dictionary] = {}
+var held: Dictionary[int, bool] = {}
 
 
 func _init(combat_rules: CombatRules, combat_arena: CombatArena) -> void:
@@ -71,6 +74,8 @@ func add_fighter(id: int, def: FighterDef, position: Vector3, yaw: float = 0.0) 
 func remove_fighter(id: int) -> void:
 	fighters.erase(id)
 	defs.erase(id)
+	sworn.erase(id)
+	held.erase(id)
 	zone_damage.erase(id)
 	_burners.erase(id)
 	_poisoners.erase(id)
@@ -228,6 +233,10 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 ## parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
 func damage_share(attacker_id: int, target_id: int) -> float:
 	if arena.is_in_room(fighters[target_id].position) or lord_of(attacker_id) == lord_of(target_id):
+		return 0.0
+	# Nezarettekine vurulmaz, o da vuramaz; muhafız yalnızca peşinde olduğuna vurur (B14).
+	if held.has(lord_of(attacker_id)) or held.has(lord_of(target_id)) \
+			or (sworn.has(attacker_id) and not sworn[attacker_id].has(lord_of(target_id))):
 		return 0.0
 	var party := fighters[attacker_id].party if fighters.has(attacker_id) else 0
 	if party < 0 and party == fighters[target_id].party:

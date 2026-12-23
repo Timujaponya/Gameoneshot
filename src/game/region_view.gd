@@ -168,6 +168,12 @@ func _build_box(box: CombatArena.Box) -> void:
 				var sheet := _add(holder, _box(Vector3(0.28, 0.36, 0.13)), Vector3(-0.74 + i * 0.37, 0.35 + 0.22 * sin(i * 2.3), 0), Color(0.62, 0.57, 0.45))
 				sheet.rotation.z = 0.12 * sin(i * 1.7)
 			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.4, 6.0)
+		"guard":
+			_add(holder, _box(Vector3(box.size.x, 1.0, box.size.z)), Vector3(0, ground + 0.5, 0), COLORS["gate"])
+			for side: float in [-1.0, 1.0]:
+				_add(holder, _box(Vector3(0.12, 3.0, 0.12)), Vector3(side * box.size.x * 0.5, ground + 1.5, 0.3), COLORS["wood"])
+				_add(holder, _box(Vector3(0.5, 1.3, 0.04)), Vector3(side * box.size.x * 0.5, ground + 2.2, 0.38), Color(0.2, 0.28, 0.42))
+			_add_light(box.center + Vector3.UP * 1.4, Color(0.75, 0.8, 1.0), 1.5, 7.0)
 		"terminal":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["terminal"])
 			var glyph := StandardMaterial3D.new()

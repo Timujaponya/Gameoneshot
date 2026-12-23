@@ -15,6 +15,8 @@ class Evidence:
 	var place := ""
 	## Karede görünen oyuncuların hesapları.
 	var people: Array[String] = []
+	## Onlardan o sırada dövüşenler.
+	var fighting: Array[String] = []
 
 
 class Complaint:
@@ -120,7 +122,8 @@ func to_data(tick: int) -> Dictionary:
 	return {
 		"next": _next_id, "record": record,
 		"evidence": evidence.map(func(one: Evidence) -> Dictionary:
-			return {"id": one.id, "owner": one.owner, "ago": tick - one.tick, "day": one.day, "place": one.place, "people": one.people}),
+			return {"id": one.id, "owner": one.owner, "ago": tick - one.tick, "day": one.day, "place": one.place, "people": one.people,
+					"fighting": one.fighting}),
 		"complaints": complaints.map(func(one: Complaint) -> Dictionary:
 			return {"id": one.id, "accuser": one.accuser, "accused": one.accused, "job": one.job, "about": one.about, "text": one.text,
 					"reply": one.reply, "evidence": one.evidence, "place": one.place, "day": one.day, "world": one.world, "state": one.state}),
@@ -141,6 +144,7 @@ func apply_data(data: Dictionary, tick: int) -> void:
 		one.day = int(row.day)
 		one.place = row.place
 		one.people.assign(row.people)
+		one.fighting.assign(row.get("fighting", []))
 		evidence.append(one)
 	complaints.clear()
 	for row: Dictionary in data.complaints:

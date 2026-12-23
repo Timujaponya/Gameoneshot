@@ -33,6 +33,8 @@ enum Op {
 	BOUNTY, PROTECT, HIRE,
 	## -; target: ilan, amount: kanıt, text; target: şikâyet, text; target: şikâyet, amount: 1 onay, 0 ret.
 	EVIDENCE, COMPLAIN, EXPLAIN, JUDGE,
+	## -, teslim ol ya da vazgeç; target: oyuncu | suç << 16, amount: kanıt; -; - (Justice).
+	SURRENDER, REPORT, PAY_FINE, EXILE,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -57,6 +59,7 @@ var camps: Campsites
 var maps: Cartography
 var domains: Domains
 var society: Society
+var senses: Senses
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -105,7 +108,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
 	domains = Domains.new(balance, region)
-	society = Society.new(balance)
+	society = Society.new(balance, region, random_seed)
+	senses = Senses.new(balance, combat, climate, camps, region)
+	creatures.senses = senses
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -233,6 +238,13 @@ func number_of(account: String) -> int:
 	return player.number if player else 0
 
 
+## Yalnızca bağlıysa haber verir.
+func tell_account(account: String, note: WorldPlayer.Note, amount: int = 0) -> void:
+	var player := find_account(account)
+	if player and players.values().has(player):
+		player.tell(note, null, amount)
+
+
 ## Para verir; sahibi bağlı değilse dönünce öğrenir.
 func pay(account: String, amount: int, note: WorldPlayer.Note) -> void:
 	var player := find_account(account)
@@ -253,6 +265,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var seen: Array[FighterState] = []
 	seen.assign((people + servants.states()).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen)
+	society.justice.guards.think(self, all_inputs)
 	servants.think(all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
@@ -509,6 +522,7 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			_take_up(id, players[id].preparing)
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
+			society.justice.commit(self, Law.Crime.THEFT, id, camps.all[job.target].account)
 			players[id].tell(WorldPlayer.Note.CAMP_FORCED)
 
 

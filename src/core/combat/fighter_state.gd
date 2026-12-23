@@ -3,6 +3,7 @@ extends RefCounted
 ## Bir savaşçının değişen bütün durumu. Kural nesnesi veya düğüm tutmaz;
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
+enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
 enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP }
 
 const FIELDS: Array[StringName] = [
@@ -15,6 +16,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
+	&"mark",
 ]
 
 var id := 0
@@ -94,6 +96,8 @@ var edges := Edges.none()
 ## Yaydaki okun eşya numarası (0 ücretsiz kaba ok) ve çantadaki sayısı.
 var ammo := 0
 var ammo_left := 0
+## Muhafızların gözündeki yeri (B14), Mark bitleri.
+var mark := 0
 
 
 func to_array() -> Array:

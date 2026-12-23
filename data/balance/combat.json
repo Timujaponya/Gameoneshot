@@ -337,6 +337,14 @@
       "armor_material": "leather",
       "armor": { "head": 0, "torso": 4, "arms": 0, "legs": 0 }
     },
+    "guard": {
+      "health": 180, "stamina": 140, "poise": 60, "mass": 1.6, "windup_factor": 1.1, "armor_poise": 30,
+      "gear": ["steel_sword", "iron_helm", "iron_cuirass", "leather_bracers", "leather_greaves"]
+    },
+    "holy_guard": {
+      "health": 240, "stamina": 160, "poise": 80, "mass": 1.8, "windup_factor": 1.1, "armor_poise": 30,
+      "gear": ["warden_blade", "iron_helm", "iron_cuirass", "leather_bracers", "leather_greaves"]
+    },
     "turret": {
       "health": 50, "stamina": 100, "poise": 1000, "armor_weight": 0.0, "mass": 50.0, "windup_factor": 1.0, "is_fixed": true,
       "speed": 1.0, "scale": 0.8, "weapon": "turret_bow",
