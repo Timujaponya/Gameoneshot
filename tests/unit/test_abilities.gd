@@ -41,10 +41,10 @@ func test_no_essence_no_spell() -> void:
 func test_empty_slot_does_nothing() -> void:
 	use(Slot.FIRST, 4)
 	check_eq(first(Type.DENIED).zone, CombatEvent.Lack.NOTHING_THERE, "sınıfsız")
-	be(a, "warrior", "berserker")
+	be(a, "warrior")
 	log.clear()
 	use(Slot.MASTERY, 4)
-	check_eq(first(Type.DENIED).zone, CombatEvent.Lack.NOTHING_THERE, "açılmamış dal")
+	check_eq(first(Type.DENIED).zone, CombatEvent.Lack.NOTHING_THERE, "dalsız")
 
 
 func test_defence_cancels_windup_and_shortens_cooldown() -> void:
