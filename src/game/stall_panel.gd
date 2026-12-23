@@ -1,0 +1,144 @@
+class_name StallPanel
+extends PanelContainer
+## Açık iş yeri: üretim, tüccar ya da pazar terminali (B12, 4.1-1). Satış çantadan yapılır (BagPanel).
+
+signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
+
+const Op := GameWorld.Op
+const FUND_STEP := 25
+
+var stall := NetMessages.Stall.new()
+## İş yeri olmadan, elde yapılabilen tarifler gösteriliyor (C).
+var is_portable := false
+
+var _belongings := NetMessages.Belongings.new()
+var _title: Label
+var _purse: Label
+var _rows := VBoxContainer.new()
+
+
+func _ready() -> void:
+	visible = false
+	add_theme_stylebox_override("panel", UiKit.panel_style())
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	add_child(column)
+	var head := UiKit.row(column)
+	_title = UiKit.row_label(head, "", UiKit.TITLE)
+	_purse = UiKit.label(head, "", UiKit.TITLE)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(500, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows.add_theme_constant_override("separation", 5)
+	scroll.add_child(_rows)
+
+
+func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: NetMessages.Belongings) -> void:
+	stall = new_stall
+	_belongings = belongings
+	if stall.kind:
+		is_portable = false
+	visible = stall.kind != "" or is_portable
+	if not visible:
+		return
+	_title.text = station_name if stall.kind else "Elde yapılabilenler"
+	_purse.text = "Paran: %d" % belongings.money
+	UiKit.clear(_rows)
+	match stall.kind:
+		"merchant":
+			_show_merchant()
+		"terminal":
+			_show_terminal()
+		_:
+			_show_recipes()
+
+
+## İletideki stoktan, sunucuyla aynı fiyatları veren tüccar.
+static func merchant_of(from: NetMessages.Stall) -> Merchant:
+	var merchant := Merchant.new(Balance)
+	merchant.apply_data({"budget": from.budget, "stock": from.stock})
+	return merchant
+
+
+func _show_recipes() -> void:
+	for recipe in RecipeBook.shared(Balance).all:
+		if recipe.station != stall.kind:
+			continue
+		var needs: PackedStringArray = []
+		var is_ready := true
+		for i in recipe.inputs.size():
+			var have := 0
+			for item in _belongings.bag:
+				have += item.count if item.def == recipe.inputs[i] else 0
+			is_ready = is_ready and have >= recipe.amounts[i]
+			needs.append("%s %d/%d" % [recipe.inputs[i].name.to_lower(), have, recipe.amounts[i]])
+		var line := UiKit.row(_rows)
+		UiKit.row_label(line, "%s%s\n    %s" % [recipe.output.name, " x%d" % recipe.count if recipe.count > 1 else "", ", ".join(needs)],
+				UiKit.TEXT if is_ready else UiKit.DIM)
+		_ask_button(line, "Üret", Op.CRAFT, 0, recipe.id, is_ready)
+	UiKit.row_label(_rows, "Üretim garantilidir. İyi malzeme ve ustalık en düşük kaliteyi yükseltir.", UiKit.DIM)
+
+
+func _show_merchant() -> void:
+	var merchant := merchant_of(stall)
+	UiKit.row_label(_rows, "Tüccarın kasası: %d. Satmak için çantandan eşya seç." % stall.budget, UiKit.DIM)
+	var line := UiKit.row(_rows)
+	UiKit.row_label(line, "Başlangıç takımı, ücretsiz")
+	_ask_button(line, "Eksikleri al", Op.STARTER, 0, 0)
+	for key in stall.stock:
+		var def := ItemCatalog.shared(Balance).by_key(key)
+		var price := merchant.price_of(key, 1)
+		line = UiKit.row(_rows)
+		UiKit.row_label(line, "%s   (stok %d)" % [def.name, stall.stock[key]], UiKit.TEXT if price >= 0 else UiKit.DIM)
+		_ask_button(line, "Al (%d)" % price if price >= 0 else "Yok", Op.BUY, 1, def.id, price >= 0 and price <= _belongings.money)
+		var many := mini(5, def.stack)
+		var total := merchant.price_of(key, many)
+		if many > 1 and total >= 0:
+			_ask_button(line, "%d al (%d)" % [many, total], Op.BUY, many, def.id, total <= _belongings.money)
+
+
+func _show_terminal() -> void:
+	var market := Market.new(Balance)
+	if not stall.parcels.is_empty():
+		UiKit.label(_rows, "Teslimatların", UiKit.TITLE)
+	for i in stall.parcels.size():
+		var line := UiKit.row(_rows)
+		UiKit.row_label(line, UiKit.item_name(stall.parcels[i]), UiKit.QUALITY[stall.parcels[i].quality])
+		_ask_button(line, "Teslim al" if stall.parcel_seconds[i] <= 0 else "Yolda, %d sn" % stall.parcel_seconds[i], Op.COLLECT, 0, i,
+				stall.parcel_seconds[i] <= 0)
+	UiKit.label(_rows, "İlanlar", UiKit.TITLE)
+	UiKit.row_label(_rows, "İlan bedeli %%%d, satışta komisyon %%%d. Teslimat ağırlığa göre. İlan vermek için çantandan eşya seç." % [
+			roundi(Balance.num("market_rules.listing_fee") * 100.0), roundi(Balance.num("market.sales_commission") * 100.0)], UiKit.DIM)
+	for listing in stall.listings:
+		var line := UiKit.row(_rows)
+		var condition := UiKit.condition_text(listing.item)
+		UiKit.row_label(line, UiKit.item_name(listing.item) + ("\n    " + condition if condition else ""), UiKit.QUALITY[listing.item.quality])
+		var delivery := market.delivery_fee(listing.item)
+		if listing.is_mine:
+			UiKit.label(line, str(listing.price), UiKit.DIM)
+			_ask_button(line, "Geri çek", Op.WITHDRAW, 0, listing.id)
+		else:
+			_ask_button(line, "Al (%d + %d teslimat)" % [listing.price, delivery], Op.PURCHASE, listing.price, listing.id,
+					listing.price + delivery <= _belongings.money)
+	if stall.listings.is_empty():
+		UiKit.label(_rows, "Şu an ilan yok.", UiKit.DIM)
+	UiKit.label(_rows, "Sigorta   (fon: %d)" % _belongings.fund, UiKit.TITLE)
+	UiKit.row_label(_rows, "Kurulum ve her ölümde değerin beşte biri. Ücret önce fondan, sonra parandan kendiliğinden kesilir.", UiKit.DIM)
+	for slot in _belongings.worn.size():
+		var item := _belongings.worn[slot]
+		if item == null or item.is_starter:
+			continue
+		var line := UiKit.row(_rows)
+		var fee := stall.insurance_fees[slot]
+		UiKit.row_label(line, UiKit.item_name(item), UiKit.QUALITY[item.quality])
+		_ask_button(line, "Sigortalı" if item.is_insured else "Sigortala (%d)" % fee, Op.INSURE, 0, GameWorld.WORN_PLACE + slot,
+				not item.is_insured and fee <= _belongings.money)
+	var fund := UiKit.row(_rows)
+	UiKit.row_label(fund, "Sigorta fonuna para koy")
+	_ask_button(fund, str(FUND_STEP), Op.FUND, FUND_STEP, 0, _belongings.money >= FUND_STEP)
+
+
+func _ask_button(parent: Node, text: String, op: GameWorld.Op, amount: int, target: int, enabled: bool = true) -> void:
+	UiKit.button(parent, text, func() -> void: asked.emit(op, -1, amount, target), enabled)

@@ -61,7 +61,7 @@ func test_self_help_needs_bandage_only_when_heavy() -> void:
 	run(seconds("downed.self_help_s") + 5, command(), command(Press.INTERACT))
 	check(b.is_down(), "ağır yarada malzemesiz kalktı")
 	setup("yellow")
-	bag(B).append(item("bandage"))
+	give(B, item("bandage"))
 	knock_down(B, 0.9)
 	run(seconds("downed.self_help_s"), command(), command(Press.INTERACT))
 	check(not b.is_down(), "sargıyla kalkamadı")

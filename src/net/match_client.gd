@@ -9,6 +9,10 @@ signal rejected(reason: NetMessages.Reject)
 signal disconnected
 ## Envanter veya ruh bağı değişti.
 signal belongings_changed
+## Açık iş yerinin içeriği ya da takas değişti.
+signal stall_changed
+signal trade_changed
+signal told(message: WorldPlayer.Message)
 
 enum Phase { CONNECTING, PLAYING, CLOSED }
 
@@ -38,6 +42,9 @@ var world: CombatWorld
 var belongings := NetMessages.Belongings.new()
 ## Yakındaki yerde duran nesneler, son durum paketinden.
 var objects: Dictionary[int, WorldObject] = {}
+var veins: Dictionary[int, ResourceNodes.Vein] = {}
+var stall := NetMessages.Stall.new()
+var trade := NetMessages.TradeView.new()
 var shown: Dictionary[int, FighterState] = {}
 ## Bir tuşun sunucuda işlenip geri görülme süresi, saniye (yumuşatılmış).
 var response_time := 0.0
@@ -130,14 +137,18 @@ func def_of(fighter_id: int) -> FighterDef:
 	return world.defs.get(fighter_id)
 
 
-## Envanter isteği; sonucu sunucu belongings ile bildirir.
-func request(op: GameWorld.Op, bag_index: int) -> void:
-	if bag_index < 0 or bag_index >= belongings.bag.size():
-		return
+## İstek yollar; sonucu sunucu bildirir. bag_index verilirse o sıradaki eşyayla ilgilidir.
+func request(op: GameWorld.Op, bag_index: int = -1, amount: int = 0, target: int = 0) -> void:
 	var message := NetMessages.Action.new()
 	message.op = op
-	message.bag_index = bag_index
-	message.item_id = belongings.bag[bag_index].def.id
+	message.amount = maxi(0, amount)
+	message.target = maxi(0, target)
+	if bag_index >= 0:
+		if bag_index >= belongings.bag.size():
+			return
+		message.bag_index = bag_index
+		message.item_id = belongings.bag[bag_index].def.id
+		message.cell = NetCodec.cell_code(belongings.bag[bag_index])
 	_transport.send(NetTransport.SERVER, NetCodec.action(message), true)
 
 
@@ -178,6 +189,19 @@ func _handle(data: PackedByteArray) -> void:
 			if message:
 				belongings = message
 				belongings_changed.emit()
+		NetCodec.Kind.STALL:
+			var message := NetCodec.read_stall(data, layout, _catalog) if layout else null
+			if message:
+				stall = message
+				stall_changed.emit()
+		NetCodec.Kind.TRADE:
+			var message := NetCodec.read_trade(data, _catalog)
+			if message:
+				trade = message
+				trade_changed.emit()
+		NetCodec.Kind.NOTES:
+			for message in NetCodec.read_notes(data):
+				told.emit(message)
 
 
 func _accept(message: NetMessages.Snapshot) -> void:
@@ -190,6 +214,7 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	_history.record(message.tick, message.others)
 	_others = message.others.map(func(s: FighterState) -> int: return s.id)
 	_latest = message
+	veins = message.veins
 	objects.clear()
 	for object in message.objects:
 		objects[object.id] = object

@@ -1,0 +1,461 @@
+class_name Economy
+extends RefCounted
+## Oyuncuların iş yerlerinde ve birbirleriyle yaptıkları: üretim, onarım, tüccar, pazar, takas, sigorta (B9-B12).
+## Her iş ya bütünüyle olur ya hiç olmaz. Dünyayı tutmaz, parametre olarak alır.
+
+const Op := GameWorld.Op
+const Note := WorldPlayer.Note
+const TERMINAL: Array[String] = ["terminal"]
+const MERCHANT: Array[String] = ["merchant"]
+const REPAIRERS: Array[String] = ["merchant", "forge"]
+
+var merchant: Merchant
+var market: Market
+var trades: Array[Trade] = []
+## İsteyen -> [istenen, bitiş adımı].
+var asks: Dictionary[int, Array] = {}
+
+var _balance: Node
+var _reach := 0.0
+var _trade_range := 0.0
+var _recipes: RecipeBook
+
+
+func _init(balance: Node) -> void:
+	_balance = balance
+	merchant = Merchant.new(balance)
+	market = Market.new(balance)
+	_reach = balance.num("stations.reach")
+	_trade_range = balance.num("trade.range")
+	_recipes = RecipeBook.shared(balance)
+
+
+func step(world: GameWorld) -> void:
+	var tick := world.combat.tick
+	if merchant.step(tick):
+		_refresh_stalls(world, "merchant")
+	for listing: Market.Listing in market.listings.duplicate():
+		if listing.ends_tick <= tick:
+			market.listings.erase(listing)
+			_return(world, listing)
+			_refresh_stalls(world, "terminal")
+	for id in world.players:
+		var player := world.players[id]
+		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
+			player.open_station = -1
+			player.is_stall_changed = true
+	for trade: Trade in trades.duplicate():
+		if not _is_trade_alive(world, trade):
+			_end_trade(world, trade, Note.TRADE_CANCELLED)
+	for id: int in asks.keys():
+		if asks[id][1] <= tick or not world.players.has(id):
+			asks.erase(id)
+
+
+func trade_of(id: int) -> Trade:
+	for trade in trades:
+		if trade.sides[0].id == id or trade.sides[1].id == id:
+			return trade
+	return null
+
+
+func leave(world: GameWorld, id: int) -> void:
+	var trade := trade_of(id)
+	if trade:
+		_end_trade(world, trade, Note.TRADE_CANCELLED)
+	asks.erase(id)
+
+
+func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int) -> bool:
+	var player := world.players[id]
+	var item := player.inventory.in_bag(index)
+	match op:
+		Op.OPEN:
+			if target < 0 or target >= world.layout.stations.size() or not _is_at(world, id, target):
+				return false
+			player.open_station = target
+			player.is_stall_changed = true
+			return true
+		Op.CLOSE:
+			player.open_station = -1
+			return true
+		Op.CRAFT:
+			return _craft(world, id, target)
+		Op.UPGRADE:
+			return item != null and _upgrade(world, id, index)
+		Op.REPAIR:
+			return _repair(world, id, target)
+		Op.STARTER:
+			if not _is_near(world, id, MERCHANT):
+				return false
+			var given := world.give_starter(id)
+			player.tell(Note.STARTER_GIVEN if given > 0 else Note.STARTER_HAS_ALL)
+			return given > 0
+		Op.SELL:
+			return item != null and _sell(world, id, index, amount)
+		Op.BUY:
+			return _buy(world, id, target, amount)
+		Op.LIST:
+			return item != null and _list(world, id, index, amount, target)
+		Op.PURCHASE:
+			return _purchase(world, id, target, amount)
+		Op.WITHDRAW:
+			return _withdraw(world, id, target)
+		Op.COLLECT:
+			return _collect(world, id, target)
+		Op.INSURE:
+			return _insure(world, id, target)
+		Op.FUND:
+			if amount <= 0 or not _is_near(world, id, TERMINAL) or not player.pay(amount):
+				return false
+			player.fund += amount
+			return true
+		Op.TRADE_ASK:
+			return _ask(world, id, target)
+		_:
+			return _act_in_trade(world, id, op, item, amount, target)
+
+
+## Ölümde kuşanılan sigortalı eşya korunur mu; ücret önce fondan, sonra bakiyeden, sorulmadan kesilir (B9 Sigorta).
+func cover(item: Item, player: WorldPlayer) -> bool:
+	if not item.is_insured:
+		return false
+	var fee := market.insurance_fee(item)
+	if player.fund + player.money < fee:
+		player.tell(Note.INSURANCE_SHORT, item.def, fee)
+		return false
+	var from_fund := mini(fee, player.fund)
+	player.fund -= from_fund
+	player.money -= fee - from_fund
+	player.tell(Note.INSURANCE_PAID, item.def, fee)
+	return true
+
+
+## Bir sonraki ölümün ücreti karşılanamıyorsa uyarır.
+func warn_if_short(player: WorldPlayer) -> void:
+	var needed := 0
+	for item in player.inventory.worn:
+		if item and item.is_insured:
+			needed += market.insurance_fee(item)
+	if needed > player.fund + player.money:
+		player.tell(Note.INSURANCE_LOW, null, needed)
+
+
+func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
+	var player := world.players[id]
+	var recipe := _recipes.by_id(recipe_id)
+	if recipe == null or (recipe.station and not _is_near(world, id, [recipe.station])):
+		return false
+	var result := Crafting.craft(recipe, player.inventory, player.practice.get(recipe.trade, 0), world.random, _balance)
+	if result != Crafting.Result.DONE:
+		player.tell(Note.NO_ROOM if result == Crafting.Result.NO_ROOM else Note.NO_MATERIAL)
+		return false
+	player.practice[recipe.trade] = player.practice.get(recipe.trade, 0) + 1
+	player.tell(Note.CRAFTED, recipe.output, recipe.count)
+	world.sync_gear(id)
+	return true
+
+
+func _upgrade(world: GameWorld, id: int, index: int) -> bool:
+	var player := world.players[id]
+	var def := player.inventory.in_bag(index).def
+	if def.station.is_empty() or not _is_near(world, id, [def.station]):
+		return false
+	var result := Crafting.upgrade(index, player.inventory, world.random, _balance)
+	var notes: Dictionary[Crafting.Result, Note] = {
+		Crafting.Result.DONE: Note.UPGRADED, Crafting.Result.BROKE: Note.UPGRADE_LOST,
+		Crafting.Result.NO_MATERIAL: Note.NO_MATERIAL, Crafting.Result.MAX_QUALITY: Note.MAX_QUALITY,
+	}
+	player.tell(notes[result], def)
+	world.sync_gear(id)
+	return result == Crafting.Result.DONE or result == Crafting.Result.BROKE
+
+
+## place: GameWorld.item_at biçiminde yer. Ücret ekonomiden silinir (B11 Para giderleri).
+func _repair(world: GameWorld, id: int, place: int) -> bool:
+	var player := world.players[id]
+	var item := world.item_at(id, place)
+	if item == null or not _is_near(world, id, REPAIRERS):
+		return false
+	if not WearRules.can_repair(item, _balance):
+		player.tell(Note.CANNOT_REPAIR, item.def)
+		return false
+	var price := WearRules.repair_price(item, Worth.as_new(item, _balance), _balance)
+	if not player.pay(price):
+		player.tell(Note.TOO_POOR, item.def, price)
+		return false
+	WearRules.repair(item, _balance)
+	player.tell(Note.REPAIRED, item.def, price)
+	world.sync_gear(id)
+	return true
+
+
+func _sell(world: GameWorld, id: int, index: int, amount: int) -> bool:
+	var player := world.players[id]
+	var item := player.inventory.in_bag(index)
+	if amount <= 0 or amount > item.count or not _is_near(world, id, MERCHANT):
+		return false
+	if item.is_starter or item.def.value <= 0:
+		player.tell(Note.NOT_TRADABLE, item.def)
+		return false
+	var price := merchant.offer_for(item, amount)
+	if price < 0 or price > merchant.budget:
+		player.tell(Note.MERCHANT_FULL if price < 0 else Note.MERCHANT_BROKE, item.def)
+		return false
+	merchant.buy(item, amount, price)
+	player.inventory.remove_from_bag(index, amount)
+	player.money += price
+	player.tell(Note.SOLD, item.def, price)
+	world.sync_gear(id)
+	_refresh_stalls(world, "merchant")
+	return true
+
+
+func _buy(world: GameWorld, id: int, def_id: int, amount: int) -> bool:
+	var player := world.players[id]
+	var def := ItemCatalog.shared(_balance).by_id(def_id)
+	if def == null or amount <= 0 or amount > def.stack or not _is_near(world, id, MERCHANT):
+		return false
+	var price := merchant.price_of(def.key, amount)
+	if price < 0:
+		return false
+	if price > player.money:
+		player.tell(Note.TOO_POOR, def, price)
+		return false
+	if not world.give(id, Item.create(def, 1.0, amount)):
+		return false
+	player.pay(price)
+	merchant.sell(def.key, amount, price)
+	player.tell(Note.BOUGHT, def, price)
+	_refresh_stalls(world, "merchant")
+	return true
+
+
+func _list(world: GameWorld, id: int, index: int, price: int, amount: int) -> bool:
+	var player := world.players[id]
+	var item := player.inventory.in_bag(index)
+	if amount <= 0 or amount > item.count or price <= 0 or price > int(_balance.num("market_rules.max_price")) \
+			or player.account.is_empty() or not _is_near(world, id, TERMINAL):
+		return false
+	if item.is_starter:
+		player.tell(Note.NOT_TRADABLE, item.def)
+		return false
+	if market.count_of(player.account) >= int(_balance.num("market_rules.max_listings")):
+		player.tell(Note.TOO_MANY_LISTINGS)
+		return false
+	var fee := market.listing_fee(price)
+	if not player.pay(fee):
+		player.tell(Note.TOO_POOR, item.def, fee)
+		return false
+	var sold := player.inventory.remove_from_bag(index, amount)
+	sold.is_insured = false
+	market.add(player.account, sold, price, world.combat.tick)
+	player.tell(Note.LISTED, sold.def, price)
+	world.sync_gear(id)
+	_refresh_stalls(world, "terminal")
+	return true
+
+
+## expected: alıcının gördüğü ilan bedeli.
+func _purchase(world: GameWorld, id: int, listing_id: int, expected: int) -> bool:
+	var player := world.players[id]
+	if not _is_near(world, id, TERMINAL):
+		return false
+	var listing := market.find(listing_id)
+	if listing == null or listing.price != expected:
+		player.tell(Note.LISTING_GONE)
+		return false
+	if listing.seller == player.account or player.account.is_empty():
+		return false
+	var total := listing.price + market.delivery_fee(listing.item)
+	if not player.pay(total):
+		player.tell(Note.TOO_POOR, listing.item.def, total)
+		return false
+	market.listings.erase(listing)
+	market.record_sale(listing)
+	_deliver(player, listing.item, world.combat.tick + CombatRules.to_ticks(_balance.num("market_rules.delivery_s")))
+	player.tell(Note.ORDERED, listing.item.def, total)
+	var seller := world.find_account(listing.seller)
+	if seller:
+		var income := market.proceeds(listing.price)
+		seller.money += income
+		seller.is_changed = true
+		if world.players.values().has(seller):
+			seller.tell(Note.SALE, listing.item.def, income)
+		else:
+			seller.income_away += income
+	_refresh_stalls(world, "terminal")
+	return true
+
+
+func _withdraw(world: GameWorld, id: int, listing_id: int) -> bool:
+	var player := world.players[id]
+	var listing := market.find(listing_id)
+	if listing == null or listing.seller != player.account or not _is_near(world, id, TERMINAL):
+		return false
+	market.listings.erase(listing)
+	_return(world, listing)
+	_refresh_stalls(world, "terminal")
+	return true
+
+
+func _collect(world: GameWorld, id: int, index: int) -> bool:
+	var player := world.players[id]
+	if index < 0 or index >= player.parcels.size() or not _is_near(world, id, TERMINAL):
+		return false
+	var parcel := player.parcels[index]
+	if parcel.ready_tick > world.combat.tick or not world.give(id, parcel.item):
+		return false
+	player.parcels.erase(parcel)
+	player.is_stall_changed = true
+	return true
+
+
+## Kurulum ücreti, eşyanın pazar ortalama değerinin beşte biridir (B9 Sigorta).
+func _insure(world: GameWorld, id: int, place: int) -> bool:
+	var player := world.players[id]
+	var item := world.item_at(id, place)
+	if item == null or item.is_insured or not item.def.is_wearable() or not _is_near(world, id, TERMINAL):
+		return false
+	if item.is_starter:
+		player.tell(Note.NOT_TRADABLE, item.def)
+		return false
+	var fee := market.insurance_fee(item)
+	if not player.pay(fee):
+		player.tell(Note.TOO_POOR, item.def, fee)
+		return false
+	item.is_insured = true
+	player.tell(Note.INSURED, item.def, fee)
+	warn_if_short(player)
+	return true
+
+
+func _return(world: GameWorld, listing: Market.Listing) -> void:
+	var seller := world.find_account(listing.seller)
+	if seller:
+		_deliver(seller, listing.item, world.combat.tick)
+		seller.tell(Note.RETURNED, listing.item.def)
+
+
+func _deliver(player: WorldPlayer, item: Item, ready_tick: int) -> void:
+	var parcel := WorldPlayer.Parcel.new()
+	parcel.item = item
+	parcel.ready_tick = ready_tick
+	player.parcels.append(parcel)
+	player.is_stall_changed = true
+
+
+## Karşılıklı istek takası açar.
+func _ask(world: GameWorld, id: int, other: int) -> bool:
+	if other == id or not world.players.has(other) or trade_of(id) or trade_of(other) or not _may_trade(world, id, other):
+		return false
+	if asks.has(other) and asks[other][0] == id:
+		asks.erase(other)
+		asks.erase(id)
+		trades.append(Trade.between(id, other))
+		_show_trade(world, trades[-1])
+		return true
+	asks[id] = [other, world.combat.tick + CombatRules.to_ticks(_balance.num("trade.ask_s"))]
+	world.players[other].tell(Note.TRADE_ASKED, null, id)
+	return true
+
+
+func _act_in_trade(world: GameWorld, id: int, op: Op, item: Item, amount: int, target: int) -> bool:
+	var trade := trade_of(id)
+	if trade == null:
+		return false
+	var done := false
+	match op:
+		Op.TRADE_OFFER:
+			done = item != null and trade.side_of(id).items.size() < int(_balance.num("trade.max_items")) and trade.offer(id, item)
+			if item and item.is_starter:
+				world.players[id].tell(Note.NOT_TRADABLE, item.def)
+		Op.TRADE_TAKE_BACK:
+			done = item != null and trade.take_back(id, item)
+		Op.TRADE_MONEY:
+			done = amount <= world.players[id].money and trade.set_money(id, amount)
+		Op.TRADE_LOCK:
+			done = trade.lock(id, target)
+		Op.TRADE_CONFIRM:
+			var is_agreed := trade.confirm(id)
+			done = trade.side_of(id).is_confirmed
+			if is_agreed:
+				_end_trade(world, trade, Note.TRADE_DONE if _exchange(world, trade) else Note.TRADE_NO_ROOM)
+				return true
+		Op.TRADE_CANCEL:
+			_end_trade(world, trade, Note.TRADE_CANCELLED)
+			return true
+	if done:
+		_show_trade(world, trade)
+	return done
+
+
+## İki envanterin kopyasında dener; ikisi de sığıyorsa birlikte değiştirir.
+func _exchange(world: GameWorld, trade: Trade) -> bool:
+	var people: Array[WorldPlayer] = []
+	var trials: Array[Inventory] = []
+	var given: Array[Array] = []
+	for side in trade.sides:
+		var player := world.players[side.id]
+		if not trade.is_sound(side.id, player.inventory, player.money):
+			return false
+		var places: Array = side.items.map(func(item: Item) -> int: return player.inventory.bag.find(item))
+		var trial := player.inventory.copy()
+		var items: Array = places.map(func(place: int) -> Item: return trial.bag[place])
+		for item: Item in items:
+			trial.bag.erase(item)
+		people.append(player)
+		trials.append(trial)
+		given.append(items)
+	for i in 2:
+		for item: Item in given[1 - i]:
+			item.is_insured = false
+			if not trials[i].take(item, false):
+				return false
+		if world.load_of(trials[i]) > world.max_load:
+			return false
+	for i in 2:
+		people[i].inventory.become(trials[i])
+		people[i].money += trade.sides[1 - i].money - trade.sides[i].money
+		world.sync_gear(trade.sides[i].id)
+	return true
+
+
+func _is_trade_alive(world: GameWorld, trade: Trade) -> bool:
+	return _may_trade(world, trade.sides[0].id, trade.sides[1].id) and trade.sides.all(func(side: Trade.Stake) -> bool:
+			return trade.is_sound(side.id, world.players[side.id].inventory, world.players[side.id].money))
+
+
+func _may_trade(world: GameWorld, a: int, b: int) -> bool:
+	var one := world.combat.fighters[a]
+	var two := world.combat.fighters[b]
+	return not (one.is_down() or two.is_down() or one.in_combat() or two.in_combat()) \
+			and one.position.distance_to(two.position) <= _trade_range
+
+
+func _end_trade(world: GameWorld, trade: Trade, note: Note) -> void:
+	trades.erase(trade)
+	_show_trade(world, trade)
+	for side in trade.sides:
+		if world.players.has(side.id):
+			world.players[side.id].tell(note)
+
+
+func _show_trade(world: GameWorld, trade: Trade) -> void:
+	for side in trade.sides:
+		if world.players.has(side.id):
+			world.players[side.id].is_trade_changed = true
+
+
+func _refresh_stalls(world: GameWorld, kind: String) -> void:
+	for player: WorldPlayer in world.players.values():
+		if player.open_station >= 0 and world.layout.stations[player.open_station].kind == kind:
+			player.is_stall_changed = true
+
+
+func _is_at(world: GameWorld, id: int, station: int) -> bool:
+	return world.combat.fighters[id].position.distance_to(world.layout.stations[station].position) <= _reach
+
+
+func _is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
+	return world.layout.station_near(world.combat.fighters[id].position, _reach, kinds) >= 0

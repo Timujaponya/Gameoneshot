@@ -15,10 +15,31 @@ var weapon := ""
 var damage_factor := 1.0
 var armor := 0.0
 var material := ""
+## Zırhın hareket cezası payı (B3 Kaçış); taşınan ağırlık kg'dır.
 var weight := 0.0
+var kg := 0.0
+## Çantada kapladığı kareler.
+var grid := Vector2i.ONE
+var stack := 1
+## Temel değer; fiyatlar bundan çıkar (B11).
+var value := 0
+## Sağlam eşyanın dayanıklılık puanı; 0 ise aşınmaz (4.1-3).
+var toughness := 0.0
+## Hızlandırdığı toplama işi ("mining"), yoksa boş.
+var tool := ""
+## Kalitesinin artırılabildiği yer.
+var station := ""
 ## Sargının bir bölge yarasını azalttığı miktar; 0 ise tedavi eşyası değildir.
 var heals_wound := 0.0
+## potions.kinds içindeki ad.
+var potion := ""
+## Arazide acil onarım yapar (9.57).
+var repairs := false
 
 
 func is_wearable() -> bool:
 	return slot != Slot.NONE
+
+
+func wears_out() -> bool:
+	return toughness > 0.0

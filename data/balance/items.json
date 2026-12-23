@@ -1,23 +1,91 @@
 {
   "items": {
-    "_kural": "B2 zırh bölgeleri, 9.17, 9.27 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: taşıma ağırlığı payı, 1 en ağır takım",
-    "worn_sword": { "name": "Körelmiş kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.0 },
-    "steel_sword": { "name": "Çelik kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.15 },
-    "warden_blade": { "name": "Bekçinin kılıcı", "slot": "weapon", "weapon": "greatsword", "damage_factor": 1.0 },
-    "leather_hood": { "name": "Deri başlık", "slot": "head", "armor": 8, "material": "leather", "weight": 0.03 },
-    "leather_vest": { "name": "Deri yelek", "slot": "torso", "armor": 16, "material": "leather", "weight": 0.15 },
-    "leather_bracers": { "name": "Deri kolluk", "slot": "arms", "armor": 6, "material": "leather", "weight": 0.04 },
-    "leather_greaves": { "name": "Deri dizlik", "slot": "legs", "armor": 8, "material": "leather", "weight": 0.06 },
-    "warden_helm": { "name": "Bekçinin miğferi", "slot": "head", "armor": 18, "material": "plate", "weight": 0.09 },
-    "warden_cuirass": { "name": "Bekçinin göğüs zırhı", "slot": "torso", "armor": 26, "material": "plate", "weight": 0.32 },
-    "warden_gauntlets": { "name": "Bekçinin eldivenleri", "slot": "arms", "armor": 14, "material": "plate", "weight": 0.11 },
-    "warden_greaves": { "name": "Bekçinin baldırlıkları", "slot": "legs", "armor": 17, "material": "plate", "weight": 0.16 },
-    "bandage": { "name": "Sargı bezi", "heals_wound": 0.6 },
-    "essence_shard": { "name": "Öz kırığı" }
+    "_kural": "B2 zırh bölgeleri, 9.17, 9.27, 4.1-3, B19 (ÖNERİ). slot: weapon/head/torso/arms/legs; yoksa kuşanılmaz. weight: zırhın hareket cezası payı, 1 en ağır takım. kg: taşıma ağırlığı. grid: çantada [en, boy]. stack: bir yığındaki en çok adet. value: temel değer, para. toughness: sağlam eşyanın dayanıklılık puanı. tool: hızlandırdığı toplama işi. station: kalite artırımının yapıldığı yer",
+    "worn_sword": { "name": "Körelmiş kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.0, "kg": 1.8, "grid": [1, 3], "value": 8, "toughness": 120, "station": "forge" },
+    "steel_sword": { "name": "Çelik kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.15, "kg": 1.8, "grid": [1, 3], "value": 95, "toughness": 180, "station": "forge" },
+    "warden_blade": { "name": "Bekçinin kılıcı", "slot": "weapon", "weapon": "greatsword", "damage_factor": 1.0, "kg": 4.5, "grid": [2, 4], "value": 260, "toughness": 240, "station": "forge" },
+    "leather_hood": { "name": "Deri başlık", "slot": "head", "armor": 8, "material": "leather", "weight": 0.03, "kg": 0.8, "grid": [2, 1], "value": 22, "toughness": 90, "station": "bench" },
+    "leather_vest": { "name": "Deri yelek", "slot": "torso", "armor": 16, "material": "leather", "weight": 0.15, "kg": 4.0, "grid": [2, 2], "value": 45, "toughness": 120, "station": "bench" },
+    "leather_bracers": { "name": "Deri kolluk", "slot": "arms", "armor": 6, "material": "leather", "weight": 0.04, "kg": 1.0, "grid": [2, 1], "value": 20, "toughness": 90, "station": "bench" },
+    "leather_greaves": { "name": "Deri dizlik", "slot": "legs", "armor": 8, "material": "leather", "weight": 0.06, "kg": 2.0, "grid": [2, 1], "value": 26, "toughness": 90, "station": "bench" },
+    "iron_helm": { "name": "Demir miğfer", "slot": "head", "armor": 14, "material": "plate", "weight": 0.08, "kg": 2.5, "grid": [2, 2], "value": 80, "toughness": 160, "station": "forge" },
+    "iron_cuirass": { "name": "Demir göğüs zırhı", "slot": "torso", "armor": 22, "material": "plate", "weight": 0.28, "kg": 10.0, "grid": [2, 3], "value": 170, "toughness": 200, "station": "forge" },
+    "warden_helm": { "name": "Bekçinin miğferi", "slot": "head", "armor": 18, "material": "plate", "weight": 0.09, "kg": 3.0, "grid": [2, 2], "value": 150, "toughness": 200, "station": "forge" },
+    "warden_cuirass": { "name": "Bekçinin göğüs zırhı", "slot": "torso", "armor": 26, "material": "plate", "weight": 0.32, "kg": 12.0, "grid": [2, 3], "value": 280, "toughness": 260, "station": "forge" },
+    "warden_gauntlets": { "name": "Bekçinin eldivenleri", "slot": "arms", "armor": 14, "material": "plate", "weight": 0.11, "kg": 3.0, "grid": [2, 1], "value": 130, "toughness": 200, "station": "forge" },
+    "warden_greaves": { "name": "Bekçinin baldırlıkları", "slot": "legs", "armor": 17, "material": "plate", "weight": 0.16, "kg": 5.0, "grid": [2, 2], "value": 160, "toughness": 200, "station": "forge" },
+    "bandage": { "name": "Sargı bezi", "heals_wound": 0.6, "kg": 0.1, "grid": [1, 1], "stack": 5, "value": 8 },
+    "small_potion": { "name": "Küçük can iksiri", "potion": "small_potion", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 14 },
+    "large_potion": { "name": "Büyük can iksiri", "potion": "large_potion", "kg": 0.6, "grid": [1, 2], "stack": 3, "value": 48 },
+    "stamina_tonic": { "name": "Soluk iksiri", "potion": "stamina_tonic", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 16 },
+    "repair_kit": { "name": "Onarım takımı", "repairs": true, "kg": 0.8, "grid": [1, 1], "stack": 5, "value": 14 },
+    "iron_pickaxe": { "name": "Demir kazma", "tool": "mining", "kg": 2.5, "grid": [2, 2], "value": 34, "toughness": 60, "station": "forge" },
+    "iron_axe": { "name": "Demir balta", "tool": "woodcutting", "kg": 2.2, "grid": [2, 2], "value": 34, "toughness": 60, "station": "forge" },
+    "iron_ore": { "name": "Demir cevheri", "kg": 2.0, "grid": [1, 1], "stack": 10, "value": 4 },
+    "iron_ingot": { "name": "Demir külçe", "kg": 1.5, "grid": [1, 1], "stack": 10, "value": 14 },
+    "wood": { "name": "Kereste", "kg": 1.5, "grid": [1, 2], "stack": 10, "value": 3 },
+    "herb": { "name": "Kanotu", "kg": 0.1, "grid": [1, 1], "stack": 20, "value": 3 },
+    "hide": { "name": "Ham post", "kg": 1.0, "grid": [1, 1], "stack": 10, "value": 6 },
+    "essence_shard": { "name": "Öz kırığı", "kg": 0.1, "grid": [1, 1], "stack": 10, "value": 20 }
   },
   "bag": {
-    "_kural": "Aşama 4'te ızgara ve ağırlık gelene dek basit çanta (ÖNERİ)",
-    "size": 12
+    "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",
+    "grid": [8, 6],
+    "capacity_kg": 36.0,
+    "max_load": 2.0,
+    "dodge_distance_penalty": 0.15,
+    "dodge_cost_penalty": 0.15,
+    "sprint_cost_penalty": 0.25,
+    "over_speed": 0.9,
+    "min_speed": 0.3
+  },
+  "quality": {
+    "_kural": "B12 Üretim, B10 Onarım ve geliştirme (ÖNERİ). names sırası kalite 0-3. power: seviye başına hasar ve zırh payı; toughness, worth: seviye başına dayanıklılık ve değer payı. craft_max: üretimle ulaşılan en yüksek kalite. luck: iyi işçiliğin bir kalite fazla çıkma olasılığı; skilled_at: bu kadar üretimden sonra bir kalite üstün",
+    "names": ["Sıradan", "İyi", "Seçkin", "Üstat işi"],
+    "power": 0.05,
+    "toughness": 0.15,
+    "worth": 0.6,
+    "craft_max": 2,
+    "luck": 0.12,
+    "skilled_at": 25,
+    "upgrade_material": { "forge": "iron_ingot", "bench": "hide" },
+    "upgrade_count": [2, 4, 6],
+    "critical_from": 2,
+    "critical_success": 0.6
+  },
+  "condition": {
+    "_kural": "4.1-3, 9.37-9.39, 9.57 (ÖNERİ). Üç durum: sağlam, hasarlı, kırık. damaged_below: bu oranın altı hasarlı, 0 kırıktır. weapon, armor: durumların etkisi. *_wear: dayanıklılık puanı. ceiling_loss: tam onarımın tavandan düşürdüğü. patch_*: acil onarım; her yenisi patch_decay kadar az verir ve tavanı patch_growth kadar fazla düşürür",
+    "names": ["sağlam", "hasarlı", "kırık"],
+    "damaged_below": 0.4,
+    "weapon": [1.0, 0.85, 0.4],
+    "armor": [1.0, 0.8, 0.3],
+    "hit_wear": 1.0,
+    "blocked_wear": 1.5,
+    "wall_wear": 3.0,
+    "guard_wear": 1.5,
+    "armor_wear_per_damage": 0.2,
+    "gather_wear": 1.0,
+    "ceiling_loss": 0.08,
+    "ceiling_min": 0.25,
+    "patch_gain": 0.3,
+    "patch_decay": 0.7,
+    "patch_ceiling_loss": 0.05,
+    "patch_growth": 0.6,
+    "repair_cost": 0.3
+  },
+  "potions": {
+    "_kural": "9.18, 9.19, 9.20 (ÖNERİ). slow: 1 yürürken içilir, 2 yavaşlatır ve darbeyle kesilir. over_s: etkinin yayıldığı süre. Aynı category bekleme süresini ve toleransı paylaşır. tolerance_cut: tam toleransta etkinin azalan payı; sick_above üstünde içmek öz yorgunluğu verir",
+    "slow_speed": [1.0, 0.75, 0.35],
+    "cooldown_s": 12.0,
+    "tolerance_decay_per_s": 0.004,
+    "tolerance_cut": 0.6,
+    "sick_above": 0.6,
+    "sick_s": 20.0,
+    "kinds": {
+      "small_potion": { "category": "heal", "amount": 25, "drink_s": 0.8, "slow": 1, "over_s": 1.5, "tolerance": 0.2 },
+      "large_potion": { "category": "heal", "amount": 65, "drink_s": 2.2, "slow": 2, "over_s": 8.0, "tolerance": 0.35 },
+      "stamina_tonic": { "category": "stamina", "amount": 60, "drink_s": 0.8, "slow": 1, "over_s": 3.0, "tolerance": 0.25 }
+    }
   },
   "world_objects": {
     "_kural": "4.1-2 ömür ve bölge sınırı (AÇIK, varsayım V-22). item ömrü loot.despawn_s aralığıdır",
@@ -30,7 +98,7 @@
   "loot_pools": {
     "_kural": "B10 Sabit havuz (ÖNERİ). items: [eşya, olasılık]. gear_chance: kendi zırh ve silahının düşme olasılığı; gear_toughness: canın bu oranı kadar bölgesel hasar parçayı parçalar",
     "ghoul": {
-      "items": [["bandage", 0.35], ["leather_hood", 0.15], ["leather_vest", 0.08], ["steel_sword", 0.08], ["essence_shard", 0.25]]
+      "items": [["hide", 0.7], ["bandage", 0.35], ["leather_hood", 0.15], ["leather_vest", 0.08], ["steel_sword", 0.08], ["essence_shard", 0.25]]
     },
     "warden": {
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5]],

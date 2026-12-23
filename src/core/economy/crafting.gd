@@ -1,0 +1,71 @@
+class_name Crafting
+extends RefCounted
+## Üretim ve kalite artırımı (B12, B10). Şartlar sağlanınca üretim garantilidir; malzeme ve yer yoksa hiçbir şey harcanmaz.
+
+enum Result { DONE, NO_MATERIAL, NO_ROOM, MAX_QUALITY, BROKE }
+
+
+## Malzeme ve ustalığın garanti ettiği en düşük kalite. quality_sum: harcananların kalite toplamı.
+static func floor_quality(quality_sum: int, amount: int, practice: int, balance: Node) -> int:
+	var skill := 1 if practice >= int(balance.num("quality.skilled_at")) else 0
+	return mini(quality_sum / amount + skill, int(balance.num("quality.craft_max")))
+
+
+static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int, random: RandomNumberGenerator,
+		balance: Node) -> Result:
+	var trial := inventory.copy()
+	var is_gear := recipe.output.wears_out()
+	var quality_sum := 0
+	var amount := 0
+	for i in recipe.inputs.size():
+		var quality := trial.consume(recipe.inputs[i], recipe.amounts[i], is_gear)
+		if quality < 0:
+			return Result.NO_MATERIAL
+		quality_sum += quality
+		amount += recipe.amounts[i]
+	var made := Item.create(recipe.output, 1.0, recipe.count)
+	if is_gear:
+		made.quality = floor_quality(quality_sum, amount, practice, balance)
+	else:
+		# Ara malzeme iyi malzemenin kalitesini taşır; ustalık ve şans yalnızca bitmiş takımda sayılır.
+		made.quality = quality_sum / amount
+	if not trial.take(made, false):
+		return Result.NO_ROOM
+	# İyi işçilik ve sınırlı rastlantı (B12): yalnızca yukarı, en çok bir kalite.
+	if is_gear and random.randf() < balance.num("quality.luck"):
+		made.quality = mini(made.quality + 1, int(balance.num("quality.craft_max")))
+	inventory.become(trial)
+	return Result.DONE
+
+
+static func upgrade_material(item: Item, balance: Node) -> ItemDef:
+	if item.def.station.is_empty():
+		return null
+	return ItemCatalog.shared(balance).by_key(balance.text("quality.upgrade_material." + item.def.station))
+
+
+static func upgrade_count(item: Item, balance: Node) -> int:
+	var counts: Array = balance.list("quality.upgrade_count")
+	return int(counts[item.quality]) if item.quality < counts.size() else 0
+
+
+## Son basamak kritik geliştirmedir ve eşyayı yok edebilir (B10); öncesi garantilidir.
+static func is_critical(item: Item, balance: Node) -> bool:
+	return item.quality >= int(balance.num("quality.critical_from"))
+
+
+static func upgrade(index: int, inventory: Inventory, random: RandomNumberGenerator, balance: Node) -> Result:
+	var trial := inventory.copy()
+	var item := trial.in_bag(index)
+	var needed := upgrade_count(item, balance)
+	if needed == 0:
+		return Result.MAX_QUALITY
+	if trial.consume(upgrade_material(item, balance), needed) < 0:
+		return Result.NO_MATERIAL
+	var is_lost: bool = is_critical(item, balance) and random.randf() >= balance.num("quality.critical_success")
+	if is_lost:
+		trial.bag.erase(item)
+	else:
+		item.quality += 1
+	inventory.become(trial)
+	return Result.BROKE if is_lost else Result.DONE

@@ -30,8 +30,18 @@ func _init(balance: Node) -> void:
 			def.armor = balance.num(path + "armor")
 			def.material = balance.text(path + "material")
 			def.weight = balance.num(path + "weight")
-		if balance.has_value(path + "heals_wound"):
-			def.heals_wound = balance.num(path + "heals_wound")
+		for field: String in ["heals_wound", "toughness", "kg"]:
+			if balance.has_value(path + field):
+				def.set(field, balance.num(path + field))
+		for field: String in ["tool", "potion", "station"]:
+			if balance.has_value(path + field):
+				def.set(field, balance.text(path + field))
+		def.value = int(balance.num(path + "value"))
+		var grid: Array = balance.list(path + "grid")
+		def.grid = Vector2i(grid[0], grid[1])
+		if balance.has_value(path + "stack"):
+			def.stack = int(balance.num(path + "stack"))
+		def.repairs = balance.has_value(path + "repairs")
 		_defs.append(def)
 		_ids[key] = def.id
 
@@ -39,6 +49,10 @@ func _init(balance: Node) -> void:
 ## Bilinmeyen numarada null: ağdan gelen numaraya güvenilmez.
 func by_id(id: int) -> ItemDef:
 	return _defs[id] if id > 0 and id < _defs.size() else null
+
+
+func has_key(key: String) -> bool:
+	return _ids.has(key)
 
 
 func by_key(key: String) -> ItemDef:

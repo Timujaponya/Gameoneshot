@@ -52,7 +52,7 @@ func test_windup_cancel_costs_extra_and_closes() -> void:
 	run(1, command(Press.DODGE))
 	check_eq(a.action, Action.DODGE, "erken iptal")
 	check_near(a.stamina, 100.0 - attack.stamina_cost - player_def.cancel_cost
-			- FighterStep.dodge_cost(player_def, rules), "iptal maliyeti")
+			- FighterStep.dodge_cost(a, player_def, rules), "iptal maliyeti")
 	setup(3.0)
 	put_in_attack(a, "overhead", attack.cancel_windup_ticks)
 	run(1, command(Press.DODGE))

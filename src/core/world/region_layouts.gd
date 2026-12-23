@@ -58,7 +58,7 @@ static func vale() -> RegionLayout:
 	terrain.flatten(stone, 6.0, 1.5)
 	terrain.flatten(ruin, 17.0, 2.0)
 
-	_build_town(arena, town)
+	_build_town(layout, town)
 	_build_ruin(arena, ruin)
 	town.y = arena.base_height(town.x, town.z)
 	stone.y = arena.base_height(stone.x, stone.z)
@@ -93,7 +93,38 @@ static func vale() -> RegionLayout:
 			arena.add_on_ground(at.x, at.z, Vector3(1.6 + size * 2.4, 1.6 + size * 2.0, 1.4 + size * 1.6), yaw, "rock")
 		else:
 			arena.add_on_ground(at.x, at.z, Vector3(0.5, 5.0 + size * 3.0, 0.5), yaw, "tree")
+	_add_sites(layout, clear)
 	return layout
+
+
+## Damar kayanın, kereste ağacın dibinde, kanotu açıktadır. Engel değildirler; yalnızca toplanır (B17 Kaynaklar).
+static func _add_sites(layout: RegionLayout, taken: Array[Vector4]) -> void:
+	var arena := layout.arena
+	var count: Dictionary[String, int] = {}
+	for box: CombatArena.Box in arena.boxes:
+		var kind := "iron" if box.look == "rock" else ("timber" if box.look == "tree" else "")
+		if kind.is_empty() or count.get(kind, 0) >= 24:
+			continue
+		var angle := box.yaw * 5.0
+		var out := maxf(box.size.x, box.size.z) * 0.72 + 0.5
+		var at := Vector2(box.center.x + cos(angle) * out, box.center.z + sin(angle) * out)
+		if _is_open(arena, at):
+			layout.add_site(kind, at.x, at.y)
+			count[kind] = count.get(kind, 0) + 1
+	var random := RandomNumberGenerator.new()
+	random.seed = 411
+	while count.get("herb", 0) < 24:
+		var at := Vector2(random.randf_range(-74, 74), random.randf_range(-74, 74))
+		if _is_open(arena, at) and not taken.slice(0, 3).any(func(disc: Vector4) -> bool:
+				return Vector2(at.x - disc.x, at.y - disc.z).length() < disc.w):
+			layout.add_site("herb", at.x, at.y)
+			count["herb"] = count.get("herb", 0) + 1
+
+
+## Yanında durulabilecek kadar boş mu.
+static func _is_open(arena: CombatArena, at: Vector2) -> bool:
+	var point := Vector3(at.x, arena.base_height(at.x, at.y), at.y)
+	return absf(at.x) < 77.0 and absf(at.y) < 77.0 and arena.push_out(point, 0.45, 1.8).distance_to(point) < 0.01
 
 
 static func _disc(at: Vector3, radius: float) -> Vector4:
@@ -101,9 +132,22 @@ static func _disc(at: Vector3, radius: float) -> Vector4:
 
 
 ## Dört yapı ve doğuya açılan bir çit.
-static func _build_town(arena: CombatArena, at: Vector3) -> void:
+static func _build_town(layout: RegionLayout, at: Vector3) -> void:
+	var arena := layout.arena
 	for house: Vector3 in [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]:
 		arena.add_on_ground(at.x + house.x, at.z + house.z, Vector3(5, 3.4, 4), house.x * 0.13, "house")
+	# Ortak üretim alanı ve pazar (B12, 4.1-1); meydanın çevresinde, doğuş yerlerinin dışında.
+	for entry: Array in [
+		["forge", "Örs ve ocak", Vector3(5.5, 0, -6.5), Vector3(1.5, 1.4, 1.0)],
+		["bench", "Tezgâh", Vector3(1.5, 0, -8.0), Vector3(1.8, 1.35, 0.9)],
+		["cauldron", "Kazan", Vector3(-7.5, 0, 1.5), Vector3(1.0, 1.3, 1.0)],
+		["merchant", "Tüccar Mera", Vector3(-2.0, 0, 8.0), Vector3(2.4, 1.4, 0.9)],
+		["terminal", "Pazar terminali", Vector3(8.0, 0, 4.0), Vector3(1.0, 2.8, 0.6)],
+	]:
+		var out: Vector3 = entry[2]
+		var spot := at + out
+		arena.add_on_ground(spot.x, spot.z, entry[3], atan2(-out.x, -out.z), entry[0])
+		layout.add_station(entry[0], entry[1], spot)
 	for i in 14:
 		var angle := deg_to_rad(20.0 + i * 24.0)
 		if i == 0 or i == 13:

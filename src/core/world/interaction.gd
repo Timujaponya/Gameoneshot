@@ -2,16 +2,20 @@ class_name Interaction
 extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
-enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP }
+enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER }
+
+## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
+const STATION_EXTRA := 0.6
 
 var kind := Kind.NONE
-## Savaşçı, nesne veya ruh bağı noktası numarası.
+## Savaşçı, nesne, ruh bağı noktası, iş yeri veya damar numarası.
 var target := -1
 
 
-## Etkileşim tuşunun yapacağı iş: önce yaralıya yardım, sonra ganimet, sonra ruh bağı.
+## Etkileşim tuşunun yapacağı iş: önce yaralıya yardım, sonra ganimet, iş yeri, kaynak, ruh bağı.
 static func for_interact(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dictionary[int, FighterDef],
-		objects: Dictionary[int, WorldObject], bind_points: Array[RegionLayout.BindPoint], reach: float) -> Interaction:
+		objects: Dictionary[int, WorldObject], veins: Dictionary[int, ResourceNodes.Vein], layout: RegionLayout,
+		reach: float) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
@@ -28,8 +32,19 @@ static func for_interact(me: FighterState, fighters: Dictionary[int, FighterStat
 			best_distance = distance
 	if best >= 0:
 		return _create(Kind.LOOT, best)
-	for i in bind_points.size():
-		if me.position.distance_to(bind_points[i].position) < reach + 0.6:
+	var station := layout.station_near(me.position, reach + STATION_EXTRA)
+	if station >= 0:
+		return _create(Kind.STATION, station)
+	best_distance = reach
+	for site in veins:
+		var distance := me.position.distance_to(layout.sites[site].position)
+		if distance < best_distance:
+			best = site
+			best_distance = distance
+	if best >= 0:
+		return _create(Kind.GATHER, best)
+	for i in layout.bind_points.size():
+		if me.position.distance_to(layout.bind_points[i].position) < reach + 0.6:
 			return _create(Kind.BIND, i)
 	return Interaction.new()
 

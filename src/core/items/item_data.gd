@@ -1,0 +1,42 @@
+class_name ItemData
+extends RefCounted
+## Eşyanın kalıcı kayıttaki biçimi. Tür, sürümle değişebilen numarayla değil anahtarla yazılır.
+
+
+static func write(item: Item) -> Dictionary:
+	var data := {"key": item.def.key, "count": item.count, "cell": [item.cell.x, item.cell.y]}
+	if item.quality != 0:
+		data.quality = item.quality
+	if item.def.wears_out():
+		data.merge({"durability": item.durability, "ceiling": item.ceiling, "patches": item.patches})
+	if item.is_starter:
+		data.starter = true
+	if item.is_insured:
+		data.insured = true
+	return data
+
+
+## Kaldırılmış bir eşya türünde null.
+static func read(data: Dictionary, catalog: ItemCatalog) -> Item:
+	if not catalog.has_key(data.key):
+		push_warning("Kayıttaki eşya artık yok: %s" % data.key)
+		return null
+	var item := Item.create(catalog.by_key(data.key), data.get("durability", 1.0), int(data.count))
+	item.cell = Vector2i(int(data.cell[0]), int(data.cell[1]))
+	item.quality = int(data.get("quality", 0))
+	item.ceiling = data.get("ceiling", 1.0)
+	item.patches = int(data.get("patches", 0))
+	item.is_starter = data.get("starter", false)
+	item.is_insured = data.get("insured", false)
+	return item
+
+
+static func write_all(items: Array[Item]) -> Array:
+	return items.map(func(item: Item) -> Variant: return write(item) if item else null)
+
+
+static func read_all(rows: Array, catalog: ItemCatalog) -> Array[Item]:
+	var items: Array[Item] = []
+	for row: Variant in rows:
+		items.append(read(row, catalog) if row else null)
+	return items

@@ -6,6 +6,8 @@ extends CombatStage
 const RETRY_S := 2.0
 const MAX_RETRIES := 8
 const MAX_FIRST_TRIES := 2
+## Aynı bilgisayardan açılabilecek pencere sayısı kadar kimlik yeri denenir.
+const MAX_SLOTS := 4
 const HELP := """WASD  yürü        Shift  koş
 Fare  bakış yönü
 Sol tık  hafif saldırı (3'lü zincir)
@@ -13,9 +15,11 @@ R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
 F  zıpla        V  kamera değiştir
-E  al, bağlan; basılı: yardım et
+E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
-I  çanta        Tekerlek  yakınlaştır
+I  çanta        C  elde üretim
+T  takas        1, 2  can, soluk iksiri
+Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
 const CLOAKS: Array[Color] = [
@@ -26,13 +30,20 @@ var client: MatchClient
 
 var _options := LaunchOptions.current
 var _token: PackedByteArray
+var _slot := 1
+## Kayıtlı kimlik kullanımdaysa bir kez beklenir: az önce kapanan pencere olabilir.
+var _has_waited := false
 var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
+var _had_panel := false
 var _bot: DummyBrain
 var _explorer: ExplorerBot
+var _trader: TraderBot
+var _told: Dictionary[String, int] = {}
 var _objects := ObjectViews.new()
 var _telegraphs := Telegraphs.new()
+var _veins := VeinViews.new()
 var _map_name := ""
 var _reach := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
@@ -44,22 +55,25 @@ var _counts: Dictionary[int, int] = {}
 func _ready() -> void:
 	add_child(_objects)
 	add_child(_telegraphs)
+	add_child(_veins)
 	_reach = Balance.num("world_objects.reach")
-	_hud.bag.asked.connect(func(op: GameWorld.Op, index: int) -> void:
-		if client:
-			client.request(op, index))
+	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked]:
+		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
+			if client:
+				client.request(op, index, amount, target))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
 		add_child(host)
 		if not host.open(_options):
-			_leave("%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % _options.port)
+			_leave(host.problem)
 			return
 		_options.address = "127.0.0.1"
 	if _options.is_bot:
 		_bot = DummyBrain.new(Balance, Vector3.ZERO)
 		_bot.set_mode(DummyBrain.Mode.SWING if _options.is_host else DummyBrain.Mode.FIGHT)
 	_camera.snap_to(Vector3.ZERO, 0.0)
+	_token = Identity.recall(Identity.key_for(_options, _slot))
 	_connect()
 
 
@@ -69,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	if _options.quit_after_s > 0.0 and _elapsed >= _options.quit_after_s:
 		print("ÖZET istemci %d " % player_id, ServerHost.summary(_counts),
 				" tepki=%dms düzeltme=%.2fm" % [roundi(client.response_time * 1000.0) if client else -1,
-				client.correction.length() if client else 0.0])
+				client.correction.length() if client else 0.0], "" if _trader == null else " para=%d %s" % [client.belongings.money, _told])
 		get_tree().quit()
 		return
 	if client == null:
@@ -100,17 +114,94 @@ func _process(delta: float) -> void:
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
 		_objects.show_objects(client.objects, client.shown, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs)
+		_veins.show_veins(client.veins, client.layout.sites)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_bag") or (_hud.bag.visible and event.is_action_pressed(&"release_mouse")):
-		_hud.bag.visible = not _hud.bag.visible
-		if _hud.bag.visible:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		else:
-			_grab_mouse()
-	elif not _hud.bag.visible or event is InputEventKey:
+	if event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
+		_toggle_panels(not _hud.has_open_panel())
+	elif client and client.phase == MatchClient.Phase.PLAYING and client.shown.has(player_id) and _ask_by_key(event):
+		pass
+	elif not _hud.has_open_panel() or event is InputEventKey:
 		super(event)
+
+
+## İletiyle yapılan işlerin tuşları. Tuş bunlardan biri değilse false.
+func _ask_by_key(event: InputEvent) -> bool:
+	var me := client.shown[player_id]
+	if event.is_action_pressed(&"interact"):
+		var job := _job_here(me)
+		if job.kind != Interaction.Kind.STATION or _hud.has_open_panel():
+			return false
+		client.request(GameWorld.Op.OPEN, -1, 0, job.target)
+	elif event.is_action_pressed(&"craft"):
+		if not _hud.has_open_panel():
+			_hud.stall.is_portable = true
+			_toggle_panels(true)
+	elif event.is_action_pressed(&"trade"):
+		var other := _player_near(me)
+		if other != 0:
+			client.request(GameWorld.Op.TRADE_ASK, -1, 0, other)
+			_hud.add_news("Takas isteği gönderildi")
+	elif event.is_action_pressed(&"quick_heal") or event.is_action_pressed(&"quick_stamina"):
+		var category := "heal" if event.is_action_pressed(&"quick_heal") else "stamina"
+		client.request(GameWorld.Op.USE, client.belongings.bag.find_custom(func(item: Item) -> bool:
+			return item.def.potion != "" and Balance.text("potions.kinds.%s.category" % item.def.potion) == category))
+	else:
+		return false
+	return true
+
+
+func _toggle_panels(is_open: bool) -> void:
+	_hud.bag.visible = is_open
+	if not is_open:
+		_hud.stall.is_portable = false
+		if client and client.stall.kind:
+			client.request(GameWorld.Op.CLOSE)
+			client.stall = NetMessages.Stall.new()
+		if client and client.trade.partner != 0:
+			client.request(GameWorld.Op.TRADE_CANCEL)
+			client.trade = NetMessages.TradeView.new()
+	_show_panels()
+
+
+## İçerik değişince panelleri yeniler; fare açık panele geçer, son panel kapanınca kameraya döner.
+func _show_panels() -> void:
+	var station := client.stall.station if client else NetMessages.Stall.CLOSED
+	if client:
+		_hud.show_purse(client.belongings.money)
+		_hud.bag.stall = client.stall
+		_hud.bag.trade = client.trade
+		_hud.bag.show_belongings(client.belongings)
+		_hud.stall.show_stall(client.stall, client.layout.stations[station].name if client.stall.kind else "", client.belongings)
+		_hud.trade.show_trade(client.trade, client.belongings)
+		if _hud.trade.visible:
+			_hud.stall.visible = false
+		if _hud.trade.visible or _hud.stall.visible:
+			_hud.bag.visible = true
+	if _options.is_bot:
+		return
+	if _hud.has_open_panel():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif _had_panel:
+		_grab_mouse()
+	_had_panel = _hud.has_open_panel()
+
+
+## Takas edilebilecek en yakın ayaktaki oyuncu; yoksa 0.
+func _player_near(me: FighterState) -> int:
+	var best := 0
+	var best_distance := Balance.num("trade.range") * 0.9
+	for id in client.shown:
+		var other := client.shown[id]
+		if id != player_id and id < Creatures.FIRST_ID and not other.is_down() and other.position.distance_to(me.position) < best_distance:
+			best = id
+			best_distance = other.position.distance_to(me.position)
+	return best
+
+
+func _job_here(me: FighterState) -> Interaction:
+	return Interaction.for_interact(me, client.shown, client.world.defs, client.objects, client.veins, client.layout, _reach)
 
 
 func _exit_tree() -> void:
@@ -122,11 +213,13 @@ func _exit_tree() -> void:
 func _read_input() -> CombatInput:
 	if not _options.is_bot:
 		var input := _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
-		if _hud.bag.visible:
+		if _hud.has_open_panel():
 			# Çanta açıkken fare çantanındır; yürünebilir ama vurulmaz.
 			input.buttons &= CombatInput.Press.SPRINT
 		return input
 	var me := client.shown.get(player_id, client.world.fighters[player_id]) as FighterState
+	if _trader:
+		return _trader.think(client)
 	if _explorer:
 		return _explorer.think(me, client.shown, client.world.defs, client.objects, client.layout.arena)
 	for other in client.shown:
@@ -150,7 +243,12 @@ func _connect() -> void:
 	client.joined.connect(_on_joined)
 	client.rejected.connect(_on_rejected)
 	client.disconnected.connect(_retry)
-	client.belongings_changed.connect(_on_belongings_changed)
+	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed]:
+		changed.connect(_show_panels)
+	client.told.connect(func(message: WorldPlayer.Message) -> void:
+		var note: String = WorldPlayer.Note.find_key(message.note)
+		_told[note] = _told.get(note, 0) + 1
+		_hud.add_news(News.text_of(message)))
 	_hud.show_notice("%s adresine bağlanılıyor..." % _options.address if _retries == 0 else "Bağlantı koptu, yeniden deneniyor...")
 
 
@@ -162,8 +260,10 @@ func _on_joined() -> void:
 		_set_up_stage(client.layout)
 		if _options.is_bot and not client.layout.camps.is_empty():
 			_explorer = ExplorerBot.new(Balance, _bot_route())
+			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_retries = 0
 	_token = client.token
+	Identity.remember(Identity.key_for(_options, _slot), _token)
 	player_id = client.id
 	_feedback.listener_id = player_id
 	_was_down = true
@@ -180,11 +280,15 @@ func _bot_route() -> Array[Vector3]:
 	return route
 
 
-func _on_belongings_changed() -> void:
-	_hud.bag.show_belongings(client.belongings, int(Balance.num("bag.size")))
-
-
 func _on_rejected(reason: NetMessages.Reject) -> void:
+	if reason == NetMessages.Reject.IN_USE and _slot < MAX_SLOTS:
+		if _has_waited and player_id == 0:
+			_slot += 1
+			_token = Identity.recall(Identity.key_for(_options, _slot))
+		_has_waited = true
+		_retries = 0
+		_retry()
+		return
 	_leave("Sunucu dolu." if reason == NetMessages.Reject.FULL else "Sunucunun sürümü farklı. İki taraf da aynı sürümü açmalı.")
 
 
@@ -228,11 +332,9 @@ func _show_status() -> void:
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
 	var me := client.shown[player_id]
-	if me.is_down() and _hud.bag.visible:
+	if me.is_down() and _hud.has_open_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
-		_hud.bag.visible = false
-		if not _options.is_bot:
-			_grab_mouse()
+		_toggle_panels(false)
 	_hud.show_region(client.layout.place_name_at(me.position), client.zone)
 	_hud.show_prompt(_prompt(me))
 
@@ -247,7 +349,7 @@ func _prompt(me: FighterState) -> String:
 		var has_bandage := client.belongings.bag.any(func(item: Item) -> bool: return item.def.heals_wound > 0.0)
 		var hope := "E (basılı): toparlan" if not is_heavy else ("E (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
 		return "Yere düştün. Kan kaybı: %d sn\n%s     G (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
-	var job := Interaction.for_interact(me, client.shown, world.defs, client.objects, client.layout.bind_points, _reach)
+	var job := _job_here(me)
 	match job.kind:
 		Interaction.Kind.HELP:
 			return "E (basılı): yardım et     G (basılı): bitir"
@@ -258,4 +360,13 @@ func _prompt(me: FighterState) -> String:
 		Interaction.Kind.BIND:
 			if client.belongings.bound != job.target:
 				return "E: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
+		Interaction.Kind.STATION:
+			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
+		Interaction.Kind.GATHER:
+			var kind := client.layout.sites[job.target].kind
+			var vein := client.veins[job.target]
+			return "E (basılı): topla, %s%s  (%d kaldı)" % ["iyi " if vein.is_rich else "",
+					ItemCatalog.shared(Balance).by_key(Balance.text("nodes.%s.item" % kind)).name.to_lower(), vein.left]
+	if _player_near(me) != 0 and not me.in_combat():
+		return "T: takas iste"
 	return ""

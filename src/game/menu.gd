@@ -28,6 +28,7 @@ func _ready() -> void:
 func host() -> void:
 	var options := _fresh_options()
 	options.is_host = true
+	options.world = LaunchOptions.DEFAULT_WORLD
 	options.same_party = _party.button_pressed
 	_open(LaunchOptions.ONLINE_SCENE)
 
@@ -50,6 +51,7 @@ func _fresh_options() -> LaunchOptions:
 	options.lag_ms = old.lag_ms
 	options.jitter_ms = old.jitter_ms
 	options.loss_percent = old.loss_percent
+	options.profile = LaunchOptions.DEFAULT_PROFILE
 	LaunchOptions.current = options
 	return options
 

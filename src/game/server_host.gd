@@ -5,17 +5,29 @@ extends Node
 
 var server: MatchServer
 
+## open() false dönerse nedeni.
+var problem := ""
+
 var _players := 0
 var _elapsed := 0.0
 var _counts: Dictionary[int, int] = {}
 
 
-## Kapı açılamazsa false.
+## Kapı açılamazsa ya da kayıt okunamıyorsa false. Okunamayan kaydın üstüne yeni dünya yazılmaz.
 func open(options: LaunchOptions) -> bool:
+	var save: SaveFile = null
+	if options.save_path():
+		save = SaveFile.new(options.save_path())
+		var state := save.read()
+		if state == SaveFile.Load.UNREADABLE or state == SaveFile.Load.TOO_NEW:
+			problem = "Dünya kaydı %s: %s" % ["okunamadı" if state == SaveFile.Load.UNREADABLE else "daha yeni bir sürümden",
+					ProjectSettings.globalize_path(save.path)]
+			return false
 	var transport := EnetTransport.host(options.port, int(Balance.num("net.max_players")) + 2, Balance.num("net.timeout_s"))
 	if transport == null:
+		problem = "%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % options.port
 		return false
-	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi())
+	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
 	return true
 
 
@@ -26,11 +38,12 @@ func _ready() -> void:
 		return
 	var options := LaunchOptions.current
 	if not open(options):
-		push_error("Sunucu %d numaralı kapıyı açamadı" % options.port)
+		push_error(problem)
 		get_tree().quit(1)
 		return
 	Engine.max_fps = CombatRules.TICK_RATE
-	print("Sunucu hazır. Kapı (UDP): %d, bölge: %s, tek parti: %s" % [options.port, options.zone, options.same_party])
+	print("Sunucu hazır. Kapı (UDP): %d, bölge: %s, tek parti: %s, dünya: %s, kayıtlı oyuncu: %d" % [options.port, options.zone,
+			options.same_party, options.world if options.world else "kaydedilmiyor", server.game.away.size()])
 
 
 func _physics_process(delta: float) -> void:
@@ -56,6 +69,6 @@ func _exit_tree() -> void:
 
 static func summary(counts: Dictionary[int, int]) -> String:
 	var parts: PackedStringArray = []
-	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED", "DIED", "REVIVED", "RESPAWNED", "PICKED_UP"]:
+	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED", "DIED", "REVIVED", "RESPAWNED", "PICKED_UP", "GATHERED"]:
 		parts.append("%s=%d" % [type, counts.get(CombatEvent.Type[type], 0)])
 	return " ".join(parts)
