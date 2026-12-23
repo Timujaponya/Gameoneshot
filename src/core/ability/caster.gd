@@ -33,7 +33,9 @@ static func release(world: CombatWorld, sight: Callable, events: Array[CombatEve
 			AbilityDef.Shape.SELF:
 				_affect_self(world, s, ability)
 			AbilityDef.Shape.AREA:
-				_strike_area(world, s, ability, sight.call(s), into == 0, strikes, events)
+				_strike_area(world, s, ability, sight.call(s), into == 0 or ability.is_channel(), strikes, events)
+				if ability.revives and into + ability.every >= ability.active:
+					_raise_friends(world, s, ability, events)
 			AbilityDef.Shape.BEAM:
 				_strike_beam(world, s, ability, sight.call(s), strikes, events)
 			AbilityDef.Shape.BOLT:
@@ -73,6 +75,10 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 			wall = shot.position
 		var to: Vector3 = shot.position if wall == null else wall
 		var contact := _first_touch(world, shot, from, to, events)
+		while contact and shot.pierces:
+			shot.hit_ids.append(contact.target.id)
+			strikes.append(_direct(shot, contact))
+			contact = _first_touch(world, shot, from, to, events)
 		if contact:
 			world.projectiles.erase(id)
 			_land(world, shot, contact.point)
@@ -112,6 +118,8 @@ static func tend_fields(world: CombatWorld, events: Array[CombatEvent]) -> Array
 		field.left -= 1
 		if field.left <= 0:
 			world.fields.erase(id)
+			if ability.returns:
+				_wait_fully(world, world.fighters[field.source], ability)
 			continue
 		if ability.breaks and _is_struck(world, field):
 			world.fields.erase(id)
@@ -136,7 +144,7 @@ static func tend_fields(world: CombatWorld, events: Array[CombatEvent]) -> Array
 			for s: FighterState in world.fighters.values():
 				if s.is_down() or not field.covers(s):
 					continue
-				if world.is_ally(field.source, s.id):
+				if ability.heal > 0.0 and world.is_ally(field.source, s.id):
 					world.heal(s.id, ability.heal * field.power, field.source, ability.id, events)
 				elif ability.hit:
 					world.afflict(s, ability.hit.effects, field.source, events)
@@ -144,6 +152,11 @@ static func tend_fields(world: CombatWorld, events: Array[CombatEvent]) -> Array
 
 
 static func _affect_self(world: CombatWorld, s: FighterState, ability: AbilityDef) -> void:
+	if not ability.ally_effects.is_empty():
+		for other: FighterState in world.fighters.values():
+			if world.is_ally(s.id, other.id) and not other.is_down() and other.position.distance_to(s.position) <= ability.radius:
+				for status in ability.ally_effects:
+					Effects.apply(other, status as Status, ability.ally_effects[status], world.defs[other.id], world.rules)
 	if ability.frees:
 		# Yürüyen eylem korunur: silkinen yeteneğini sürdürür.
 		for status in Effects.HARD:
@@ -174,7 +187,16 @@ static func _strike_area(world: CombatWorld, s: FighterState, ability: AbilityDe
 		var strike := _strike(s.id, center if ability.remote else s.position, ability, target, contact.zone, contact.point, power)
 		strike.can_evade = not ability.is_channel()
 		strike.can_crit = not ability.remote and not ability.is_channel()
+		strike.drain = ability.drain
 		strikes.append(strike)
+
+
+## Yerdeki dostlar kalkar (B9 Yardım); ölmüş olan kalkmaz.
+static func _raise_friends(world: CombatWorld, s: FighterState, ability: AbilityDef, events: Array[CombatEvent]) -> void:
+	for other: FighterState in world.fighters.values():
+		if other.is_down() and other.blood_ticks > 0 and world.is_ally(s.id, other.id) \
+				and other.position.distance_to(s.position) <= ability.radius:
+			events.append(world.revive(other.id, s.id))
 
 
 ## Işın ilk canlıda ya da engelde durur.
@@ -214,6 +236,7 @@ static func _throw(world: CombatWorld, s: FighterState, ability: AbilityDef) -> 
 		shot.radius = ability.radius
 		shot.burst = ability.burst
 		shot.left = ability.life
+		shot.pierces = ability.pierces
 		shot.power = world.ability_power(s, ability)
 		_launch(world, s, shot, s.yaw + ability.spread * (i - (ability.count - 1) * 0.5), ability.rise, ability.speed)
 
@@ -234,37 +257,65 @@ static func _place(world: CombatWorld, s: FighterState, ability: AbilityDef) -> 
 	for id: int in world.fields:
 		if world.fields[id].source == s.id and world.fields[id].ability == ability:
 			mine.append(id)
-	if mine.size() >= ability.limit:
-		world.fields.erase(mine.min())
-	var field := Field.new()
-	field.source = s.id
-	field.ability = ability
-	field.position = spot_ahead(world, s, ability.offset)
-	field.left = ability.life
-	field.arm_left = ability.arm
-	field.power = world.ability_power(s, ability)
-	world.add_field(field)
+	if ability.returns:
+		if not mine.is_empty() and _go_back(world, s, world.fields[mine[0]]):
+			world.fields.erase(mine[0])
+			return
+		s.cooldowns[AbilityBook.Slot.MASTERY] = ability.settle
+	# Numara başa dönebilir; en eskisi, ömrü en az kalandır.
+	mine.sort_custom(func(a: int, b: int) -> bool: return world.fields[a].left < world.fields[b].left)
+	for i in mine.size() + ability.count - ability.limit:
+		world.fields.erase(mine[i])
+	for i in ability.count:
+		var field := Field.new()
+		field.source = s.id
+		field.ability = ability
+		field.position = spot_ahead(world, s, ability.offset, aside(ability, i))
+		field.left = ability.life
+		field.arm_left = ability.arm
+		field.power = world.ability_power(s, ability)
+		world.add_field(field)
+
+
+## Bıraktığı yere döner. Köklenmiş, nezarette ya da uzakta olan dönemez.
+static func _go_back(world: CombatWorld, s: FighterState, field: Field) -> bool:
+	if s.effects[Status.ROOT] > 0 or world.held.has(s.id) or s.position.distance_to(field.position) > field.ability.tether:
+		return false
+	s.position = world.arena.push_out(field.position, world.defs[s.id].radius(), world.defs[s.id].height())
+	s.velocity = Vector3.ZERO
+	return true
+
+
+static func _wait_fully(world: CombatWorld, s: FighterState, ability: AbilityDef) -> void:
+	if world.rules.book.in_slot(s, world.defs[s.id], AbilityBook.Slot.MASTERY) == ability:
+		s.cooldowns[AbilityBook.Slot.MASTERY] = maxi(s.cooldowns[AbilityBook.Slot.MASTERY], ability.cooldown)
+
+
+## Yan yana kurulanlardan i'incisinin ortadan sağa uzaklığı.
+static func aside(ability: AbilityDef, i: int) -> float:
+	return ability.gap * (i - (ability.count - 1) * 0.5)
 
 
 static func _summon(world: CombatWorld, s: FighterState, ability: AbilityDef) -> void:
 	var call := CombatWorld.Summons.new()
 	call.source = s.id
 	call.ability = ability
-	call.position = spot_ahead(world, s, ability.offset)
 	call.yaw = s.yaw
+	for i in ability.count:
+		call.spots.append(spot_ahead(world, s, ability.offset, aside(ability, i)))
 	if ability.needs_body > 0.0:
 		var body := world.body_near(s.position, ability.needs_body)
 		if body == null:
 			return
 		# Kaldırılan beden bir daha kaldırılamaz.
 		body.blood_ticks = -1
-		call.position = body.position
+		call.spots = [body.position]
 	world.summons.append(call)
 
 
-## Önündeki boş yer; arada engel varsa ayağının dibi.
-static func spot_ahead(world: CombatWorld, s: FighterState, offset: float) -> Vector3:
-	var at := s.position + s.forward() * offset
+## Önündeki boş yer; arada engel varsa ayağının dibi. side: sağa kayma.
+static func spot_ahead(world: CombatWorld, s: FighterState, offset: float, side: float = 0.0) -> Vector3:
+	var at := s.to_world(Vector3(side, 0, -offset))
 	if world.arena.first_hit(s.position + Vector3.UP, at + Vector3.UP) != null:
 		at = s.position
 	at = world.arena.push_out(at, 0.3, 1.0)
@@ -276,7 +327,7 @@ static func _first_touch(world: CombatWorld, shot: Projectile, from: Vector3, to
 		events: Array[CombatEvent]) -> BladeSweep.Contact:
 	var best: BladeSweep.Contact = null
 	for target: FighterState in world.fighters.values():
-		if target.is_down() or absf(target.position.x - to.x) > 3.0 or absf(target.position.z - to.z) > 3.0 \
+		if target.is_down() or shot.hit_ids.has(target.id) or absf(target.position.x - to.x) > 3.0 or absf(target.position.z - to.z) > 3.0 \
 				or world.damage_share(shot.source, target.id) <= 0.0:
 			continue
 		var contact := Projectile.touch(from, to, shot.radius, target, world.defs[target.id].scale)
@@ -344,16 +395,21 @@ static func _burst(world: CombatWorld, source: int, center: Vector3, radius: flo
 	event.power = radius
 	events.append(event)
 	var eye := center + Vector3.UP * 0.4
+	var spell := world.rules.book.by_id(ability)
 	for target: FighterState in world.fighters.values():
 		var chest := target.position + Vector3.UP
 		if target.is_down() or Vector2(chest.x - center.x, chest.z - center.z).length() > radius \
-				or absf(chest.y - center.y) > radius + 1.0 or world.damage_share(source, target.id) <= 0.0 \
-				or world.arena.first_hit(eye, chest) != null:
+				or absf(chest.y - center.y) > radius + 1.0 or world.arena.first_hit(eye, chest) != null:
+			continue
+		if spell and spell.heal > 0.0 and world.is_ally(source, target.id):
+			world.heal(target.id, spell.heal * power, source, ability, events)
+			continue
+		if world.damage_share(source, target.id) <= 0.0:
 			continue
 		if world.is_invulnerable(target):
 			world.note_evasion(target, source, events)
 			continue
-		var strike := _strike(source, center, world.rules.book.by_id(ability), target, BodyZones.Zone.TORSO, chest, power)
+		var strike := _strike(source, center, spell, target, BodyZones.Zone.TORSO, chest, power)
 		strike.attack = attack
 		strike.can_crit = false
 		strikes.append(strike)

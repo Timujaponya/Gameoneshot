@@ -369,6 +369,10 @@ func _show_lack(lack: int) -> void:
 			_last.text = "Bu yuva boş"
 		CombatEvent.Lack.NO_BODY:
 			_last.text = "Yakında kaldırılacak bir ölü yok"
+		CombatEvent.Lack.HEALTH:
+			_last.text = "Bu bedeli ödeyecek canın yok"
+		CombatEvent.Lack.SILENCED:
+			_last.text = "Susturuldun"
 		_:
 			_stamina.warn = 1.0
 

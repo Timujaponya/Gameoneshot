@@ -59,6 +59,7 @@ const TEXTS: Dictionary[int, String] = {
 	Note.DOMAIN_KEEP: "Burada yere eşya bırakılmaz, depoya koy",
 	Note.LEVEL_UP: "Genel seviye {amount}",
 	Note.SKILL_UP: "{skill} {amount}",
+	Note.COMPANION_UP: "Yoldaşın gelişti: seviye {amount}",
 	Note.MASTERY_OPEN: "Mastery açıldı. K: yolun",
 	Note.PATH_SET: "Yolun: {path}",
 	Note.MASTERY_SET: "Mastery: {mastery}",

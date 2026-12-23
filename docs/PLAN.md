@@ -141,7 +141,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 
 **Var olanı tamamlayan**
 
-- [ ] K.3 Kapalı 14 mastery (B8, V-60): Berserker, Guardian, Marksman, Beastmaster, Pyromancer, Frostweaver, Restorer,
+- [x] K.3 14 mastery daha (B8, V-60): Berserker, Guardian, Marksman, Beastmaster, Pyromancer, Frostweaver, Restorer,
   Plaguebringer, Assassin, Shadowdancer, Celestial, Demonologist, Engineer, Alchemist. Altyapı hazır; her biri bir yetenek,
   bir pasif ve test ister
 - [ ] K.4 Yumruk, tekme, itme, boğuşma (9.40–9.44); silah düşürme, fırlatma, doğaçlama (9.45–9.50)

@@ -22,6 +22,9 @@ var siege := 0.0
 var engine := 0
 ## Atanın gelişimden gelen hasar payı; fırlatma anında belirlenir.
 var power := 1.0
+## Delip geçen mermi çarptığında durmaz; aynı savaşçıya bir kez çarpar.
+var pierces := false
+var hit_ids: PackedInt32Array = []
 
 
 ## Olaylarda görünen CombatEvent.ability.

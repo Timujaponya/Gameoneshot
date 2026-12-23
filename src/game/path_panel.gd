@@ -72,11 +72,11 @@ func _show_path(path: AbilityBook.Path) -> void:
 		if mastery.path != path.id:
 			continue
 		var line := UiKit.row(_column)
-		if mastery.ability == null:
-			UiKit.row_label(line, "%s: henüz açılmadı" % mastery.name, UiKit.DIM)
-			continue
 		var skill := _skill_of(path)
-		UiKit.row_label(line, "%s: %s Pasif: %s +%%%d" % [mastery.name, mastery.ability.text, Edges.NAMES[mastery.passive],
+		var text_of := mastery.ability.text
+		if mastery.ability.is_lasting() and path.id == _path:
+			text_of += " Yoldaş seviyesi %d." % _skills.level_of(_growth.companion)
+		UiKit.row_label(line, "%s: %s Pasif: %s +%%%d" % [mastery.name, text_of, Edges.NAMES[mastery.passive],
 				roundi(mastery.passive_share * 100.0)], UiKit.TEXT)
 		var is_active := mastery.id == _mastery
 		var is_open := path.id == _path and _growth.level(skill, _skills) >= _skills.mastery_from
@@ -90,6 +90,8 @@ func _show_ability(ability: AbilityDef) -> void:
 		cost.append("%d öz" % roundi(ability.essence))
 	if ability.stamina > 0.0:
 		cost.append("%d soluk" % roundi(ability.stamina))
+	if ability.blood > 0.0:
+		cost.append("%d can" % roundi(ability.blood))
 	UiKit.row_label(_column, "%s (%s, %d sn): %s" % [ability.name, ", ".join(cost), roundi(ability.cooldown * CombatRules.DT), ability.text])
 
 

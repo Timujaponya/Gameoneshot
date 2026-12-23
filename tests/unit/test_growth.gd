@@ -171,7 +171,6 @@ func test_mastery_opens_with_the_path() -> void:
 	check(not world.act(A, Op.MASTERY, 0, 0, 0, _mastery("duelist")), "erken açıldı")
 	_train("warrior", skills.mastery_from)
 	check(not world.act(A, Op.MASTERY, 0, 0, 0, _mastery("trapper")), "başka sınıfın dalı")
-	check(not world.act(A, Op.MASTERY, 0, 0, 0, _mastery("berserker")), "kapalı dal")
 	check(world.act(A, Op.MASTERY, 0, 0, 0, _mastery("duelist")), "açılmadı")
 	check_eq(a.mastery, _mastery("duelist"), "savaşçıya geçmedi")
 	world.act(A, Op.PATH, 0, 0, 0, _path("mage"))
@@ -238,6 +237,7 @@ func test_growth_survives_a_restart() -> void:
 	place(A, Vector3(0, 0, 58))
 	world.act(A, Op.MASTERY, 0, 0, 0, _mastery("duelist"))
 	_growth().general = skills.general_xp_for(20)
+	_growth().companion = 321.0
 	world.act(A, Op.CRAFT_POINT, 0, 0, 0, skills.by_key("smithing").index)
 	a.essence = 33.0
 	var data: Dictionary = JSON.parse_string(JSON.stringify(WorldSave.write(world), "", false, true))
@@ -249,6 +249,7 @@ func test_growth_survives_a_restart() -> void:
 	check_eq(_growth(7).level(skills.by_key("warrior"), skills), 7, "seviye")
 	check_eq(_growth(7).craft[skills.by_key("smithing").index], 1, "zanaat puanı")
 	check_near(a.essence, 33.0, "öz", 0.01)
+	check_near(_growth(7).companion, 321.0, "yoldaş", 0.01)
 
 
 func test_old_saves_without_growth_still_open() -> void:

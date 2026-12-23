@@ -7,6 +7,9 @@ const Action := FighterState.Action
 const Press := CombatInput.Press
 const REACH := 1.4
 
+## Efendinin gösterdiği düşman; yoksa 0.
+var order := 0
+
 var _guard_range := 0.0
 var _follow := 0.0
 var _blows := 0
@@ -23,10 +26,17 @@ func think(me: FighterState, master: FighterState, foes: Array[FighterState], wo
 	var input := CombatInput.new()
 	input.aim_yaw = me.yaw
 	var def := world.defs[me.id]
+	if def.attacks.is_empty():
+		if not def.is_fixed:
+			_steering.walk(input, me, master.position, _follow, 1.0, world.arena)
+		return input
 	var around := me.position if def.is_fixed else master.position
-	var foe: FighterState = null
+	var foe: FighterState = world.fighters.get(order)
+	if foe == null or foe.is_down() or foe.position.distance_to(master.position) > _guard_range * 2.0:
+		order = 0
+		foe = null
 	for s in foes:
-		if s.position.distance_to(around) > _guard_range or world.is_hidden(s) or not _sees(me, s, world.arena):
+		if order != 0 or s.position.distance_to(around) > _guard_range or world.is_hidden(s) or not _sees(me, s, world.arena):
 			continue
 		if foe == null or s.position.distance_to(me.position) < foe.position.distance_to(me.position):
 			foe = s

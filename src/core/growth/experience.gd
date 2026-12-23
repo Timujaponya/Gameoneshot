@@ -47,6 +47,8 @@ func _learn(world: GameWorld, event: CombatEvent) -> void:
 				return
 			var damage := event.damage * _amount.damage * worth
 			_gain(world, id, _skill_of(world, id, event), _spent(id, event.target, damage, world))
+			if world.servants.is_companion(event.source):
+				_teach_companion(world, id, damage)
 			if event.source == id:
 				_gain(world, id, "might", _spent(id, event.target, event.power * _amount.might * worth, world))
 		Type.BLOCKED, Type.PARRIED:
@@ -69,6 +71,15 @@ func _learn(world: GameWorld, event: CombatEvent) -> void:
 			var worth := _worth(world, id, event.target)
 			if worth > 0.0 and world.players.has(id) and not world.players.has(event.target):
 				_gain(world, id, "", _amount.kill * worth)
+
+
+func _teach_companion(world: GameWorld, id: int, amount: float) -> void:
+	var player := world.players[id]
+	var level := book.level_of(player.growth.companion)
+	player.growth.companion += amount
+	player.is_growth_changed = true
+	if book.level_of(player.growth.companion) > level:
+		player.tell(Note.COMPANION_UP, null, level + 1)
 
 
 ## Karşıdakinin zorluğu; dost, kendi çağrısı ve karşılıksız duran için 0.

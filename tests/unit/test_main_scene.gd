@@ -88,10 +88,10 @@ func test_every_class_plays_and_draws_in_training() -> void:
 	# Bütün sınıflar, mastery yetenekleri ve silahlar çizilirken motor hatası çıkmamalı.
 	game.set_physics_process(false)
 	var book := game.rules.book
-	for path in range(1, book.paths.size()):
-		var mastery := book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.path == path and m.ability != null)
+	for mastery in range(1, book.masteries.size()):
+		var path := book.masteries[mastery].path
 		game._take_weapons(path % TrainingGround.WEAPONS.size())
-		for slot in 4:
+		for slot in range(0 if mastery % 3 == 1 else 2, 4):
 			game.choose(path, mastery)
 			game._reset(PLAYER)
 			game._reset(DUMMY)

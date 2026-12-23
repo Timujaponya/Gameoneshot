@@ -13,7 +13,7 @@ func _call(id: int, key: String, at: Vector3) -> FighterState:
 	var call := CombatWorld.Summons.new()
 	call.source = id
 	call.ability = book.by_key(key)
-	call.position = at
+	call.spots = [at]
 	world.combat.summons.append(call)
 	run(1)
 	return world.combat.fighters[world.servants.all.keys()[-1]]
@@ -106,3 +106,77 @@ func test_spells_do_not_wear_the_weapon() -> void:
 	run(80)
 	check(count(Type.HIT) == 1, "vurmadı")
 	check_eq(world.players[A].inventory.worn[ItemDef.Slot.WEAPON].durability, 1.0, "yetenek silahı aşındırdı")
+
+
+func test_hound_is_single_lasting_and_grows() -> void:
+	place(B, Vector3(40, 0, 40))
+	_become("beastmaster")
+	var ghoul := _add_ghoul(Vector3(0, 0, -5))
+	var hound := _call(A, "call_hound", Vector3(0, 0, -1.4))
+	run(400)
+	check(ghoul.health < world.combat.defs[900].health, "yoldaş vurmadı")
+	check(world.players[A].growth.companion > 0.0, "yoldaş gelişmedi")
+	world.players[A].growth.companion = 5000.0
+	run(1)
+	check(hound.edges[Edges.Kind.WEAPON] > 0.05, "gelişim işlemiyor")
+	_call(A, "call_hound", Vector3(1, 0, 0))
+	check_eq(world.servants.all.size(), 1, "ikinci yoldaş geldi")
+	run(3000)
+	check_eq(world.servants.all.size(), 1, "yoldaş dağıldı")
+	_become("trapper")
+	run(1)
+	check_eq(world.servants.all.size(), 0, "dal değişince gitmedi")
+
+
+func test_fallen_hound_must_rest() -> void:
+	place(B, Vector3(40, 0, 40))
+	_become("beastmaster")
+	var hound := _call(A, "call_hound", Vector3(0, 0, -1.4))
+	world.combat._lose_health(hound, 1000.0, -1, [])
+	run(200)
+	check(world.servants.all.is_empty(), "beden kaldı")
+	check(a.cooldowns[AbilityBook.Slot.MASTERY] > 1800, "dinlenme yok")
+
+
+func test_hound_obeys_the_faced_order() -> void:
+	place(A, Vector3.ZERO)
+	place(B, Vector3(0, 0, -9))
+	_become("beastmaster")
+	_call(A, "call_hound", Vector3(1, 0, 0))
+	run(120)
+	check_eq(b.health, 100.0, "emirsiz saldırdı")
+	_call(A, "call_hound", Vector3.ZERO)
+	run(300)
+	check(b.health < 100.0, "emri dinlemedi")
+
+
+func test_herald_heals_and_never_strikes() -> void:
+	place(B, Vector3(40, 0, 40))
+	a.health = 50.0
+	a.combat_ticks = 6000
+	var ghoul := _add_ghoul(Vector3(0, 0, -30))
+	_call(A, "call_herald", Vector3(0, 0, -1.4))
+	run(200)
+	check(a.health >= 58.0, "iyileşmedi: %.1f" % a.health)
+	check_eq(ghoul.health, world.combat.defs[900].health, "vurdu")
+
+
+func test_barricade_stops_arrows_and_bodies() -> void:
+	place(A, Vector3.ZERO)
+	place(B, Vector3(0, 0, -8))
+	var call := CombatWorld.Summons.new()
+	call.source = A
+	call.ability = book.by_key("barricade")
+	call.spots = [Vector3(-0.85, 0, -1.5), Vector3(0, 0, -1.5), Vector3(0.85, 0, -1.5)]
+	world.combat.summons.append(call)
+	run(1)
+	check_eq(world.servants.all.size(), 3, "siper sayısı")
+	run(150, command(), command(Press.SPRINT, Vector2(0, 1), PI))
+	check(b.position.z < -1.8, "siperden geçti: %.2f" % b.position.z)
+
+
+func _become(mastery: String) -> void:
+	var branch := book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.key == mastery)
+	world.players[A].growth.path = book.masteries[branch].path
+	world.players[A].growth.mastery = branch
+	world.sync_growth(A)

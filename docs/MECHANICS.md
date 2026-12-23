@@ -105,7 +105,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Yedi sınıf, sınıf başına en az iki yetenek | B8 Sınıflar ve mastery | 6 | ✅ |
 | Silah kısıtının olmaması | B8 | 6 | ✅ |
 | Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ✅ |
-| Tek aktif mastery altyapısı | B8, 9.15 | 6 | 🟨 21 dalın 7'si açık, sınıf başına bir |
+| Tek aktif mastery altyapısı | B8, 9.15 | 6 | ✅ 21 dalın hepsi: yetenek ve pasif |
 | Zanaatkârlık puanları | B8 | 6 | 🟨 seviyeye bağlı puan var; dönüm noktası ödülleri yok |
 | Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 kimlik başına tek karakter; hesap olmadığı için kimlik dosyasını silen yeniden başlayabilir (V-41) |
 | Karakter yaratımı | B8 | Sonra | ⬜ |

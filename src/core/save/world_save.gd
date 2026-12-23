@@ -166,7 +166,8 @@ static func _write_growth(growth: Growth, world: GameWorld) -> Dictionary:
 			rows[skill.key] = [growth.xp[skill.index], growth.surpass[skill.index], growth.craft[skill.index]]
 	var path := world.combat.rules.book.path_of(growth.path)
 	var mastery := world.combat.rules.book.mastery_of(growth.mastery)
-	return {"path": path.key if path else "", "mastery": mastery.key if mastery else "", "general": growth.general, "skills": rows}
+	return {"path": path.key if path else "", "mastery": mastery.key if mastery else "", "general": growth.general,
+			"companion": growth.companion, "skills": rows}
 
 
 static func _read_growth(data: Dictionary, world: GameWorld) -> Growth:
@@ -175,6 +176,7 @@ static func _read_growth(data: Dictionary, world: GameWorld) -> Growth:
 	growth.path = maxi(0, book.paths.find_custom(func(p: AbilityBook.Path) -> bool: return p != null and p.key == data.get("path", "")))
 	growth.mastery = maxi(0, book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.key == data.get("mastery", "")))
 	growth.general = data.get("general", 0.0)
+	growth.companion = data.get("companion", 0.0)
 	for key: String in data.get("skills", {}):
 		var skill := world.experience.book.by_key(key)
 		if skill:
