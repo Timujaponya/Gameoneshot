@@ -14,6 +14,11 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Deri ve demir takımı bağlama | `src/game/fighter_view.gd`, `src/game/object_views.gd` | `gear_leather.glb`, `gear_warden.glb`. Bağlama notu aşağıda | 3 |
 | Gulyabaniyi bağlama | `src/game/fighter_view.gd` | `chr_ghoul.glb` (`chr_wanderer` ile aynı kol, bacak ve gövde düğümleri; pelerin ve zırh yok), `wpn_ghoul_claws.glb` | 3 |
 | Ceset | `src/game/object_views.gd` | Kapsüller. Ayrı model gerekmez: `chr_wanderer` ya da `chr_ghoul` yatmış hâlde yeter | 3 |
+| Vadi nesnelerini bağlama | `src/game/region_view.gd` | Modeller hazır, pivot çarpışma kutusunun merkezi: `prop_house_vale` (ev, çatı dahil), `prop_palisade` (çit), `prop_ruin_pillar`, `prop_ruin_wall` (3 m boyunda, `y` ölçeği kutu yüksekliği / 3), `prop_rock` (1 m küp, ölçek kutu boyu) | 3 |
+| Yer eşyalarını bağlama | `src/game/object_views.gd` | `prop_bandage.glb`, `prop_essence_shard.glb`; kılıç için `wpn_*`, zırh için `gear_*` parçaları | 3 |
+| Darbe işaretini bağlama | `src/game/` telegraph çizimi | `tex_slam_mark_albedo.png`: saydam, halka dış çapı görselin %94,5'i. Zemin düzlemi alan çapının 1,058 katı olmalı ki halka gerçek alanı göstersin | 3 |
+| Arazi dokusu | `src/game/region_view.gd` | Doku hazır (`tex_ground_moss_dirt_albedo.png`, 4×4 m), arazi köşe rengi kullanıyor | 3 |
+| Ağaç, ruh bağı taşı | `src/game/region_view.gd` | Basit şekil. Codex kullanım sınırı yüzünden yarım kaldı; ağacın iğneleri düzeltilecek, taş hiç üretilmedi | 3 |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
 
 ## Takım bağlama
