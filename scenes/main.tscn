@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://src/game/combat_feedback.gd" id="4_feedback"]
 [ext_resource type="Script" path="res://src/game/hud.gd" id="5_hud"]
 
+[ext_resource type="Texture2D" path="res://assets/textures/tex_ground_moss_dirt_albedo.png" id="6_ground"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.055, 0.067, 0.078, 1)
@@ -18,8 +20,9 @@ fog_light_color = Color(0.11, 0.14, 0.16, 1)
 fog_density = 0.012
 
 [sub_resource type="StandardMaterial3D" id="GroundMat"]
-albedo_color = Color(0.2, 0.22, 0.18, 1)
+albedo_texture = ExtResource("6_ground")
 roughness = 0.95
+uv1_scale = Vector3(15, 15, 1)
 
 [sub_resource type="PlaneMesh" id="GroundMesh"]
 material = SubResource("GroundMat")

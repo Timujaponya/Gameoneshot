@@ -6,6 +6,8 @@ extends Node3D
 const Action := FighterState.Action
 const Zone := BodyZones.Zone
 const HIP := 0.8
+const SWORD_MODEL := preload("res://assets/models/wpn_sword_iron.glb")
+const SWORD_MODEL_LENGTH := 1.05
 const TRAIL_POINTS := 10
 const IDLE_HAND := Vector3(0.12, 1.02, -0.36)
 const IDLE_BLADE := Vector3(-0.12, 0.72, -0.55)
@@ -293,10 +295,9 @@ func _build_body(def: FighterDef) -> void:
 
 func _build_sword(length: float) -> void:
 	add_child(_sword)
-	var steel := Color(0.62, 0.66, 0.7)
-	_add(_sword, _box(0.055, 0.016, length - 0.1), Vector3(0, 0, -(length + 0.1) / 2), steel, -1, 0.35, 0.7)
-	_add(_sword, _box(0.24, 0.04, 0.05), Vector3(0, 0, -0.08), Color(0.35, 0.25, 0.14), -1, 0.5, 0.6)
-	_add(_sword, _box(0.035, 0.035, 0.24), Vector3(0, 0, 0.06), Color(0.16, 0.11, 0.08))
+	var model: Node3D = SWORD_MODEL.instantiate()
+	model.scale.z = length / SWORD_MODEL_LENGTH
+	_sword.add_child(model)
 
 
 func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, zone: int = -1, roughness: float = 0.85,
