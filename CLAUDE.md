@@ -1,0 +1,38 @@
+# Gameoneshot
+
+Godot 4.7.2, GDScript (tür bildirimli). Mimari ve gerekçe: `docs/TECH.md`.
+
+## Komutlar
+
+Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` değişkeni başka bir ikili göstermek içindir.
+
+| İş | Komut |
+|---|---|
+| Godot'yu kur (bulut/Linux) | `tools/install_godot.sh` (`~/.local/bin` PATH'te olmalı) |
+| Bütün testler | `tools/test.sh` |
+| Adı eşleşen testler | `tools/test.sh dodge` |
+| Oyunu çalıştır | `godot --path .` |
+| Editörü aç | `godot -e --path .` |
+| Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
+| Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
+
+## Klasörler
+
+- `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
+- `src/game/`: sahne düğümleri (karakter, kamera, dünya).
+- `scenes/`: `.tscn` dosyaları.
+- `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
+- `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.
+- `assets/`: görsel, model, ses. Codex yalnızca buraya yazar.
+
+## Kurallar
+
+- Önce `docs/GDD.md`'nin ilgili bölümünü oku. Numaralı kararları değiştirme. İLERİ AŞAMA ve Bölüm 23 uygulanmaz.
+- Numarasız kurala "B3 Kaçış" gibi bölüm ve başlıkla atıf yap.
+- AÇIK konudaki varsayımı `docs/ASSUMPTIONS.md`'ye yaz.
+- Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
+- Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
+- Rastgele kritik, hedef kilidi, otomatik nişan, günlük görev, satın alınabilir güç eklenmez.
+- `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.
+- Dal: `feat/`, `fix/`, `asset/`. Commit mesajı kısa, İngilizce ve kural numaralı.
+- Bir mekanik bitince `docs/MECHANICS.md` durumunu ve aşama sonunda `docs/PROGRESS.md`'yi güncelle.

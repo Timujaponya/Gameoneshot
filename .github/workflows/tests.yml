@@ -1,0 +1,63 @@
+name: Testler
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Aynı dala yeni push gelince eski çalışma iptal edilir; dakika harcanmaz.
+concurrency:
+  group: testler-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # LFS indirme kotasını korumak için nesneler önbellekten gelir.
+      - name: LFS dosya listesi
+        run: git lfs ls-files --long | cut -d' ' -f1 | sort > .lfs-ids
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          restore-keys: lfs-
+          enableCrossOsArchive: true
+      - run: git lfs pull
+
+      - name: Godot sürümünü oku
+        run: grep -E '^GODOT_' tools/godot_version.env >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: .godot-bin
+          key: godot-${{ runner.os }}-${{ env.GODOT_VERSION }}
+      - name: Godot'yu indir ve doğrula
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then suffix=win64.exe; else suffix=linux.x86_64; fi
+          file="Godot_v${GODOT_VERSION}_${suffix}.zip"
+          mkdir -p .godot-bin && cd .godot-bin
+          curl -fsSLO --retry 3 "$GODOT_BASE_URL/$GODOT_VERSION/$file"
+          curl -fsSLO --retry 3 "$GODOT_BASE_URL/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $file\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$file" && rm "$file"
+
+      - name: Testler
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then suffix=win64_console.exe; else suffix=linux.x86_64; fi
+          touch .godot-bin/.gdignore
+          GODOT="$PWD/.godot-bin/Godot_v${GODOT_VERSION}_${suffix}" tools/test.sh
