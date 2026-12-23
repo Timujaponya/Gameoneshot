@@ -3,6 +3,8 @@ extends PanelContainer
 ## Açık iş yeri: üretim, tüccar ya da pazar terminali (B12, 4.1-1). Satış çantadan yapılır (BagPanel).
 
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
+## Yazı da taşıyan istekler (pano).
+signal asked_in_writing(op: GameWorld.Op, amount: int, target: int, text: String)
 
 const Op := GameWorld.Op
 const FUND_STEP := 25
@@ -16,6 +18,8 @@ var _belongings := NetMessages.Belongings.new()
 var _title: Label
 var _purse: Label
 var _rows := VBoxContainer.new()
+## Panoda yazılmakta olanlar.
+var _drafts: Dictionary = {}
 
 
 func _ready() -> void:
@@ -62,6 +66,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_gate()
 		"door":
 			_show_door()
+		"board":
+			_rows.add_child(BoardRows.new(stall.view, belongings.money, _drafts, asked_in_writing.emit))
 		_:
 			_show_recipes()
 

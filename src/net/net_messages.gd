@@ -62,6 +62,8 @@ class Action:
 	var cell := 0
 	var amount := 0
 	var target := 0
+	## Oyuncunun yazdığı kısa metin (ilan, şikâyet); çoğu istekte boştur.
+	var text := ""
 
 
 ## Yalnızca sahibine, değiştikçe ve güvenilir paketle gider.
@@ -117,6 +119,8 @@ class Stall:
 	var is_abandoned := false
 	var fuel_seconds := 0
 	var left_seconds := 0
+	## Yazı ağırlıklı iş yerleri: Society.view.
+	var view: Dictionary = {}
 
 
 ## Süren takas; partner 0 ise takas yoktur.

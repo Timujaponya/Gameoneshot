@@ -9,6 +9,7 @@ extends RefCounted
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
 ##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
+##   --moderators=1,4     serbest işlerin şikâyetine karar verebilen oyuncu numaraları (sunucuyu açan belirler)
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
 ##   --bot                karakteri kendi başına oynatır (deneme için); --bot=trader toplar, üretir, satar
 ##   --class=mage         yeni karakterin sınıfı (warrior, ranger, mage, cleric, rogue, summoner, artificer)
@@ -45,6 +46,7 @@ var is_bot := false
 var is_trader := false
 ## AbilityBook.paths anahtarı; boşsa oyuncu panelden seçer.
 var path := ""
+var moderators: PackedInt32Array = []
 var quit_after_s := 0.0
 ## Menüde gösterilecek son durum ("Bağlantı kurulamadı" gibi).
 var notice := ""
@@ -91,6 +93,9 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 			"--bot":
 				options.is_bot = true
 				options.is_trader = value == "trader"
+			"--moderators":
+				for number in value.split(",", false):
+					options.moderators.append(number.to_int())
 			"--class":
 				options.path = value
 			"--quit-after-s":

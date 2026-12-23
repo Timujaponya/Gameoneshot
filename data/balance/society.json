@@ -1,0 +1,35 @@
+{
+  "board": {
+    "_kural": "B11 Oyuncular arası görev panosu (ÖNERİ, V-63). fee: her ilanda ekonomiden silinen sabit ücret (B11 Para giderleri). life_s: ilanın ömrü; dolunca emanet ilan sahibine döner. closed_s: biten işin şikâyet için saklandığı süre. prey: av ilanında seçilebilen yaratıklar",
+    "fee": 5,
+    "life_s": 86400.0,
+    "closed_s": 86400.0,
+    "max_posted": 5,
+    "max_taken": 3,
+    "max_count": 40,
+    "max_reward": 100000,
+    "text_length": 120,
+    "prey": {
+      "starved_ghoul": "Aç gulyabani",
+      "ghoul": "Gulyabani",
+      "frost_ghoul": "Ayaz gulyabanisi",
+      "ash_ghoul": "Kül gulyabanisi",
+      "warden": "Bekçi",
+      "ember_warden": "Kor Bekçisi"
+    }
+  },
+  "bounty": {
+    "_kural": "B13 Üç katmanlı bounty zinciri (ÖNERİ, V-64). min: en düşük bounty. about: hedefin yeri panoda bu kenarlı kareye yuvarlanır. protection_s: koruma sözleşmesinin süresi; protection_share: korunana saldıranı öldüren paralı askerin havuzdan aldığı pay; raid_s: saldırıdan sonra saldırgan bu süre avlanabilir",
+    "min": 10,
+    "about": 60.0,
+    "protection_s": 86400.0,
+    "protection_share": 0.25,
+    "max_mercenaries": 6,
+    "raid_s": 60.0
+  },
+  "reputation": {
+    "_kural": "B13 İtibar ve dolandırıcılığa karşı (ÖNERİ, V-65). evidence_range: kanıtta görünen oyuncuların uzaklığı; evidence_max: saklanan kanıt sayısı",
+    "evidence_range": 40.0,
+    "evidence_max": 12
+  }
+}
