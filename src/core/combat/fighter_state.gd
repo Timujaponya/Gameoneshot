@@ -11,6 +11,7 @@ const FIELDS: Array[StringName] = [
 	&"dodge_direction", &"dodge_chain", &"dodge_chain_ticks", &"exhausted", &"sprinting", &"grounded",
 	&"pushed_ticks", &"regen_delay", &"combat_ticks", &"poise_decay_delay", &"stagger_grace",
 	&"held_buttons", &"buffered_button", &"buffered_ticks",
+	&"kind", &"gear", &"blood_ticks", &"wounds", &"fatigue_ticks", &"channel_tick", &"channel_length",
 ]
 
 var id := 0
@@ -43,20 +44,30 @@ var stagger_grace := 0
 var held_buttons := 0
 var buffered_button := 0
 var buffered_ticks := 0
+## FighterDef.KINDS içindeki yeri ve kuşandığı eşyaların numaraları: görünüm ve FighterDef bunlardan çıkar.
+var kind := 0
+var gear: PackedInt32Array = [0, 0, 0, 0, 0]
+## Yerdeyken kalan kan; 0 ise ölüdür (B9 Düşme ve yara).
+var blood_ticks := 0
+## BodyZones.Zone sırasıyla bölgesel yaralar, 0..1.
+var wounds: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+## Kalan öz yorgunluğu (11.2).
+var fatigue_ticks := 0
+## Basılı tutularak yapılan işin (yardım, bitirme) ilerlemesi; iş yoksa channel_length 0'dır.
+var channel_tick := 0
+var channel_length := 0
 
 
 func to_array() -> Array:
 	var values: Array = []
 	for field in FIELDS:
-		var value: Variant = get(field)
-		values.append(value.duplicate() if value is PackedInt32Array else value)
+		values.append(_own(get(field)))
 	return values
 
 
 func apply_array(values: Array) -> void:
 	for i in FIELDS.size():
-		var value: Variant = values[i]
-		set(FIELDS[i], value.duplicate() if value is PackedInt32Array else value)
+		set(FIELDS[i], _own(values[i]))
 
 
 func copy() -> FighterState:
@@ -81,6 +92,15 @@ func is_down() -> bool:
 	return action == Action.DOWN
 
 
+## Kanı bitmiş ya da kanamayan bir varlık düşmüş.
+func is_dead() -> bool:
+	return is_down() and blood_ticks <= 0
+
+
+func worst_wound() -> float:
+	return Array(wounds).max()
+
+
 func forward() -> Vector3:
 	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
@@ -94,3 +114,8 @@ func angle_to_point(point: Vector3) -> float:
 	var offset := point - position
 	offset.y = 0.0
 	return 0.0 if offset.is_zero_approx() else forward().angle_to(offset)
+
+
+## Diziler başvuruyla taşınır; durumun kopyası kendi dizisini tutmalıdır.
+static func _own(value: Variant) -> Variant:
+	return value.duplicate() if value is PackedInt32Array or value is PackedFloat32Array else value

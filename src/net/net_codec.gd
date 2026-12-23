@@ -4,15 +4,16 @@ extends RefCounted
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT }
-enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS }
+enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 1
+const VERSION := 2
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
-const COMMAND_SIZE := 11
+const COMMAND_SIZE := 12
 const SEEN_SCALE := 16.0
-const ALL_BUTTONS := 127
+## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
+const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH
 
 ## FighterState.FIELDS'in her biri için biçim. Kendi karakteri için hepsi gider.
 const OWN: Dictionary[StringName, As] = {
@@ -22,12 +23,15 @@ const OWN: Dictionary[StringName, As] = {
 	&"dodge_direction": As.VECTOR2, &"dodge_chain": As.U8, &"dodge_chain_ticks": As.U16,
 	&"exhausted": As.U8, &"sprinting": As.U8, &"grounded": As.U8,
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
-	&"stagger_grace": As.U16, &"held_buttons": As.U8, &"buffered_button": As.U8, &"buffered_ticks": As.U16,
+	&"stagger_grace": As.U16, &"held_buttons": As.U16, &"buffered_button": As.U16, &"buffered_ticks": As.U16,
+	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
+	&"channel_tick": As.U16, &"channel_length": As.U16,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
+	&"kind", &"gear", &"blood_ticks",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded"]
 
@@ -142,7 +146,7 @@ static func input_batch(last_event: int, commands: Array[NetMessages.Command]) -
 		out.put_16(roundi(move.x * 32767.0))
 		out.put_16(roundi(move.y * 32767.0))
 		out.put_u16(_angle_code(command.input.aim_yaw))
-		out.put_u8(command.input.buttons & ALL_BUTTONS)
+		out.put_u16(command.input.buttons & ALL_BUTTONS)
 		out.put_u32(maxi(0, int(command.seen_tick * SEEN_SCALE)))
 	return out.data_array
 
@@ -160,7 +164,7 @@ static func read_input_batch(data: PackedByteArray) -> NetMessages.InputBatch:
 		command.number = number + i
 		command.input.move = Vector2(reader.s16(), reader.s16()) / 32767.0
 		command.input.aim_yaw = _angle(reader.u16())
-		command.input.buttons = reader.u8() & ALL_BUTTONS
+		command.input.buttons = reader.u16() & ALL_BUTTONS
 		command.seen_tick = reader.u32() / SEEN_SCALE
 		batch.commands.append(command)
 	return batch
@@ -237,6 +241,12 @@ static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) ->
 				out.put_u8(value.size())
 				for id: int in value:
 					out.put_u16(id)
+			As.GEAR:
+				for id: int in value:
+					out.put_u8(id)
+			As.WOUNDS:
+				for wound: float in value:
+					out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
 
 
 static func _read_state(reader: Reader, fields: Array) -> FighterState:
@@ -263,6 +273,12 @@ static func _read_state(reader: Reader, fields: Array) -> FighterState:
 				for i in reader.u8():
 					ids.append(reader.u16())
 				s.set(field, ids)
+			As.GEAR:
+				for slot in s.gear.size():
+					s.gear[slot] = reader.u8()
+			As.WOUNDS:
+				for zone in s.wounds.size():
+					s.wounds[zone] = reader.u8() / 255.0
 	return s
 
 
@@ -277,6 +293,7 @@ static func _put_event(out: StreamPeerBuffer, numbered: NetMessages.NumberedEven
 	out.put_float(event.damage)
 	out.put_16(event.zone)
 	out.put_16(event.band)
+	out.put_u8(event.item)
 	out.put_u8(int(event.critical))
 	out.put_float(event.power)
 
@@ -293,6 +310,7 @@ static func _read_event(reader: Reader) -> NetMessages.NumberedEvent:
 	event.damage = reader.real()
 	event.zone = reader.s16()
 	event.band = reader.s16()
+	event.item = reader.u8()
 	event.critical = reader.u8() != 0
 	event.power = reader.real()
 	numbered.event = event

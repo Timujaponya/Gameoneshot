@@ -64,6 +64,20 @@ var stagger_grace_ticks := 0
 ## AttackDef.Phase sırasıyla.
 var poise_phase_factor: PackedFloat32Array = []
 
+var revive_health := 0.0
+var heavy_wound := 0.0
+var wound_effect_from := 0.0
+## BodyZones.Zone sırasıyla.
+var wound_zone: PackedFloat32Array = []
+var wound_type: Dictionary[String, float] = {}
+var wound_stamina_regen := 0.0
+var wound_health_regen := 0.0
+var wound_attack_cost := 0.0
+var wound_speed := 0.0
+var wound_heal := 0.0
+var fatigue_stamina_regen := 0.0
+var fatigue_health := 0.0
+
 var armor_half := 0.0
 var square_min_cos := 0.0
 var oblique_min_cos := 0.0
@@ -135,6 +149,21 @@ static func load_from(balance: Node) -> CombatRules:
 	r.stagger_grace_ticks = ticks.call("poise.grace_s")
 	for phase: String in ["windup", "active", "recovery"]:
 		r.poise_phase_factor.append(balance.num("poise.%s_factor" % phase))
+
+	r.revive_health = balance.num("downed.revive_health_fraction")
+	r.heavy_wound = balance.num("downed.heavy_wound")
+	r.wound_effect_from = balance.num("wounds.effect_from")
+	for zone: String in BodyZones.KEYS:
+		r.wound_zone.append(balance.num("wounds.zone_" + zone))
+	for type: String in ["slash", "pierce", "blunt"]:
+		r.wound_type[type] = balance.num("wounds.type_" + type)
+	r.wound_stamina_regen = balance.num("wounds.head_stamina_regen")
+	r.wound_health_regen = balance.num("wounds.torso_health_regen")
+	r.wound_attack_cost = balance.num("wounds.arms_attack_cost")
+	r.wound_speed = balance.num("wounds.legs_speed")
+	r.wound_heal = balance.num("wounds.heal_per_s")
+	r.fatigue_stamina_regen = balance.num("fatigue.stamina_regen_penalty")
+	r.fatigue_health = balance.num("fatigue.health_penalty")
 
 	for key: String in ["armor_half", "square_min_cos", "oblique_min_cos", "head_critical", "back_critical"]:
 		r.set(key, balance.num("damage." + key))

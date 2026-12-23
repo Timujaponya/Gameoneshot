@@ -15,7 +15,7 @@ func open(options: LaunchOptions) -> bool:
 	var transport := EnetTransport.host(options.port, int(Balance.num("net.max_players")) + 2, Balance.num("net.timeout_s"))
 	if transport == null:
 		return false
-	server = MatchServer.new(transport, Balance, ArenaLayouts.training(), ArenaLayouts.training_spawns(),
+	server = MatchServer.new(transport, Balance, RegionLayouts.training().arena, RegionLayouts.training().bind_points[0].spawns,
 			options.zone, options.same_party)
 	return true
 

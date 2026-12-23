@@ -35,7 +35,7 @@ var _counts: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
-	_set_up_stage(ArenaLayouts.training())
+	_set_up_stage(RegionLayouts.training().arena)
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -115,7 +115,7 @@ func _connect() -> void:
 	if _options.has_bad_link():
 		transport = BadLink.new(transport, _options.lag_ms / 1000.0, _options.jitter_ms / 1000.0,
 				_options.loss_percent / 100.0, randi())
-	client = MatchClient.new(transport, Balance, ArenaLayouts.training(), _token)
+	client = MatchClient.new(transport, Balance, RegionLayouts.training().arena, _token)
 	client.joined.connect(_on_joined)
 	client.rejected.connect(_on_rejected)
 	client.disconnected.connect(_retry)

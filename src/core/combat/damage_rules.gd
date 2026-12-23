@@ -24,7 +24,7 @@ static func critical_factor(zone: int, from_behind: bool, rules: CombatRules) ->
 static func health_damage(attack: AttackDef, target: FighterDef, zone: int, band: Band, critical: float,
 		rules: CombatRules) -> float:
 	var angle := rules.band_factor[band]
-	var armor := target.armor[zone] * target.armor_vs[attack.damage_type]
+	var armor: float = target.armor[zone] * target.armor_vs[zone].get(attack.damage_type, 1.0)
 	var remaining := maxf(0.0, armor - attack.penetration * angle)
 	var through := rules.armor_half / (rules.armor_half + remaining)
 	return attack.damage * angle * rules.zone_factor[zone] * through * critical

@@ -35,6 +35,28 @@ static func dodge_cost(def: FighterDef, rules: CombatRules) -> float:
 	return def.stamina * rules.dodge_cost_fraction * (1.0 + rules.dodge_weight_cost * def.armor_weight)
 
 
+## Kol yarası saldırıyı pahalılaştırır (B3 Stamina, B9 Sonraki etkiler).
+static func attack_cost(s: FighterState, attack: AttackDef, rules: CombatRules) -> float:
+	return attack.stamina_cost * (1.0 + rules.wound_attack_cost * wound_effect(s, BodyZones.Zone.ARMS, rules))
+
+
+## Yaranın 0..1 etkisi: küçük yaralar hissedilmez.
+static func wound_effect(s: FighterState, zone: BodyZones.Zone, rules: CombatRules) -> float:
+	return clampf(inverse_lerp(rules.wound_effect_from, 1.0, s.wounds[zone]), 0.0, 1.0)
+
+
+## Savaş dışında bölgesel yaralar ve öz yorgunluğu yavaşça geçer (B9, 11.2). Dinlenme yeri bunu ek
+## çağrılarla hızlandırır.
+static func recover(s: FighterState, wound_ticks: float, fatigue_ticks: int, rules: CombatRules) -> void:
+	for zone in s.wounds.size():
+		s.wounds[zone] = maxf(0.0, s.wounds[zone] - rules.wound_heal * CombatRules.DT * wound_ticks)
+	s.fatigue_ticks = maxi(0, s.fatigue_ticks - fatigue_ticks)
+
+
+static func max_health(s: FighterState, def: FighterDef, rules: CombatRules) -> float:
+	return def.health * (1.0 - rules.fatigue_health if s.fatigue_ticks > 0 else 1.0)
+
+
 static func parry_length(rules: CombatRules) -> int:
 	return rules.parry_startup_ticks + rules.parry_window_ticks + rules.parry_recovery_ticks
 
@@ -95,6 +117,10 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 		_:
 			return
 
+	if def.attacks.is_empty() and (button == Press.LIGHT or button == Press.HEAVY):
+		s.buffered_button = 0
+		events.append(CombatEvent.create(CombatEvent.Type.DENIED, s.id, s.position))
+		return
 	var attack_index := -1
 	var cost := extra
 	match button:
@@ -113,7 +139,7 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			if not s.grounded or s.action != Action.FREE:
 				return
 	if attack_index >= 0:
-		cost += def.attacks[attack_index].stamina_cost
+		cost += attack_cost(s, def.attacks[attack_index], rules)
 	s.buffered_button = 0
 	if s.exhausted or s.stamina < cost:
 		events.append(CombatEvent.create(CombatEvent.Type.DENIED, s.id, s.position))
@@ -178,6 +204,7 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			s.sprinting = input.holds(Press.SPRINT) and not s.exhausted and s.grounded \
 					and wish.length() > 0.5 and wish.normalized().dot(forward) > 0.5
 			target = wish * (rules.sprint_speed if s.sprinting else rules.walk_speed)
+			target *= 1.0 - rules.wound_speed * wound_effect(s, BodyZones.Zone.LEGS, rules)
 			if wish.dot(forward) < 0.0:
 				target *= rules.backward_factor
 		Action.BLOCK:
@@ -228,8 +255,15 @@ static func _regenerate(s: FighterState, def: FighterDef, rules: CombatRules) ->
 		var rate := rules.regen_combat if s.in_combat() else rules.regen_rest
 		if s.action == Action.BLOCK:
 			rate *= rules.block_regen_factor
+		rate *= 1.0 - rules.wound_stamina_regen * wound_effect(s, BodyZones.Zone.HEAD, rules)
+		if s.fatigue_ticks > 0:
+			rate *= 1.0 - rules.fatigue_stamina_regen
 		s.stamina = minf(def.stamina, s.stamina + rate * CombatRules.DT)
 	if s.stamina >= def.stamina * rules.exhausted_until:
 		s.exhausted = false
 	if not s.in_combat():
-		s.health = minf(def.health, s.health + def.health * rules.rest_health_fraction * CombatRules.DT)
+		# 9.21: yara doğal iyileşmeyi engeller.
+		var healing := def.health * rules.rest_health_fraction * CombatRules.DT
+		healing *= 1.0 - rules.wound_health_regen * wound_effect(s, BodyZones.Zone.TORSO, rules)
+		s.health = maxf(s.health, minf(max_health(s, def, rules), s.health + healing))
+		recover(s, 1.0, 1, rules)

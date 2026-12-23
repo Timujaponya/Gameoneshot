@@ -47,9 +47,34 @@ func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
 	fresh.yaw = yaw
 	fresh.health = defs[id].health
 	fresh.stamina = defs[id].stamina
+	fresh.kind = defs[id].kind
+	fresh.gear = defs[id].gear.duplicate()
 	fighters[id].apply_array(fresh.to_array())
 	if history:
 		history.forget(id)
+
+
+## Kuşanılan değişince: can ve durum korunur, zırh ve silah değerleri değişir.
+func change_def(id: int, def: FighterDef) -> void:
+	defs[id] = def
+	fighters[id].gear = def.gear.duplicate()
+
+
+## Yerdeki savaşçıyı ayağa kaldırır; yaraları kalır (B9 Sonraki etkiler).
+func revive(id: int, helper: int) -> CombatEvent:
+	var s := fighters[id]
+	s.start(Action.FREE, 0)
+	s.blood_ticks = 0
+	s.poise_taken = 0.0
+	s.health = defs[id].health * rules.revive_health
+	return CombatEvent.create(CombatEvent.Type.REVIVED, helper, s.position, id)
+
+
+## Kanı bitirir: bitirme darbesi, vazgeçme ya da kan kaybı (B9).
+func kill(id: int, killer: int) -> CombatEvent:
+	var s := fighters[id]
+	s.blood_ticks = 0
+	return CombatEvent.create(CombatEvent.Type.DIED, killer, s.position, id)
 
 
 ## Girdisi olmayan savaşçı yerinde durur ve baktığı yöne bakmayı sürdürür.
@@ -100,6 +125,11 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var defences := hits.map(func(hit: Array) -> Action: return _defence_against(hit[2].target, hit[0]))
 	for i in hits.size():
 		_apply_hit(hits[i][0], hits[i][1], hits[i][2], defences[i], events)
+	for s in targets:
+		if s.is_down() and s.blood_ticks > 0:
+			s.blood_ticks -= 1
+			if s.blood_ticks == 0:
+				events.append(kill(s.id, -1))
 	if history:
 		history.record(tick, targets)
 	return events
@@ -263,6 +293,10 @@ func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.C
 	if not away.is_zero_approx():
 		target.velocity += away.normalized() * push / def.mass
 		target.pushed_ticks = rules.push_ticks
+	if def.bleeds:
+		# Yara ağırlığı: hasar, bölge, tür ve önceki yaralar birlikte (B9).
+		var wound: float = event.damage / def.health * rules.wound_zone[contact.zone] * rules.wound_type[attack.damage_type]
+		target.wounds[contact.zone] = minf(1.0, target.wounds[contact.zone] + wound)
 	_lose_health(target, event.damage, attacker.id, events)
 	if target.is_down():
 		return
@@ -301,6 +335,9 @@ func _lose_health(s: FighterState, amount: float, source: int, events: Array[Com
 	if s.health <= 0.0:
 		s.start(Action.DOWN, 0)
 		events.append(CombatEvent.create(CombatEvent.Type.DOWNED, source, s.position, s.id))
+		s.blood_ticks = defs[s.id].bleed_ticks if defs[s.id].bleeds else 0
+		if s.blood_ticks == 0:
+			events.append(kill(s.id, source))
 
 
 ## Duran kılıç doğrudan toparlanmaya geçer.
