@@ -433,7 +433,7 @@ func _fade_flash(delta: float, health_left: float, status: Color) -> void:
 		for material: StandardMaterial3D in _zone_materials[zone]:
 			var has_status := status != Color.BLACK
 			material.emission = status.lerp(Color(1.0, 0.55, 0.4), value) if has_status else Color(1.0, 0.55, 0.4)
-			material.emission_energy_multiplier = maxf(value * 1.6, 0.35 if has_status else 0.0)
+			material.emission_energy_multiplier = maxf(value * 1.6, 0.18 if has_status else 0.0)
 			# Can ekrandaki çubuktan değil, bedenden okunur: yara aldıkça koyulaşır ve kızarır (B19).
 			material.albedo_color = (material.get_meta(&"base") as Color).lerp(Color(0.26, 0.05, 0.04, solidity), (1.0 - health_left) * 0.55)
 

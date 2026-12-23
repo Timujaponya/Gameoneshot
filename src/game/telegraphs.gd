@@ -68,9 +68,10 @@ func _build(radius: float, half_arc: float, color: Color) -> Node3D:
 	add_child(mark)
 	mark.set_meta(&"radius", radius)
 	var slice := MagicViews.slice(half_arc)
-	if half_arc < PI:
-		_add(mark, slice, "Edge", 0.22, color).scale = Vector3.ONE * radius
-		_add(mark, slice, "Fill", 0.3, color)
+	if half_arc < PI or color == FRIEND:
+		var alpha := 0.25 if color == ENEMY else 0.12
+		_add(mark, slice, "Edge", alpha, color).scale = Vector3.ONE * radius
+		_add(mark, slice, "Fill", alpha, color)
 		return mark
 	var ring := PlaneMesh.new()
 	ring.size = Vector2.ONE * radius * 2.0 * MARK_SCALE

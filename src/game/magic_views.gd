@@ -179,7 +179,10 @@ func _build_field(ability: AbilityDef, is_friend: bool) -> Node3D:
 		plate.height = 0.1
 		_mesh(root, plate, Color(0.4, 0.38, 0.36) if ability.burst <= 0.0 else Color(0.5, 0.3, 0.2), 1.0).position.y = 0.05
 	else:
-		_mesh(root, slice(PI), color_of(ability), 0.22).scale = Vector3.ONE * ability.radius
+		var floor_mark := _mesh(root, slice(PI), color_of(ability), 0.16)
+		floor_mark.scale = Vector3.ONE * ability.radius
+		floor_mark.position.y = 0.05
+		(floor_mark.material_override as StandardMaterial3D).no_depth_test = true
 	return root
 
 
@@ -199,13 +202,27 @@ func _show_streams(states: Dictionary[int, FighterState], rules: CombatRules) ->
 			_streams[id].set_meta(&"ability", ability.id)
 		_streams[id].global_position = s.position + Vector3.UP * 1.1
 		_streams[id].rotation.y = s.yaw
+		var length := maxf(ability.length, ability.radius)
+		if ability.shape == AbilityDef.Shape.BEAM:
+			length = _beam_end(s, ability, states)
 		for i in _streams[id].get_child_count():
 			var part: Node3D = _streams[id].get_child(i)
 			var along := fposmod(_time * 2.2 + i * 0.137, 1.0)
-			var reach := maxf(ability.length, ability.radius) * along
+			var reach := maxf(0.0, length - 0.4) * along
 			var side := (fposmod(i * 0.618, 1.0) * 2.0 - 1.0) * (reach * tan(ability.half_arc) if ability.half_arc < 1.5 else 0.08)
 			part.position = Vector3(side, 0.15 * sin(i * 2.4) * along, -0.4 - reach)
-			part.scale = Vector3.ONE * (0.35 + along * (1.0 if ability.half_arc < 1.5 else 0.2))
+			part.scale = Vector3.ONE * (0.35 + along if ability.half_arc < 1.5 else 0.8)
+
+
+## Işın ilk değdiği savaşçıda biter.
+func _beam_end(s: FighterState, ability: AbilityDef, states: Dictionary[int, FighterState]) -> float:
+	var end := ability.length
+	for other: FighterState in states.values():
+		var offset := other.position - s.position
+		var along := offset.dot(s.forward())
+		if other != s and not other.is_down() and along > 0.0 and (offset - s.forward() * along).length() < ability.radius + 0.35:
+			end = minf(end, along)
+	return end
 
 
 func _is_streaming(s: FighterState, rules: CombatRules) -> bool:
