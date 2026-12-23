@@ -1,10 +1,10 @@
 # Eksik assetler
 
-Geçici şekille duran her asset burada listelenir. `docs/ART_GUIDE.md` Aşama 1B'de yazılacak.
+Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md`.
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| Zemin dokusu | `scenes/main.tscn` | Düz renkli düzlem | 1B |
+| Zemin dokusunu sahneye bağlama | `scenes/main.tscn` | Doku hazır: `assets/textures/tex_ground_moss_dirt_albedo.png` (4×4 m). Sahne hâlâ düz renk; `GroundMat` için `uv1_scale` 15 | 1B |
 | Karakter modeli | `src/game/fighter_view.gd` | Basit şekillerden kurulu gövde, kodla canlandırma. Ölçüler `BodyZones` ile aynı: boy 1,85 m, ileri -Z | 1B |
 | Kılıç modeli | `src/game/fighter_view.gd` | Kutu; kabza merkezde, uç -Z yönünde, namlu 1,05 m | 1B |
 | Antrenman kuklası modeli | `src/game/fighter_view.gd` | Karakterin ahşap renkli hâli | Sonra |
