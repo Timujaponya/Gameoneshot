@@ -700,8 +700,8 @@ func _use(id: int, bag_index: int) -> bool:
 		players[id].inventory.remove_from_bag(bag_index, 1)
 		sync_gear(id)
 		return true
-	if item.def.is_arrow:
-		# Kullanmak, yaya takılacak oku seçer (9.32).
+	if item.def.is_ammo():
+		# Kullanmak, atılacak oku ya da cıvatayı seçer (9.32).
 		s.ammo = item.def.id
 		sync_gear(id)
 		return true
@@ -993,8 +993,11 @@ func _tend_weapons(events: Array[CombatEvent]) -> void:
 func _count_arrows(player: WorldPlayer, s: FighterState) -> void:
 	var catalog := ItemCatalog.shared(_balance)
 	var chosen := catalog.by_id(s.ammo)
-	if chosen == null or player.inventory.count_of(chosen) == 0:
-		var first := player.inventory.find_in_bag(func(item: Item) -> bool: return item.def.is_arrow)
+	# Elinde atış silahı yokken seçim oktur; tareti ok atar.
+	var weapon := combat.defs[s.id]
+	var kind := weapon.ammo if weapon.ammo else "arrow"
+	if chosen == null or chosen.ammo != kind or player.inventory.count_of(chosen) == 0:
+		var first := player.inventory.find_in_bag(func(item: Item) -> bool: return item.def.ammo == kind)
 		chosen = player.inventory.bag[first].def if first >= 0 else null
 	s.ammo = chosen.id if chosen else 0
 	s.ammo_left = player.inventory.count_of(chosen) if chosen else 0

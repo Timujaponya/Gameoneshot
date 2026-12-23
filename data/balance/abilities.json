@@ -203,6 +203,10 @@
       "stamina": 26, "cooldown_s": 8, "windup_s": 0.6, "active_s": 0.05, "recovery_s": 0.4, "move": 0.4, "turn": 120, "with_weapon": true,
       "count": 3, "spread": 9, "speed": 30, "gravity": 7, "life_s": 2.5, "radius": 0.04,
       "type": "pierce", "damage": 16, "penetration": 12, "poise_damage": 12, "knockback": 1.5, "block_cost": 10 },
+    "pinning_bolt": { "name": "Çivileme", "text": "Ağır bir cıvata hedefi kısa süre yere çiviler.", "cast": "animated", "shape": "bolt",
+      "stamina": 24, "cooldown_s": 11, "windup_s": 0.55, "active_s": 0.05, "recovery_s": 0.45, "move": 0.3, "turn": 110, "with_weapon": true,
+      "speed": 34, "gravity": 5, "life_s": 2.5, "radius": 0.04,
+      "type": "pierce", "damage": 18, "penetration": 20, "poise_damage": 18, "knockback": 0.0, "block_cost": 16, "effects": { "root": 1.4 } },
     "shield_bash": { "name": "Kalkan darbesi", "text": "Kalkanla iter; kısa süre sersemletir.", "cast": "animated", "shape": "area",
       "stamina": 20, "cooldown_s": 9, "windup_s": 0.25, "active_s": 0.1, "recovery_s": 0.4, "move": 0.4, "turn": 160, "offset": 0.0, "radius": 1.9, "arc": 80, "with_weapon": true,
       "type": "blunt", "damage": 10, "penetration": 4, "poise_damage": 20, "knockback": 4.5, "block_cost": 26, "effects": { "stun": 0.9 } },
@@ -214,6 +218,7 @@
     "min_s": 0.25,
     "full_s": 0.9,
     "steady_s": 1.2,
+    "load_move": 0.55,
     "draw_stamina": 9.0,
     "hold_stamina_per_s": 14.0,
     "move": 0.45,
@@ -232,6 +237,8 @@
     "none": { "damage": 0.7, "penetration": 0.5, "keeps": [] },
     "wood_arrow": { "damage": 1.0, "penetration": 1.0, "keeps": ["ground"] },
     "iron_arrow": { "damage": 1.15, "penetration": 1.8, "keeps": ["ground", "body"] },
+    "iron_bolt": { "damage": 1.0, "penetration": 1.0, "keeps": ["ground", "body"] },
+    "venom_bolt": { "damage": 0.9, "penetration": 1.0, "keeps": [], "effects": { "poison": 6 } },
     "ember_arrow": { "damage": 1.0, "penetration": 1.0, "keeps": [], "type": "fire", "effects": { "burn": 4 } }
   },
   "servants": {

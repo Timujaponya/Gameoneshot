@@ -131,6 +131,7 @@ var draw_steady_ticks := 0
 var draw_cost := 0.0
 var draw_hold_cost := 0.0
 var draw_move := 0.0
+var load_move := 0.0
 var loose_ticks := 0
 ## Yeni çekilmiş yayın hasar payı; tam çekişte 1.
 var weak_draw := 0.0
@@ -336,6 +337,7 @@ func _load_abilities(balance: Node) -> void:
 	draw_cost = balance.num("archery.draw_stamina")
 	draw_hold_cost = balance.num("archery.hold_stamina_per_s")
 	draw_move = balance.num("archery.move")
+	load_move = balance.num("archery.load_move")
 	weak_draw = balance.num("archery.weak_draw")
 	shot_rise = deg_to_rad(balance.num("archery.rise"))
 	max_slope = deg_to_rad(balance.num("archery.max_slope"))

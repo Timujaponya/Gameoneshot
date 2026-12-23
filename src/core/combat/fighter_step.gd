@@ -146,7 +146,13 @@ static func _advance_action(s: FighterState, input: CombatInput, def: FighterDef
 			return
 		if s.action_tick == ability.windup:
 			events.append(_cast_event(CombatEvent.Type.CAST, s, ability))
+	if s.action == Action.RELOAD:
+		_advance_load(s, input, def, events)
+		return
 	if s.action == Action.SWAP and s.action_tick >= s.action_length:
+		var other := s.loaded
+		s.loaded = s.spare_loaded
+		s.spare_loaded = other
 		# 9.14: değişim beklemeyi sıfırlamaz; her silahın yeteneği kendi süresini taşır.
 		var waiting := s.cooldowns[AbilityBook.Slot.WEAPON]
 		s.cooldowns[AbilityBook.Slot.WEAPON] = s.cooldowns[AbilityBook.SPARE_COOLDOWN]
@@ -174,10 +180,27 @@ static func _denied(s: FighterState, lack: CombatEvent.Lack) -> CombatEvent:
 	return event
 
 
+## Aşamalı kurma: biten aşama kesintide korunur, kalan yerden sürer. Ağır arbalet yürürken kurulmaz (9.35, 9.36).
+static func _advance_load(s: FighterState, input: CombatInput, def: FighterDef, events: Array[CombatEvent]) -> void:
+	if Archery.is_loaded(s, def) or not def.loads_moving and input.move.length() > 0.3:
+		s.start(Action.FREE, 0)
+		return
+	if s.action_tick < s.action_length:
+		return
+	s.loaded += 1
+	var event := CombatEvent.create(CombatEvent.Type.LOADED, s.id, s.position)
+	event.zone = s.loaded
+	events.append(event)
+	if Archery.is_loaded(s, def):
+		s.start(Action.FREE, 0)
+	else:
+		s.start(Action.RELOAD, def.load_ticks[s.loaded])
+
+
 ## Yay: tuş bırakılınca ok çıkar. Uzun bekletmek stamina yer; tükenince yay iner (9.33, 9.34).
 static func _hold_draw(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
 		events: Array[CombatEvent]) -> void:
-	if s.action_tick > rules.draw_full_ticks + rules.draw_steady_ticks:
+	if def.load_ticks.is_empty() and s.action_tick > rules.draw_full_ticks + rules.draw_steady_ticks:
 		spend_stamina(s, rules.draw_hold_cost * CombatRules.DT, rules)
 		if s.exhausted:
 			s.start(Action.FREE, 0)
@@ -185,7 +208,8 @@ static func _hold_draw(s: FighterState, input: CombatInput, def: FighterDef, rul
 	if input.holds(Press.LIGHT) or not Archery.is_ready(s, rules):
 		return
 	var event := CombatEvent.create(CombatEvent.Type.SHOT, s.id, s.position)
-	event.power = Archery.draw_of(s, rules)
+	event.power = Archery.power_of(s, def, rules)
+	s.loaded = 0
 	event.yaw = s.yaw + Archery.sway(s, def, rules)
 	events.append(event)
 	s.start(Action.LOOSE, rules.loose_ticks)
@@ -217,6 +241,9 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 				return
 		Action.DRAW:
 			if not is_defence:
+				return
+		Action.RELOAD:
+			if button == Press.LIGHT:
 				return
 		Action.LOOSE:
 			if not is_defence and skill < 0:
@@ -253,12 +280,16 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 		events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
 		return
 	var is_draw := button == Press.LIGHT and def.shot != null
+	if is_draw and not Archery.is_loaded(s, def):
+		s.buffered_button = 0
+		s.start(Action.RELOAD, def.load_ticks[s.loaded])
+		return
 	var attack_index := -1
 	var cost := extra
 	match button:
 		Press.LIGHT:
 			if is_draw:
-				cost += rules.draw_cost
+				cost += rules.draw_cost if def.load_ticks.is_empty() else 0.0
 			else:
 				attack_index = _next_light(s, def, rules)
 		Press.HEAVY:
@@ -427,6 +458,8 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			target = wish * rules.walk_speed * rules.draw_move
 		Action.GRAB, Action.HOLD:
 			target = wish * rules.walk_speed * rules.hold_move
+		Action.RELOAD:
+			target = wish * rules.walk_speed * (rules.load_move if def.loads_moving else 0.0)
 		Action.LOOSE, Action.SWAP, Action.THROW:
 			target = wish * rules.walk_speed * 0.6
 		Action.DODGE:

@@ -26,7 +26,7 @@ const PREDICTED: Array[CombatEvent.Type] = [
 	CombatEvent.Type.ATTACK_STARTED, CombatEvent.Type.SWING, CombatEvent.Type.DODGED,
 	CombatEvent.Type.JUMPED, CombatEvent.Type.HIT_WALL, CombatEvent.Type.DENIED,
 	CombatEvent.Type.CAST_STARTED, CombatEvent.Type.CAST, CombatEvent.Type.SHOT, CombatEvent.Type.SWAPPED,
-	CombatEvent.Type.THROWN,
+	CombatEvent.Type.THROWN, CombatEvent.Type.LOADED,
 ]
 
 class Pending:

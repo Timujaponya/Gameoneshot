@@ -41,6 +41,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_play(&"heal", at)
 		Type.INTERRUPTED, Type.DISPELLED:
 			_play(&"stagger", at)
+		Type.LOADED:
+			_play(&"block", at)
 		Type.THROWN:
 			_play(&"swing_heavy", at)
 		Type.DISARMED:

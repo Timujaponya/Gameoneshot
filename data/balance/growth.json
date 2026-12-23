@@ -49,6 +49,8 @@
     "greatsword": { "name": "Büyük kılıç", "weapon": "greatsword", "edge": ["weapon", 0.002] },
     "bow": { "name": "Yay", "weapon": "bow", "edge": ["weapon", 0.002] },
     "sword_shield": { "name": "Kılıç ve kalkan", "weapon": "sword_shield", "edge": ["weapon", 0.002] },
+    "light_crossbow": { "name": "Hafif arbalet", "weapon": "light_crossbow", "edge": ["weapon", 0.002] },
+    "heavy_crossbow": { "name": "Ağır arbalet", "weapon": "heavy_crossbow", "edge": ["weapon", 0.002] },
     "hatchet": { "name": "Balta fırlatma", "weapon": "hatchet", "edge": ["weapon", 0.003] },
     "fists": { "name": "Yakın dövüş", "weapon": "fists", "edge": ["weapon", 0.002] },
     "warrior": { "name": "Warrior yolu", "class": "warrior", "edge": ["ability", 0.002] },

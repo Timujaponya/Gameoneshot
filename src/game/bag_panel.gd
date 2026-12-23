@@ -91,7 +91,7 @@ func _use(index: int) -> void:
 		asked.emit(Op.TRADE_OFFER, index, 0, 0)
 	elif item.def.is_wearable():
 		asked.emit(Op.WEAR, index, 0, 0)
-	elif item.def.potion or item.def.heals_wound > 0.0 or item.def.is_arrow:
+	elif item.def.potion or item.def.heals_wound > 0.0 or item.def.is_ammo():
 		asked.emit(Op.USE, index, 0, 0)
 
 
@@ -144,8 +144,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Kuşan", Op.WEAR, _selected)
 		if item.def.slot == ItemDef.Slot.WEAPON:
 			_ask_button(actions, "Yedeğe koy", Op.SPARE, _selected)
-	elif item.def.is_arrow:
-		_ask_button(actions, "Yaya tak", Op.USE, _selected)
+	elif item.def.is_ammo():
+		_ask_button(actions, "Atışa tak", Op.USE, _selected)
 	elif item.def.potion or item.def.heals_wound > 0.0:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
 	elif item.def.engine:
