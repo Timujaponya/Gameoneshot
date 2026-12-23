@@ -7,6 +7,8 @@ extends RefCounted
 signal joined
 signal rejected(reason: NetMessages.Reject)
 signal disconnected
+## Envanter veya ruh bağı değişti.
+signal belongings_changed
 
 enum Phase { CONNECTING, PLAYING, CLOSED }
 
@@ -29,7 +31,13 @@ var id := 0
 var party := 0
 var friendly_fire := 1.0
 var token: PackedByteArray
+var layout: RegionLayout
+var zone := 0
+## Karşılama gelince kurulur.
 var world: CombatWorld
+var belongings := NetMessages.Belongings.new()
+## Yakındaki yerde duran nesneler, son durum paketinden.
+var objects: Dictionary[int, WorldObject] = {}
 var shown: Dictionary[int, FighterState] = {}
 ## Bir tuşun sunucuda işlenip geri görülme süresi, saniye (yumuşatılmış).
 var response_time := 0.0
@@ -39,7 +47,8 @@ var correction := Vector3.ZERO
 var view_tick := 0.0
 
 var _transport: NetTransport
-var _def: FighterDef
+var _balance: Node
+var _catalog: ItemCatalog
 var _history := CombatHistory.new(120)
 var _others: PackedInt32Array = []
 var _pending: Array[Pending] = []
@@ -62,11 +71,12 @@ var _correction_decay := 0.0
 var _correction_snap := 0.0
 
 
-func _init(transport: NetTransport, balance: Node, arena: CombatArena, resume_token: PackedByteArray = []) -> void:
+func _init(transport: NetTransport, balance: Node, resume_token: PackedByteArray = []) -> void:
 	_transport = transport
 	token = resume_token
-	_def = FighterDef.load_from(balance, "player")
-	world = CombatWorld.new(CombatRules.load_from(balance), arena)
+	_balance = balance
+	_catalog = ItemCatalog.shared(balance)
+	belongings.worn.resize(Inventory.SLOTS)
 	_interpolation_min = balance.num("net.interpolation_min_ticks")
 	_interpolation_max = balance.num("net.interpolation_max_ticks")
 	_correction_decay = balance.num("net.correction_decay_per_s")
@@ -116,8 +126,19 @@ func advance(input: CombatInput, now: float) -> Array[CombatEvent]:
 	return events
 
 
-func def_of(_id: int) -> FighterDef:
-	return _def
+func def_of(fighter_id: int) -> FighterDef:
+	return world.defs.get(fighter_id)
+
+
+## Envanter isteği; sonucu sunucu belongings ile bildirir.
+func request(op: GameWorld.Op, bag_index: int) -> void:
+	if bag_index < 0 or bag_index >= belongings.bag.size():
+		return
+	var message := NetMessages.Action.new()
+	message.op = op
+	message.bag_index = bag_index
+	message.item_id = belongings.bag[bag_index].def.id
+	_transport.send(NetTransport.SERVER, NetCodec.action(message), true)
 
 
 func close() -> void:
@@ -132,6 +153,13 @@ func _handle(data: PackedByteArray) -> void:
 			if welcome and phase == Phase.CONNECTING:
 				id = welcome.id
 				party = welcome.party
+				zone = welcome.zone
+				layout = RegionLayouts.build(welcome.map)
+				if layout == null:
+					phase = Phase.CLOSED
+					rejected.emit(NetMessages.Reject.VERSION)
+					return
+				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
 				friendly_fire = welcome.friendly_fire
 				token = welcome.token
 				_last_event = welcome.last_event
@@ -142,9 +170,14 @@ func _handle(data: PackedByteArray) -> void:
 				phase = Phase.CLOSED
 				rejected.emit(data[1])
 		NetCodec.Kind.SNAPSHOT:
-			var message := NetCodec.read_snapshot(data)
+			var message := NetCodec.read_snapshot(data, _catalog)
 			if message and phase == Phase.PLAYING:
 				_accept(message)
+		NetCodec.Kind.BELONGINGS:
+			var message := NetCodec.read_belongings(data, _catalog)
+			if message:
+				belongings = message
+				belongings_changed.emit()
 
 
 func _accept(message: NetMessages.Snapshot) -> void:
@@ -157,6 +190,9 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	_history.record(message.tick, message.others)
 	_others = message.others.map(func(s: FighterState) -> int: return s.id)
 	_latest = message
+	objects.clear()
+	for object in message.objects:
+		objects[object.id] = object
 	var offset := float(message.tick - _ticks)
 	if not _has_clock:
 		_has_clock = true
@@ -174,8 +210,12 @@ func _reconcile(message: NetMessages.Snapshot, now: float) -> void:
 		if answered.command.number == message.last_command:
 			var measured := now - answered.sent_at
 			response_time = measured if response_time == 0.0 else lerpf(response_time, measured, 0.1)
+	var def := FighterDef.for_gear(_balance, message.own.kind, message.own.gear)
+	if def == null:
+		return
+	world.defs[id] = def
 	if not world.fighters.has(id):
-		world.add_fighter(id, _def, message.own.position, message.own.yaw)
+		world.add_fighter(id, def, message.own.position, message.own.yaw)
 		world.fighters[id].apply_array(message.own.to_array())
 		return
 	var s := world.fighters[id]
@@ -204,9 +244,12 @@ func _show_others() -> Array[FighterState]:
 	for other in shown.keys():
 		if other != id and not _others.has(other):
 			shown.erase(other)
+			world.defs.erase(other)
 	for other in _others:
 		var s := _history.sample(other, view_tick, 6.0)
-		if s:
+		var def := FighterDef.for_gear(_balance, s.kind, s.gear) if s else null
+		if def:
+			world.defs[other] = def
 			shown[other] = s
 			others.append(s)
 	return others

@@ -15,6 +15,9 @@ Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
 const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
+const RISKS: Array[String] = ["Yeşil Bölge — Düşük Risk", "Sarı Bölge — Orta Risk", "Kırmızı Bölge — Yüksek Risk",
+		"Siyah Bölge — En Yüksek Risk"]
+const RISK_COLORS: Array[Color] = [Color(0.55, 0.68, 0.42), Color(0.85, 0.72, 0.36), Color(0.82, 0.32, 0.24), Color(0.6, 0.55, 0.62)]
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
@@ -24,6 +27,12 @@ var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
 var _hurt := ColorRect.new()
+var _region := Label.new()
+var _prompt := Label.new()
+var _wounds := Label.new()
+var _channel := _Bar.new(Color(0.72, 0.6, 0.32))
+var _message_left := 0.0
+var bag := InventoryPanel.new()
 var _notice := ""
 var _foe := "Kukla"
 var _foe_genitive := "Kuklanın"
@@ -74,6 +83,20 @@ func _ready() -> void:
 	_place(_last, Control.PRESET_TOP_RIGHT, Vector2(-340, 42), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_center, Control.PRESET_CENTER, Vector2(-160, -130), HORIZONTAL_ALIGNMENT_CENTER)
 	_center.add_theme_font_size_override("font_size", 26)
+	_place(_region, Control.PRESET_CENTER_TOP, Vector2(-160, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	_region.add_theme_font_size_override("font_size", 16)
+	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -190), HORIZONTAL_ALIGNMENT_CENTER)
+	_prompt.add_theme_font_size_override("font_size", 18)
+	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -90), HORIZONTAL_ALIGNMENT_LEFT)
+	_channel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_channel.position += Vector2(-140, -120)
+	_channel.size = Vector2(280, 10)
+	_channel.visible = false
+	add_child(_channel)
+	add_child(bag)
+	bag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bag.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 
 func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: float) -> void:
@@ -82,7 +105,42 @@ func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: f
 	_stamina.dimmed = s.exhausted
 	_stamina.update(s.stamina / def.stamina, delta)
 	_hurt.color.a = maxf(0.0, _hurt.color.a - delta * 0.8)
-	_center.text = "Yere düştün. Birazdan yeniden başlıyor." if s.is_down() else _notice
+	_message_left -= delta
+	if _message_left <= 0.0:
+		_center.text = _notice
+	_channel.visible = s.channel_length > 0
+	if _channel.visible:
+		_channel.ghost = 0.0
+		_channel.update(float(s.channel_tick) / s.channel_length, delta)
+	_show_wounds(s, rules)
+
+
+## Yalnızca hissedilen yaralar ve yorgunluk yazılır (B9, 11.2).
+func _show_wounds(s: FighterState, rules: CombatRules) -> void:
+	var parts: PackedStringArray = []
+	for zone in s.wounds.size():
+		if s.wounds[zone] >= rules.heavy_wound:
+			parts.append("ağır %s yarası" % ZONES[zone])
+		elif s.wounds[zone] > rules.wound_effect_from:
+			parts.append("%s yarası" % ZONES[zone])
+	if s.fatigue_ticks > 0:
+		parts.append("öz yorgunluğu %d sn" % ceili(s.fatigue_ticks * CombatRules.DT))
+	_wounds.text = ", ".join(parts)
+
+
+func show_region(place: String, zone: int) -> void:
+	_region.text = "%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)]]
+	_region.add_theme_color_override("font_color", RISK_COLORS[clampi(zone, 0, RISKS.size() - 1)])
+
+
+func show_prompt(text: String) -> void:
+	_prompt.text = text
+
+
+## Ekran ortasında birkaç saniye duran kısa haber.
+func _announce(text: String) -> void:
+	_center.text = text
+	_message_left = 2.5
 
 
 ## Antrenman dışındaki sahne kendi yardım metnini ve rakibin adını verir.
@@ -122,6 +180,23 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 			_last.text = "Parry! %s sendeledi" % _foe if mine else _foe + " parry etti"
 		CombatEvent.Type.GUARD_BROKEN:
 			_last.text = _foe_genitive + " savunması kırıldı" if mine else "Savunman kırıldı"
+		CombatEvent.Type.PICKED_UP:
+			if mine:
+				_last.text = "Aldın: %s" % ItemCatalog.shared(Balance).by_id(event.item).name
+		CombatEvent.Type.BAG_FULL:
+			if mine:
+				_last.text = "Çantan dolu"
+		CombatEvent.Type.TREATED:
+			_last.text = "Yaranı sardın"
+		CombatEvent.Type.BOUND:
+			_announce("Ruhun bu taşa bağlandı")
+		CombatEvent.Type.REVIVED:
+			_announce("Ayağa kaldırdın" if mine and event.target != player_id else "Ayağa kalktın")
+		CombatEvent.Type.RESPAWNED:
+			_announce("Uyandın. Eşyaların öldüğün yerde kaldı.")
+		CombatEvent.Type.DOWNED:
+			if mine:
+				_last.text = "Yere serdin"
 		CombatEvent.Type.DENIED:
 			if mine:
 				_stamina.warn = 1.0

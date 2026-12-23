@@ -15,6 +15,11 @@ var skin := Color(0.55, 0.45, 0.38)
 var plate := Color(0.33, 0.35, 0.37)
 var accent := Color(0.42, 0.2, 0.13)
 var is_wooden := false
+## Pelerinsiz, zırhsız, öne eğik yaratık.
+var is_beast := false
+
+## Çizilen tanım; kuşanılan değişince görünüm yeniden kurulur.
+var def: FighterDef
 
 var _body := Node3D.new()
 var _legs: Array[Node3D] = []
@@ -41,10 +46,30 @@ var _lag := 0.0
 var _slip := Vector3.ZERO
 
 
-func setup(def: FighterDef) -> void:
+## Türün renkleri ve duruşu. accent oyuncunun pelerin rengidir.
+static func for_kind(kind: int, cloak: Color) -> FighterView:
+	var view := FighterView.new()
+	view.accent = cloak
+	match FighterDef.KINDS[kind]:
+		"ghoul":
+			view.is_beast = true
+			view.skin = Color(0.4, 0.43, 0.33)
+			view.cloth = Color(0.3, 0.32, 0.25)
+			view.accent = Color(0.2, 0.17, 0.12)
+		"warden":
+			view.cloth = Color(0.12, 0.12, 0.14)
+			view.skin = Color(0.3, 0.27, 0.27)
+			view.plate = Color(0.24, 0.24, 0.27)
+			view.accent = Color(0.4, 0.07, 0.06)
+	return view
+
+
+func setup(new_def: FighterDef) -> void:
+	def = new_def
+	scale = Vector3.ONE * def.scale
 	add_child(_body)
 	_build_body(def)
-	_build_sword(def.blade_length)
+	_build_weapon(def)
 	_trail.mesh = _trail_mesh
 	_trail.top_level = true
 	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -71,7 +96,7 @@ func body_position() -> Vector3:
 
 
 ## previous ve current art arda iki kural adımı, alpha aralarındaki oran.
-func show_state(previous: Array, current: FighterState, def: FighterDef, rules: CombatRules, alpha: float, delta: float) -> void:
+func show_state(previous: Array, current: FighterState, _def: FighterDef, rules: CombatRules, alpha: float, delta: float) -> void:
 	_fade_flash(delta, current.health / def.health)
 	var old_position: Vector3 = previous[FighterState.FIELDS.find(&"position")]
 	var place := old_position.lerp(current.position, alpha)
@@ -97,6 +122,7 @@ func show_state(previous: Array, current: FighterState, def: FighterDef, rules: 
 	_seen_tick = current.action_tick
 	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
 	var tick := maxf(0.0, current.action_tick + alpha - _lag)
+	_sword.visible = not def.weapon.is_empty()
 	_pose_body(current, tick, delta)
 	_pose_sword(current, def, rules, tick, delta)
 	_pose_arms()
@@ -124,6 +150,8 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 			height = -0.04
 		_:
 			tilt = Vector3(local.z, 0, -local.x) * 0.022
+			if is_beast:
+				tilt.x -= 0.28
 	var smooth := 1.0 if s.action == Action.DOWN else 1.0 - exp(-20.0 * delta)
 	_body.rotation = _body.rotation.lerp(tilt, smooth)
 	_body.position.y = lerpf(_body.position.y, height, smooth)
@@ -273,7 +301,7 @@ func _build_body(def: FighterDef) -> void:
 		_add(leg, limb, Vector3(0, -HIP / 2, 0), cloth.darkened(0.15), Zone.LEGS)
 		_add(leg, _box(0.17, 0.1, 0.3), Vector3(0, -HIP + 0.05, -0.05), accent.darkened(0.4), Zone.LEGS)
 		if def.armor[Zone.LEGS] > 0:
-			_add(leg, _box(0.2, 0.3, 0.2), Vector3(0, -0.5, -0.02), plate, Zone.LEGS)
+			_add(leg, _box(0.2, 0.3, 0.2), Vector3(0, -0.5, -0.02), _armor_color(def, Zone.LEGS), Zone.LEGS)
 		var arm := CylinderMesh.new()
 		arm.top_radius = 0.06
 		arm.bottom_radius = 0.075
@@ -282,20 +310,38 @@ func _build_body(def: FighterDef) -> void:
 		# Silindir ekseni Y'dir; kol -Z boyunca uzatılacağı için ağ bir kez yatırılır.
 		arm_view.mesh = _laid_down(arm)
 		_arms.append(arm_view)
-		if def.armor[Zone.ARMS] > 0 or not is_wooden:
-			_add(_body, _box(0.2, 0.12, 0.26), Vector3(0.3 * side, 1.44, 0), plate, Zone.ARMS)
-	if def.armor[Zone.TORSO] > 0:
-		_add(_body, _box(0.42, 0.42, 0.42), Vector3(0, 1.2, 0), plate, Zone.TORSO)
-	if not is_wooden:
+		if def.armor[Zone.ARMS] > 0:
+			_add(_body, _box(0.2, 0.12, 0.26), Vector3(0.3 * side, 1.44, 0), _armor_color(def, Zone.ARMS), Zone.ARMS)
+	if def.armor[Zone.TORSO] > 0 and not is_beast:
+		_add(_body, _box(0.42, 0.42, 0.42), Vector3(0, 1.2, 0), _armor_color(def, Zone.TORSO), Zone.TORSO)
+	if def.armor[Zone.HEAD] > 0:
+		_add(_body, _box(0.33, 0.24, 0.34), Vector3(0, 1.76, 0.02), _armor_color(def, Zone.HEAD), Zone.HEAD)
+	if not is_wooden and not is_beast:
 		var cape := _add(_body, _box(0.42, 0.9, 0.04), Vector3(0, 0.98, 0.26), accent, Zone.TORSO)
 		cape.rotation.x = -0.12
 
 
-func _build_sword(length: float) -> void:
+## Zırhı eksik bölge modelde görünür (B2 Fiziksel isabet); deri ile metal uzaktan ayrılır (B20).
+func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
+	var item := ItemCatalog.shared(Balance).by_id(def.gear[zone + ItemDef.Slot.HEAD])
+	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
+
+
+func _build_weapon(def: FighterDef) -> void:
 	add_child(_sword)
+	if def.weapon == "claws":
+		for i in 3:
+			var claw := _add(_sword, _box(0.025, 0.05, def.blade_length * 0.55), Vector3((i - 1) * 0.06, 0, -def.blade_length * 0.3),
+					Color(0.6, 0.56, 0.45))
+			claw.rotation.y = (1 - i) * 0.12
+		return
+	_build_sword(def.blade_length, 1.0 if def.weapon == "longsword" else 1.9)
+
+
+func _build_sword(length: float, width: float) -> void:
 	var steel := Color(0.62, 0.66, 0.7)
-	_add(_sword, _box(0.055, 0.016, length - 0.1), Vector3(0, 0, -(length + 0.1) / 2), steel, -1, 0.35, 0.7)
-	_add(_sword, _box(0.24, 0.04, 0.05), Vector3(0, 0, -0.08), Color(0.35, 0.25, 0.14), -1, 0.5, 0.6)
+	_add(_sword, _box(0.055 * width, 0.016 * width, length - 0.1), Vector3(0, 0, -(length + 0.1) / 2), steel, -1, 0.35, 0.7)
+	_add(_sword, _box(0.24 * sqrt(width), 0.04, 0.05), Vector3(0, 0, -0.08), Color(0.35, 0.25, 0.14), -1, 0.5, 0.6)
 	_add(_sword, _box(0.035, 0.035, 0.24), Vector3(0, 0, 0.06), Color(0.16, 0.11, 0.08))
 
 

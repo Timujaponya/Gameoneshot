@@ -35,22 +35,20 @@ var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
 
-static var _cache: Dictionary[String, FighterDef] = {}
-
 
 ## Durumdaki tür ve kuşanılanlara göre tanım. Sunucu ve istemci aynı sonucu bulur; sonuç paylaşılır,
 ## değiştirilmemelidir. Bilinmeyen numarada null.
 static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> FighterDef:
-	var key := "%d:%s" % [kind_id, worn]
-	if not _cache.has(key):
+	var key := "fighter %d:%s" % [kind_id, worn]
+	if not balance.cache.has(key):
 		if kind_id < 0 or kind_id >= KINDS.size() or worn.size() != Inventory.SLOTS:
 			return null
 		for slot in worn.size():
 			var item := ItemCatalog.shared(balance).by_id(worn[slot])
 			if worn[slot] != 0 and (item == null or item.slot != slot):
 				return null
-		_cache[key] = _build(balance, KINDS[kind_id], worn)
-	return _cache[key]
+		balance.cache[key] = _build(balance, KINDS[kind_id], worn)
+	return balance.cache[key]
 
 
 ## Türün kendi başlangıç takımıyla yeni bir tanım.

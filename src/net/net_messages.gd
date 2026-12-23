@@ -22,6 +22,9 @@ class Welcome:
 	var tick := 0
 	var last_event := 0
 	var party := 0
+	var map := RegionLayouts.Map.TRAINING
+	## B17 risk bölgesinin GameWorld.ZONES içindeki sırası.
+	var zone := 0
 	var friendly_fire := 1.0
 	## Kopunca aynı karaktere dönmek için.
 	var token: PackedByteArray
@@ -40,3 +43,18 @@ class Snapshot:
 	var own: FighterState
 	var others: Array[FighterState] = []
 	var events: Array[NumberedEvent] = []
+	var objects: Array[WorldObject] = []
+
+
+## İstemcinin envanter isteği. item_id, o yerde gördüğü eşyadır.
+class Action:
+	var op := GameWorld.Op.WEAR
+	var bag_index := 0
+	var item_id := 0
+
+
+## Yalnızca sahibine, değiştikçe ve güvenilir paketle gider.
+class Belongings:
+	var bound := 0
+	var worn: Array[Item] = []
+	var bag: Array[Item] = []

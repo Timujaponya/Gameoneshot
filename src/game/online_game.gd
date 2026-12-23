@@ -13,7 +13,9 @@ R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
 F  zıpla        V  kamera değiştir
-Tekerlek  yakınlaştır
+E  al, bağlan; basılı: yardım et
+G (basılı)  yerdekini bitir / vazgeç
+I  çanta        Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
 const CLOAKS: Array[Color] = [
@@ -28,6 +30,11 @@ var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
 var _bot: DummyBrain
+var _explorer: ExplorerBot
+var _objects := ObjectViews.new()
+var _telegraphs := Telegraphs.new()
+var _map_name := ""
+var _reach := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
 ## diye bekleme süreleri duvar saatiyle ölçülmez.
 var _elapsed := 0.0
@@ -35,7 +42,12 @@ var _counts: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
-	_set_up_stage(RegionLayouts.training().arena)
+	add_child(_objects)
+	add_child(_telegraphs)
+	_reach = Balance.num("world_objects.reach")
+	_hud.bag.asked.connect(func(op: GameWorld.Op, index: int) -> void:
+		if client:
+			client.request(op, index))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -74,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	_match_views()
 	for event in events:
 		_counts[event.type] = _counts.get(event.type, 0) + 1
-	_play_events(events, client.shown, client.def_of(player_id))
+	_play_events(events, client.shown, client.world.defs)
 	var me := client.shown[player_id]
 	_play_footsteps(me)
 	if _was_down and not me.is_down():
@@ -86,6 +98,19 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if client and client.shown.has(player_id) and _views.has(player_id):
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
+		_objects.show_objects(client.objects, client.shown, delta)
+		_telegraphs.show_attacks(client.shown, client.world.defs)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_bag") or (_hud.bag.visible and event.is_action_pressed(&"release_mouse")):
+		_hud.bag.visible = not _hud.bag.visible
+		if _hud.bag.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			_grab_mouse()
+	elif not _hud.bag.visible or event is InputEventKey:
+		super(event)
 
 
 func _exit_tree() -> void:
@@ -95,9 +120,15 @@ func _exit_tree() -> void:
 
 
 func _read_input() -> CombatInput:
-	if _bot == null:
-		return _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
-	var me := client.world.fighters[player_id]
+	if not _options.is_bot:
+		var input := _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
+		if _hud.bag.visible:
+			# Çanta açıkken fare çantanındır; yürünebilir ama vurulmaz.
+			input.buttons &= CombatInput.Press.SPRINT
+		return input
+	var me := client.shown.get(player_id, client.world.fighters[player_id]) as FighterState
+	if _explorer:
+		return _explorer.think(me, client.shown, client.world.defs, client.objects, client.layout.arena)
 	for other in client.shown:
 		if other != player_id:
 			return _bot.think(me, client.shown[other])
@@ -115,16 +146,22 @@ func _connect() -> void:
 	if _options.has_bad_link():
 		transport = BadLink.new(transport, _options.lag_ms / 1000.0, _options.jitter_ms / 1000.0,
 				_options.loss_percent / 100.0, randi())
-	client = MatchClient.new(transport, Balance, RegionLayouts.training().arena, _token)
+	client = MatchClient.new(transport, Balance, _token)
 	client.joined.connect(_on_joined)
 	client.rejected.connect(_on_rejected)
 	client.disconnected.connect(_retry)
+	client.belongings_changed.connect(_on_belongings_changed)
 	_hud.show_notice("%s adresine bağlanılıyor..." % _options.address if _retries == 0 else "Bağlantı koptu, yeniden deneniyor...")
 
 
 func _on_joined() -> void:
 	for id: int in _views.keys():
 		_remove_view(id)
+	if _map_name != client.layout.name:
+		_map_name = client.layout.name
+		_set_up_stage(client.layout)
+		if _options.is_bot and not client.layout.camps.is_empty():
+			_explorer = ExplorerBot.new(Balance, _bot_route())
 	_retries = 0
 	_token = client.token
 	player_id = client.id
@@ -133,6 +170,18 @@ func _on_joined() -> void:
 	_hud.show_notice("")
 	if not _options.is_bot:
 		_grab_mouse()
+
+
+## Deneme oyuncusu yaratık yuvalarını sırayla gezer.
+func _bot_route() -> Array[Vector3]:
+	var route: Array[Vector3] = []
+	for camp in client.layout.camps:
+		route.append(camp.spots[0])
+	return route
+
+
+func _on_belongings_changed() -> void:
+	_hud.bag.show_belongings(client.belongings, int(Balance.num("bag.size")))
 
 
 func _on_rejected(reason: NetMessages.Reject) -> void:
@@ -161,22 +210,52 @@ func _leave(message: String) -> void:
 		get_tree().change_scene_to_file.call_deferred(LaunchOptions.MENU_SCENE)
 
 
-## Katılan için görünüm açar, ayrılanınkini kaldırır.
+## Katılan için görünüm açar, ayrılanınkini kaldırır, kuşandığı değişeninkini yeniler.
 func _match_views() -> void:
 	for id: int in _views.keys():
-		if not client.shown.has(id):
+		if not client.shown.has(id) or _views[id].def != client.def_of(id):
 			_remove_view(id)
 	for id in client.shown:
-		if not client.world.defs.has(id):
-			client.world.defs[id] = client.def_of(id)
 		if not _views.has(id):
-			var view := FighterView.new()
-			view.accent = CLOAKS[id % CLOAKS.size()]
-			_add_view(client.shown[id], client.def_of(id), view)
+			var def := client.def_of(id)
+			_add_view(client.shown[id], def, FighterView.for_kind(def.kind, CLOAKS[id % CLOAKS.size()]))
 
 
 func _show_status() -> void:
 	var party := ""
 	if client.party != 0:
 		party = "\nParti, dost ateşi %%%d" % roundi(client.friendly_fire * 100.0)
-	_hud.show_mode("Oyuncu: %d   Tepki: %d ms%s" % [client.shown.size(), roundi(client.response_time * 1000.0), party])
+	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
+	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
+	var me := client.shown[player_id]
+	if me.is_down() and _hud.bag.visible:
+		# Yerdeyken tuşlar toparlanmak içindir.
+		_hud.bag.visible = false
+		if not _options.is_bot:
+			_grab_mouse()
+	_hud.show_region(client.layout.place_name_at(me.position), client.zone)
+	_hud.show_prompt(_prompt(me))
+
+
+## Etkileşimin adını sunucuyla aynı hesaptan çıkarır (Interaction).
+func _prompt(me: FighterState) -> String:
+	var world := client.world
+	var is_heavy := me.worst_wound() >= world.rules.heavy_wound
+	if me.is_dead():
+		return "Öldün. Kaybettiklerin cesedinde.\nUyanacağın yer: %s" % client.layout.bind_points[client.belongings.bound].name
+	if me.is_down():
+		var has_bandage := client.belongings.bag.any(func(item: Item) -> bool: return item.def.heals_wound > 0.0)
+		var hope := "E (basılı): toparlan" if not is_heavy else ("E (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
+		return "Yere düştün. Kan kaybı: %d sn\n%s     G (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
+	var job := Interaction.for_interact(me, client.shown, world.defs, client.objects, client.layout.bind_points, _reach)
+	match job.kind:
+		Interaction.Kind.HELP:
+			return "E (basılı): yardım et     G (basılı): bitir"
+		Interaction.Kind.LOOT:
+			var object := client.objects[job.target]
+			var more := "  (cesette %d eşya)" % object.items.size() if object.kind == WorldObject.Kind.CORPSE else ""
+			return "E: %s%s" % [object.items[0].def.name, more]
+		Interaction.Kind.BIND:
+			if client.belongings.bound != job.target:
+				return "E: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
+	return ""

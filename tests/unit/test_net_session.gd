@@ -194,12 +194,43 @@ func test_silent_player_stops_running() -> void:
 	check(real(clients[0]).velocity.length() < 0.1, "hâlâ yürüyor")
 
 
-func test_fallen_player_starts_again() -> void:
+func test_fallen_player_bleeds_dies_and_starts_again() -> void:
 	_join()
-	server.world.fighters[clients[1].id].combat_ticks = 100
-	server.world._lose_health(server.world.fighters[clients[1].id], 1000.0, clients[0].id, [])
+	var id := clients[1].id
+	server.world._lose_health(server.world.fighters[id], 1000.0, clients[0].id, [])
 	run(30)
-	check(clients[1].shown[clients[1].id].is_down(), "kendi ekranında düşmedi")
-	run(CombatRules.to_ticks(balance.num("net.respawn_s")) + 30)
-	check_eq(real(clients[1]).health, 100.0, "can")
-	check(not clients[1].shown[clients[1].id].is_down(), "kendi ekranında kalkmadı")
+	check(clients[1].shown[id].is_down() and not clients[1].shown[id].is_dead(), "kendi ekranında kanamıyor")
+	run(CombatRules.to_ticks(balance.num("downed.give_up_s")) + 5, func(k: int) -> CombatInput: return command(Press.FINISH if k == 1 else 0))
+	run(10)
+	check(clients[1].shown[id].is_dead(), "vazgeçince ölmedi")
+	check_eq(clients[0].objects.size(), 1, "ceset rakibin ekranında yok")
+	run(CombatRules.to_ticks(balance.num("downed.respawn_s")) + 30)
+	check(not clients[1].shown[id].is_down(), "kendi ekranında kalkmadı")
+	check(clients[1].shown[id].fatigue_ticks > 0, "yorgunluk görünmüyor")
+
+
+func test_looting_and_wearing_over_the_network() -> void:
+	_join(100.0, 20.0, 2.0)
+	var me := clients[0]
+	var sword := Item.create(ItemCatalog.shared(balance).by_key("warden_blade"), 0.8)
+	server.game.objects.drop_item(sword, real(me).position + Vector3(0, 0, 1), server.world.tick)
+	run(30)
+	check_eq(me.objects.size(), 1, "yerdeki eşya görünmüyor")
+	run(5, func(k: int) -> CombatInput: return command(Press.INTERACT if k == 0 else 0))
+	run(30)
+	check_eq([me.objects.size(), me.belongings.bag.size()], [0, 1], "alınan eşya")
+	me.request(GameWorld.Op.WEAR, 0)
+	run(30)
+	check_eq(me.belongings.worn[0].def.key, "warden_blade", "kuşanılan")
+	check_eq(me.def_of(me.id).weapon, "greatsword", "kendi ekranı")
+	check_eq(clients[1].def_of(me.id).weapon, "greatsword", "rakibin ekranı")
+
+
+func test_dropping_in_combat_leaves_loot_when_time_runs_out() -> void:
+	# Yerdeyken bağlantıyı kesmek ölümden kaçırmaz (B9 Bağlantı kopması).
+	_join()
+	server.world._lose_health(real(clients[1]), 1000.0, -1, [])
+	clients[1].close()
+	run(CombatRules.to_ticks(balance.num("net.linger_s")) + 5)
+	check_eq(server.world.fighters.size(), 1, "karakter kaldı")
+	check_eq(server.game.objects.all.size(), 1, "ceset kalmadı")

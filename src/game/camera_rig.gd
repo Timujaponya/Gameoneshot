@@ -113,9 +113,9 @@ func _place() -> void:
 	var view := Basis(Vector3.UP, aim_yaw) * Basis(Vector3.RIGHT, _pitch)
 	var pivot := _focus + Vector3.UP * SHOULDER.y
 	var place := pivot + Basis(Vector3.UP, aim_yaw).x * SHOULDER.x + view.z * _third_distance
-	place.y = maxf(place.y, 0.25)
 	if arena:
-		var wall: Variant = arena.first_hit(pivot, place)
+		place.y = maxf(place.y, arena.base_height(place.x, place.z) + 0.25)
+		var wall: Variant = arena.first_hit(pivot, place, true)
 		if wall != null:
 			place = pivot + (wall - pivot) * 0.9
 	_camera.global_transform = Transform3D(view, place)

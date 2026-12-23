@@ -5,15 +5,15 @@ extends RefCounted
 ##   --host               sunucu kur ve aynı pencerede oyna
 ##   --connect=ADRES      sunucuya bağlan
 ##   --port=24555  --zone=green|yellow|red|black  --party (herkes aynı partide)
+##   --map=vale|training  Kül Vadisi ya da küçük dövüş alanı
 ##   --lag=100 --jitter=20 --loss=2   kötü bağlantı benzetimi: gidiş dönüş ms, ms, yüzde
-##   --bot                karakteri antrenman kuklasının aklı oynatır (deneme için)
+##   --bot                karakteri kendi başına oynatır (deneme için)
 ##   --quit-after-s=30    süre dolunca özet yazıp kapan (deneme için)
 
 const MENU_SCENE := "res://scenes/menu.tscn"
 const TRAINING_SCENE := "res://scenes/main.tscn"
 const ONLINE_SCENE := "res://scenes/online.tscn"
 const SERVER_SCENE := "res://scenes/server.tscn"
-const ZONES: Array[String] = ["green", "yellow", "red", "black"]
 
 static var current := LaunchOptions.new()
 
@@ -21,7 +21,8 @@ var is_server := false
 var is_host := false
 var address := ""
 var port := 0
-var zone := "red"
+var zone := "yellow"
+var map := RegionLayouts.Map.VALE
 var same_party := false
 var lag_ms := 0.0
 var jitter_ms := 0.0
@@ -47,10 +48,15 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 			"--port":
 				options.port = clampi(value.to_int(), 1, 65535)
 			"--zone":
-				if ZONES.has(value):
+				if GameWorld.ZONES.has(value):
 					options.zone = value
 				else:
 					push_error("Bilinmeyen bölge: %s" % value)
+			"--map":
+				if value == "training" or value == "vale":
+					options.map = RegionLayouts.Map.TRAINING if value == "training" else RegionLayouts.Map.VALE
+				else:
+					push_error("Bilinmeyen harita: %s" % value)
 			"--party":
 				options.same_party = true
 			"--lag":

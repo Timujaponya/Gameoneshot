@@ -6,6 +6,8 @@ extends RefCounted
 const Type := CombatEvent.Type
 const Press := CombatInput.Press
 const PLAYER_KIND := "player"
+## B17 Risk bölgeleri, artan riskle.
+const ZONES: Array[String] = ["green", "yellow", "red", "black"]
 
 ## Envanterde yapılan işler; istemciden ileti olarak gelir.
 enum Op { WEAR, DROP, USE }

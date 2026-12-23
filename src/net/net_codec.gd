@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 2
+const VERSION := 3
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -107,6 +107,8 @@ static func welcome(message: NetMessages.Welcome) -> PackedByteArray:
 	out.put_u32(message.tick)
 	out.put_u32(message.last_event)
 	out.put_u16(message.party)
+	out.put_u8(message.map)
+	out.put_u8(message.zone)
 	out.put_float(message.friendly_fire)
 	out.put_data(message.token)
 	return out.data_array
@@ -119,6 +121,8 @@ static func read_welcome(data: PackedByteArray) -> NetMessages.Welcome:
 	message.tick = reader.u32()
 	message.last_event = reader.u32()
 	message.party = reader.u16()
+	message.map = reader.u8() as RegionLayouts.Map
+	message.zone = reader.u8()
 	message.friendly_fire = reader.real()
 	message.token = data.slice(reader.buffer.get_position())
 	return message if not reader.broken and message.token.size() == TOKEN_SIZE else null
@@ -182,10 +186,52 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 	out.put_u8(count)
 	for i in count:
 		_put_event(out, message.events[i])
+	out.put_u8(message.objects.size())
+	for object in message.objects:
+		_put_object(out, object)
 	return out.data_array
 
 
-static func read_snapshot(data: PackedByteArray) -> NetMessages.Snapshot:
+static func action(message: NetMessages.Action) -> PackedByteArray:
+	return PackedByteArray([Kind.ACTION, message.op, message.bag_index, message.item_id])
+
+
+static func read_action(data: PackedByteArray) -> NetMessages.Action:
+	if data.size() != 4 or data[1] >= GameWorld.Op.size():
+		return null
+	var message := NetMessages.Action.new()
+	message.op = data[1] as GameWorld.Op
+	message.bag_index = data[2]
+	message.item_id = data[3]
+	return message
+
+
+static func belongings(inventory: Inventory, bound: int) -> PackedByteArray:
+	var out := _start(Kind.BELONGINGS)
+	out.put_u8(bound)
+	for item in inventory.worn:
+		_put_item(out, item)
+	out.put_u8(inventory.bag.size())
+	for item in inventory.bag:
+		_put_item(out, item)
+	return out.data_array
+
+
+static func read_belongings(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.Belongings:
+	var reader := _reader(data)
+	var message := NetMessages.Belongings.new()
+	message.bound = reader.u8()
+	for slot in Inventory.SLOTS:
+		message.worn.append(_read_item(reader, catalog))
+	for i in reader.u8():
+		var item := _read_item(reader, catalog)
+		if item == null:
+			return null
+		message.bag.append(item)
+	return message if reader.is_done() else null
+
+
+static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.Snapshot:
 	var reader := _reader(data)
 	var message := NetMessages.Snapshot.new()
 	message.tick = reader.u32()
@@ -195,6 +241,8 @@ static func read_snapshot(data: PackedByteArray) -> NetMessages.Snapshot:
 		message.others.append(_read_state(reader, OTHERS))
 	for i in reader.u8():
 		message.events.append(_read_event(reader))
+	for i in reader.u8():
+		message.objects.append(_read_object(reader, catalog))
 	return message if reader.is_done() else null
 
 
@@ -315,6 +363,43 @@ static func _read_event(reader: Reader) -> NetMessages.NumberedEvent:
 	event.power = reader.real()
 	numbered.event = event
 	return numbered
+
+
+static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
+	out.put_u8(item.def.id if item else 0)
+	out.put_u8(roundi(item.durability * 255.0) if item else 0)
+
+
+static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
+	var def := catalog.by_id(reader.u8())
+	var durability := reader.u8() / 255.0
+	return Item.create(def, durability) if def else null
+
+
+## Cesedin içindekilerden yalnızca sıradaki eşya ve sayı gider.
+static func _put_object(out: StreamPeerBuffer, object: WorldObject) -> void:
+	out.put_u16(object.id)
+	out.put_u8(object.kind)
+	out.put_u16(object.owner_id)
+	_put_vector3(out, object.position)
+	out.put_float(object.yaw)
+	out.put_u8(mini(object.items.size(), 255))
+	_put_item(out, object.items[0] if not object.items.is_empty() else null)
+
+
+static func _read_object(reader: Reader, catalog: ItemCatalog) -> WorldObject:
+	var object := WorldObject.new()
+	object.id = reader.u16()
+	object.kind = reader.u8() as WorldObject.Kind
+	object.owner_id = reader.u16()
+	object.position = reader.vector3()
+	object.yaw = reader.real()
+	var count := reader.u8()
+	var item := _read_item(reader, catalog)
+	if item:
+		for i in count:
+			object.items.append(item)
+	return object
 
 
 static func _put_vector3(out: StreamPeerBuffer, v: Vector3) -> void:
