@@ -4,6 +4,7 @@ extends NetTransport
 
 var _peer := ENetMultiplayerPeer.new()
 var _timeout_ms := 0
+var _open_peers: Dictionary[int, bool] = {}
 
 
 ## Hata olursa null döner; ayrıntı çağırana error ile değil, null ile bildirilir.
@@ -20,7 +21,7 @@ static func join(address: String, port: int, timeout_s: float) -> EnetTransport:
 func _init(timeout_s: float) -> void:
 	_timeout_ms = int(timeout_s * 1000.0)
 	_peer.peer_connected.connect(_on_connected)
-	_peer.peer_disconnected.connect(peer_left.emit)
+	_peer.peer_disconnected.connect(_on_disconnected)
 
 
 func poll(_now: float) -> Array[Packet]:
@@ -35,7 +36,7 @@ func poll(_now: float) -> Array[Packet]:
 
 
 func send(peer: int, data: PackedByteArray, reliable: bool) -> void:
-	if _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED or _peer.get_peer(peer) == null:
+	if not _is_open(peer):
 		return
 	_peer.set_target_peer(peer)
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
@@ -43,7 +44,7 @@ func send(peer: int, data: PackedByteArray, reliable: bool) -> void:
 
 
 func drop(peer: int) -> void:
-	if _peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+	if _is_open(peer):
 		_peer.disconnect_peer(peer)
 
 
@@ -58,4 +59,16 @@ func close() -> void:
 func _on_connected(id: int) -> void:
 	# Varsayılan 30 sn'ye kadar bekler; kopan karakter o süre boyunca savunmasız kalırdı.
 	_peer.get_peer(id).set_timeout(0, _timeout_ms, _timeout_ms)
+	_open_peers[id] = true
 	peer_joined.emit(id)
+
+
+func _on_disconnected(id: int) -> void:
+	_open_peers.erase(id)
+	peer_left.emit(id)
+
+
+## Kapanmakta olan bağlantı listede kalır ama paket almaz.
+func _is_open(id: int) -> bool:
+	return _peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and _open_peers.has(id) \
+			and _peer.get_peer(id).get_state() == ENetPacketPeer.STATE_CONNECTED

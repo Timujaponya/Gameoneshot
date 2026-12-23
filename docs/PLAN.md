@@ -50,14 +50,14 @@ Sahne:
 
 **Bitti:** iki istemci bağlanıp dövüşebiliyor, gecikme altında test edildi.
 
-- [ ] 2.1 Ekransız sunucu kipi ve bağlantı ekranı (ENet)
+- [x] 2.1 Ekransız sunucu kipi ve bağlantı ekranı (ENet)
 - [x] 2.2 Girdi gönderimi, sunucuda savaş adımı, durum yayını
 - [x] 2.3 İstemci tahmini ve sunucuyla uzlaşma
 - [x] 2.4 Diğer oyuncular için ara değerleme
 - [x] 2.5 İsabette gecikme telafisi, üst sınırlı
 - [x] 2.6 Dost ateşi çarpanı (B4)
-- [ ] 2.7 Kopan karakterin kısa süre dünyada kalması (B9)
-- [ ] 2.8 Gecikme, dalgalanma ve paket kaybı benzetimi; iki istemcili otomatik test; `v0.2`
+- [x] 2.7 Kopan karakterin kısa süre dünyada kalması (B9)
+- [x] 2.8 Gecikme, dalgalanma ve paket kaybı benzetimi; iki istemcili otomatik test; `v0.2`
 
 ## 3. Küçük döngü
 
