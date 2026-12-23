@@ -40,11 +40,11 @@ Sahne:
 
 **Bitti:** Codex'in ürettiği karakter, kılıç ve zemin dokusu oyunda görülüyor, ya da yöntemin neden çalışmadığı yazılı.
 
-- [ ] 1B.1 `ART_GUIDE.md`: palet, ölçü, biçim, adlandırma (B20)
-- [ ] 1B.2 Zemin dokusu
-- [ ] 1B.3 Kılıç modeli
-- [ ] 1B.4 Karakter modeli
-- [ ] 1B.5 Oyunda deneme, yöntem notu, `ASSETS_TODO.md` güncellemesi
+- [x] 1B.1 `ART_GUIDE.md`: palet, ölçü, biçim, adlandırma (B20)
+- [x] 1B.2 Zemin dokusu
+- [x] 1B.3 Kılıç modeli
+- [x] 1B.4 Karakter modeli
+- [x] 1B.5 Oyunda deneme, yöntem notu, `ASSETS_TODO.md` güncellemesi
 
 ## 2. Çevrimiçi
 
@@ -127,4 +127,35 @@ Sahne:
 - [x] 7.6 Lonca, yetki, depo (B15)
 - [x] 7.7 İnşa, destek grafiği, çöküş, bakım (9.51–9.58, B15)
 - [x] 7.8 Kuşatma aracı ve ele geçirme (9.59–9.65)
-- [ ] 7.9 İki oyunculu denemeler, `v0.7`, son rapor
+- [x] 7.9 İki oyunculu denemeler, `v0.7`, son rapor
+
+## Kalan işler
+
+Yedi aşama bitti. Aşağıdakiler yapılabilir durumda, hiçbiri bir ölçütü engellemiyor. Sıra öneridir: önce denenen şeyi
+düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
+
+**Önce Arda'nın denemesi gerekir**
+
+- [ ] K.1 Savaş hissi ve denge: hız, hasar, dört bölgenin zorluğu, gelişim hızı. Sayılar `data/balance/` içinde
+- [ ] K.2 Gerçek internette ve iki bilgisayarda deneme, gerçek ekran kartında kare hızı
+
+**Var olanı tamamlayan**
+
+- [ ] K.3 Kapalı 14 mastery (B8, V-60): Berserker, Guardian, Marksman, Beastmaster, Pyromancer, Frostweaver, Restorer,
+  Plaguebringer, Assassin, Shadowdancer, Celestial, Demonologist, Engineer, Alchemist. Altyapı hazır; her biri bir yetenek,
+  bir pasif ve test ister
+- [ ] K.4 Yumruk, tekme, itme, boğuşma (9.40–9.44); silah düşürme, fırlatma, doğaçlama (9.45–9.50)
+- [ ] K.5 Arbalet (9.35, 9.36)
+- [ ] K.6 Kayıtlı dizilimler (9.16), zanaat dönüm noktası ödülleri (B8)
+- [ ] K.7 Karakter yaratımı ve oyuncu adı (B8, V-62), hesap (V-41)
+- [ ] K.8 Kalan modeller ve gerçek sesler ([ASSETS_TODO.md](ASSETS_TODO.md)); gelen modelleri bağlama
+
+**Dünyayı ve toplumu derinleştiren**
+
+- [ ] K.9 Harita çizme ve satma, rota, not (10.2–10.6); iz sürme, tırmanma (10.7–10.10); rehberlik (10.16, 10.17)
+- [ ] K.10 Mevsim ve hava (B17). Gizlilik, yıpranma ve ok da havaya bağlanır
+- [ ] K.11 Koçbaşı ve kuşatma kulesi, NPC mürettebat (9.59–9.64); yangın yayılımı (9.52); büyülü koruma
+- [ ] K.12 Savaş tanıma, otoriteler, sözleşme (12.1–12.5)
+- [ ] K.13 NPC işçi, usta imzası, sipariş sözleşmesi (B12); Inner Domain'de tarım (B7)
+- [ ] K.14 Zindan ve özü, dünya olayları, NPC toplumu (B7, B18); binek ve kervan (B17); efsanevi öz ve rün (B10)
+- [ ] K.15 Ölçek: parola ve şifreleme, veritabanı, birden çok sunucu süreci (TECH.md, Bilinen sınırlar)

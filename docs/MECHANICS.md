@@ -57,9 +57,9 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | ✅ |
 | Sabit ödül havuzu | B10 Sabit havuz | 3 | ✅ |
 | Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ✅ |
-| Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | 🟨 eşya ve ceset; kamp ve yapı kendi aşamalarında |
+| Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | ✅ |
 | Boss parçasının bölgesel hasarı | B10 Bölgesel hasar | 3 | ✅ |
-| Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | 🟨 silah, zırh ve alette; yapı Aşama 7'de |
+| Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ✅ |
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
 | Sigorta | B9 Sigorta | 4 | ✅ |
 | Rün, efsanevi öz bağlama | B10 Efsanevi öz | Sonra | ⬜ |
@@ -70,7 +70,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 |---|---|---|---|
 | Toplama, kaynak tükenmesi ve yeniden oluşma | B12 Toplama, B17 Kaynaklar | 4 | ✅ |
 | Izgara envanter, ağırlık, fazla yük | 9.17, B19 | 4 | ✅ |
-| Garantili normal üretim, kalite | B12 Üretim | 4 | 🟨 kasabadaki ortak iş yerlerinde; özel atölye Aşama 7'de |
+| Garantili normal üretim, kalite | B12 Üretim | 4 | ✅ kasabada ve lonca atölyesinde |
 | Tek para birimi | B11 | 4 | ✅ |
 | NPC tüccar: bütçe, stok, fiyat | 4.1-1 | 4 | ✅ |
 | Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | 🟨 tek bölgede; mesafe ve bölge etkisi Aşama 5'te |
@@ -91,7 +91,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ tarım yok |
 | Biyomlar, gün döngüsü | B17 | 5 | ✅ mevsim ve yağış yok |
-| Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ⬜ |
+| Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ gölge, hava ve iz yok (V-66) |
 | Harita çizme ve satma, rota, notlar | 10.2–10.6 | Sonra | ⬜ |
 | İz sürme, tehlike belirtisi, tırmanma | 10.7–10.10 | Sonra | ⬜ |
 | Rehberlik, grup konumu | 10.16, 10.17 | Sonra | ⬜ |
@@ -114,16 +114,16 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
-| Görev panosu, ilan ücreti, emanet | B11 Görev panosu | 7 | ⬜ |
-| Bounty, koruma ödülü, karşı bounty | B13 | 7 | ⬜ |
-| İtibar ve şikâyet | B13 İtibar | 7 | ⬜ |
-| Tanıklık temelli muhafız, işaretleme, teslim olma | B14 | 7 | ⬜ |
-| Ceza sınırları | 12.7–12.9 | 7 | ⬜ |
-| Lonca, tüzük, depo | B15, 12.6 | 7 | ⬜ |
-| Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ⬜ |
-| Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ⬜ |
-| Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ⬜ |
-| Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | ⬜ |
+| Görev panosu, ilan ücreti, emanet | B11 Görev panosu | 7 | ✅ |
+| Bounty, koruma ödülü, karşı bounty | B13 | 7 | ✅ |
+| İtibar ve şikâyet | B13 İtibar | 7 | ✅ serbest işin şikâyetine moderatör bakar (V-65) |
+| Tanıklık temelli muhafız, işaretleme, teslim olma | B14 | 7 | ✅ yalnızca yerleşimlerde (V-66, V-67) |
+| Ceza sınırları | 12.7–12.9 | 7 | ✅ |
+| Lonca, tüzük, depo | B15, 12.6 | 7 | ✅ |
+| Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ✅ on parça, yalnızca loncalar (V-69, V-70) |
+| Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
+| Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
+| Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | 🟨 balista ve mancınık; koçbaşı, kule, NPC mürettebat ve büyülü koruma yok (V-71) |
 | Savaş tanıma, otoriteler, sözleşme | 12.1–12.5 | Sonra | ⬜ |
 | Yangın yayılımı | 9.52 | Sonra | ⬜ |
 

@@ -10,7 +10,7 @@
 | 4. Üretim ve ekonomi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.4, commit `d761de9` |
 | 5. Dünya | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.5, commit `c280190` |
 | 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `388f8fa` |
-| 7. Toplum | Başlamadı | |
+| 7. Toplum | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.7, commit `65cb00b` |
 
 ## Aşama 0
 
@@ -161,6 +161,29 @@ hissettirdiği, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta 
 
 **Bilinen eksik:** 21 mastery'nin 14'ü henüz açık değil (V-60). Yay, ok, kalkan, taret, büyü görüntüleri ve sesleri geçici.
 Dönüm noktası ödülleri, kayıtlı dizilimler ve karakter yaratımı yok. Antrenman kuklası gelişim vermez.
+
+## Aşama 7
+
+**Ölçüt:** her sistemin en basit hâli iki oyuncuyla denendi. **Sağlandı**, otomatik istemcilerle. Sürüm commit'i: `65cb00b`
+
+- Görev panosu (teslimat, av, serbest iş; emanet), bounty ve koruma sözleşmesi, kanıt, şikâyet ve kalıcı kayıt.
+- Muhafızlar gördüğünü bilir; anlatılan suç ikinci tanık ister. İşaretlenen teslim olur, öder, nezarette bekler ya da sürgün olur.
+- Görünürlük mesafe, ışık, hareket ve zırh sesinden hesaplanır.
+- Lonca: dört karar biçimi, rütbe, kasa, ortak sandık. On parçalı serbest inşa, destek ve çöküş, moloz, onarım, bakım, sancakla
+  el değiştirme. Balista ve mancınık: mürettebat, sabotaj, ele geçirme.
+- `test_net_society.gd`: iki istemci, 100 ms gecikme, 20 ms dalgalanma, %2 kayıp. İş ilanı ve ödemesi, bounty, kanıtlı şikâyet,
+  muhafızın yakalaması ve ceza, iki tanık, lonca ve yapı, rakibin duvarı kırıp sancağı alması, balistanın kullanılması,
+  bozulması ve ele geçirilmesi.
+- Ayrı süreçlerde iki bot dünyada 40'ar sn oynadı (aynı hat, `HARITA=world`); isabet, düşme ve eşya sayıları üç tarafta aynıydı.
+  Botlar toplum sistemlerini kullanmaz; onları yukarıdaki testler dener.
+- 423 test var. Pano, karakol, kâtip, inşa kipi, sancak ve balista ekranları gerçek tuş ve tıklamayla sanal ekranda denendi.
+- Aşama 3, 4 ve 6'nın hazır modelleri oyuna bağlandı.
+
+**Denenmedi:** insan eliyle oynanış, kalabalık lonca ve gerçek kuşatma, ceza ve bakım sürelerinin gerçek zamanda geçmesi (testler
+hızlandırır), denge, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta açılması, gerçek ekran kartında kare hızı.
+
+**Bilinen eksik:** koçbaşı, kuşatma kulesi, NPC mürettebat, büyülü koruma, yangın, hava. Yapı, araç ve muhafız modelleri geçici.
+Kalan işlerin listesi [PLAN.md](PLAN.md) sonunda.
 
 ## Sonraki thread için
 
