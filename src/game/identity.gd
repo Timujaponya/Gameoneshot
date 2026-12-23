@@ -1,31 +1,44 @@
 class_name Identity
 extends RefCounted
-## Sunucunun verdiği karakter anahtarının bu bilgisayardaki kaydı. Her sunucu adresi için ayrıdır: bir sunucu, başka
-## sunucudaki karakterin anahtarını göremez. Aynı bilgisayardan ikinci pencere sıradaki yeri (slot) kullanır.
+## Hesap anahtarının bu bilgisayardaki kaydı. Her sunucu adresi için ayrıdır: bir sunucu, başka
+## sunucudaki karakterin anahtarını göremez. Aynı bilgisayardaki her kişinin kendi yeri (slot) vardır; menüden seçilir.
 
 const PATH := "user://kimlik.json"
 
 
 ## host: aynı pencerede kurulan sunucu dünyasıyla, uzaktaki adresiyle anılır.
-static func key_for(options: LaunchOptions, slot: int) -> String:
+static func key_for(options: LaunchOptions) -> String:
 	if options.profile.is_empty() or (options.is_host and options.world.is_empty()):
 		return ""
 	var place := "dunya:" + options.world if options.is_host else "%s:%d" % [options.address, options.port]
-	return "%s@%s#%d" % [options.profile, place, slot]
+	return "%s@%s#%d" % [options.profile, place, options.slot]
 
 
 static func recall(key: String) -> PackedByteArray:
 	return (_read().get(key, "") as String).hex_decode() if key else PackedByteArray()
 
 
+## Menüde gösterilen: o yerdeki kişinin son oynadığı karakter.
+static func last_name(slot: int) -> String:
+	return _read().get("ad#%d" % slot, "")
+
+
+static func remember_name(options: LaunchOptions, name: String) -> void:
+	if key_for(options):
+		_write("ad#%d" % options.slot, name)
+
+
 static func remember(key: String, token: PackedByteArray) -> void:
-	if key.is_empty():
-		return
+	if key:
+		_write(key, token.hex_encode())
+
+
+static func _write(key: String, value: String) -> void:
 	# İki pencere aynı anda yazabilir; dosya her seferinde yeniden okunur.
 	var known := _read()
-	if known.get(key, "") == token.hex_encode():
+	if known.get(key, "") == value:
 		return
-	known[key] = token.hex_encode()
+	known[key] = value
 	var file := FileAccess.open(PATH + ".yeni", FileAccess.WRITE)
 	if file == null:
 		push_warning("Karakter anahtarı kaydedilemedi")

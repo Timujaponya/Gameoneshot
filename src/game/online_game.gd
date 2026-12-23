@@ -8,8 +8,8 @@ const RETRY_S := 2.0
 const JUMP := 20.0
 const MAX_RETRIES := 8
 const MAX_FIRST_TRIES := 2
-## Aynı bilgisayardan açılabilecek pencere sayısı kadar kimlik yeri denenir.
-const MAX_SLOTS := 4
+## Hesap başka yerde oyundaysa kaç kez beklenir: az önce kapanan pencere olabilir.
+const MAX_WAITS := 2
 const HELP := """WASD  yürü        Shift  koş
 Fare  bakış yönü
 Sol tık  hafif saldırı (3'lü zincir)
@@ -38,17 +38,16 @@ P  kuşatma aracını sök
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
-const CLOAKS: Array[Color] = [
-	Color(0.42, 0.2, 0.13), Color(0.16, 0.26, 0.36), Color(0.24, 0.32, 0.16), Color(0.36, 0.3, 0.12),
-]
+const CLOAK := Color(0.42, 0.2, 0.13)
 
 var client: MatchClient
 
 var _options := LaunchOptions.current
 var _token: PackedByteArray
-var _slot := 1
-## Kayıtlı kimlik kullanımdaysa bir kez beklenir: az önce kapanan pencere olabilir.
-var _has_waited := false
+var _waits := 0
+var _creator: CharacterPanel
+## Yaratım ekranında yazılan hesap kodu deneniyor.
+var _is_code_tried := false
 var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
@@ -72,6 +71,7 @@ var _map_name := ""
 var _senses: Senses
 var _zone := -1
 var _reach := 0.0
+var _name_range := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
 ## diye bekleme süreleri duvar saatiyle ölçülmez.
 var _elapsed := 0.0
@@ -87,6 +87,7 @@ func _ready() -> void:
 	add_child(_build)
 	add_child(_engines)
 	_reach = Balance.num("world_objects.reach")
+	_name_range = Balance.num("character.name_range")
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
 			if client:
@@ -107,7 +108,7 @@ func _ready() -> void:
 		_bot = DummyBrain.new(Balance, Vector3.ZERO)
 		_bot.set_mode(DummyBrain.Mode.SWING if _options.is_host else DummyBrain.Mode.FIGHT)
 	_camera.snap_to(Vector3.ZERO, 0.0)
-	_token = Identity.recall(Identity.key_for(_options, _slot))
+	_token = Identity.recall(Identity.key_for(_options))
 	_connect()
 
 
@@ -163,6 +164,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _creator:
+		if event.is_action_pressed(&"release_mouse"):
+			get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE)
+		return
 	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and (event.is_action_pressed(&"toggle_map")
@@ -386,6 +391,8 @@ func _connect() -> void:
 	client = MatchClient.new(transport, Balance, _token)
 	client.joined.connect(_on_joined)
 	client.rejected.connect(_on_rejected)
+	client.character_needed.connect(_on_character_needed)
+	client.people_changed.connect(_on_people_changed)
 	client.disconnected.connect(_retry)
 	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed, client.growth_changed]:
 		changed.connect(_show_panels)
@@ -425,8 +432,14 @@ func _on_joined() -> void:
 	camps.all = client.tents
 	_senses = Senses.new(Balance, client.world, client.climate, camps, client.layout)
 	_retries = 0
+	_waits = 0
+	_is_code_tried = false
+	if _creator:
+		_creator.queue_free()
+		_creator = null
 	_token = client.token
-	Identity.remember(Identity.key_for(_options, _slot), _token)
+	Identity.remember(Identity.key_for(_options), _token)
+	_hud.path.code = AccountCode.write(_token)
 	player_id = client.id
 	_feedback.listener_id = player_id
 	_was_down = true
@@ -456,15 +469,78 @@ func _bot_route() -> Array[Vector3]:
 
 
 func _on_rejected(reason: NetMessages.Reject) -> void:
-	if reason == NetMessages.Reject.IN_USE and _slot < MAX_SLOTS:
-		if _has_waited and player_id == 0:
-			_slot += 1
-			_token = Identity.recall(Identity.key_for(_options, _slot))
-		_has_waited = true
+	if reason == NetMessages.Reject.IN_USE and _waits < MAX_WAITS:
+		_waits += 1
 		_retries = 0
 		_retry()
 		return
-	_leave("Sunucu dolu." if reason == NetMessages.Reject.FULL else "Sunucunun sürümü farklı. İki taraf da aynı sürümü açmalı.")
+	_leave({
+		NetMessages.Reject.FULL: "Sunucu dolu.",
+		NetMessages.Reject.IN_USE: "Bu karakter başka bir pencerede ya da bilgisayarda oyunda. Aynı bilgisayardaki başka biri, Oynayan kutusundan kendi yerini seçsin.",
+		NetMessages.Reject.SLOW: "Karakter yaratımı çok uzun sürdü, bağlantı bırakıldı.",
+	}.get(reason, "Sunucunun sürümü farklı. İki taraf da aynı sürümü açmalı."))
+
+
+## Bu hesabın bu dünyada karakteri yok ya da son denenen ad olmadı (B8 Tek karakter).
+func _on_character_needed(problem: CharacterSheet.Refusal) -> void:
+	_retries = 0
+	if _options.is_bot or _options.character_name:
+		_create_unasked(problem)
+		return
+	if _creator == null:
+		_creator = CharacterPanel.new()
+		_creator.chosen.connect(_create)
+		_creator.code_given.connect(_try_code)
+		add_child(_creator)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif _is_code_tried:
+		_creator.show_problem("Bu kodun bu dünyada karakteri yok.")
+	else:
+		_creator.show_refusal(problem)
+	if _is_code_tried:
+		# Yanlış kodla karakter yaratılmasın.
+		_is_code_tried = false
+		_token = Identity.recall(Identity.key_for(_options))
+		client.token = _token
+	_hud.show_notice("")
+
+
+## Bot ve --name ile açılan oyun yaratım ekranını beklemez.
+func _create_unasked(problem: CharacterSheet.Refusal) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.randomize()
+	var sheet := CharacterSheet.random(Balance, dice)
+	if _options.character_name and problem == CharacterSheet.Refusal.NONE:
+		sheet.name = _options.character_name
+	elif not _options.is_bot:
+		_leave("Bu ad alınmış ya da kurala uymuyor: %s" % _options.character_name)
+		return
+	_create(sheet)
+
+
+func _create(sheet: CharacterSheet) -> void:
+	if client == null or client.phase != MatchClient.Phase.CREATING:
+		if _creator:
+			_creator.show_problem("Bağlantı koptu, yeniden deneniyor. Birazdan bir daha dene.")
+		return
+	client.create(sheet)
+	_token = client.token
+	# Yanıt yolda kaybolsa da karakterin anahtarı elde kalsın.
+	Identity.remember(Identity.key_for(_options), _token)
+
+
+func _try_code(token: PackedByteArray) -> void:
+	if client and client.phase == MatchClient.Phase.CREATING:
+		_is_code_tried = true
+		_token = token
+		client.log_in(token)
+
+
+func _on_people_changed() -> void:
+	People.sheets = client.people
+	if client.people.has(client.id):
+		Identity.remember_name(_options, client.people[client.id].name)
+	_show_panels()
 
 
 func _retry() -> void:
@@ -492,12 +568,23 @@ func _leave(message: String) -> void:
 ## Katılan için görünüm açar, ayrılanınkini kaldırır, kuşandığı değişeninkini yeniler.
 func _match_views() -> void:
 	for id: int in _views.keys():
-		if not client.shown.has(id) or _views[id].def != client.def_of(id):
+		var look := client.people[id].look if client.people.has(id) else PackedByteArray()
+		if not client.shown.has(id) or _views[id].def != client.def_of(id) or _views[id].look != look:
 			_remove_view(id)
 	for id in client.shown:
 		if not _views.has(id):
 			var def := client.def_of(id)
-			_add_view(client.shown[id], def, FighterView.for_kind(def.kind, CLOAKS[id % CLOAKS.size()]))
+			_add_view(client.shown[id], def, FighterView.for_sheet(client.people[id]) if client.people.has(id)
+					else FighterView.for_kind(def.kind, CLOAK))
+		if id != player_id and client.people.has(id):
+			_views[id].title = client.people[id].name if _is_name_seen(client.shown[id]) else ""
+
+
+## Ad yalnızca yakından okunur; karanlıkta duran daha geç, dumandaki hiç tanınmaz (B17 Gizlilik).
+func _is_name_seen(s: FighterState) -> bool:
+	if client.fields.values().any(func(field: Field) -> bool: return field.ability.hides and field.covers(s)):
+		return false
+	return s.position.distance_to(client.shown[player_id].position) < _name_range * minf(1.0, _senses.visibility(s))
 
 
 func _show_status() -> void:
@@ -589,7 +676,8 @@ func _prompt(me: FighterState) -> String:
 	if mending:
 		return mending.strip_edges()
 	if _player_near(me) != 0 and not me.in_combat():
-		return "T: takas iste" if client.layout.rooms.is_empty() else "T: takas iste     Y: Inner Domain'ine davet et"
+		var who := People.name_of(_player_near(me))
+		return "%s     T: takas iste" % who if client.layout.rooms.is_empty() else "%s     T: takas iste     Y: Inner Domain'ine davet et" % who
 	return ""
 
 

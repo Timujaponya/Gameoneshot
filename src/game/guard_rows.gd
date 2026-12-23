@@ -60,13 +60,7 @@ func _show_report() -> void:
 	UiKit.row_label(self, "Muhafız görmediği suçu bilmez. Tek anlatı yetmez; başka tanık ya da kavgayı gösteren bir görüntü (J) inandırıcılığı artırır."
 			+ (" Buradaki kutsal muhafız yalanı anlar." if _view.get("holy", false) else ""), UiKit.DIM)
 	var line := UiKit.row(self)
-	UiKit.label(line, "Oyuncu no", UiKit.DIM)
-	var who := SpinBox.new()
-	who.min_value = 1
-	who.max_value = Creatures.FIRST_ID - 1
-	who.value = drafts.get("accused", 1)
-	who.value_changed.connect(func(value: float) -> void: drafts["accused"] = int(value))
-	line.add_child(who)
+	var who := People.box(line, drafts, "accused")
 	var crime := _choice(line, "crime", Law.REPORTABLE.map(func(one: Law.Crime) -> String: return CRIMES[one]))
 	var proofs: Array = _view.get("evidence", [])
 	var labels: Array = ["Görüntü yok"]
@@ -76,7 +70,9 @@ func _show_report() -> void:
 	var chosen := _choice(line, "picture", labels)
 	UiKit.button(line, "Bildir", func() -> void:
 		var evidence := int(proofs[chosen.selected - 1].id) if chosen.selected > 0 else 0
-		ask.call(Op.REPORT, evidence, int(who.value) | Law.REPORTABLE[crime.selected] << 16, ""))
+		var number := People.picked(who, drafts, "accused")
+		if number != 0:
+			ask.call(Op.REPORT, evidence, number | Law.REPORTABLE[crime.selected] << 16, ""))
 
 
 func _choice(line: Control, key: String, labels: Array) -> OptionButton:

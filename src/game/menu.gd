@@ -8,6 +8,7 @@ static var _started := false
 var _address := LineEdit.new()
 var _party := CheckBox.new()
 var _notice := Label.new()
+var _who := OptionButton.new()
 
 
 func _ready() -> void:
@@ -52,6 +53,7 @@ func _fresh_options() -> LaunchOptions:
 	options.jitter_ms = old.jitter_ms
 	options.loss_percent = old.loss_percent
 	options.profile = LaunchOptions.DEFAULT_PROFILE
+	options.slot = _who.selected + 1
 	LaunchOptions.current = options
 	return options
 
@@ -81,6 +83,15 @@ func _build() -> void:
 	column.add_child(title)
 	_add_button(column, "Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE)).grab_focus.call_deferred()
 	column.add_child(HSeparator.new())
+	var line := HBoxContainer.new()
+	column.add_child(line)
+	UiKit.row_label(line, "Oynayan")
+	for slot in range(1, LaunchOptions.SLOTS + 1):
+		var last := Identity.last_name(slot)
+		_who.add_item("%d. kişi%s" % [slot, ": " + last if last else ""])
+	_who.selected = LaunchOptions.current.slot - 1
+	_who.tooltip_text = "Bu bilgisayardaki her kişinin kendi karakteri vardır"
+	line.add_child(_who)
 	_add_button(column, "Sunucu kur ve oyna", host)
 	_party.text = "Herkes aynı partide (dost ateşi bölgeye göre)"
 	column.add_child(_party)

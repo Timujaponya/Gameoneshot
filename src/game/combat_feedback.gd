@@ -4,6 +4,8 @@ extends Node3D
 
 const Type := CombatEvent.Type
 const VOICES := 14
+## Ses setlerinin perdesi, traits.voice sırasıyla.
+const PITCHES: Array[float] = [1.0, 0.76, 0.88, 1.45]
 
 var views: Dictionary[int, FighterView] = {}
 var camera: CameraRig
@@ -62,6 +64,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_impact(event, "heavy" if heavy else "light")
 			if views.has(event.target):
 				views[event.target].flash_zone(event.zone)
+				if not views[event.target].look.is_empty():
+					play_voice(views[event.target].look[CharacterSheet.Trait.VOICE], at)
 			var wooden := views.has(event.target) and views[event.target].is_wooden
 			_burst(at, Color(0.5, 0.36, 0.2) if wooden else Color(0.4, 0.03, 0.03), 34 if heavy else 18, 3.4, 0.055)
 		Type.BLOCKED:
@@ -110,6 +114,10 @@ func play_step(at: Vector3) -> void:
 	_play(&"step", at)
 
 
+func play_voice(voice: int, at: Vector3) -> void:
+	_play(&"grunt", at, PITCHES[mini(voice, PITCHES.size() - 1)])
+
+
 func _impact(event: CombatEvent, kind: String) -> void:
 	var stop: float = Balance.num("feel.hit_stop_%s_s" % kind)
 	# Uzaktan ve kanalize vuran duraksamaz.
@@ -125,10 +133,11 @@ func _freeze(id: int, seconds: float) -> void:
 		views[id].freeze(seconds)
 
 
-func _play(sound: StringName, at: Vector3) -> void:
+func _play(sound: StringName, at: Vector3, pitch: float = 1.0) -> void:
 	var player := _players[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
 	player.stream = _sounds[sound]
+	player.pitch_scale = pitch
 	player.global_position = at
 	player.play()
 

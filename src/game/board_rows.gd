@@ -39,9 +39,9 @@ func _show_jobs() -> void:
 		var facts: PackedStringArray = ["ödül %d" % int(job.reward), STATES[state]]
 		if int(job.kind) != Kind.FREE:
 			facts.append("%d/%d" % [int(job.done), int(job.count)])
-		facts.append("ilan: %s" % ("sen" if job.mine else "Oyuncu %d (%s)" % [int(job.from), _record(job.record)]))
+		facts.append("ilan: %s" % ("sen" if job.mine else "%s (%s)" % [People.name_of(int(job.from)), _record(job.record)]))
 		if int(job.to) != 0 and not job.taken:
-			facts.append("üstlenen: Oyuncu %d" % int(job.to))
+			facts.append("üstlenen: %s" % People.name_of(int(job.to)))
 		var line := UiKit.row(self)
 		var note := "\n    “%s”" % job.text if job.text and int(job.kind) != Kind.FREE else ""
 		UiKit.row_label(line, "%s%s\n    %s" % [job.name, note, ", ".join(facts)], UiKit.TEXT if is_live else UiKit.DIM)
@@ -101,21 +101,23 @@ func _show_bounties() -> void:
 			var pot := _number(line, "pot", int(Balance.num("board.max_reward")), int(row.sum) + 1)
 			UiKit.button(line, "Koruma ilanı", func() -> void: ask.call(Op.PROTECT, int(pot.value), 0, ""))
 		else:
-			UiKit.row_label(self, "Oyuncu %d, ödül %d, %s" % [int(row.who), int(row.sum), row.about])
+			UiKit.row_label(self, "%s, ödül %d, %s" % [People.name_of(int(row.who)), int(row.sum), row.about])
 	for row: Dictionary in _view.get("protections", []):
 		var line := UiKit.row(self)
-		UiKit.row_label(line, "Koruma: Oyuncu %d. Ona saldıranı öldürene %d para (havuz %d, %d asker)" % [
-				int(row.who), int(row.share), int(row.pot), int(row.men)])
+		UiKit.row_label(line, "Koruma: %s. Ona saldıranı öldürene %d para (havuz %d, %d asker)" % [
+				People.name_of(int(row.who)), int(row.share), int(row.pot), int(row.men)])
 		if row.mine:
 			UiKit.label(line, "sözleşmelisin", UiKit.DIM)
 		else:
 			_button(line, "İmzala", Op.HIRE, 0, int(row.who))
 	var line := UiKit.row(self)
-	UiKit.label(line, "Oyuncu no", UiKit.DIM)
-	var who := _number(line, "who", Creatures.FIRST_ID - 1, 1)
+	var who := People.box(line, drafts, "who")
 	UiKit.label(line, "Para", UiKit.DIM)
 	var price := _number(line, "price", int(Balance.num("board.max_reward")), int(Balance.num("bounty.min")))
-	UiKit.button(line, "Bounty koy", func() -> void: ask.call(Op.BOUNTY, int(price.value), int(who.value), ""))
+	UiKit.button(line, "Bounty koy", func() -> void:
+		var number := People.picked(who, drafts, "who")
+		if number != 0:
+			ask.call(Op.BOUNTY, int(price.value), number, ""))
 
 
 func _show_reputation() -> void:
@@ -128,7 +130,7 @@ func _show_reputation() -> void:
 		var line := UiKit.row(self)
 		var reply := "\n    Açıklama: “%s”" % one.reply if one.reply else ""
 		var proof := "\n    Kanıt: %s" % _proof(one.proof) if one.proof else ""
-		UiKit.row_label(line, "Şikâyet: Oyuncu %d, Oyuncu %d hakkında (%s, %s)\n    %s: “%s”%s%s" % [int(one.from), int(one.to), one.world,
+		UiKit.row_label(line, "Şikâyet: %s, %s hakkında (%s, %s)\n    %s: “%s”%s%s" % [People.name_of(int(one.from)), People.name_of(int(one.to)), one.world,
 				VERDICTS[int(one.state)], one.about, one.text, proof, reply], UiKit.WARN if one.mine else UiKit.TEXT)
 		if one.judge:
 			_button(line, "Onayla", Op.JUDGE, 1, int(one.id))
@@ -164,7 +166,7 @@ static func _names(kind: int) -> Array[String]:
 
 
 static func _people(numbers: Array) -> String:
-	return ", ".join(numbers.map(func(one: float) -> String: return "Oyuncu %d" % int(one) if one > 0 else "yerleşim"))
+	return ", ".join(numbers.map(func(one: float) -> String: return People.name_of(int(one)) if one > 0 else "yerleşim"))
 
 
 static func _proof(proof: Dictionary) -> String:

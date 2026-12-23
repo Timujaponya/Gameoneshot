@@ -23,6 +23,8 @@ static func build() -> Dictionary[StringName, AudioStreamWAV]:
 		&"cast": _render(0.4, func(t: float, n: float) -> float: return (_tone(t, 420.0 - 380.0 * t) * 0.45 + n * 0.45) * exp(-t * 9.0), 0.35),
 		&"shot": _render(0.2, func(t: float, n: float) -> float: return _tone(t, 210.0) * exp(-t * 40.0) * 0.7 + n * exp(-t * 25.0) * 0.35, 0.5),
 		&"heal": _render(0.4, func(t: float, _n: float) -> float: return (_tone(t, 660.0) + _tone(t, 990.0) * 0.5) * sin(PI * t / 0.4) * 0.2, 1.0),
+		# Vurulanın iniltisi; ses seti perdesini değiştirir (B8).
+		&"grunt": _render(0.26, func(t: float, n: float) -> float: return (_tone(t, 150.0 - 90.0 * t) + _tone(t, 300.0 - 180.0 * t) * 0.6 + _tone(t, 610.0 - 300.0 * t) * 0.3 + n * 0.25) * sin(PI * minf(1.0, t / 0.26)) ** 0.7 * exp(-t * 7.0) * 0.5, 0.3),
 		&"denied": _render(0.12, func(t: float, _n: float) -> float: return sin(TAU * 140.0 * t) * exp(-t * 25.0) * 0.4, 1.0),
 	}
 

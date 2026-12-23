@@ -131,7 +131,7 @@ func _show_gate() -> void:
 	UiKit.row_label(_rows, "Kendi cep evrenin: güvenli depo ve üretim. Çıkınca buraya dönersin.", UiKit.DIM)
 	_ask_button(_rows, "Inner Domain'ine gir", Op.ENTER, 0, 0)
 	for owner_id in stall.people:
-		_ask_button(_rows, "Oyuncu %d davet etti: gir" % owner_id, Op.ENTER, 0, owner_id)
+		_ask_button(_rows, "%s davet etti: gir" % People.name_of(owner_id), Op.ENTER, 0, owner_id)
 
 
 func _show_door() -> void:
@@ -139,7 +139,7 @@ func _show_door() -> void:
 	UiKit.row_label(_rows, "Çıkınca alan kapanır, konukların da girdikleri yere döner." if stall.is_owner else "Girdiğin yere dönersin.", UiKit.DIM)
 	for other in stall.people:
 		if stall.is_owner:
-			_ask_button(_rows, "Oyuncu %d: çıkar" % other, Op.EXPEL, 0, other)
+			_ask_button(_rows, "%s: çıkar" % People.name_of(other), Op.EXPEL, 0, other)
 
 
 func _show_chest(title: String) -> void:

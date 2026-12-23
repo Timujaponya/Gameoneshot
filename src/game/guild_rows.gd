@@ -55,7 +55,7 @@ func _show_guild() -> void:
 	var money := _number(line, "give", int(Balance.num("board.max_reward")), 50)
 	UiKit.button(line, "Kasaya koy", func() -> void: ask.call(Op.GIVE_TO_GUILD, int(money.value), 0, ""))
 	if may_move:
-		var who := _choice(line, "paid", _view.members.map(func(row: Array) -> String: return "Oyuncu %d" % int(row[0])))
+		var who := _choice(line, "paid", _view.members.map(func(row: Array) -> String: return People.name_of(int(row[0]))))
 		UiKit.button(line, "Ona ödemeyi öner", func() -> void:
 			_move(Motion.SPEND, int(_view.members[who.selected][0]), int(money.value)))
 	_show_members(may_move, rank >= charter.invite)
@@ -71,7 +71,7 @@ func _show_guild() -> void:
 func _show_motions() -> void:
 	for one: Dictionary in _view.motions:
 		var line := UiKit.row(self)
-		UiKit.row_label(line, "Oylama: %s\n    öneren Oyuncu %d, %d evet, %d hayır" % [_motion_text(one), int(one.by), int(one.yes), int(one.no)], UiKit.WARN)
+		UiKit.row_label(line, "Oylama: %s\n    öneren %s, %d evet, %d hayır" % [_motion_text(one), People.name_of(int(one.by)), int(one.yes), int(one.no)], UiKit.WARN)
 		UiKit.button(line, "Evet", func() -> void: ask.call(Op.VOTE, 1, int(one.id), ""))
 		UiKit.button(line, "Hayır", func() -> void: ask.call(Op.VOTE, 0, int(one.id), ""))
 
@@ -89,7 +89,7 @@ func _show_members(may_move: bool, may_call: bool) -> void:
 		if number == int(_view.me):
 			facts.append("sen")
 		var line := UiKit.row(self)
-		UiKit.row_label(line, "Oyuncu %d (%s)" % [number, ", ".join(facts)])
+		UiKit.row_label(line, "%s (%s)" % [People.name_of(number), ", ".join(facts)])
 		if not may_move or rank == Guilds.Rank.LEADER:
 			continue
 		UiKit.button(line, "Konseye al" if rank == Guilds.Rank.MEMBER else "Konseyden çıkar", func() -> void:
@@ -99,9 +99,11 @@ func _show_members(may_move: bool, may_call: bool) -> void:
 		UiKit.button(line, "Çıkar", func() -> void: _move(Motion.EXPEL, number, 0))
 	if may_call:
 		var line := UiKit.row(self)
-		UiKit.label(line, "Oyuncu no", UiKit.DIM)
-		var who := _number(line, "called", Creatures.FIRST_ID - 1, 1)
-		UiKit.button(line, "Çağır", func() -> void: ask.call(Op.CALL_TO_GUILD, 0, int(who.value), ""))
+		var called := People.box(line, drafts, "called")
+		UiKit.button(line, "Çağır", func() -> void:
+			var number := People.picked(called, drafts, "called")
+			if number != 0:
+				ask.call(Op.CALL_TO_GUILD, 0, number, ""))
 
 
 func _show_charter(charter: Guilds.Charter, may_move: bool) -> void:
@@ -136,7 +138,7 @@ func _move(motion: Motion, who: int, value: int) -> void:
 
 
 static func _motion_text(one: Dictionary) -> String:
-	var who := "Oyuncu %d" % int(one.who)
+	var who := People.name_of(int(one.who))
 	match int(one.motion):
 		Motion.SPEND:
 			return "kasadan %s için %d para" % [who, int(one.value)]
