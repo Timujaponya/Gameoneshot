@@ -6,9 +6,22 @@ const TINTS: Dictionary[int, Color] = {
 	ItemDef.Slot.NONE: Color(0.62, 0.56, 0.45), ItemDef.Slot.WEAPON: Color(0.62, 0.66, 0.7),
 }
 
-const PROPS: Dictionary[String, PackedScene] = {
-	"bandage": preload("res://assets/models/prop_bandage.glb"),
-	"essence_shard": preload("res://assets/models/prop_essence_shard.glb"),
+const POTION := preload("res://assets/models/prop_potion.glb")
+const ORE := preload("res://assets/models/prop_ore.glb")
+const ARROW := preload("res://assets/models/wpn_arrow.glb")
+## Model ve ölçeği; gerçek boyuyla yukarıdaki kameradan seçilmeyenler büyütülür. Sonrası boyanan malzeme ve rengi.
+const PROPS: Dictionary[String, Array] = {
+	"bandage": [preload("res://assets/models/prop_bandage.glb"), 2.0],
+	"essence_shard": [preload("res://assets/models/prop_essence_shard.glb"), 2.0],
+	"small_potion": [POTION, 2.0], "large_potion": [POTION, 2.6],
+	"stamina_tonic": [POTION, 2.0, "mat_liquid", Color(0.3, 0.5, 0.2)],
+	"iron_ingot": [preload("res://assets/models/prop_ingot.glb"), 2.0],
+	"iron_ore": [ORE, 2.0], "stone": [ORE, 2.0, "mat_ore", Color(0.36, 0.37, 0.38)],
+	"hide": [preload("res://assets/models/prop_hide.glb"), 1.4],
+	"wood": [preload("res://assets/models/prop_timber.glb"), 0.6],
+	"iron_axe": [preload("res://assets/models/wpn_axe_iron.glb"), 1.0],
+	"iron_pickaxe": [preload("res://assets/models/wpn_pickaxe_iron.glb"), 1.0],
+	"wood_arrow": [ARROW, 1.2], "iron_arrow": [ARROW, 1.2], "ember_arrow": [ARROW, 1.2, "mat_tip", Color(0.85, 0.35, 0.1)],
 }
 
 var _views: Dictionary[int, Node3D] = {}
@@ -66,12 +79,7 @@ static func _lying_body(is_beast: bool) -> Node3D:
 	var model: Node3D = (FighterView.BEAST_MODEL if is_beast else FighterView.BODY_MODEL).instantiate()
 	for part in model.find_children("Armor_*", "MeshInstance3D") + model.find_children("Shoulder_*", "MeshInstance3D"):
 		part.visible = false
-	for side: String in ["L", "R"]:
-		var out := -1.0 if side == "L" else 1.0
-		var shoulder := Vector3(0.29 * out, 1.38, 0)
-		var elbow := shoulder + Vector3(0.12 * out, -0.31, 0.02)
-		for limb: Array in [["UpperArm_", shoulder, elbow], ["Forearm_", elbow, elbow + Vector3(0.05 * out, -0.33, -0.04)]]:
-			model.get_node(limb[0] + side).transform = Transform3D(Basis.looking_at(limb[2] - limb[1], Vector3.BACK), limb[1])
+	FighterView.hang_arms(model)
 	model.rotation.x = PI / 2
 	model.position.y = 0.14
 	return model
@@ -90,9 +98,16 @@ func _build_item(parent: Node3D, def: ItemDef) -> void:
 ## Modeli hazır eşya; ötekiler geçici kutudur (ASSETS_TODO.md).
 static func _model_of(def: ItemDef) -> Node3D:
 	if PROPS.has(def.key):
-		var prop: Node3D = PROPS[def.key].instantiate()
-		# Gerçek boyuyla yukarıdaki kameradan seçilmez.
-		prop.scale = Vector3.ONE * 2.0
+		var entry: Array = PROPS[def.key]
+		var prop: Node3D = (entry[0] as PackedScene).instantiate()
+		prop.scale = Vector3.ONE * float(entry[1])
+		if entry.size() > 2:
+			ModelPaint.paint(prop, entry[2], entry[3])
+		if entry[0] == ARROW:
+			prop.position.y = 0.06
+		elif def.tool != "":
+			# Ağzı yana gelecek biçimde yatırılır.
+			prop.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.06, 0.2))
 		return prop
 	if def.slot == ItemDef.Slot.WEAPON and FighterView.WEAPONS.has(def.weapon):
 		var weapon: Node3D = (FighterView.WEAPONS[def.weapon][0] as PackedScene).instantiate()

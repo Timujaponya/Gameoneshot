@@ -1,6 +1,6 @@
 class_name FighterView
 extends Node3D
-## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Kukla, taret, yay ve kalkan geçici şekildir (ASSETS_TODO.md).
+## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Kukla geçici şekildir (ASSETS_TODO.md).
 ## Aktif evrede kılıç, isabet hesabının kullandığı yolu birebir izler (AttackDef.pose_at).
 
 const Action := FighterState.Action
@@ -8,6 +8,8 @@ const Zone := BodyZones.Zone
 const HIP := 0.8
 const BODY_MODEL := preload("res://assets/models/chr_wanderer.glb")
 const BEAST_MODEL := preload("res://assets/models/chr_ghoul.glb")
+const WRAITH_MODEL := preload("res://assets/models/chr_wraith.glb")
+const TURRET_MODEL := preload("res://assets/models/prop_turret.glb")
 ## Zırh modeli kumaş ve deri ya da plaka takımından gelir; Bekçi'nin takımı da plakadır.
 const LEATHER_GEAR := preload("res://assets/models/gear_leather.glb")
 const PLATE_GEAR := preload("res://assets/models/gear_warden.glb")
@@ -29,6 +31,8 @@ const GEAR_PARTS: Dictionary[int, Array] = {
 	Zone.HEAD: ["Head/Armor_Head"], Zone.TORSO: ["Torso/Armor_Torso"], Zone.LEGS: ["Leg_L/Armor_Legs_L", "Leg_R/Armor_Legs_R"],
 	Zone.ARMS: ["Shoulder_L", "Shoulder_R", "../Forearm_L/Armor_Arms_L", "../Forearm_R/Armor_Arms_R"],
 }
+## Taret kollarının uçları kirişin uçlarına denk gelsin diye yayın yeri.
+const TURRET_BOW := Vector3(0, 1.3, -0.5)
 const ARM_PART := 0.34
 const TRAIL_POINTS := 10
 const IDLE_HAND := Vector3(0.12, 1.02, -0.36)
@@ -41,6 +45,9 @@ var accent := Color(0.42, 0.2, 0.13)
 var is_wooden := false
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
+var beast_model := BEAST_MODEL
+## Bacak salınımı; hortlağın eteği tam adımda ikiye ayrılır.
+var leg_swing := 0.75
 ## Bacaksız, kolsuz, yerinde duran taret.
 var is_machine := false
 ## 1 altında yarı saydam (hayalet).
@@ -109,8 +116,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.accent = Color(0.7, 0.26, 0.06)
 		"wraith":
 			view.is_beast = true
-			view.tint = Color(1.2, 1.5, 2.6)
-			view.solidity = 0.5
+			view.beast_model = WRAITH_MODEL
+			view.leg_swing = 0.2
+			view.solidity = 0.7
 		"raised_ghoul":
 			view.is_beast = true
 			view.tint = Color(0.75, 1.35, 0.6)
@@ -250,9 +258,9 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 	_body.position.y = lerpf(_body.position.y, height, smooth)
 
 	_stride = fposmod(_stride + speed * delta * 2.6, TAU)
-	var swing := clampf(speed / 5.0, 0.0, 1.0) * 0.75 * sin(_stride)
+	var swing := clampf(speed / 5.0, 0.0, 1.0) * leg_swing * sin(_stride)
 	if not s.grounded:
-		swing = 0.45
+		swing = leg_swing * 0.6
 	var way := signf(-local.z) if absf(local.z) > absf(local.x) * 0.5 else 1.0
 	for i in 2:
 		var target := swing * way * (1.0 if i == 0 else -1.0)
@@ -501,7 +509,7 @@ func _build_body(def: FighterDef) -> void:
 
 
 func _build_model(def: FighterDef) -> void:
-	var model: Node3D = (BEAST_MODEL if is_beast else BODY_MODEL).instantiate()
+	var model: Node3D = (beast_model if is_beast else BODY_MODEL).instantiate()
 	add_child(model)
 	_body.free()
 	_body = model.get_node("Body")
@@ -547,6 +555,16 @@ func _dress(def: FighterDef) -> void:
 		one.free()
 
 
+## Savaşmayan bedenin kolları yanına iner; modelde ayrı parçadırlar.
+static func hang_arms(model: Node3D) -> void:
+	for side: String in ["L", "R"]:
+		var out := -1.0 if side == "L" else 1.0
+		var shoulder := Vector3(0.29 * out, 1.38, 0)
+		var elbow := shoulder + Vector3(0.12 * out, -0.31, 0.02)
+		for limb: Array in [["UpperArm_", shoulder, elbow], ["Forearm_", elbow, elbow + Vector3(0.05 * out, -0.33, -0.04)]]:
+			model.get_node(limb[0] + side).transform = Transform3D(Basis.looking_at(limb[2] - limb[1], Vector3.BACK), limb[1])
+
+
 static func _model_zone(part: String) -> BodyZones.Zone:
 	if "Head" in part:
 		return Zone.HEAD
@@ -561,16 +579,18 @@ func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
 	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
 
 
-## Üç ayak üstünde yatık yay. Gövdesi, isabet hesabının baktığı beden boyundadır.
+## Modelin kolları durur; kiriş ve ok çekişle oynar.
 func _build_turret() -> void:
-	for i in 3:
-		var leg := _add(_body, _box(0.09, 1.0, 0.09), Vector3.ZERO, WeaponProps.WOOD, Zone.LEGS)
-		var angle := i * TAU / 3.0
-		leg.transform = Transform3D(Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, 0.4), Vector3(sin(angle), 0, cos(angle)) * -0.2 + Vector3.UP * 0.46)
-	_add(_body, _box(0.34, 0.3, 0.5), Vector3(0, 1.05, 0), WeaponProps.WOOD.lightened(0.1), Zone.TORSO)
-	_add(_body, _box(0.2, 0.16, 0.9), Vector3(0, 1.28, -0.1), WeaponProps.WOOD.darkened(0.2), Zone.HEAD)
-	_bow = WeaponProps.bow()
-	_bow.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3(0, 1.4, -0.5))
+	var model: Node3D = TURRET_MODEL.instantiate()
+	_body.add_child(model)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var material: StandardMaterial3D = part.mesh.surface_get_material(i).duplicate()
+			part.set_surface_override_material(i, material)
+			_track_zone(material, Zone.TORSO)
+	_bow = Node3D.new()
+	WeaponProps.add_string(_bow)
+	_bow.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), TURRET_BOW)
 	_body.add_child(_bow)
 
 

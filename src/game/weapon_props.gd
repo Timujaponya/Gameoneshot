@@ -1,27 +1,36 @@
 class_name WeaponProps
 extends RefCounted
-## Modeli henüz olmayan silahların geçici şekilleri (ASSETS_TODO.md): yay, kalkan, taret.
+## Yay ve kalkan: modele kodla oynayan parçaları ekler.
+
+const BOW := preload("res://assets/models/wpn_bow.glb")
+const ARROW := preload("res://assets/models/wpn_arrow.glb")
+const ARROW_LENGTH := 0.72
+const SHIELD := preload("res://assets/models/wpn_shield_round.glb")
+const SHIELD_RADIUS := 0.4
 
 const WOOD := Color(0.36, 0.24, 0.14)
 const IRON := Color(0.42, 0.43, 0.46)
 const STRING_REACH := 0.62
 
 
-## Kabza ortada, kollar ∓Z boyunca, kiriş +Y tarafında.
+## Kabza ortada, kollar ∓Z boyunca, kiriş +Y tarafında. Kiriş ve ok çekişle oynadığı için modelde değil, buradadır.
 static func bow() -> Node3D:
-	var root := Node3D.new()
-	add_box(root, Vector3(0.045, 0.045, 0.24), Vector3.ZERO, WOOD.darkened(0.3))
-	for side: float in [-1.0, 1.0]:
-		var limb := add_box(root, Vector3(0.035, 0.03, 0.34), Vector3(0, 0.035, 0.27 * side), WOOD)
-		limb.rotation.x = -0.25 * side
-		var tip := add_box(root, Vector3(0.028, 0.024, 0.24), Vector3(0, 0.13, 0.52 * side), WOOD)
-		tip.rotation.x = -0.6 * side
-		add_box(root, Vector3(0.008, 0.008, 1.0), Vector3.ZERO, Color(0.8, 0.77, 0.68)).name = "String%d" % int(side)
-	var arrow := add_box(root, Vector3(0.016, 0.72, 0.016), Vector3.ZERO, Color(0.55, 0.45, 0.3))
-	arrow.name = "Arrow"
-	add_box(arrow, Vector3(0.03, 0.07, 0.03), Vector3(0, -0.37, 0), IRON)
-	pull(root, 0.0, false)
+	var root: Node3D = BOW.instantiate()
+	add_string(root)
 	return root
+
+
+static func add_string(root: Node3D) -> void:
+	for side: int in [-1, 1]:
+		add_box(root, Vector3(0.008, 0.008, 1.0), Vector3.ZERO, Color(0.8, 0.77, 0.68)).name = "String%d" % side
+	var arrow := Node3D.new()
+	arrow.name = "Arrow"
+	root.add_child(arrow)
+	# Okun ucu modelde -Z'ye, burada -Y'ye bakar.
+	var model: Node3D = ARROW.instantiate()
+	model.rotation.x = -PI / 2
+	arrow.add_child(model)
+	pull(root, 0.0, false)
 
 
 ## Kirişi ve oku çekişe göre yerleştirir; nock kabzadan geriye uzaklıktır.
@@ -41,13 +50,9 @@ static func pull(root: Node3D, draw: float, has_arrow: bool) -> void:
 ## Yüzü -Z'ye bakan yuvarlak kalkan.
 static func shield(radius: float) -> Node3D:
 	var root := Node3D.new()
-	for layer: Array in [[radius, 0.05, 0.0, IRON], [radius * 0.88, 0.06, -0.01, WOOD], [radius * 0.24, 0.12, -0.03, IRON]]:
-		var disc := CylinderMesh.new()
-		disc.top_radius = layer[0]
-		disc.bottom_radius = layer[0]
-		disc.height = layer[1]
-		var part := add_mesh(root, disc, Vector3(0, 0, layer[2]), layer[3])
-		part.rotation.x = PI / 2
+	var model: Node3D = SHIELD.instantiate()
+	model.scale = Vector3.ONE * radius / SHIELD_RADIUS
+	root.add_child(model)
 	return root
 
 
