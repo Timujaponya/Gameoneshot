@@ -1,6 +1,9 @@
 class_name ModelPaint
 extends RefCounted
 ## Hazır modelin adlı malzemesini boyar. Paylaşılan malzemeye dokunmaz, kopyasını o örneğe takar.
+## Kopyalar saklanır: aynı boya bir kez üretilir ve düğüm silinirken malzemesi elinden alınmaz.
+
+static var _made: Dictionary[Array, StandardMaterial3D] = {}
 
 
 ## glow 0'dan büyükse malzeme o güçte ışır.
@@ -22,7 +25,11 @@ static func light_up(root: Node3D, material_name: String, glow: float) -> void:
 
 
 static func painted(shared: StandardMaterial3D, color: Color, glow: float = 0.0) -> StandardMaterial3D:
+	var key := [shared, color, glow]
+	if _made.has(key):
+		return _made[key]
 	var own: StandardMaterial3D = shared.duplicate()
+	_made[key] = own
 	own.albedo_color = color
 	if glow > 0.0:
 		own.emission_enabled = true
