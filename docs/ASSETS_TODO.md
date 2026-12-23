@@ -30,3 +30,26 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 3. Takımın malzeme rengini koru; `_armor_color` ile boyama. Parlama ve yara için malzemeyi yine kopyala.
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
+
+## Üreten kaydı
+
+Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset burada `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince bu tabloya da satır eklenir.
+
+| Asset (`assets/` altında) | Üreten | Codex ile yenilenecek mi |
+|---|---|---|
+| `models/chr_ghoul.glb` | Codex | Hayır |
+| `models/chr_wanderer.glb` | Codex | Hayır |
+| `models/gear_leather.glb` | Codex | Hayır |
+| `models/gear_warden.glb` | Codex | Hayır |
+| `models/prop_bandage.glb` | Codex | Hayır |
+| `models/prop_essence_shard.glb` | Codex | Hayır |
+| `models/prop_house_vale.glb` | Codex | Hayır |
+| `models/prop_palisade.glb` | Codex | Hayır |
+| `models/prop_rock.glb` | Codex | Hayır |
+| `models/prop_ruin_pillar.glb` | Codex | Hayır |
+| `models/prop_ruin_wall.glb` | Codex | Hayır |
+| `models/wpn_ghoul_claws.glb` | Codex | Hayır |
+| `models/wpn_greatsword_warden.glb` | Codex | Hayır |
+| `models/wpn_sword_iron.glb` | Codex | Hayır |
+| `textures/tex_ground_moss_dirt_albedo.png` | Codex | Hayır |
+| `textures/tex_slam_mark_albedo.png` | Codex | Hayır |
