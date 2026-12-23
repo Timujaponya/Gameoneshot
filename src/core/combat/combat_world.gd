@@ -12,6 +12,12 @@ var arena: CombatArena
 var tick := 0
 var fighters: Dictionary[int, FighterState] = {}
 var defs: Dictionary[int, FighterDef] = {}
+## Savaşçının partisi; 0 partisiz. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
+var parties: Dictionary[int, int] = {}
+## Bölgenin dost ateşi çarpanı (B4, B17).
+var friendly_fire := 1.0
+## Gecikme telafisi için geçmiş; yalnızca sunucuda vardır.
+var history: CombatHistory
 
 
 func _init(combat_rules: CombatRules, combat_arena: CombatArena) -> void:
@@ -29,6 +35,9 @@ func add_fighter(id: int, def: FighterDef, position: Vector3, yaw: float = 0.0) 
 func remove_fighter(id: int) -> void:
 	fighters.erase(id)
 	defs.erase(id)
+	parties.erase(id)
+	if history:
+		history.forget(id)
 
 
 func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
@@ -39,10 +48,14 @@ func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
 	fresh.health = defs[id].health
 	fresh.stamina = defs[id].stamina
 	fighters[id].apply_array(fresh.to_array())
+	if history:
+		history.forget(id)
 
 
 ## Girdisi olmayan savaşçı yerinde durur ve baktığı yöne bakmayı sürdürür.
-func step(inputs: Dictionary[int, CombatInput]) -> Array[CombatEvent]:
+## seen_ticks: saldıranın ekranında rakiplerin gösterildiği adım. Verilirse hedeflerin yeri o andan
+## alınır; block ve parry her zaman şimdiki durumdan okunur (TECH.md, Gecikme telafisi).
+func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, float] = {}) -> Array[CombatEvent]:
 	tick += 1
 	var events: Array[CombatEvent] = []
 	var ids := fighters.keys()
@@ -69,11 +82,16 @@ func step(inputs: Dictionary[int, CombatInput]) -> Array[CombatEvent]:
 		var attack := defs[attacker.id].attacks[attacker.attack_index]
 		if attack.phase_at(attacker.action_tick) != AttackDef.Phase.ACTIVE:
 			continue
-		var t0 := float(attacker.action_tick - attack.windup) / attack.active
-		var swept := BladeSweep.sweep(attacker, old_position[attacker.id], old_yaw[attacker.id],
-				defs[attacker.id], t0, t0 + 1.0 / attack.active, targets, arena)
+		var seen := targets
+		if history and seen_ticks.has(attacker.id):
+			seen = _seen_by(attacker, seen_ticks[attacker.id], targets)
+		var swept := _sweep(attacker, old_position[attacker.id], old_yaw[attacker.id], seen)
 		for contact in swept.contacts:
-			if not is_invulnerable(contact.target):
+			# Kaçış iki tarafın gözünden de geçerlidir: ne kaçan ne de vuran haksız sonuç görür.
+			var shown_dodging := is_invulnerable(contact.target)
+			contact.target = fighters[contact.target.id]
+			if not shown_dodging and not is_invulnerable(contact.target) \
+					and damage_share(attacker.id, contact.target.id) > 0.0:
 				hits.append([attacker, attack, contact])
 		if swept.wall_point != null:
 			_end_swing(attacker, attack)
@@ -82,7 +100,35 @@ func step(inputs: Dictionary[int, CombatInput]) -> Array[CombatEvent]:
 	var defences := hits.map(func(hit: Array) -> Action: return _defence_against(hit[2].target, hit[0]))
 	for i in hits.size():
 		_apply_hit(hits[i][0], hits[i][1], hits[i][2], defences[i], events)
+	if history:
+		history.record(tick, targets)
 	return events
+
+
+## İstemci tahmini: yalnızca bir savaşçıyı ilerletir. Diğerleri engel sayılır, yerleri değişmez;
+## isabete karar verilmez. Duvara çarpan saldırı burada da durur.
+func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[CombatEvent]:
+	var s := fighters[id]
+	var from := s.position
+	var from_yaw := s.yaw
+	var events := FighterStep.step(s, input, defs[id], rules, arena)
+	for other in others:
+		var moved := Vector2(other.velocity.x, other.velocity.z) * CombatRules.DT
+		_shift(s, _separation(s, other, _flat(s.position - from), moved, defs[id].mass, defs[id].mass)[0])
+	if s.action == Action.ATTACK:
+		var attack := defs[id].attacks[s.attack_index]
+		if attack.phase_at(s.action_tick) == AttackDef.Phase.ACTIVE:
+			var swept := _sweep(s, from, from_yaw, [])
+			if swept.wall_point != null:
+				_end_swing(s, attack)
+				events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, id, swept.wall_point))
+	return events
+
+
+## Saldıranın hasarının hedefe işleyen payı: parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
+func damage_share(attacker_id: int, target_id: int) -> float:
+	var party: int = parties.get(attacker_id, 0)
+	return friendly_fire if party != 0 and party == parties.get(target_id, 0) else 1.0
 
 
 ## Kaçışın dokunulmazlık penceresi: yalnızca anlık vuruş ve mermilere karşı (B3 Kaçış).
@@ -100,39 +146,61 @@ func apply_sustained_damage(target_id: int, amount: float) -> Array[CombatEvent]
 	return events
 
 
+func _sweep(s: FighterState, from: Vector3, from_yaw: float, targets: Array[FighterState]) -> BladeSweep.Result:
+	var attack := defs[s.id].attacks[s.attack_index]
+	var t0 := float(s.action_tick - attack.windup) / attack.active
+	return BladeSweep.sweep(s, from, from_yaw, defs[s.id], t0, t0 + 1.0 / attack.active, targets, arena)
+
+
+func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> Array[FighterState]:
+	var oldest := float(tick - history.keep_ticks)
+	var seen: Array[FighterState] = []
+	for s in live:
+		var past := history.sample(s.id, clampf(at, oldest, tick)) if s.id != attacker.id else null
+		seen.append(past if past else s)
+	return seen
+
+
 ## Savaşçılar iç içe geçmez (9.12). Yürüyen taraf geri itilir; duran taraf az itilir.
 func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
 			var a := fighters[ids[i]]
 			var b := fighters[ids[j]]
-			if a.is_down() or b.is_down() or absf(a.position.y - b.position.y) >= BodyZones.HEIGHT:
-				continue
-			var offset := Vector2(b.position.x - a.position.x, b.position.z - a.position.z)
-			var overlap := BodyZones.RADIUS * 2.0 - offset.length()
-			if overlap <= 0.0:
-				continue
-			var normal := offset.normalized() if not offset.is_zero_approx() else Vector2.RIGHT
-			var toward_b := _travel(a, old_position).dot(normal)
-			var toward_a := -_travel(b, old_position).dot(normal)
-			var share_b := 0.5
-			if toward_b > toward_a + 0.001:
-				share_b = rules.push_share
-			elif toward_a > toward_b + 0.001:
-				share_b = 1.0 - rules.push_share
-			var weight_a := (1.0 - share_b) / defs[a.id].mass
-			var weight_b := share_b / defs[b.id].mass
-			share_b = weight_b / (weight_a + weight_b)
-			_shift(a, -normal * overlap * (1.0 - share_b))
-			_shift(b, normal * overlap * share_b)
+			var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
+					_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)
+			_shift(a, shifts[0])
+			_shift(b, shifts[1])
 
 
-func _travel(s: FighterState, old_position: Dictionary[int, Vector3]) -> Vector2:
-	var moved := s.position - old_position[s.id]
-	return Vector2(moved.x, moved.z)
+## Çakışan iki savaşçının ayrılmak için kayması: [a, b].
+func _separation(a: FighterState, b: FighterState, moved_a: Vector2, moved_b: Vector2, mass_a: float,
+		mass_b: float) -> PackedVector2Array:
+	var offset := _flat(b.position - a.position)
+	var overlap := BodyZones.RADIUS * 2.0 - offset.length()
+	if overlap <= 0.0 or a.is_down() or b.is_down() or absf(a.position.y - b.position.y) >= BodyZones.HEIGHT:
+		return [Vector2.ZERO, Vector2.ZERO]
+	var normal := offset.normalized() if not offset.is_zero_approx() else Vector2.RIGHT
+	var toward_b := moved_a.dot(normal)
+	var toward_a := -moved_b.dot(normal)
+	var share_b := 0.5
+	if toward_b > toward_a + 0.001:
+		share_b = rules.push_share
+	elif toward_a > toward_b + 0.001:
+		share_b = 1.0 - rules.push_share
+	var weight_a := (1.0 - share_b) / mass_a
+	var weight_b := share_b / mass_b
+	share_b = weight_b / (weight_a + weight_b)
+	return [-normal * overlap * (1.0 - share_b), normal * overlap * share_b]
+
+
+func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
 
 
 func _shift(s: FighterState, offset: Vector2) -> void:
+	if offset == Vector2.ZERO:
+		return
 	s.position = arena.push_out(s.position + Vector3(offset.x, 0, offset.y), BodyZones.RADIUS, BodyZones.HEIGHT)
 
 
@@ -163,14 +231,15 @@ func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.C
 		return
 
 	var def := defs[target.id]
+	var share := damage_share(attacker.id, target.id)
 	var event := CombatEvent.create(CombatEvent.Type.HIT, attacker.id, contact.point, target.id)
 	event.zone = contact.zone
 	event.band = DamageRules.band_of(contact.facing_cos, rules)
-	event.power = clampf(attack.poise_damage / 50.0, 0.0, 1.0)
+	event.power = clampf(attack.poise_damage * share / 50.0, 0.0, 1.0)
 	var behind := PI - target.angle_to_point(attacker.position) <= rules.back_half_arc
 	var critical := DamageRules.critical_factor(contact.zone, behind, rules)
-	var poise := attack.poise_damage
-	var push := attack.knockback
+	var poise := attack.poise_damage * share
+	var push := attack.knockback * share
 	var guard_broken := false
 	if defence == Action.BLOCK:
 		var strength := DamageRules.block_strength(target.stamina / def.stamina, rules)
@@ -180,12 +249,13 @@ func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.C
 				* (1.0 - rules.block_reduction * strength)
 		poise *= lerpf(1.0, rules.block_poise_factor, strength)
 		push *= 0.5
-		FighterStep.spend_stamina(target, attack.block_cost, rules)
+		FighterStep.spend_stamina(target, attack.block_cost * share, rules)
 		guard_broken = target.stamina <= 0.0
 		_end_swing(attacker, attack)
 	else:
 		event.damage = DamageRules.health_damage(attack, def, contact.zone, event.band, critical, rules)
 		event.critical = critical > 1.0
+	event.damage *= share
 	events.append(event)
 
 	var away := target.position - attacker.position

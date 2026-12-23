@@ -28,7 +28,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ✅ |
 | Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; sesler ve modeller geçici, his Arda'nın denemesini bekliyor |
 | Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
-| Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ⬜ |
+| Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | 🟨 parti ve bölge çarpanı; bölgeler Aşama 5'te |
 | Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ⬜ |
 | AoE ve boss telegraph'ı | 9.23 | 3 | ⬜ |
 | Kontrol etkilerinde azalan verim, ortak direnç | 9.1, 9.2 | 6 | ⬜ |

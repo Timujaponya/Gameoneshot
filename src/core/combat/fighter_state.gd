@@ -59,6 +59,12 @@ func apply_array(values: Array) -> void:
 		set(FIELDS[i], value.duplicate() if value is PackedInt32Array else value)
 
 
+func copy() -> FighterState:
+	var other := FighterState.new()
+	other.apply_array(to_array())
+	return other
+
+
 func start(new_action: Action, length: int) -> void:
 	action = new_action
 	action_tick = 0

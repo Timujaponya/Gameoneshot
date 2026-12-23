@@ -55,7 +55,7 @@ Sahne:
 - [ ] 2.3 İstemci tahmini ve sunucuyla uzlaşma
 - [ ] 2.4 Diğer oyuncular için ara değerleme
 - [ ] 2.5 İsabette gecikme telafisi, üst sınırlı
-- [ ] 2.6 Dost ateşi çarpanı (B4)
+- [x] 2.6 Dost ateşi çarpanı (B4)
 - [ ] 2.7 Kopan karakterin kısa süre dünyada kalması (B9)
 - [ ] 2.8 Gecikme, dalgalanma ve paket kaybı benzetimi; iki istemcili otomatik test; `v0.2`
 
