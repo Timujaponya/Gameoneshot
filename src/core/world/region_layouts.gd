@@ -2,7 +2,39 @@ class_name RegionLayouts
 extends RefCounted
 ## Hazır bölgeler. Sunucu sahne açmadan, istemci sunucunun söylediği numarayla aynı bölgeyi kurar.
 
-enum Map { TRAINING, VALE }
+enum Map { TRAINING, VALE, WORLD }
+
+const PEAK := Vector3(-135, 0, -150)
+const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
+const SITES_PER_KIND := 24
+
+
+class Clear:
+	## Ağaç ve kaya konmayacak daireler.
+	const CELL := 16.0
+	var _discs: Dictionary[Vector2i, Array] = {}
+	var _kept: Array[Vector3] = []
+
+	## is_place: yerleşim, taş ya da yıkıntı; orada bitki de çıkmaz.
+	func keep(at: Vector3, radius: float, is_place: bool = true) -> void:
+		var disc := Vector3(at.x, at.z, radius)
+		if is_place:
+			_kept.append(disc)
+		for x in range(floori((at.x - radius) / CELL), floori((at.x + radius) / CELL) + 1):
+			for z in range(floori((at.z - radius) / CELL), floori((at.z + radius) / CELL) + 1):
+				_discs.get_or_add(Vector2i(x, z), []).append(disc)
+
+	func is_free(at: Vector2) -> bool:
+		for disc: Vector3 in _discs.get(Vector2i(floori(at.x / CELL), floori(at.y / CELL)), []):
+			if Vector2(at.x - disc.x, at.y - disc.y).length() < disc.z:
+				return false
+		return true
+
+	func is_kept(at: Vector2) -> bool:
+		for disc in _kept:
+			if Vector2(at.x - disc.x, at.y - disc.y).length() < disc.z:
+				return true
+		return false
 
 
 static func build(map: Map) -> RegionLayout:
@@ -11,11 +43,14 @@ static func build(map: Map) -> RegionLayout:
 			return training()
 		Map.VALE:
 			return vale()
+		Map.WORLD:
+			return world()
 	return null
 
 
 static func training() -> RegionLayout:
 	var layout := RegionLayout.new()
+	layout.key = "training"
 	layout.name = "Antrenman alanı"
 	var arena := CombatArena.new()
 	layout.arena = arena
@@ -40,100 +75,232 @@ static func training() -> RegionLayout:
 	return layout
 
 
-## Kül Vadisi: güneybatıda yerleşim, arada üç gulyabani yuvası ve bir ruh taşı, kuzeydoğuda Bekçi'nin
-## yıkıntısı. Ağaç ve kayaların yeri sabit tohumdandır; sunucu ve istemci aynısını bulur.
+## Yalnız Kül Vadisi (160 m): küçük deneme haritası. Dünyada sarı dilimin içindedir.
 static func vale() -> RegionLayout:
-	var layout := RegionLayout.new()
-	layout.name = "Kül Vadisi"
-	var arena := CombatArena.new()
-	arena.half_extent = 80.0
-	layout.arena = arena
-	var town := Vector3(-52, 0, 52)
-	var stone := Vector3(12, 0, -14)
-	var ruin := Vector3(48, 0, -48)
-	var nests: Array[Vector3] = [Vector3(-18, 0, 26), Vector3(30, 0, 12), Vector3(-26, 0, -26)]
-	var terrain := Terrain.new()
-	arena.terrain = terrain
-	terrain.flatten(town, 15.0, 0.0)
-	terrain.flatten(stone, 6.0, 1.5)
-	terrain.flatten(ruin, 17.0, 2.0)
-
-	_build_town(layout, town)
-	_build_ruin(arena, ruin)
-	town.y = arena.base_height(town.x, town.z)
-	stone.y = arena.base_height(stone.x, stone.z)
-	arena.add_on_ground(town.x, town.z, Vector3(0.8, 2.6, 0.8), 0.6, "bind")
-	arena.add_on_ground(stone.x, stone.z, Vector3(0.8, 2.6, 0.8), 0.3, "bind")
-	layout.add_bind_point("Külkapı", town, 6, 3.2)
-	layout.add_bind_point("Yalnız Taş", stone, 6, 3.0)
-	# İlk yuva yerleşime en yakın ve en kolay olandır.
-	for i in nests.size():
-		layout.add_camp("ghoul", nests[i], 2 if i == 0 else 3, 3.5)
-	layout.add_camp("warden", ruin, 1, 0.0)
-	layout.add_place("Külkapı", town, 15.0)
-	layout.add_place("Yalnız Taş", stone, 8.0)
-	layout.add_place("Çürük Koru", nests[0], 11.0)
-	layout.add_place("Kemik Çukuru", nests[1], 11.0)
-	layout.add_place("Sessiz Yamaç", nests[2], 11.0)
-	layout.add_place("Bekçi'nin Yıkıntısı", ruin, 18.0)
-
-	var clear: Array[Vector4] = [_disc(town, 17.0), _disc(stone, 7.0), _disc(ruin, 19.0)]
-	for nest in nests:
-		clear.append(_disc(nest, 6.0))
-	var random := RandomNumberGenerator.new()
-	random.seed = 1207
-	for i in 190:
-		var at := Vector3(random.randf_range(-76, 76), 0, random.randf_range(-76, 76))
-		var yaw := random.randf_range(0.0, PI)
-		var size := random.randf()
-		if clear.any(func(disc: Vector4) -> bool: return Vector2(at.x - disc.x, at.z - disc.z).length() < disc.w):
-			continue
-		clear.append(_disc(at, 3.2))
-		if i % 4 == 0:
-			arena.add_on_ground(at.x, at.z, Vector3(1.6 + size * 2.4, 1.6 + size * 2.0, 1.4 + size * 1.6), yaw, "rock")
-		else:
-			arena.add_on_ground(at.x, at.z, Vector3(0.5, 5.0 + size * 3.0, 0.5), yaw, "tree")
-	_add_sites(layout, clear)
+	var layout := _start("vale", "Kül Vadisi", 80.0)
+	var clear := Clear.new()
+	_lay_vale(layout, Vector3.ZERO, clear)
+	var area := Rect2(-80, -80, 160, 160)
+	_scatter(layout, clear, area, 190, 1207)
+	_add_sites(layout, clear, area, 411)
 	return layout
 
 
-## Damar kayanın, kereste ağacın dibinde, kanotu açıktadır. Engel değildirler; yalnızca toplanır (B17 Kaynaklar).
-static func _add_sites(layout: RegionLayout, taken: Array[Vector4]) -> void:
+## Bütün dünya (480 m): dört risk bölgesi merkezden dışa uzanan dilimlerdir (B17 Harita iskeleti). Yeşil ile siyah
+## karşı karşıyadır; ikisinin arasında sarı ya da kırmızıdan geçilir. Arada yükleme ekranı yoktur.
+static func world() -> RegionLayout:
+	var layout := _start("world", "Yaban", 240.0)
 	var arena := layout.arena
+	var clear := Clear.new()
+	# +X'ten +Z'ye: güneydoğu sarı, güneybatı yeşil, kuzeybatı kırmızı, kuzeydoğu siyah.
+	layout.slices = [1, 0, 2, 3]
+	for entry: Array in [
+		["forest", -130, 150], ["forest", -60, 60], ["swamp", -195, 70],
+		["forest", 135, 125], ["steppe", 45, 35], ["steppe", 205, 215],
+		["mountain", -135, -150], ["mountain", -60, -210], ["mountain", -70, -50], ["mountain", -210, -50],
+		["volcanic", 130, -130], ["volcanic", 60, -60], ["volcanic", 210, -50],
+	]:
+		layout.add_biome(entry[0], entry[1], entry[2])
+	arena.terrain.raise(PEAK, 105.0, 15.0)
+
+	_lay_green(layout, clear)
+	_lay_vale(layout, Vector3(130, 0, 130), clear)
+	_lay_yellow_edge(layout, clear)
+	_lay_red(layout, clear)
+	_lay_black(layout, clear)
+	_lay_borders(layout, clear)
+	_scatter(layout, clear, Rect2(-240, -240, 480, 480), 1150, 5521)
+	for quarter in 4:
+		_add_sites(layout, clear, Rect2((quarter % 2) * 240 - 240, (quarter / 2) * 240 - 240, 240, 240), 411 + quarter)
+	return layout
+
+
+static func _start(key: String, name: String, half_extent: float) -> RegionLayout:
+	var layout := RegionLayout.new()
+	layout.key = key
+	layout.name = name
+	layout.arena = CombatArena.new()
+	layout.arena.half_extent = half_extent
+	layout.arena.terrain = Terrain.new()
+	return layout
+
+
+## Güneybatıda yerleşim, arada üç gulyabani yuvası ve bir ruh taşı, kuzeydoğuda Bekçi'nin yıkıntısı.
+static func _lay_vale(layout: RegionLayout, origin: Vector3, clear: Clear) -> void:
+	var terrain := layout.arena.terrain
+	var town := origin + Vector3(-52, 0, 52)
+	var stone := origin + Vector3(12, 0, -14)
+	var ruin := origin + Vector3(48, 0, -48)
+	terrain.flatten(town, 15.0, 0.0)
+	terrain.flatten(stone, 6.0, 1.5)
+	terrain.flatten(ruin, 17.0, 2.0)
+	_build_town(layout, town, "Külkapı", "Tüccar Mera", clear)
+	_build_ruin(layout.arena, ruin)
+	_add_stone(layout, "Yalnız Taş", stone, clear)
+	# İlk yuva yerleşime en yakın ve en kolay olandır.
+	_add_nest(layout, "Çürük Koru", "ghoul", origin + Vector3(-18, 0, 26), 2, clear)
+	_add_nest(layout, "Kemik Çukuru", "ghoul", origin + Vector3(30, 0, 12), 3, clear)
+	_add_nest(layout, "Sessiz Yamaç", "ghoul", origin + Vector3(-26, 0, -26), 3, clear)
+	layout.add_camp("warden", ruin, 1, 0.0)
+	layout.add_place("Bekçi'nin Yıkıntısı", ruin, 18.0)
+	clear.keep(ruin, 19.0)
+
+
+## Yeşil dilim: ana şehir Akçapınar, zayıf yaratıklar.
+static func _lay_green(layout: RegionLayout, clear: Clear) -> void:
+	var city := Vector3(-120, 0, 120)
+	layout.arena.terrain.flatten(city, 32.0, 0.5)
+	_build_town(layout, city, "Akçapınar", "Tüccar Orhun", clear)
+	# Şehrin çit dışındaki mahallesi; doğu kapısının önü boştur.
+	for i in 7:
+		var angle := deg_to_rad(60.0 + i * 40.0)
+		var out := Vector3(cos(angle), 0, sin(angle)) * 25.0
+		layout.arena.add_on_ground(city.x + out.x, city.z + out.z, Vector3(5, 3.4, 4), -angle + 0.2 * i, "house")
+	clear.keep(city, 31.0)
+	var stone := Vector3(-38, 0, 118)
+	layout.arena.terrain.settle(stone, 6.0)
+	_add_stone(layout, "Söğüt Taşı", stone, clear)
+	_add_nest(layout, "Kuru Dere", "starved_ghoul", Vector3(-62, 0, 62), 2, clear)
+	_add_nest(layout, "Sazlık", "starved_ghoul", Vector3(-196, 0, 74), 2, clear)
+	_add_nest(layout, "Unutulmuş Mezarlık", "starved_ghoul", Vector3(-176, 0, 196), 3, clear)
+	_add_nest(layout, "Kesik Orman", "starved_ghoul", Vector3(-52, 0, 190), 2, clear)
+
+
+## Sarı dilimin vadi dışındaki yarısı: ikinci kasaba ve bozkır.
+static func _lay_yellow_edge(layout: RegionLayout, clear: Clear) -> void:
+	var town := Vector3(48, 0, 46)
+	layout.arena.terrain.settle(town, 16.0)
+	_build_town(layout, town, "Tozluhan", "Tüccar Sefa", clear)
+	_add_nest(layout, "Rüzgâr Ovası", "ghoul", Vector3(204, 0, 204), 3, clear)
+
+
+## Kırmızı dilim: dağ. Yalnızca onarım yapılabilen ileri karakol vardır (B17).
+static func _lay_red(layout: RegionLayout, clear: Clear) -> void:
+	var arena := layout.arena
+	var post := Vector3(-72, 0, -58)
+	arena.terrain.settle(post, 12.0)
+	arena.terrain.settle(PEAK, 7.0)
+	post.y = arena.base_height(post.x, post.z)
+	arena.add_on_ground(post.x, post.z, STONE_SIZE, 0.5, "bind")
+	arena.add_on_ground(post.x - 5.0, post.z + 4.5, Vector3(5, 3.4, 4), 0.7, "house")
+	_add_station(layout, "forge", "Örs ve ocak", "Donuk Karakol", post, Vector3(1.0, 0, -6.0), Vector3(1.5, 1.4, 1.0))
+	for i in range(1, 10):
+		var angle := deg_to_rad(i * 36.0)
+		arena.add_on_ground(post.x + cos(angle) * 10.5, post.z + sin(angle) * 10.5, Vector3(0.4, 2.4, 6.0), -angle, "wood")
+	layout.add_bind_point("Donuk Karakol", post, 6, 3.2)
+	layout.add_place("Donuk Karakol", post, 11.0)
+	clear.keep(post, 13.0)
+	layout.add_place("Buzul Doruğu", PEAK, 8.0)
+	clear.keep(PEAK, 8.0)
+	_add_nest(layout, "Kırağı Geçidi", "frost_ghoul", Vector3(-150, 0, -56), 3, clear)
+	_add_nest(layout, "Donmuş Kamp", "frost_ghoul", Vector3(-58, 0, -148), 3, clear)
+	_add_nest(layout, "Uluyan Sırt", "frost_ghoul", Vector3(-206, 0, -146), 4, clear)
+	_add_nest(layout, "Buz Mezarı", "frost_ghoul", Vector3(-122, 0, -216), 3, clear)
+
+
+## Siyah dilim: yerleşim ve ruh taşı yoktur, yalnızca harabe (B17).
+static func _lay_black(layout: RegionLayout, clear: Clear) -> void:
+	var court := Vector3(166, 0, -172)
+	layout.arena.terrain.settle(court, 17.0)
+	_build_ruin(layout.arena, court)
+	layout.add_camp("ember_warden", court, 1, 0.0)
+	layout.add_place("Kor Avlusu", court, 18.0)
+	clear.keep(court, 19.0)
+	_add_nest(layout, "Kül Ağzı", "ash_ghoul", Vector3(66, 0, -62), 3, clear)
+	_add_nest(layout, "Kara Yarık", "ash_ghoul", Vector3(156, 0, -62), 3, clear)
+	_add_nest(layout, "Sönmüş Ocak", "ash_ghoul", Vector3(62, 0, -166), 4, clear)
+
+
+## Dört dilimin buluştuğu kule ve dilim sınırlarındaki işaret direkleri (B2 Okunabilirlik: sınır dünyadan görünür).
+static func _lay_borders(layout: RegionLayout, clear: Clear) -> void:
+	layout.arena.terrain.settle(Vector3.ZERO, 8.0)
+	layout.arena.add_on_ground(0, 0, Vector3(4.5, 9.0, 4.5), 0.4, "tower")
+	layout.add_place("Dörtyol Kulesi", Vector3.ZERO, 10.0)
+	clear.keep(Vector3.ZERO, 9.0)
+	for i in range(1, 11):
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var at := way * i * 22.0
+			if clear.is_free(at):
+				layout.arena.add_on_ground(at.x, at.y, Vector3(0.45, 3.0, 0.45), 0.0, "border")
+				clear.keep(Vector3(at.x, 0, at.y), 3.0)
+
+
+static func _add_stone(layout: RegionLayout, name: String, at: Vector3, clear: Clear) -> void:
+	at.y = layout.arena.base_height(at.x, at.z)
+	layout.arena.add_on_ground(at.x, at.z, STONE_SIZE, 0.3, "bind")
+	layout.add_bind_point(name, at, 6, 3.0)
+	layout.add_place(name, at, 8.0)
+	clear.keep(at, 7.0)
+
+
+static func _add_nest(layout: RegionLayout, name: String, creature: String, at: Vector3, count: int, clear: Clear) -> void:
+	layout.add_camp(creature, at, count, 3.5)
+	layout.add_place(name, at, 11.0)
+	clear.keep(at, 6.0, false)
+
+
+## Ağaç ve kayaların yeri sabit tohumdandır; sunucu ve istemci aynısını bulur. Bozkırda ağaç azdır, dağda kaya çoktur.
+static func _scatter(layout: RegionLayout, clear: Clear, area: Rect2, count: int, random_seed: int) -> void:
+	var arena := layout.arena
+	var random := RandomNumberGenerator.new()
+	random.seed = random_seed
+	var inner := area.grow(-4.0)
+	for i in count:
+		var at := Vector3(random.randf_range(inner.position.x, inner.end.x), 0, random.randf_range(inner.position.y, inner.end.y))
+		var yaw := random.randf_range(0.0, PI)
+		var size := random.randf()
+		if not clear.is_free(Vector2(at.x, at.z)):
+			continue
+		var biome := layout.biome_at(at)
+		if biome == "steppe" and i % 4 != 0 and i % 5 != 0:
+			continue
+		clear.keep(at, 3.2, false)
+		if i % 4 == 0 or (i % 4 == 1 and (biome == "mountain" or biome == "volcanic")):
+			arena.add_on_ground(at.x, at.z, Vector3(1.6 + size * 2.4, 1.6 + size * 2.0, 1.4 + size * 1.6), yaw, "rock")
+		else:
+			arena.add_on_ground(at.x, at.z, Vector3(0.5, 5.0 + size * 3.0, 0.5), yaw, "tree")
+
+
+## Damar kayanın, kereste ağacın dibinde, kanotu açıktadır. Engel değildirler; yalnızca toplanır (B17 Kaynaklar).
+## Öz yatağı yalnızca kırmızı ve siyah dilimde, açıktadır.
+static func _add_sites(layout: RegionLayout, clear: Clear, area: Rect2, random_seed: int) -> void:
+	var arena := layout.arena
+	var inner := area.grow(-3.0)
 	var count: Dictionary[String, int] = {}
 	for box: CombatArena.Box in arena.boxes:
 		var kind := "iron" if box.look == "rock" else ("timber" if box.look == "tree" else "")
-		if kind.is_empty() or count.get(kind, 0) >= 24:
+		if kind.is_empty() or count.get(kind, 0) >= SITES_PER_KIND:
 			continue
 		var angle := box.yaw * 5.0
 		var out := maxf(box.size.x, box.size.z) * 0.72 + 0.5
 		var at := Vector2(box.center.x + cos(angle) * out, box.center.z + sin(angle) * out)
-		if _is_open(arena, at):
+		if inner.has_point(at) and _is_open(arena, at):
 			layout.add_site(kind, at.x, at.y)
 			count[kind] = count.get(kind, 0) + 1
 	var random := RandomNumberGenerator.new()
-	random.seed = 411
-	while count.get("herb", 0) < 24:
-		var at := Vector2(random.randf_range(-74, 74), random.randf_range(-74, 74))
-		if _is_open(arena, at) and not taken.slice(0, 3).any(func(disc: Vector4) -> bool:
-				return Vector2(at.x - disc.x, at.y - disc.z).length() < disc.w):
-			layout.add_site("herb", at.x, at.y)
-			count["herb"] = count.get("herb", 0) + 1
+	random.seed = random_seed
+	var span := area.grow(-6.0)
+	var wanted := {"herb": SITES_PER_KIND}
+	if layout.slices.size() > 1 and RiskZones.slice_at(layout.slices, Vector3(area.get_center().x, 0, area.get_center().y)) >= 2:
+		wanted["essence"] = SITES_PER_KIND / 2
+	for kind: String in wanted:
+		while count.get(kind, 0) < wanted[kind]:
+			var at := Vector2(random.randf_range(span.position.x, span.end.x), random.randf_range(span.position.y, span.end.y))
+			if _is_open(arena, at) and not clear.is_kept(at):
+				layout.add_site(kind, at.x, at.y)
+				count[kind] = count.get(kind, 0) + 1
 
 
 ## Yanında durulabilecek kadar boş mu.
 static func _is_open(arena: CombatArena, at: Vector2) -> bool:
 	var point := Vector3(at.x, arena.base_height(at.x, at.y), at.y)
-	return absf(at.x) < 77.0 and absf(at.y) < 77.0 and arena.push_out(point, 0.45, 1.8).distance_to(point) < 0.01
+	return arena.push_out(point, 0.45, 1.8).distance_to(point) < 0.01
 
 
-static func _disc(at: Vector3, radius: float) -> Vector4:
-	return Vector4(at.x, at.y, at.z, radius)
-
-
-## Dört yapı ve doğuya açılan bir çit.
-static func _build_town(layout: RegionLayout, at: Vector3) -> void:
+## Dört yapı, ruh taşı, iş yerleri ve doğuya açılan bir çit.
+static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchant: String, clear: Clear) -> void:
 	var arena := layout.arena
+	at.y = arena.base_height(at.x, at.z)
 	for house: Vector3 in [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]:
 		arena.add_on_ground(at.x + house.x, at.z + house.z, Vector3(5, 3.4, 4), house.x * 0.13, "house")
 	# Ortak üretim alanı ve pazar (B12, 4.1-1); meydanın çevresinde, doğuş yerlerinin dışında.
@@ -141,19 +308,24 @@ static func _build_town(layout: RegionLayout, at: Vector3) -> void:
 		["forge", "Örs ve ocak", Vector3(5.5, 0, -6.5), Vector3(1.5, 1.4, 1.0)],
 		["bench", "Tezgâh", Vector3(1.5, 0, -8.0), Vector3(1.8, 1.35, 0.9)],
 		["cauldron", "Kazan", Vector3(-7.5, 0, 1.5), Vector3(1.0, 1.3, 1.0)],
-		["merchant", "Tüccar Mera", Vector3(-2.0, 0, 8.0), Vector3(2.4, 1.4, 0.9)],
+		["merchant", merchant, Vector3(-2.0, 0, 8.0), Vector3(2.4, 1.4, 0.9)],
 		["terminal", "Pazar terminali", Vector3(8.0, 0, 4.0), Vector3(1.0, 2.8, 0.6)],
 	]:
-		var out: Vector3 = entry[2]
-		var spot := at + out
-		arena.add_on_ground(spot.x, spot.z, entry[3], atan2(-out.x, -out.z), entry[0])
-		layout.add_station(entry[0], entry[1], spot)
-	for i in 14:
+		_add_station(layout, entry[0], entry[1], town, at, entry[2], entry[3])
+	for i in range(1, 13):
 		var angle := deg_to_rad(20.0 + i * 24.0)
-		if i == 0 or i == 13:
-			continue
 		var out := Vector3(cos(angle), 0, sin(angle)) * 15.0
 		arena.add_on_ground(at.x + out.x, at.z + out.z, Vector3(0.4, 2.4, 6.0), -angle, "wood")
+	arena.add_on_ground(at.x, at.z, STONE_SIZE, 0.6, "bind")
+	layout.add_bind_point(town, at, 6, 3.2)
+	layout.add_place(town, at, 15.0)
+	clear.keep(at, 17.0)
+
+
+static func _add_station(layout: RegionLayout, kind: String, name: String, town: String, at: Vector3, out: Vector3, size: Vector3) -> void:
+	var spot := at + out
+	layout.arena.add_on_ground(spot.x, spot.z, size, atan2(-out.x, -out.z), kind)
+	layout.add_station(kind, name, spot, town)
 
 
 ## Yıkık avlu: arkasına saklanılabilen sütunlar, güneybatıya açık duvarlar (B2 Fiziksel isabet).

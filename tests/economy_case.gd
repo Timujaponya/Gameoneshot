@@ -45,7 +45,7 @@ func was_told(id: int, note: WorldPlayer.Note) -> bool:
 
 ## Dünyadaki bütün para: oyuncular, fonlar, tüccar.
 func all_money() -> int:
-	var total := world.economy.merchant.budget
+	var total := world.economy.merchants[3].budget
 	for one: WorldPlayer in world.players.values() + world.away.values():
 		total += one.money + one.fund
 	return total

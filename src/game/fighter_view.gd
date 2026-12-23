@@ -33,6 +33,8 @@ var accent := Color(0.42, 0.2, 0.13)
 var is_wooden := false
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
+## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
+var tint := Color.WHITE
 
 ## Çizilen tanım; kuşanılan değişince görünüm yeniden kurulur.
 var def: FighterDef
@@ -74,6 +76,20 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.skin = Color(0.4, 0.43, 0.33)
 			view.cloth = Color(0.3, 0.32, 0.25)
 			view.accent = Color(0.2, 0.17, 0.12)
+		"starved_ghoul":
+			view.is_beast = true
+			view.tint = Color(1.35, 1.15, 0.95)
+		"frost_ghoul":
+			view.is_beast = true
+			view.tint = Color(1.1, 1.6, 2.1)
+		"ash_ghoul":
+			view.is_beast = true
+			view.tint = Color(0.75, 0.32, 0.24)
+		"ember_warden":
+			view.cloth = Color(0.1, 0.08, 0.08)
+			view.skin = Color(0.35, 0.2, 0.16)
+			view.plate = Color(0.2, 0.14, 0.13)
+			view.accent = Color(0.7, 0.26, 0.06)
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)
@@ -380,6 +396,8 @@ func _build_model(def: FighterDef) -> void:
 				material.albedo_color = skin
 			elif not is_armor and not is_beast and material.resource_name.ends_with("_cloth"):
 				material.albedo_color = cloth
+			if is_beast:
+				material.albedo_color *= tint
 			_track_zone(material, zone)
 
 

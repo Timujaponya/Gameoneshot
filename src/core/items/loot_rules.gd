@@ -13,8 +13,9 @@ static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: Pack
 	for entry: Array in balance.list(path + "items"):
 		if random.randf() < entry[1]:
 			found.append(Item.create(catalog.by_key(entry[0])))
+	var quality := int(balance.num(path + "quality")) if balance.has_value(path + "quality") else 0
 	if not balance.has_value(path + "gear_chance"):
-		return found
+		return _refined(found, quality)
 	var chance: float = balance.num(path + "gear_chance")
 	var toughness: float = balance.num(path + "gear_toughness") * def.health
 	for code in def.gear:
@@ -26,7 +27,15 @@ static func roll(balance: Node, pool: String, def: FighterDef, zone_damage: Pack
 		var drops := random.randf() < chance
 		if drops and left > 0.0:
 			found.append(Item.create(item, left))
-	return found
+	return _refined(found, quality)
+
+
+## Kuşanılan parçaların kalitesi havuzundur; malzeme etkilenmez.
+static func _refined(items: Array[Item], quality: int) -> Array[Item]:
+	for item in items:
+		if item.def.is_wearable():
+			item.quality = quality
+	return items
 
 
 ## Hasar almamış parça %100 sağlamdır; bölgesine gelen hasar azaltır, 0 parçalanmıştır (B10 Bölgesel hasar).

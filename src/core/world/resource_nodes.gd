@@ -1,7 +1,7 @@
 class_name ResourceNodes
 extends RefCounted
 ## Toplanan kaynaklar: maden damarı, kereste, bitki (B12 Toplama). Tükenen damar bir süre sonra başka bir uygun yerde
-## açılır (B17 Kaynaklar); açık damar sayısı sabittir, bu da para girişini sınırlar (B11).
+## açılır (B17 Kaynaklar). Açık damar sayısı risk bölgesi başına sabittir, bu da para girişini sınırlar (B11).
 
 class Vein:
 	var left := 0
@@ -13,20 +13,31 @@ var active: Dictionary[int, Vein] = {}
 
 var _balance: Node
 var _sites: Array[RegionLayout.Site] = []
+## Yerlerin RiskZones.KEYS sırası.
+var _zones: PackedInt32Array = []
 var _random: RandomNumberGenerator
 ## Açılmayı bekleyenler: [tür, adım, tükenen yer].
 var _waiting: Array[Array] = []
 var _absence := 0.0
 
 
-func _init(balance: Node, layout: RegionLayout, random: RandomNumberGenerator) -> void:
+func _init(balance: Node, layout: RegionLayout, risk: RiskZones, random: RandomNumberGenerator) -> void:
 	_balance = balance
 	_sites = layout.sites
 	_random = random
 	_absence = balance.num("nodes.absence")
-	for kind in kinds():
-		for i in int(balance.num("nodes.%s.active" % kind)):
-			_open(kind, -1, [])
+	for site in _sites:
+		_zones.append(risk.at(site.position))
+	for zone in RiskZones.KEYS.size():
+		if _zones.has(zone):
+			for kind in kinds():
+				for i in active_count(balance, kind, zone):
+					_open(kind, zone, -1, [])
+
+
+## Bölgede aynı anda açık duran damar sayısı.
+static func active_count(balance: Node, kind: String, zone: int) -> int:
+	return int(balance.num("nodes.%s.active.%s" % [kind, RiskZones.KEYS[zone]]))
 
 
 func kinds() -> Array[String]:
@@ -39,7 +50,7 @@ func kinds() -> Array[String]:
 
 func step(tick: int, people: Array[FighterState]) -> void:
 	for entry: Array in _waiting.duplicate():
-		if entry[1] <= tick and _open(entry[0], entry[2], people):
+		if entry[1] <= tick and _open(entry[0], _zones[entry[2]], entry[2], people):
 			_waiting.erase(entry)
 
 
@@ -85,15 +96,16 @@ func apply_data(data: Dictionary, tick: int) -> void:
 		if int(entry[0]) < _sites.size():
 			active[int(entry[0])] = _vein(int(entry[1]), entry[2])
 	for entry: Array in data.waiting:
-		_waiting.append([entry[0], tick + int(entry[1]), int(entry[2])])
+		if int(entry[2]) < _sites.size():
+			_waiting.append([entry[0], tick + int(entry[1]), int(entry[2])])
 
 
-## Tükenen yerden başka, boş ve kimsenin yanında durmadığı bir yer açar.
-func _open(kind: String, last: int, people: Array[FighterState]) -> bool:
+## Aynı risk bölgesinde, tükenen yerden başka, boş ve kimsenin yanında durmadığı bir yer açar.
+func _open(kind: String, zone: int, last: int, people: Array[FighterState]) -> bool:
 	var free: Array[int] = []
 	for i in _sites.size():
 		var at := _sites[i].position
-		if _sites[i].kind == kind and i != last and not active.has(i) \
+		if _sites[i].kind == kind and _zones[i] == zone and i != last and not active.has(i) \
 				and not people.any(func(s: FighterState) -> bool: return s.position.distance_to(at) < _absence):
 			free.append(i)
 	if free.is_empty():
@@ -101,7 +113,7 @@ func _open(kind: String, last: int, people: Array[FighterState]) -> bool:
 	var path := "nodes.%s." % kind
 	var amount: Vector2 = _balance.num_range(path + "amount")
 	active[free[_random.randi_range(0, free.size() - 1)]] = _vein(_random.randi_range(int(amount.x), int(amount.y)),
-			_random.randf() < _balance.num(path + "rich_chance"))
+			_random.randf() < _balance.num("nodes.rich_chance." + RiskZones.KEYS[zone]))
 	return true
 
 

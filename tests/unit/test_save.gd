@@ -36,8 +36,8 @@ func test_everything_returns_after_restart() -> void:
 	a.wounds = [0.0, 0.5, 0.0, 0.0]
 	place(B, Vector3(9, 0, 9))
 	world.objects.drop_item(item("bandage"), Vector3(5, 0, 5), world.combat.tick)
-	world.economy.merchant.budget = 123
-	world.economy.merchant.goods["herb"].stock = 3
+	world.economy.merchants[3].budget = 123
+	world.economy.merchants[3].goods["herb"].stock = 3
 	var veins := world.nodes.active.keys()
 	var items := all_items()
 	var money := all_money()
@@ -46,7 +46,7 @@ func test_everything_returns_after_restart() -> void:
 	check_eq(all_items(), items, "eşyalar")
 	check_eq(all_money(), money, "para")
 	check_eq(world.nodes.active.keys(), veins, "damarlar")
-	check_eq([world.economy.merchant.budget, world.economy.merchant.goods["herb"].stock], [123, 3], "tüccar")
+	check_eq([world.economy.merchants[3].budget, world.economy.merchants[3].goods["herb"].stock], [123, 3], "tüccar")
 	a = world.add_player(5, "ada")
 	check_near(a.health, 55.0, "can", 0.01)
 	check_near(a.wounds[1], 0.5, "yara", 0.001)
@@ -123,7 +123,7 @@ func test_random_dealings_never_duplicate() -> void:
 	# Aşınma ve üretim yok; yalnızca el değiştirme var.
 	var items := all_items()
 	# Kasabalının tüccardan alışverişi para sokar (4.1-1); burada tüccarla iş yapılmadığı için onun kasası ayrı tutulur.
-	var money := all_money() - world.economy.merchant.budget
+	var money := all_money() - world.economy.merchants[3].budget
 	var ids: Array[int] = [A, B]
 	var ops: Array[GameWorld.Op] = [Op.WEAR, Op.TAKE_OFF, Op.MOVE, Op.LIST, Op.PURCHASE, Op.WITHDRAW, Op.COLLECT,
 			Op.TRADE_ASK, Op.TRADE_OFFER, Op.TRADE_MONEY, Op.TRADE_LOCK, Op.TRADE_CONFIRM, Op.TRADE_CANCEL, Op.FUND]
@@ -161,7 +161,7 @@ func test_random_dealings_never_duplicate() -> void:
 		if all_items() != items:
 			check(false, "%d. adımda (%s) eşya değişti" % [i, GameWorld.Op.find_key(op)])
 			return
-		check(all_money() - world.economy.merchant.budget <= money, "%d. adımda (%s) para çoğaldı" % [i, GameWorld.Op.find_key(op)])
+		check(all_money() - world.economy.merchants[3].budget <= money, "%d. adımda (%s) para çoğaldı" % [i, GameWorld.Op.find_key(op)])
 		for one: int in ids:
 			check(player(one).money >= 0, "eksi bakiye")
 	for op: int in [Op.LIST, Op.PURCHASE, Op.WITHDRAW, Op.COLLECT, Op.TRADE_OFFER, Op.TRADE_CONFIRM, Op.WEAR]:

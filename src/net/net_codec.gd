@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 4
+const VERSION := 5
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -110,7 +110,6 @@ static func welcome(message: NetMessages.Welcome) -> PackedByteArray:
 	out.put_u16(message.party)
 	out.put_u8(message.map)
 	out.put_u8(message.zone)
-	out.put_float(message.friendly_fire)
 	out.put_data(message.token)
 	return out.data_array
 
@@ -124,7 +123,6 @@ static func read_welcome(data: PackedByteArray) -> NetMessages.Welcome:
 	message.party = reader.u16()
 	message.map = reader.u8() as RegionLayouts.Map
 	message.zone = reader.u8()
-	message.friendly_fire = reader.real()
 	message.token = data.slice(reader.buffer.get_position())
 	return message if not reader.broken and message.token.size() == TOKEN_SIZE else null
 
@@ -192,7 +190,7 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		_put_object(out, object)
 	out.put_u8(message.veins.size())
 	for site in message.veins:
-		out.put_u8(site)
+		out.put_u16(site)
 		out.put_u8(message.veins[site].left | int(message.veins[site].is_rich) << 7)
 	return out.data_array
 
@@ -259,11 +257,12 @@ static func stall(player: WorldPlayer, layout: RegionLayout, economy: Economy, t
 	out.put_u8(player.open_station)
 	var kind := layout.stations[player.open_station].kind
 	if kind == "merchant":
-		out.put_u32(economy.merchant.budget)
-		out.put_u8(economy.merchant.goods.size())
-		for key in economy.merchant.goods:
+		var merchant := economy.merchants[player.open_station]
+		out.put_u32(merchant.budget)
+		out.put_u8(merchant.goods.size())
+		for key in merchant.goods:
 			out.put_u8(catalog.by_key(key).id)
-			out.put_u16(clampi(economy.merchant.goods[key].stock, 0, 65535))
+			out.put_u16(clampi(merchant.goods[key].stock, 0, 65535))
 	elif kind == "terminal":
 		var listings := economy.market.listings.slice(-MAX_LISTINGS)
 		out.put_u16(listings.size())
@@ -276,6 +275,7 @@ static func stall(player: WorldPlayer, layout: RegionLayout, economy: Economy, t
 		out.put_u8(parcels.size())
 		for parcel in parcels:
 			_put_item(out, parcel.item)
+			out.put_u8(layout.terminal_in(parcel.town))
 			out.put_u16(clampi(ceili((parcel.ready_tick - tick) * CombatRules.DT), 0, 65535))
 		for item in player.inventory.worn:
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
@@ -311,8 +311,9 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 			message.listings.append(listing)
 		for i in reader.u8():
 			var item := _read_item(reader, catalog)
+			message.parcel_stations.append(reader.u8())
 			message.parcel_seconds.append(reader.u16())
-			if item == null:
+			if item == null or message.parcel_stations[-1] >= layout.stations.size():
 				return null
 			message.parcels.append(item)
 		for slot in Inventory.SLOTS:
@@ -404,7 +405,7 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMes
 	for i in reader.u8():
 		message.objects.append(_read_object(reader, catalog))
 	for i in reader.u8():
-		var site := reader.u8()
+		var site := reader.u16()
 		var vein := ResourceNodes.Vein.new()
 		var code := reader.u8()
 		vein.left = code & 0x7f

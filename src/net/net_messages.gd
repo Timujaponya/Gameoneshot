@@ -24,9 +24,8 @@ class Welcome:
 	var last_event := 0
 	var party := 0
 	var map := RegionLayouts.Map.TRAINING
-	## B17 risk bölgesinin GameWorld.ZONES içindeki sırası.
+	## Tek bölgeli haritanın RiskZones.KEYS sırası.
 	var zone := 0
-	var friendly_fire := 1.0
 	## Kopunca aynı karaktere dönmek için.
 	var token: PackedByteArray
 
@@ -85,6 +84,8 @@ class Stall:
 	var listings: Array[Listing] = []
 	var parcels: Array[Item] = []
 	var parcel_seconds: PackedInt32Array = []
+	## Bekledikleri terminalin RegionLayout.stations sırası.
+	var parcel_stations: PackedInt32Array = []
 	## Kuşanma yuvası başına sigorta ücreti.
 	var insurance_fees: PackedInt32Array = []
 

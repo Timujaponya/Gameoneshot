@@ -4,17 +4,19 @@ extends Node3D
 ## Ağaç, ruh taşı ve iş yerleri geçici şekildir (ASSETS_TODO.md).
 
 const STEP := 2.0
+const ROCK := preload("res://assets/models/prop_rock.glb")
 const GROUND := preload("res://assets/textures/tex_ground_moss_dirt_albedo.png")
 const GROUND_SIZE := 4.0
 ## Dokunun ortalama parlaklığı; köşe rengi bununla bölünür ki arazi istenen tonda kalsın.
 const GROUND_TONE := Color(0.267, 0.224, 0.188)
+## Köşe rengi 1'de kesilir; kar gibi dokudan açık zeminler için malzeme bu kadar parlatılır.
+const GROUND_RANGE := 3.0
 ## Pivotu çarpışma kutusunun merkezinde olan modeller ve hangi kutu ölçüsü için yapıldıkları.
 const MODELS: Dictionary[String, Array] = {
 	"house": [preload("res://assets/models/prop_house_vale.glb"), Vector3(5, 3.4, 4)],
 	"wood": [preload("res://assets/models/prop_palisade.glb"), Vector3(0.4, 2.4, 6.0)],
 	"pillar": [preload("res://assets/models/prop_ruin_pillar.glb"), Vector3(1.3, 4.5, 1.3)],
 	"ruin": [preload("res://assets/models/prop_ruin_wall.glb"), Vector3(0.9, 3.0, 5.2)],
-	"rock": [preload("res://assets/models/prop_rock.glb"), Vector3.ONE],
 }
 
 const COLORS: Dictionary[String, Color] = {
@@ -22,21 +24,42 @@ const COLORS: Dictionary[String, Color] = {
 	"pillar": Color(0.34, 0.34, 0.35),
 	"forge": Color(0.24, 0.23, 0.23), "bench": Color(0.3, 0.21, 0.13), "cauldron": Color(0.17, 0.17, 0.18),
 	"merchant": Color(0.28, 0.2, 0.13), "terminal": Color(0.2, 0.23, 0.28),
-	"bind": Color(0.2, 0.25, 0.3), "tree": Color(0.14, 0.11, 0.09),
+	"bind": Color(0.2, 0.25, 0.3), "border": Color(0.16, 0.16, 0.17),
 }
 
+## Ağaç ve kayalar bu genişlikte parçalar hâlinde topluca çizilir; uzak parça hiç çizilmez.
+const CHUNK := 48.0
+const FAR := 130.0
+## Biyomun zemin, ağaç gövdesi, taç ve kaya rengi (B20 Palet: soğuk gölge, yosun, kömür, pas; kar yalnız dağda).
+const BIOMES: Dictionary[String, Array] = {
+	"forest": [Color(0.18, 0.2, 0.15), Color(0.14, 0.11, 0.09), Color(0.1, 0.14, 0.11), Color(1, 1, 1)],
+	"swamp": [Color(0.13, 0.16, 0.12), Color(0.12, 0.12, 0.09), Color(0.14, 0.17, 0.09), Color(0.75, 0.85, 0.7)],
+	"steppe": [Color(0.31, 0.26, 0.17), Color(0.2, 0.15, 0.1), Color(0.24, 0.2, 0.1), Color(1.2, 1.05, 0.85)],
+	"mountain": [Color(0.42, 0.46, 0.5), Color(0.13, 0.12, 0.12), Color(0.42, 0.48, 0.53), Color(1.1, 1.2, 1.35)],
+	"volcanic": [Color(0.17, 0.145, 0.14), Color(0.07, 0.06, 0.06), Color(0.16, 0.08, 0.06), Color(0.5, 0.42, 0.42)],
+}
+const ZONE_COLORS := Hud.RISK_COLORS
+
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
+var _layout: RegionLayout
+## [parça karesi, ağ adı, renk] -> dönüşümler.
+var _crowds: Dictionary[Array, Array] = {}
 
 
 func build(layout: RegionLayout) -> void:
+	_layout = layout
 	if layout.arena.terrain:
 		_build_terrain(layout)
 	for box in layout.arena.boxes:
-		_build_box(box)
+		if box.look == "tree" or box.look == "rock":
+			_add_to_crowd(box)
+		else:
+			_build_box(box)
+	_plant_crowds()
 	for station in layout.stations:
 		_add_sign(station)
 	for camp in layout.camps:
-		if camp.creature == "ghoul":
+		if camp.creature.ends_with("ghoul"):
 			_build_nest(layout.arena, camp)
 		else:
 			_add_light(camp.spots[0] + Vector3.UP * 4.0, Color(0.75, 0.25, 0.16), 2.4, 16.0)
@@ -54,12 +77,23 @@ func _build_box(box: CombatArena.Box) -> void:
 		return
 	var ground := -box.size.y * 0.5 + 0.4
 	match box.look:
-		"tree":
-			_add(holder, _cylinder(0.12, 0.3, box.size.y), Vector3.ZERO, COLORS["tree"])
-			for i in 3:
-				var width := 1.9 - i * 0.5
-				var crown := _cylinder(0.0, width, 2.2)
-				_add(holder, crown, Vector3(0, box.size.y * 0.5 - 2.2 + i * 1.25, 0), Color(0.1, 0.14, 0.11).lightened(i * 0.03))
+		"border":
+			# Direğin iki yüzü, iki yanındaki bölgenin rengindedir.
+			_add(holder, _box(box.size), Vector3.ZERO, COLORS["border"])
+			for side: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(-1, 0, -1), Vector3(1, 0, -1)]:
+				var zone := RiskZones.slice_at(_layout.slices, box.center + side * 2.0)
+				var gem := _add(holder, _box(Vector3(0.16, 0.5, 0.16)), side * 0.17 + Vector3(0, 1.0, 0), Color.WHITE)
+				var glow := StandardMaterial3D.new()
+				glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				glow.albedo_color = ZONE_COLORS[zone]
+				gem.material_override = glow
+		"tower":
+			_add(holder, _box(box.size), Vector3.ZERO, COLORS["pillar"].darkened(0.25))
+			_add(holder, _box(Vector3(box.size.x + 0.7, 0.5, box.size.z + 0.7)), Vector3(0, box.size.y * 0.5, 0), COLORS["pillar"])
+			for i in 4:
+				var corner := Vector3(1, 0, 1).rotated(Vector3.UP, i * PI / 2) * box.size.x * 0.45
+				_add(holder, _box(Vector3(0.8, 1.1, 0.8)), corner + Vector3(0, box.size.y * 0.5 + 0.7, 0), COLORS["pillar"])
+			_add_light(box.center + Vector3(0, box.size.y * 0.5 + 1.5, 0), Color(1.0, 0.65, 0.35), 3.0, 18.0)
 		"bind":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["bind"])
 			var rune := StandardMaterial3D.new()
@@ -111,6 +145,57 @@ func _build_box(box: CombatArena.Box) -> void:
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
 
 
+## Görünüşü biyomdan gelir; model ve ölçü kurallardaki kutudandır.
+func _add_to_crowd(box: CombatArena.Box) -> void:
+	var colors: Array = BIOMES[_layout.biome_at(box.center)]
+	var at := Transform3D(Basis(Vector3.UP, box.yaw), box.center)
+	if box.look == "rock":
+		_add_crowd("rock", colors[3], at.scaled_local(box.size))
+		return
+	_add_crowd("trunk", colors[1], at.scaled_local(Vector3(1, box.size.y, 1)))
+	for i in 3:
+		var width := 1.9 - i * 0.5
+		_add_crowd("crown", (colors[2] as Color).lightened(i * 0.03),
+				at.translated_local(Vector3(0, box.size.y * 0.5 - 2.2 + i * 1.25, 0)).scaled_local(Vector3(width, 2.2, width)))
+
+
+func _add_crowd(part: String, color: Color, at: Transform3D) -> void:
+	var chunk := Vector2i(floori(at.origin.x / CHUNK), floori(at.origin.z / CHUNK))
+	_crowds.get_or_add([chunk, part, color], []).append(at)
+
+
+func _plant_crowds() -> void:
+	var rock := ROCK.instantiate()
+	var rock_part: MeshInstance3D = rock.find_children("*", "MeshInstance3D", true, false)[0]
+	var meshes: Dictionary[String, Mesh] = {"rock": rock_part.mesh, "trunk": _cylinder(0.12, 0.3, 1.0), "crown": _cylinder(0.0, 1.0, 1.0)}
+	var rock_place := rock_part.transform
+	var rock_material: StandardMaterial3D = rock_part.mesh.surface_get_material(0)
+	rock.free()
+	for key: Array in _crowds:
+		var places: Array = _crowds[key]
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = meshes[key[1]]
+		many.instance_count = places.size()
+		var center := Vector3((key[0].x + 0.5) * CHUNK, 0, (key[0].y + 0.5) * CHUNK)
+		for i in places.size():
+			var place: Transform3D = places[i]
+			place.origin -= center
+			many.set_instance_transform(i, place * rock_place if key[1] == "rock" else place)
+		var view := MultiMeshInstance3D.new()
+		view.multimesh = many
+		view.position = center
+		view.visibility_range_end = FAR
+		if key[1] == "rock":
+			var material: StandardMaterial3D = rock_material.duplicate()
+			material.albedo_color *= key[2]
+			view.material_override = material
+		else:
+			view.material_override = _material(key[2])
+		add_child(view)
+	_crowds.clear()
+
+
 func _add_sign(station: RegionLayout.Station) -> void:
 	var sign := Label3D.new()
 	sign.text = station.name
@@ -150,13 +235,15 @@ func _build_terrain(layout: RegionLayout) -> void:
 			var outside := maxf(absf(x), absf(z)) - layout.arena.half_extent
 			# Yürünemeyen sınır, vadiyi çeviren yamaç olarak görünür.
 			var y := terrain.height(x, z) + maxf(0.0, outside) * 1.1
-			var tint := Color(0.17, 0.19, 0.15).lerp(Color(0.23, 0.21, 0.18), clampf(y * 0.18 + 0.4, 0.0, 1.0))
+			var tint := _ground_color(x, z).lerp(Color(0.23, 0.21, 0.18), 0.35 * clampf(y * 0.18 + 0.4, 0.0, 1.0))
 			if outside > 0.0:
 				tint = Color(0.16, 0.17, 0.17)
 			for place in layout.places:
+				if absf(x - place.position.x) > place.radius or absf(z - place.position.z) > place.radius:
+					continue
 				var distance := Vector2(x - place.position.x, z - place.position.z).length()
 				tint = tint.lerp(Color(0.25, 0.22, 0.18), 0.6 * (1.0 - smoothstep(place.radius * 0.5, place.radius, distance)))
-			tool.set_color(tint / GROUND_TONE)
+			tool.set_color(tint / GROUND_TONE / GROUND_RANGE)
 			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
 			tool.add_vertex(Vector3(x, y, z))
 	for iz in count - 1:
@@ -171,9 +258,18 @@ func _build_terrain(layout: RegionLayout) -> void:
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.albedo_texture = GROUND
+	material.albedo_color = Color(GROUND_RANGE, GROUND_RANGE, GROUND_RANGE)
 	material.roughness = 0.95
 	ground.material_override = material
 	add_child(ground)
+
+
+## Biyom sınırında renk yumuşak geçer.
+func _ground_color(x: float, z: float) -> Color:
+	var color := Color(0, 0, 0)
+	for offset: Vector2 in [Vector2(-7, -7), Vector2(7, -7), Vector2(-7, 7), Vector2(7, 7)]:
+		color += BIOMES[_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y))][0] * 0.25
+	return color
 
 
 func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
@@ -182,21 +278,27 @@ func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
 	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = reach
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 60.0
 	add_child(light)
 
 
 func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = _material(color)
+	part.position = at
+	parent.add_child(part)
+	return part
+
+
+func _material(color: Color) -> StandardMaterial3D:
 	if not _materials.has(color):
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
 		material.roughness = 0.95
 		_materials[color] = material
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.material_override = _materials[color]
-	part.position = at
-	parent.add_child(part)
-	return part
+	return _materials[color]
 
 
 static func _box(size: Vector3) -> BoxMesh:

@@ -1,11 +1,13 @@
 {
   "nodes": {
-    "_kural": "B12 Toplama, B17 Kaynaklar (ÖNERİ). active: aynı anda açık damar sayısı; tükenen, regrow_s sonra başka bir yerde açılır. amount: damardaki birim. rich_chance: iyi kaliteli damar olasılığı. tool: işi hızlandıran alet türü",
+    "_kural": "B12 Toplama, B17 Kaynaklar (ÖNERİ). active: aynı anda risk bölgesi başına açık damar sayısı; tükenen, regrow_s sonra aynı bölgenin başka bir yerinde açılır. amount: damardaki birim. rich_chance: iyi kaliteli damar olasılığı, riskle artar (B17 Ödül). essence yalnızca kırmızı ve siyahtadır. tool: işi hızlandıran alet türü",
     "tool_speed": 0.5,
     "absence": 12.0,
-    "iron": { "item": "iron_ore", "tool": "mining", "active": 8, "amount": [4, 7], "gather_s": 2.4, "regrow_s": [90, 160], "rich_chance": 0.25 },
-    "timber": { "item": "wood", "tool": "woodcutting", "active": 9, "amount": [4, 7], "gather_s": 2.0, "regrow_s": [80, 140], "rich_chance": 0.25 },
-    "herb": { "item": "herb", "tool": "", "active": 9, "amount": [3, 6], "gather_s": 1.0, "regrow_s": [70, 130], "rich_chance": 0.25 }
+    "rich_chance": { "green": 0.1, "yellow": 0.25, "red": 0.5, "black": 0.8 },
+    "iron": { "item": "iron_ore", "tool": "mining", "active": { "green": 6, "yellow": 8, "red": 10, "black": 10 }, "amount": [4, 7], "gather_s": 2.4, "regrow_s": [90, 160] },
+    "timber": { "item": "wood", "tool": "woodcutting", "active": { "green": 10, "yellow": 9, "red": 6, "black": 5 }, "amount": [4, 7], "gather_s": 2.0, "regrow_s": [80, 140] },
+    "herb": { "item": "herb", "tool": "", "active": { "green": 10, "yellow": 9, "red": 6, "black": 5 }, "amount": [3, 6], "gather_s": 1.0, "regrow_s": [70, 130] },
+    "essence": { "item": "essence_shard", "tool": "mining", "active": { "green": 0, "yellow": 0, "red": 3, "black": 6 }, "amount": [1, 2], "gather_s": 5.0, "regrow_s": [200, 320] }
   },
   "recipes": {
     "_kural": "B12 Üretim (ÖNERİ). Anahtar üretilen eşyadır. station boşsa her yerde yapılır. trade: ustalığın sayıldığı meslek. in: [malzeme, adet]",

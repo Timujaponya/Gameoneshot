@@ -47,6 +47,13 @@ func _build(kind: String, is_rich: bool, variant: int) -> Node3D:
 				leaf.size = Vector3(0.09, 0.42, 0.03)
 				var blade := _add(root, leaf, Vector3(cos(i * 0.9) * 0.12, 0.2, sin(i * 0.9) * 0.12), Color(0.45, 0.16, 0.15), is_rich)
 				blade.rotation = Vector3(0.35 * sin(i * 0.9), i * 0.9, -0.35 * cos(i * 0.9))
+		"essence":
+			for i in 5:
+				var shard := PrismMesh.new()
+				shard.size = Vector3(0.16, 0.75 - i * 0.09, 0.14)
+				var crystal := _add(root, shard, Vector3(cos(i * 1.26) * 0.2, 0.3 - i * 0.04, sin(i * 1.26) * 0.2),
+						Color(0.42, 0.24, 0.52) if i % 2 == 0 else Color(0.2, 0.17, 0.23), is_rich or i == 0)
+				crystal.rotation = Vector3(0.3 * sin(i * 1.26), i * 1.26, -0.3 * cos(i * 1.26))
 	return root
 
 

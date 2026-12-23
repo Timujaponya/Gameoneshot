@@ -78,7 +78,7 @@ func test_vale_has_open_sites_for_every_kind() -> void:
 		kinds[site.kind] = kinds.get(site.kind, 0) + 1
 		check(layout.arena.push_out(site.position, 0.4, 1.8).distance_to(site.position) < 0.01, "engel içinde: %s" % site.position)
 	for kind: String in ["iron", "timber", "herb"]:
-		check(kinds.get(kind, 0) > balance.num("nodes.%s.active" % kind) + 3, "%s yeri az: %d" % [kind, kinds.get(kind, 0)])
+		check(kinds.get(kind, 0) > ResourceNodes.active_count(balance, kind, 1) + 3, "%s yeri az: %d" % [kind, kinds.get(kind, 0)])
 	check_eq(layout.stations.size(), 5, "iş yeri")
 	for station in layout.stations:
 		var found := false

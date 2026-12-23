@@ -82,7 +82,7 @@ func _build() -> void:
 	_add_button(column, "Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE)).grab_focus.call_deferred()
 	column.add_child(HSeparator.new())
 	_add_button(column, "Sunucu kur ve oyna", host)
-	_party.text = "Herkes aynı partide (dost ateşi %25)"
+	_party.text = "Herkes aynı partide (dost ateşi bölgeye göre)"
 	column.add_child(_party)
 	column.add_child(HSeparator.new())
 	_address.placeholder_text = "Sunucu adresi, örnek 192.168.1.20"

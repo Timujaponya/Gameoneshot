@@ -8,6 +8,7 @@ const Op := GameWorld.Op
 const FUND_STEP := 25
 
 var stall := NetMessages.Stall.new()
+var layout: RegionLayout
 ## İş yeri olmadan, elde yapılabilen tarifler gösteriliyor (C).
 var is_portable := false
 
@@ -106,6 +107,9 @@ func _show_terminal() -> void:
 	for i in stall.parcels.size():
 		var line := UiKit.row(_rows)
 		UiKit.row_label(line, UiKit.item_name(stall.parcels[i]), UiKit.QUALITY[stall.parcels[i].quality])
+		if stall.parcel_stations[i] != stall.station:
+			UiKit.label(line, "%s terminalinde" % layout.stations[stall.parcel_stations[i]].town, UiKit.DIM)
+			continue
 		_ask_button(line, "Teslim al" if stall.parcel_seconds[i] <= 0 else "Yolda, %d sn" % stall.parcel_seconds[i], Op.COLLECT, 0, i,
 				stall.parcel_seconds[i] <= 0)
 	UiKit.label(_rows, "İlanlar", UiKit.TITLE)

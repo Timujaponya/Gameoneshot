@@ -33,10 +33,9 @@ class Pending:
 var phase := Phase.CONNECTING
 var id := 0
 var party := 0
-var friendly_fire := 1.0
 var token: PackedByteArray
 var layout: RegionLayout
-var zone := 0
+var risk: RiskZones
 ## Karşılama gelince kurulur.
 var world: CombatWorld
 var belongings := NetMessages.Belongings.new()
@@ -164,14 +163,13 @@ func _handle(data: PackedByteArray) -> void:
 			if welcome and phase == Phase.CONNECTING:
 				id = welcome.id
 				party = welcome.party
-				zone = welcome.zone
 				layout = RegionLayouts.build(welcome.map)
 				if layout == null:
 					phase = Phase.CLOSED
 					rejected.emit(NetMessages.Reject.VERSION)
 					return
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
-				friendly_fire = welcome.friendly_fire
+				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
 				token = welcome.token
 				_last_event = welcome.last_event
 				phase = Phase.PLAYING
