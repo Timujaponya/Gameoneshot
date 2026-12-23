@@ -78,7 +78,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | İksir kategorileri ve kullanım süresi | 9.18–9.21 | 4 | ✅ |
 | Kalıcı veri | B1 Dünya modeli | 4 | ✅ tek sunucu, tek dosya |
 | Usta imzası, zanaat sipariş sözleşmesi | B12 Sözleşmeler ve imza | K.13 | ✅ V-89, V-90 |
-| NPC işçi | B12 NPC emeği | K.13 | ⬜ |
+| NPC işçi | B12 NPC emeği | K.13 | ✅ V-91 |
 | Efsanevi NPC usta | B12 | K.14 | ⬜ efsanevi özle birlikte |
 
 ## Dünya ve keşif

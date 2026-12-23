@@ -35,6 +35,8 @@ enum Note {
 	ENGINE_TOO_WORN, NO_SIEGE_AMMO, ENGINE_ON_FIRE, WARD_SET, WARD_BROKEN, WARD_NOWHERE,
 	## CREW_HIRED'da sözleşmenin dakikası; CREW_OUT_OF_AMMO'da SiegeEngine.Kind.
 	CREW_HIRED, CREW_LIMIT, NO_CREW, CREW_TAKES_OVER, CREW_OUT_OF_AMMO, CREW_DIED, CREW_LEFT,
+	## WORKER_STOPPED'da Workers.State.
+	WORKER_HIRED, WORKER_LIMIT, WORKER_NO_PLACE, WORKER_STOPPED, WORKER_REFUND, WORKER_DIED, WORKER_LEFT,
 	LOADOUT_SAVED, LOADOUT_MISSING, MILESTONE,
 	MAP_DRAWN, MAP_COPIED, NO_PARCHMENT, NOTHING_TO_DRAW, JOURNAL_FULL, FOREIGN_MAP,
 	## amount: Tracks.read ve Danger._warn bitleri.
@@ -107,6 +109,8 @@ var drink: Potions.Drink
 var open_station := -1
 ## Baktığı kampın numarası; yoksa 0.
 var open_tent := 0
+## Başında durulan işçi (Workers); yoksa 0.
+var open_worker := 0
 ## Baktığı yapı parçası (sandık, sancak, atölye); yoksa null.
 var open_piece: Piece
 ## İçinde olduğu Inner Domain odası; dışarıdaysa -1. outside: girdiği yer.

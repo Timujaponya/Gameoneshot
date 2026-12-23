@@ -161,6 +161,11 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 		# Rehberi öldürmek de cinayettir; davacısı yoktur.
 		_show(world, source, law.remember(Crime.MURDER, world.players[source].account, "", world.combat.tick))
 		return
+	if world.workers.all.has(target) and event.type == Type.DIED:
+		var employer := world.workers.all[target].account
+		if _is_lawful(world, event.position) and employer != world.players[source].account:
+			_show(world, source, law.remember(Crime.MURDER, world.players[source].account, employer, world.combat.tick))
+		return
 	target = world.combat.lord_of(target)
 	if not world.players.has(target) or target == source or world.combat.is_ally(source, target) \
 			or not _is_lawful(world, event.position):

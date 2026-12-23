@@ -107,5 +107,24 @@
   "save": {
     "_kural": "B1 Dünya modeli. Sunucunun kendiliğinden kaydettiği aralık",
     "every_s": 20.0
+  },
+  "workers": {
+    "_kural": "B12 NPC emeği (ÖNERİ, V-91). trades: meslek ve başında durduğu iş yeri. shift: çalıştığı oyun günü aralığı. Bir iş base_s + per_value_s * değer sürer, değerin wage_share payı kadar ücret ister. gear_quality_max: oyuncu ustalığının altında kalan kalite sınırı. refuses: işlemediği malzeme. fright_s: fear_range içinde dövüş olunca işin durduğu süre. idle_s: işsiz kalınca ayrılma süresi",
+    "trades": { "smithing": "forge", "leatherwork": "bench", "medicine": "cauldron" },
+    "hire_price": 60,
+    "per_player": 2,
+    "per_place": 4,
+    "purse_max": 5000,
+    "chest": [6, 4],
+    "shift": [0.25, 0.75],
+    "base_s": 30.0,
+    "per_value_s": 3.0,
+    "wage_share": 0.15,
+    "gear_quality_max": 1,
+    "refuses": ["essence_shard"],
+    "fear_range": 14.0,
+    "fright_s": 45.0,
+    "idle_s": 172800.0,
+    "body_s": 60.0
   }
 }

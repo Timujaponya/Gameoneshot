@@ -245,9 +245,10 @@ func _ask_by_key(event: InputEvent) -> bool:
 			else:
 				client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.STRUCTURE_PLACE)
 			return true
-		if not (is_tent or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
+		var is_worker := job.kind == Interaction.Kind.WORKER
+		if not (is_tent or is_worker or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
 			return false
-		client.request(GameWorld.Op.OPEN, -1, 0, job.target + (GameWorld.TENT_PLACE if is_tent else 0))
+		client.request(GameWorld.Op.OPEN, -1, 0, job.target + (GameWorld.TENT_PLACE if is_tent else GameWorld.WORKER_PLACE if is_worker else 0))
 	elif event.is_action_pressed(&"craft"):
 		if not _hud.has_open_panel():
 			_hud.stall.is_portable = true
@@ -351,6 +352,8 @@ func _show_panels() -> void:
 func _stall_name(station: int) -> String:
 	if client.stall.kind == "camp":
 		return "Kampın" if client.stall.is_owner else "Kamp"
+	if client.stall.kind == "worker":
+		return "İşçin: " + WorkerRows.trade_name(int(client.stall.view.trade)).to_lower()
 	if station == NetMessages.Stall.STRUCTURE:
 		return Piece.NAMES[Piece.KEYS.find(client.stall.kind)]
 	return client.layout.stations[station].name if client.stall.kind else ""
@@ -758,6 +761,8 @@ func _prompt(me: FighterState) -> String:
 				return "E: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
 		Interaction.Kind.STATION:
 			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
+		Interaction.Kind.WORKER:
+			return "" if _hud.has_open_panel() else "E: işçin"
 		Interaction.Kind.CAMP:
 			return "" if _hud.has_open_panel() else "E: kamp"
 		Interaction.Kind.FORCE:

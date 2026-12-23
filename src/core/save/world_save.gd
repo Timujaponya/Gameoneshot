@@ -38,6 +38,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
 		"engines": world.engines.to_data(), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(),
+		"workers": world.workers.to_data(),
 	}
 
 
@@ -66,6 +67,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	for listing in world.economy.market.listings:
 		listing.town = _town(listing.town, world)
 	if not is_same_map:
+		world.workers.apply_data(data.get("workers", []), world, false)
 		return
 	for row: Dictionary in data.objects:
 		var items: Array[Item] = []
@@ -88,6 +90,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.engines.apply_data(data.get("engines", []))
 	world.crews.apply_data(data.get("crews", []), world)
 	world.rigs.apply_data(data.get("rigs", []))
+	world.workers.apply_data(data.get("workers", []), world, true)
 	for row: Dictionary in data.get("camps", []):
 		world.camps.add(_read_tent(row, world, catalog))
 	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}

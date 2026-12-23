@@ -188,6 +188,13 @@ const TEXTS: Dictionary[int, String] = {
 	Note.CREW_OUT_OF_AMMO: "Mürettebat: \"Mühimmat bitti.\"",
 	Note.CREW_DIED: "Mürettebatından biri öldü",
 	Note.CREW_LEFT: "Mürettebatın sözleşmesi doldu, ayrıldı",
+	Note.WORKER_HIRED: "İşçi tutuldu. Başına geçip E ile iş, malzeme ve ücret ver",
+	Note.WORKER_LIMIT: "Daha çok işçi tutamazsın",
+	Note.WORKER_NO_PLACE: "Burada işçiye yer kalmadı",
+	Note.WORKER_STOPPED: "{worker}",
+	Note.WORKER_REFUND: "İşçiden artan {amount} para sana döndü",
+	Note.WORKER_DIED: "Bir işçin öldürüldü. Sandığındakiler ortada kaldı",
+	Note.WORKER_LEFT: "Bir işçin ayrıldı. Sandığında kalanlar terminalde bekler; atölyen elden gittiyse orada saçıldı",
 	Note.MAP_DRAWN: "Haritayı çizdin. Satabilir, verebilir ya da kopyalayabilirsin",
 	Note.MAP_COPIED: "Haritayı kopyaladın",
 	Note.NO_PARCHMENT: "Boş parşömen gerekiyor",
@@ -222,10 +229,13 @@ const TEXTS: Dictionary[int, String] = {
 }
 
 
-const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
+const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
+## İşçinin durma nedeni (Workers.State).
+const WORKER_WORDS: Dictionary[int, String] = {Workers.State.NO_STOCK: "İşçin: \"Malzeme bitti.\"",
+	Workers.State.NO_WAGE: "İşçin: \"Ücretim bitti.\"", Workers.State.NO_ROOM: "İşçin: \"Sandıkta yer kalmadı.\""}
 const AGES: Array[String] = ["çok taze", "yakın zamandan", "epey eski", "silinmek üzere"]
 const OMENS: Array[String] = ["Kuşlar birden sustu", "Havada çürük kokusu var", "Yerde kemirilmiş kemikler var"]
 
@@ -275,6 +285,7 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 	return TEXTS[message.note].format({"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
+			"worker": WORKER_WORDS.get(message.amount, ""),
 			"gait": GAITS[mini(message.amount, GAITS.size() - 1)],
 			"skill": skills[message.place].name if message.place < skills.size() else "",
 			"item": def.name if def else "", "amount": message.amount, "paid": message.amount & 0xffffff, "way": Navigation.NORTH[message.amount >> 24 & 7], "who": People.name_of(message.amount),

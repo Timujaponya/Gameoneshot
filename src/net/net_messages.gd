@@ -109,6 +109,8 @@ class Stall:
 	const CAMP := 254
 	## Açık olan, önünde durulan yapı parçasıdır.
 	const STRUCTURE := 253
+	## Açık olan, tuttuğu işçidir.
+	const WORKER := 252
 	var station := CLOSED
 	var kind := ""
 	var budget := 0

@@ -75,9 +75,15 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 		"guide":
 			_rows.add_child(GuideRows.new(stall.view, layout, belongings.money, asked_in_writing.emit))
 		"registry":
-			_rows.add_child(GuildRows.new(stall.view, _drafts, asked_in_writing.emit))
+			_rows.add_child(GuildRows.new(stall.view, _drafts, asked_in_writing.emit, belongings.money))
 		"banner":
 			_rows.add_child(BannerRows.new(stall.view, _drafts, asked_in_writing.emit))
+		"worker":
+			_show_chest("Sandığı: malzeme koy, bitenleri al")
+			_rows.add_child(WorkerRows.working(stall.view, belongings, stall.chest, asked_in_writing.emit))
+		"workshop":
+			_show_recipes()
+			_rows.add_child(WorkerRows.hiring(stall.view, belongings.money, asked_in_writing.emit))
 		"chest":
 			_show_chest("Loncanın emaneti: kimin ne aldığı yalnızca sözle sorulur")
 		_:

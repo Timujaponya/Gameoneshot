@@ -168,8 +168,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		UiKit.button(actions, "Oku", map_opened.emit.bind(_selected))
 		_ask_button(actions, "Kopyala", Op.COPY_MAP, _selected, 0, 0,
 				_belongings.bag.any(func(one: Item) -> bool: return one.def.is_parchment))
-	if stall.kind in ["camp", "vault", "depot", "chest"]:
-		_ask_button(actions, "Sandığa koy" if stall.kind in ["camp", "chest"] else "Depoya koy", Op.STORE, _selected, item.count)
+	if stall.kind in ["camp", "vault", "depot", "chest", "worker"]:
+		_ask_button(actions, "Sandığa koy" if stall.kind in ["camp", "chest", "worker"] else "Depoya koy", Op.STORE, _selected, item.count)
 	_ask_button(actions, "Bırak", Op.DROP, _selected)
 	if item.count > 1:
 		_ask_button(actions, "Yarısını bırak", Op.DROP, _selected, item.count / 2)
