@@ -48,6 +48,16 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   `ground_height` genişletilir.
 - Vuruş anındaki duraksama yalnızca görünümdedir; kuralların zamanını durdurmaz.
 
+## Dünya (`src/core/world/`, `src/core/items/`)
+
+- `GameWorld.step(girdiler)` bölgenin tamamıdır: `CombatWorld`, yaratıklar, yerdeki nesneler, envanter, ölüm, yeniden
+  doğuş. Sunucu bunu çalıştırır. İstemci yalnızca kendi hareketini tahmin eder.
+- Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı
+  bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir.
+- Savaşçının tanımı türünden ve kuşandıklarından çıkar (`FighterDef.for_gear`); iki taraf aynı sonucu bulur.
+- Yaratık da oyuncu gibi `CombatInput` üretir (`CreatureBrain`), aynı savaş kurallarına uyar.
+- `ExplorerBot` bölgeyi oynayan deneme oyuncusudur (`--bot`).
+
 ## Çevrimiçi (`src/net/`)
 
 - `MatchServer` ve `MatchClient` sahne bilmez, `NetTransport` üzerinden bayt alıp verir. Taşıyıcı ENet, bellek içi
@@ -60,6 +70,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - **Ara değer:** rakipler biraz geçmişte çizilir; pay bağlantının oynamasına göre 4-14 adımdır.
 - **Gecikme telafisi:** isabet, saldıranın rakibi gördüğü ana göre sınanır (en çok 0,25 sn geri). Block ve parry şimdiki
   durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir.
+- **Görüş:** istemciye 48 m içindeki savaşçılar ve 40 m içindeki en yakın 24 nesne gider. Çanta içeriği yalnızca
+  sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
 - Oyuncu hesabı ve şifreleme yoktur; tanımadığın ağlara açık sunucu için uygun değildir.
 
 ## Bilinen sınırlar
