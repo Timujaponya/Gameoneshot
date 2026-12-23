@@ -29,6 +29,33 @@ static func build() -> Dictionary[StringName, AudioStreamWAV]:
 	}
 
 
+## Rüzgârın ve yağmurun kesintisiz döngüsü; sonu başına karışır.
+static func loop(seconds: float, smoothing: float, sway: float) -> AudioStreamWAV:
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 11
+	var count := int(seconds * RATE)
+	var fade := RATE / 2
+	var raw := PackedFloat32Array()
+	raw.resize(count + fade)
+	var level := 0.0
+	for i in raw.size():
+		level = lerpf(level, noise.randf_range(-1.0, 1.0), smoothing)
+		raw[i] = level / sqrt(smoothing) * 0.4 * (1.0 - sway * (0.5 + 0.5 * sin(TAU * 2.0 * i / count)))
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	for i in count:
+		var share := minf(1.0, float(i) / fade)
+		var sample := raw[i] * share + (raw[count + i] * (1.0 - share) if i < fade else 0.0)
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = count
+	stream.data = data
+	return stream
+
+
 static func _tone(t: float, frequency: float) -> float:
 	return sin(TAU * frequency * t)
 

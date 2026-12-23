@@ -154,7 +154,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 **Dünyayı ve toplumu derinleştiren**
 
 - [x] K.9 Harita çizme ve satma, rota, not (10.2–10.6); iz sürme, tırmanma (10.7–10.10); rehberlik (10.16, 10.17)
-- [ ] K.10 Mevsim ve hava (B17). Gizlilik, yıpranma ve ok da havaya bağlanır
+- [x] K.10 Mevsim ve hava (B17). Gizlilik, yıpranma ve ok da havaya bağlanır
 - [ ] K.11 Koçbaşı ve kuşatma kulesi, NPC mürettebat (9.59–9.64); yangın yayılımı (9.52); büyülü koruma
 - [ ] K.12 Savaş tanıma, otoriteler, sözleşme (12.1–12.5)
 - [ ] K.13 NPC işçi, usta imzası, sipariş sözleşmesi (B12); Inner Domain'de tarım (B7)

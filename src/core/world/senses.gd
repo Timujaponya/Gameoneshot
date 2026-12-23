@@ -1,6 +1,6 @@
 class_name Senses
 extends RefCounted
-## Yaratıkların ve muhafızların algısı (B17 Gizlilik ve farkındalık, B14): mesafe, ışık, hareket, ekipman sesi ve örtü.
+## Yaratıkların ve muhafızların algısı (B17 Gizlilik ve farkındalık, B14): mesafe, ışık, hareket, ekipman sesi, örtü ve hava.
 ## Görünürlük bir çarpandır; bakanın kendi fark etme uzaklığıyla çarpılır.
 
 const MOVING := 0.6
@@ -30,16 +30,18 @@ func _init(balance: Node, combat: CombatWorld, climate: Climate, camps: Campsite
 ## Koşma payı dışındaki görünürlük. sprint: bakanın koşana verdiği pay.
 func visibility(s: FighterState, sprint: float = _sprint) -> float:
 	var is_lit := _layout.station_near(s.position, _shelter) >= 0 or _camps.is_warm(s.position)
-	return measure(s, _combat.defs.get(s.id), 0.0 if is_lit else _climate.darkness(), sprint)
+	return measure(s, _combat.defs.get(s.id), 0.0 if is_lit else _climate.darkness(), sprint, _climate.sky_at(_layout, s.position))
 
 
 ## İstemci kendi görünürlüğünü göstermek için de bunu kullanır.
-func measure(s: FighterState, def: FighterDef, darkness: float, sprint: float = _sprint) -> float:
-	var seen := lerpf(1.0, _dark, darkness)
+func measure(s: FighterState, def: FighterDef, darkness: float, sprint: float = _sprint, sky: Climate.Air = null) -> float:
+	# Sis, yağış ve toz görüntüyü örter; yağmurun ve rüzgârın sesi de zırhınkini bastırır.
+	var seen := lerpf(1.0, _dark, darkness) * (sky.sight if sky else 1.0)
+	var noise := _noise * (1.0 - sky.hush if sky else 1.0)
 	if Vector2(s.velocity.x, s.velocity.z).length() < MOVING:
 		return seen * (1.0 if s.in_combat() else _still)
 	# Ses karanlıkta da duyulur.
-	return seen * (sprint if s.sprinting else 1.0) + (_noise * def.armor_weight if def else 0.0)
+	return seen * (sprint if s.sprinting else 1.0) + (noise * def.armor_weight if def else 0.0)
 
 
 ## Bakan, s'yi fark eder mi. reach: iyi ışıkta yürüyen birini gördüğü uzaklık.

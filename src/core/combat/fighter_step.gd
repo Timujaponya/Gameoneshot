@@ -54,11 +54,11 @@ static func dodge_cost(s: FighterState, def: FighterDef, rules: CombatRules) -> 
 	return def.stamina * rules.dodge_cost_fraction * (1.0 + burden) * Edges.cost(s, Edges.Kind.DODGE)
 
 
-## Yükün ve içilen iksirin yürüyüşe etkisi; kapasitenin üstü yavaşlatır (9.17, 9.18, B19).
+## Yükün, içilen iksirin ve zeminin yürüyüşe etkisi; kapasitenin üstü yavaşlatır (9.17, 9.18, B19).
 static func pace(s: FighterState, rules: CombatRules) -> float:
 	var over := maxf(0.0, s.load - 1.0)
 	return maxf(rules.load_min_speed, 1.0 - rules.load_over_speed * over) * rules.drink_speed[clampi(s.drinking, 0, 2)] \
-			* (rules.gait_speed if s.gait != 0 else 1.0)
+			* (rules.gait_speed if s.gait != 0 else 1.0) * s.footing
 
 
 ## Kol yarası saldırıyı pahalılaştırır (B3 Stamina, B9 Sonraki etkiler).

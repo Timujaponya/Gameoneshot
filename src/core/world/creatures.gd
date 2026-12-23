@@ -21,6 +21,8 @@ var spots: Array[Spot] = []
 ## RegionLayout.camps sırası -> yuvanın ilk yeri.
 var _nests: PackedInt32Array = []
 var senses: Senses
+## Dönüş süresi ve açlık mevsime uyar (B18); verilmezse uymaz.
+var climate: Climate
 
 var _balance: Node
 var _combat: CombatWorld
@@ -55,6 +57,7 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 
 ## Yaratıkların bu adımdaki girdilerini ekler. Yuvasındaki yaratık, çevresinde oyuncu yoksa uyur.
 func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -> void:
+	var hunger := climate.factor("hunger") if climate else 1.0
 	for spot in spots:
 		if not spot.is_alive:
 			continue
@@ -62,6 +65,7 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 		if spot.brain.is_away(me) or players.any(func(s: FighterState) -> bool: return s.position.distance_to(me.position) < _sleep_range):
 			# Aynı oyuncuya vuruşlar arasında boşluk vardır: kalabalık da okunabilir kalır (B2 Okunabilirlik).
 			spot.brain.senses = senses
+			spot.brain.hunger = hunger if _is_common(spot) else 1.0
 			var may_strike: bool = _combat.tick >= _next_strike.get(spot.brain.target_id, 0)
 			var input := spot.brain.think(me, _combat.defs[spot.id], players, _combat.arena, may_strike)
 			inputs[spot.id] = input
@@ -107,7 +111,8 @@ func _fall(spot: Spot) -> void:
 	spot.is_alive = false
 	spot.body_until = _combat.tick + _body_ticks
 	var window: Vector2 = _balance.num_range("creatures.%s.respawn_s" % spot.creature)
-	spot.born_at = _combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y))
+	var pace := climate.factor("respawn") if climate and _is_common(spot) else 1.0
+	spot.born_at = _combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * pace)
 	var s := _combat.fighters[spot.id]
 	var pool: String = _balance.text("creatures.%s.pool" % spot.creature)
 	var items := LootRules.roll(_balance, pool, _combat.defs[spot.id], _combat.zone_damage[spot.id], _random)
@@ -117,6 +122,11 @@ func _fall(spot: Spot) -> void:
 		at = _combat.arena.push_out(at, 0.3, 1.0)
 		at.y = _combat.arena.ground_height(at + Vector3.UP * 0.5)
 		_objects.drop_item(items[i], at, _combat.tick)
+
+
+## Bossun doğuş penceresi ve gücü mevsimle değişmez (B18).
+func _is_common(spot: Spot) -> bool:
+	return _balance.num("creatures.%s.needs_absence" % spot.creature) > 0.0
 
 
 func _is_clear(spot: Spot, players: Array[FighterState]) -> bool:

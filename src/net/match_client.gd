@@ -263,6 +263,9 @@ func _handle(data: PackedByteArray) -> void:
 				chart.cells.resize(chart_side * chart_side)
 				climate = Climate.new(_balance)
 				climate.day = welcome.day
+				climate.days = welcome.days
+				climate.weather_seed = welcome.weather_seed
+				climate.hold(welcome.held_weather)
 				_climate_tick = welcome.tick
 				token = welcome.token
 				_last_event = welcome.last_event

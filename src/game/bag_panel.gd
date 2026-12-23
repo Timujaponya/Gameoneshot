@@ -12,6 +12,7 @@ const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacakla
 
 ## Açık iş yeri ve takas; eylemler buna göre değişir.
 var stall := NetMessages.Stall.new()
+var climate: Climate
 var trade := NetMessages.TradeView.new()
 
 var _belongings := NetMessages.Belongings.new()
@@ -208,7 +209,7 @@ func _offer_care(actions: Node, item: Item) -> void:
 
 
 func _merchant() -> Merchant:
-	return StallPanel.merchant_of(stall)
+	return StallPanel.merchant_of(stall, climate)
 
 
 func _ask_button(parent: Node, text: String, op: GameWorld.Op, index: int, amount: int = 0, target: int = 0, enabled: bool = true) -> void:

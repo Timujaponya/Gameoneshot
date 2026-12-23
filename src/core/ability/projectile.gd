@@ -14,6 +14,9 @@ var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var gravity := 0.0
 var radius := 0.0
+## Rüzgârın ivmesi ve işlemeye başladığı yol, m (9.30).
+var drift := Vector3.ZERO
+var drift_from := 0.0
 ## Sıfırdan büyükse çarptığı yerde bu yarıçapta patlar.
 var burst := 0.0
 var left := 0
@@ -40,6 +43,10 @@ func code() -> int:
 func fly() -> Vector3:
 	var from := position
 	velocity.y -= gravity * CombatRules.DT
+	if drift_from > 0.0:
+		drift_from -= velocity.length() * CombatRules.DT
+	else:
+		velocity += drift * CombatRules.DT
 	position += velocity * CombatRules.DT
 	left -= 1
 	return from

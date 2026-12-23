@@ -33,7 +33,7 @@ static func write(world: GameWorld) -> Dictionary:
 		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
 	return {
 		"map": world.layout.key, "players": people, "objects": objects, "creatures": creatures,
-		"nodes": world.nodes.to_data(tick), "day": world.climate.day, "days": world.climate.days,
+		"nodes": world.nodes.to_data(tick), "day": world.climate.day, "days": world.climate.days, "weather": world.climate.weather_seed,
 		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
@@ -61,6 +61,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		world.society.apply_data(data.society, tick)
 	world.climate.day = data.get("day", world.climate.day)
 	world.climate.days = int(data.get("days", 0))
+	world.climate.weather_seed = int(data.get("weather", world.climate.weather_seed))
 	world.economy.market.apply_data(data.market, tick, catalog)
 	for listing in world.economy.market.listings:
 		listing.town = _town(listing.town, world)

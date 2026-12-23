@@ -75,6 +75,7 @@ var risk: RiskZones
 var nodes: ResourceNodes
 var economy: Economy
 var climate: Climate
+var weathering: Weathering
 var camps: Campsites
 var maps: Cartography
 var desk: MapDesk
@@ -139,6 +140,13 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	nodes = ResourceNodes.new(balance, region, risk, random)
 	economy = Economy.new(balance, region)
 	climate = Climate.new(balance)
+	climate.weather_seed = random_seed & 0x7fffffff
+	weathering = Weathering.new(balance)
+	nodes.climate = climate
+	creatures.climate = climate
+	for merchant: Merchant in economy.merchants.values():
+		merchant.climate = climate
+	combat.wind_at = func(at: Vector3) -> Vector2: return climate.sky_at(layout, at).wind
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
 	desk = MapDesk.new(balance)
@@ -339,7 +347,6 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var input: CombatInput = inputs.get(id)
 		_interact(id, input.buttons if input else 0, disturbed.has(id), events)
 		_rest(id)
-		_feel_weather(id)
 		Potions.apply_effects(players[id], combat.fighters[id], combat.defs[id], combat.rules, _balance)
 	for event: CombatEvent in events.duplicate():
 		if event.type == Type.DIED and players.has(event.target):
@@ -352,6 +359,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	economy.step(self)
 	society.step(self, events)
 	climate.advance()
+	weathering.step(self)
 	if combat.tick % Cartography.EVERY_TICKS == 0:
 		for id: int in players:
 			if not combat.fighters[id].is_down():
@@ -861,17 +869,6 @@ func _rest(id: int) -> void:
 			return
 	if camps.is_warm(s.position):
 		FighterStep.recover(s, _rest_wounds, roundi(_rest_fatigue), combat.rules)
-
-
-## Soğuk ve sıcak (B17 Sıcaklık). Ateş ve yerleşim ısıtır.
-func _feel_weather(id: int) -> void:
-	var s := combat.fighters[id]
-	if s.is_down():
-		return
-	var goal := 0.0
-	if not climate.is_sheltered(layout, s.position) and not camps.is_warm(s.position):
-		goal = climate.chill_at(climate.temperature(layout, s.position), Climate.warmth_of(players[id].inventory.worn))
-	climate.apply(s, goal)
 
 
 func _die(id: int) -> void:

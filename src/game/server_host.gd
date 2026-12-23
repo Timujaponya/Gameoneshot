@@ -29,6 +29,9 @@ func open(options: LaunchOptions) -> bool:
 		return false
 	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
 	server.game.society.moderators = options.moderators
+	server.game.climate.hold(options.weather)
+	if options.season != Climate.FREE:
+		server.game.climate.set_season(options.season as Climate.Season)
 	return true
 
 

@@ -14,6 +14,8 @@ var home := Vector3.ZERO
 var target_id := -1
 var senses: Senses
 var steering := Steering.new()
+## Fark etme uzaklığının mevsim çarpanı.
+var hunger := 1.0
 ## Yuvası (muhafızda baktığı yer) uzaktaysa oraya koşar adım gider.
 var hurries := false
 
@@ -130,7 +132,7 @@ func _run_from_perch(me: FighterState, players: Array[FighterState], arena: Comb
 ## Dünyanın dışında (tek başına sınanan yaratık) ışık ve ses yoktur.
 func _notices(me: FighterState, s: FighterState, arena: CombatArena) -> bool:
 	if senses:
-		return senses.notices(me, s, _notice_range, _behind_factor, _sprint_factor)
+		return senses.notices(me, s, _notice_range * hunger, _behind_factor, _sprint_factor)
 	var reach := _notice_range
 	if me.angle_to_point(s.position) > deg_to_rad(100.0):
 		reach *= _behind_factor

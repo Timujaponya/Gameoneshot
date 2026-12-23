@@ -1,0 +1,104 @@
+class_name Weathering
+extends RefCounted
+## Havanın açıktakilere yaptıkları: üşüme ve ıslanma (B17 Sıcaklık, 9.5), çamur, takımın yıpranması (4.1-3), sönen ateş (10.12).
+## İz, algı, atış ve yapılar havayı Climate'ten kendileri okur.
+
+const SECOND := 60
+const Status := Effects.Status
+## Takım bu kadar kötü hava saniyesi biriktikçe bir kez aşınır; çanta her saniye yeniden gönderilmez.
+const LUMP_S := 60.0
+
+var _balance: Node
+var _wet_from := 0.0
+var _soak_every := 0
+var _soak := 0
+var _wet_cold := 0.0
+var _gear := 0.0
+var _fire := 0.0
+var _shelter := 0.0
+var _roof := 0.0
+## Oyuncu -> birikmiş kötü hava saniyesi.
+var _weathered: Dictionary[int, float] = {}
+
+
+func _init(balance: Node) -> void:
+	_balance = balance
+	_wet_from = balance.num("exposure.wet_from")
+	_soak_every = CombatRules.to_ticks(balance.num("exposure.soak_every_s"))
+	_soak = CombatRules.to_ticks(balance.num("exposure.soak_s"))
+	_wet_cold = balance.num("exposure.wet_cold")
+	_gear = balance.num("exposure.gear_per_hour") * LUMP_S / 3600.0
+	_fire = balance.num("exposure.fire")
+	_shelter = balance.num("exposure.shelter")
+	_roof = balance.num("exposure.roof")
+
+
+func step(world: GameWorld) -> void:
+	for id in world.players:
+		_chill(world, id)
+	var tick := world.combat.tick
+	if tick % SECOND == 0:
+		for id in world.players:
+			_weigh_down(world, id)
+			_wear(world, id)
+		for id: int in _weathered.keys():
+			if not world.players.has(id):
+				_weathered.erase(id)
+		for tent: Campsites.Tent in world.camps.all.values():
+			tent.fuel_ticks = maxi(0, tent.fuel_ticks - roundi(world.climate.sky_at(world.layout, tent.position).rain * _fire * SECOND))
+	if tick % _soak_every == 0:
+		for id in world.combat.fighters:
+			_wet(world, world.combat.fighters[id])
+
+
+## Yağmur ve toz bu savaşçıya ulaşıyor mu: yerleşim, çadırın yanı ve çatının altı korur.
+func is_exposed(world: GameWorld, s: FighterState) -> bool:
+	if world.layout.arena.is_in_room(s.position) or world.is_in_town(s.position) or world.camps.near(s.position, _shelter):
+		return false
+	var head := s.position + Vector3.UP * (BodyZones.HEIGHT + 0.1)
+	return world.layout.arena.first_hit(head, head + Vector3.UP * _roof) == null
+
+
+## Soğuk (B17 Sıcaklık). Ateş ve yerleşim ısıtır, ıslak olan daha çok üşür.
+func _chill(world: GameWorld, id: int) -> void:
+	var s := world.combat.fighters[id]
+	if s.is_down():
+		return
+	var goal := 0.0
+	if not world.is_in_town(s.position) and not world.camps.is_warm(s.position):
+		var degrees := world.climate.temperature(world.layout, s.position) - (_wet_cold if s.effects[Status.WET] > 0 else 0.0)
+		goal = world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn))
+	world.climate.apply(s, goal)
+
+
+## Çamur ve taze kar yolcuyu yavaşlatır; taş, köprü ve yerleşim yolu kuru sayılır.
+func _weigh_down(world: GameWorld, id: int) -> void:
+	var s := world.combat.fighters[id]
+	var mud := world.climate.sky_at(world.layout, s.position).mud
+	s.footing = 1.0
+	if mud > 0.0 and world.tracks.is_soft(world, s):
+		s.footing -= mud * _balance.num("exposure.mud." + world.layout.biome_at(s.position))
+
+
+func _wear(world: GameWorld, id: int) -> void:
+	var s := world.combat.fighters[id]
+	var harsh := world.climate.sky_at(world.layout, s.position).harsh()
+	if harsh <= 0.0 or s.is_dead() or not is_exposed(world, s):
+		return
+	_weathered[id] = _weathered.get(id, 0.0) + harsh
+	if _weathered[id] < LUMP_S:
+		return
+	_weathered[id] -= LUMP_S
+	for item in world.players[id].inventory.worn:
+		if item:
+			WearRules.wear(item, _gear, _balance)
+	world.sync_gear(id)
+
+
+## Yağmur ıslatır ve yanan ateşi söndürür (9.5); kar ıslatmaz.
+func _wet(world: GameWorld, s: FighterState) -> void:
+	if world.climate.sky_at(world.layout, s.position).rain < _wet_from or s.is_dead() \
+			or world.climate.is_snow(world.layout, s.position) or not is_exposed(world, s):
+		return
+	s.effects[Status.BURN] = 0
+	s.effects[Status.WET] = maxi(s.effects[Status.WET], _soak)

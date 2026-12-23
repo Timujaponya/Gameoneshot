@@ -111,9 +111,9 @@ func _ready() -> void:
 	_place(_last, Control.PRESET_TOP_RIGHT, Vector2(-340, 42), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_center, Control.PRESET_CENTER, Vector2(-160, -130), HORIZONTAL_ALIGNMENT_CENTER)
 	_center.add_theme_font_size_override("font_size", 26)
-	_place(_region, Control.PRESET_CENTER_TOP, Vector2(-160, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_region, Control.PRESET_CENTER_TOP, Vector2(0, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_region.add_theme_font_size_override("font_size", 16)
-	_place(_route, Control.PRESET_CENTER_TOP, Vector2(-160, 98), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_route, Control.PRESET_CENTER_TOP, Vector2(0, 120), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -256), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -409,6 +409,9 @@ func _show_lack(lack: int) -> void:
 func _place(label: Label, preset: Control.LayoutPreset, offset: Vector2, align: HorizontalAlignment) -> void:
 	label.set_anchors_and_offsets_preset(preset)
 	label.position += offset
+	if preset == Control.PRESET_CENTER_TOP:
+		# Uzun satır iki yana birden büyür.
+		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	label.custom_minimum_size.x = 320
 	label.horizontal_alignment = align
 	label.add_theme_font_size_override("font_size", 14)

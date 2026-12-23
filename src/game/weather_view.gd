@@ -1,0 +1,124 @@
+class_name WeatherView
+extends Node3D
+## Oyuncunun çevresindeki yağmur, kar, toz ve rüzgâr sesi (B17 yağış). Biyom sınırında hava birkaç saniyede geçer.
+## Sesler ve parçacıklar geçicidir (ASSETS_TODO.md).
+
+const AREA := Vector3(16, 5, 16)
+const HEIGHT := 7.0
+## Biyomdan biyoma geçişte saniyede kapanan pay.
+const EASE := 1.2
+const ASH := Color(0.62, 0.6, 0.58, 0.8)
+const DUST := Color(0.62, 0.5, 0.34, 0.06)
+
+## Ekranda gösterilen, yumuşatılmış hava.
+var sky := Climate.Air.new()
+
+var _rain := GPUParticles3D.new()
+var _snow := GPUParticles3D.new()
+var _dust := GPUParticles3D.new()
+var _ash := GPUParticles3D.new()
+var _wind_sound := AudioStreamPlayer.new()
+var _rain_sound := AudioStreamPlayer.new()
+var _has_sky := false
+
+
+func _ready() -> void:
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.012, 0.42, 0.012)
+	_set_up(_rain, drop, Color(0.72, 0.78, 0.86, 0.4), 1800, 0.9, Vector2(17, 21), false)
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.11, 0.11)
+	_set_up(_snow, flake, Color(0.93, 0.95, 1.0, 0.9), 2200, 5.0, Vector2(1.6, 2.4), true)
+	_set_up(_ash, flake, ASH, 500, 6.0, Vector2(0.9, 1.5), true)
+	var cloud := QuadMesh.new()
+	cloud.size = Vector2(1.7, 1.1)
+	_set_up(_dust, cloud, DUST, 170, 3.0, Vector2(0.1, 0.5), true)
+	for pair: Array in [[_wind_sound, SoundBank.loop(6.0, 0.035, 0.55)], [_rain_sound, SoundBank.loop(4.0, 0.6, 0.1)]]:
+		pair[0].stream = pair[1]
+		pair[0].volume_db = -80.0
+		add_child(pair[0])
+		pair[0].play()
+
+
+func show_sky(now: Climate.Air, is_snow: bool, at: Vector3, delta: float) -> void:
+	var share := 1.0 - exp(-EASE * delta) if _has_sky else 1.0
+	_has_sky = true
+	for field: StringName in [&"rain", &"grit", &"sight", &"hush", &"wind"]:
+		sky.set(field, lerp(sky.get(field), now.get(field), share))
+	sky.kind = now.kind
+	global_position = at + Vector3.UP * HEIGHT
+	_pour(_rain, 0.0 if is_snow else sky.rain)
+	_pour(_snow, sky.rain if is_snow else 0.0)
+	_pour(_ash, sky.grit if now.kind == Climate.Kind.ASH else 0.0)
+	_pour(_dust, sky.grit if now.kind == Climate.Kind.DUST else 0.0)
+	_dust.position.y = 2.0 - HEIGHT
+	_wind_sound.volume_db = linear_to_db(clampf(sky.wind.length() / 12.0, 0.0, 1.0) ** 1.5 * 0.5 + 0.0001)
+	_rain_sound.volume_db = linear_to_db((0.0 if is_snow else sky.rain) * 0.22 + 0.0001)
+
+
+## Kapalı yerde hava görünmez, duyulmaz.
+func hush() -> void:
+	for one: GPUParticles3D in [_rain, _snow, _dust, _ash]:
+		one.emitting = false
+	_wind_sound.volume_db = -80.0
+	_rain_sound.volume_db = -80.0
+	_has_sky = false
+
+
+## Taneler kendi hızıyla düşer, rüzgârın hızıyla yana gider.
+func _pour(what: GPUParticles3D, amount: float) -> void:
+	what.emitting = amount > 0.02
+	if not what.emitting:
+		return
+	what.amount_ratio = clampf(amount, 0.05, 1.0)
+	var fall: Vector2 = what.get_meta(&"fall")
+	var way := Vector3(sky.wind.x, -(fall.x + fall.y) * 0.5, sky.wind.y)
+	var flow: ParticleProcessMaterial = what.process_material
+	flow.direction = way.normalized()
+	flow.initial_velocity_min = way.length() * 0.9
+	flow.initial_velocity_max = way.length() * 1.1
+
+
+func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: int, life: float, fall: Vector2, faces_camera: bool) -> void:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.albedo_color = color
+	# Kameranın burnundaki tane ekranı kapatmaz.
+	paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	paint.distance_fade_min_distance = 1.5
+	paint.distance_fade_max_distance = 6.0
+	if faces_camera:
+		paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		paint.albedo_texture = _puff()
+	mesh = mesh.duplicate()
+	mesh.material = paint
+	what.draw_pass_1 = mesh
+	var flow := ParticleProcessMaterial.new()
+	flow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	flow.emission_box_extents = AREA
+	flow.spread = 3.0
+	flow.particle_flag_align_y = not faces_camera
+	what.process_material = flow
+	what.set_meta(&"fall", fall)
+	what.amount = amount
+	what.lifetime = life
+	what.preprocess = life
+	what.local_coords = false
+	what.emitting = false
+	what.visibility_aabb = AABB(-Vector3.ONE * 40.0, Vector3.ONE * 80.0)
+	what.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(what)
+
+
+## Kenarı yumuşak tane.
+static func _puff() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture

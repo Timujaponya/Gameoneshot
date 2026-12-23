@@ -75,6 +75,7 @@ var _tents := TentViews.new()
 var _buildings := BuildingViews.new()
 var _build := BuildMode.new()
 var _engines := EngineViews.new()
+var _weather := WeatherView.new()
 var _map_name := ""
 var _senses: Senses
 var _zone := -1
@@ -96,6 +97,7 @@ func _ready() -> void:
 	add_child(_buildings)
 	add_child(_build)
 	add_child(_engines)
+	add_child(_weather)
 	_reach = Balance.num("world_objects.reach")
 	_name_range = Balance.num("character.name_range")
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
@@ -176,9 +178,12 @@ func _process(delta: float) -> void:
 		if _build.is_on:
 			_build.show_ghost(client.shown[player_id], client.buildings)
 		if client.layout.arena.is_in_room(client.shown[player_id].position):
+			_weather.hush()
 			DaySky.apply_inside($Sun, $WorldEnvironment.environment)
 		elif client.layout.arena.terrain:
-			DaySky.apply($Sun, $WorldEnvironment.environment, client.climate)
+			var at := client.shown[player_id].position
+			_weather.show_sky(client.climate.sky_at(client.layout, at), client.climate.is_snow(client.layout, at), at, delta)
+			DaySky.apply($Sun, $WorldEnvironment.environment, client.climate, _weather.sky)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -318,6 +323,8 @@ func _show_panels() -> void:
 		_hud.show_purse(client.belongings.money)
 		_hud.bag.stall = client.stall
 		_hud.bag.trade = client.trade
+		_hud.bag.climate = client.climate
+		_hud.stall.climate = client.climate
 		_hud.bag.show_belongings(client.belongings)
 		_hud.stall.layout = client.layout
 		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
@@ -694,7 +701,11 @@ func _route_text(me: FighterState) -> String:
 func _weather_at(at: Vector3) -> String:
 	# Karakterin uzaktan ne kadar fark edildiği (B17 Gizlilik).
 	var seen := _senses.visibility(client.shown[player_id])
-	return "%s   %d°C   Görünürlük: %s" % [client.climate.clock_text(), roundi(client.climate.temperature(client.layout, at)),
+	var climate := client.climate
+	var wind := climate.sky_at(client.layout, at).wind
+	return "%s %s   %d°C   %s   rüzgâr %s\nGörünürlük: %s" % [Climate.SEASON_NAMES[climate.season()], climate.clock_text(),
+			roundi(climate.temperature(client.layout, at)), climate.sky_text(client.layout, at),
+			"yok" if wind.length() < 0.7 else "%d m/sn, %s yönüne" % [roundi(wind.length()), Navigation.heading(Vector2.ZERO, wind)],
 			"düşük" if seen < 0.7 else ("orta" if seen < 1.05 else "yüksek")]
 
 

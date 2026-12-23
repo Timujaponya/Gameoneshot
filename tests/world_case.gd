@@ -28,6 +28,8 @@ func setup(zone: String, random_seed: int = 1) -> void:
 	layout.add_bind_point("Taş", Vector3(60, 0, 0), 4, 3.0)
 	furnish(layout)
 	world = GameWorld.new(balance, layout, zone, random_seed)
+	# Hava yalnızca kendi testlerinde değişir.
+	world.climate.hold(Climate.Kind.CLEAR)
 	a = world.add_player(A, "ada")
 	b = world.add_player(B, "bora")
 	place(A, Vector3.ZERO)
