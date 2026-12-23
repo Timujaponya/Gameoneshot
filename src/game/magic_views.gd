@@ -61,7 +61,7 @@ func show_magic(states: Dictionary[int, FighterState], rules: CombatRules, shots
 
 
 func show_event(event: CombatEvent, book: AbilityBook) -> void:
-	var ability := book.by_id(event.ability) if event.ability != CombatEvent.ARROW else null
+	var ability := book.by_id(event.ability) if event.ability < CombatEvent.SIEGE else null
 	match event.type:
 		CombatEvent.Type.BURST:
 			_puff(event.position + Vector3.UP * 0.3, maxf(0.6, event.power), color_of(ability), 0.45)
@@ -101,11 +101,20 @@ func _show_shots(shots: Dictionary[int, Projectile], book: AbilityBook) -> void:
 	for id in shots:
 		var shot := shots[id]
 		if not _shots.has(id):
-			_shots[id] = _build_shot(book.by_id(shot.ability))
+			_shots[id] = _build_siege_shot(shot.engine) if shot.engine else _build_shot(book.by_id(shot.ability))
 		_shots[id].global_position = shot.position
 		if shot.velocity.length() > 0.1:
 			var up := Vector3.UP if absf(shot.velocity.normalized().y) < 0.99 else Vector3.RIGHT
 			_shots[id].global_basis = Basis.looking_at(shot.velocity, up)
+
+
+func _build_siege_shot(engine: int) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.09, 0.09, 1.4) if engine - 1 == SiegeEngine.Kind.BALLISTA else Vector3(0.5, 0.45, 0.5)
+	_mesh(root, mesh, Color(0.36, 0.35, 0.34), 1.0)
+	return root
 
 
 func _build_shot(ability: AbilityDef) -> Node3D:

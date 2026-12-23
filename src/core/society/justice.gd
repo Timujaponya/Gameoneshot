@@ -167,7 +167,7 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 			_show(world, source, _fights[pair].deed)
 		return
 	var is_surrendered := _surrendered.has(target)
-	if not is_surrendered and _is_aggressor(target):
+	if not is_surrendered and is_aggressor(target):
 		return
 	if not _fights.has(pair):
 		_fights[pair] = Fight.new()
@@ -177,7 +177,7 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 
 
 ## Süren bir saldırının başlatanı mı; ona vurmak savunmadır.
-func _is_aggressor(id: int) -> bool:
+func is_aggressor(id: int) -> bool:
 	return _fights.keys().any(func(pair: Vector2i) -> bool: return pair.x == id) \
 			or _raids.keys().any(func(pair: Vector2i) -> bool: return pair.x == id)
 

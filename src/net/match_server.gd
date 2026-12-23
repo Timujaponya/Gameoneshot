@@ -294,6 +294,10 @@ func _broadcast() -> void:
 			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
 				message.veins[site] = game.nodes.active[site]
 		message.tents = _near_tents(message.own.position)
+		for engine: SiegeEngine in game.engines.all.values():
+			if message.engines.size() < 16 and engine.position.distance_to(message.own.position) < _camp_range:
+				message.engines.append(engine)
+				message.owned_engines.append(game.engines.is_owner(game, engine, session.fighter_id))
 		for shot: Projectile in world.projectiles.values():
 			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(message.own.position) < _view_range:
 				message.shots.append(shot)

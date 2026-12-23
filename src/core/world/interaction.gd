@@ -2,7 +2,8 @@ class_name Interaction
 extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
-enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND }
+enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -17,6 +18,9 @@ class Scene:
 	var buildings: Buildings
 	## (Building, Piece) -> bana açık mı.
 	var opens: Callable
+	var engines: Engines
+	## (SiegeEngine) -> benim mi.
+	var owns: Callable
 	var layout: RegionLayout
 	## Chart.stages; boşsa araştırılacak yer aranmaz.
 	var stages: PackedByteArray = []
@@ -54,6 +58,12 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	var station := layout.station_near(me.position, reach + STATION_EXTRA)
 	if station >= 0:
 		return _create(Kind.STATION, station)
+	var engine := scene.engines.near(me.position, reach) if scene.engines else null
+	if engine and engine.crew == 0:
+		if not scene.owns.call(engine):
+			return _create(Kind.SEIZE, engine.id)
+		if scene.engines.is_ready(engine):
+			return _create(Kind.MAN, engine.id)
 	if scene.buildings:
 		var aimed := scene.buildings.aimed(me, func(piece: Piece) -> bool: return Buildings.USABLE.has(piece.kind))
 		if not aimed.is_empty():
@@ -100,12 +110,14 @@ static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
 ## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek ya da önündeki hasarlı parçayı onarmak (9.56), yerdeyken
 ## vazgeçmek (B9 Düşme ve yara).
 static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dictionary[int, FighterDef],
-		reach: float, can_mend: bool = false) -> Interaction:
+		reach: float, can_mend: bool = false, engine: SiegeEngine = null, is_mine: bool = false) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
 		return _create(Kind.GIVE_UP, me.id)
 	var wounded := _nearest_downed(me, fighters, defs, reach)
+	if wounded < 0 and engine and not (is_mine and can_mend):
+		return _create(Kind.MEND_ENGINE if is_mine else Kind.SABOTAGE, engine.id)
 	if wounded < 0 and can_mend:
 		return _create(Kind.MEND, me.id)
 	return _create(Kind.FINISH, wounded) if wounded >= 0 else Interaction.new()

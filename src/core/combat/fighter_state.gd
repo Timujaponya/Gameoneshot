@@ -16,7 +16,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark",
+	&"mark", &"crew",
 ]
 
 var id := 0
@@ -98,6 +98,8 @@ var ammo := 0
 var ammo_left := 0
 ## Muhafızların gözündeki yeri (B14), Mark bitleri.
 var mark := 0
+## Başında durduğu kuşatma aracı (SiegeEngine.id); 0 yok. Yürüyemez ve vuramaz (9.60).
+var crew := 0
 
 
 func to_array() -> Array:

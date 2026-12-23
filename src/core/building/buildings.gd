@@ -196,6 +196,12 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 			var ability := world.combat.rules.book.by_id(event.ability)
 			if ability and ability.hit:
 				blast(world, event.position, event.power, ability.hit.damage, "blast", event.source, events)
+	for shot in world.combat.impacts:
+		if shot.burst > 0.0:
+			blast(world, shot.position, shot.burst, shot.siege, "siege", shot.source, events)
+		else:
+			strike(world, shot.position, shot.siege, "siege", shot.source, events)
+	world.combat.impacts.clear()
 	if world.combat.tick % SECOND == 0:
 		for building: Building in all.values():
 			_age(world, building)
@@ -205,6 +211,8 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 ## Darbe: noktadaki parça hasar alır (9.51 malzeme ve hasar türü). Levha, altındaki duvarı korur.
 func strike(world: GameWorld, at: Vector3, damage: float, type: String, source: int, events: Array[CombatEvent]) -> void:
 	var box := _arena.box_at(at, 0.35)
+	if box and box.owner is SiegeEngine:
+		world.engines.hurt(world, box.owner, damage, type, source, events)
 	if box == null or not box.owner is Piece:
 		return
 	for building: Building in all.values():
@@ -216,6 +224,10 @@ func strike(world: GameWorld, at: Vector3, damage: float, type: String, source: 
 
 ## Patlama ve ağır mermi: yarıçaptaki bütün parçalar uzaklıkla azalan hasar alır.
 func blast(world: GameWorld, at: Vector3, radius: float, damage: float, type: String, source: int, events: Array[CombatEvent]) -> void:
+	for engine: SiegeEngine in world.engines.all.values():
+		var gap := engine.position.distance_to(at) - SiegeEngine.SIZES[engine.kind].x * 0.5
+		if gap < radius:
+			world.engines.hurt(world, engine, damage * (1.0 - 0.6 * maxf(0.0, gap) / radius), type, source, events)
 	for building: Building in all.values().duplicate():
 		if building.origin.distance_to(at) > (Building.REACH_CELLS + 2) * Piece.CELL * 1.5:
 			continue
@@ -286,12 +298,10 @@ func mendable(world: GameWorld, id: int) -> Array:
 		return []
 	var is_fighting := world.combat.fighters[id].in_combat()
 	var found := aimed(world.combat.fighters[id], func(piece: Piece) -> bool:
-		return piece.ceiling - _ceiling_loss(piece, is_fighting) >= _balance.num("condition.ceiling_min") \
-				and piece.durability < _after_mend(piece, is_fighting) - 0.02)
+		return piece.can_mend(is_fighting, _balance))
 	return found if not found.is_empty() and found[0].guild == mine else []
 
 
-## Güvendeyken tavana kadar yeniler, tavanı az düşürür; savaşta azalan verimli yama tavanı çok düşürür (9.56, 9.57).
 func mend(world: GameWorld, id: int) -> bool:
 	var found := mendable(world, id)
 	if found.is_empty():
@@ -304,25 +314,9 @@ func mend(world: GameWorld, id: int) -> bool:
 		world.players[id].tell(Note.NO_MATERIAL)
 		return false
 	world.sync_gear(id)
-	var goal := _after_mend(piece, is_patch)
-	piece.ceiling -= _ceiling_loss(piece, is_patch)
-	piece.durability = goal
-	if is_patch:
-		piece.patches += 1
+	piece.mend(is_patch, _balance)
 	found[0].revision += 1
 	return true
-
-
-func _after_mend(piece: Piece, is_patch: bool) -> float:
-	var top := piece.ceiling - _ceiling_loss(piece, is_patch)
-	return minf(top, piece.durability + _balance.num("condition.patch_gain") * pow(_balance.num("condition.patch_decay"), piece.patches)) \
-			if is_patch else top
-
-
-func _ceiling_loss(piece: Piece, is_patch: bool) -> float:
-	if is_patch:
-		return _balance.num("condition.patch_ceiling_loss") * (1.0 + _balance.num("condition.patch_growth") * piece.patches)
-	return _balance.num("condition.ceiling_loss")
 
 
 ## Önündeki enkazı temizler; malzemenin bir kısmı geri kazanılır (9.53).

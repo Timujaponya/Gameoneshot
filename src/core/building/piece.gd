@@ -1,5 +1,5 @@
 class_name Piece
-extends RefCounted
+extends Mendable
 ## Bir yapının tek parçası (9.51). Yeri, yapının 3 metrelik ızgarasındaki yuvasıdır; aynı yuvaya ikinci parça konmaz.
 
 enum Kind { FOUNDATION, WALL, GATE, FLOOR, STAIR, PILLAR, PLATE, CHEST, BANNER, WORKSHOP }
@@ -20,21 +20,12 @@ var stuff := Stuff.WOOD
 var slot := Vector4i.ZERO
 ## Merdivenin çıktığı, sandık ve atölyenin baktığı yön: 0-3.
 var turn := 0
-## 4.1-3: 0 kırık, 1 sağlam; tavan onarımla düşer ve geri gelmez.
-var durability := 1.0
-var ceiling := 1.0
-var patches := 0
 var is_open := false
 ## Kilidi zorlanmış sandık ya da kapı.
 var is_forced := false
 var chest: Inventory
 ## Alandaki kutuları; açık kapıda boştur.
 var boxes: Array[CombatArena.Box] = []
-
-
-## Gözle görülen hâli (9.55): 0 sağlam, 1 çatlak, 2 çökmek üzere.
-func band() -> int:
-	return 0 if durability > 0.66 else (1 if durability > 0.33 else 2)
 
 
 ## Yapının köşesine göre parçanın alt ortası.

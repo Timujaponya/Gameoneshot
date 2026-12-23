@@ -26,7 +26,7 @@ static func apply(events: Array[CombatEvent], inventories: Dictionary[int, Inven
 			Type.HIT_WALL:
 				weapon_wear = balance.num("condition.wall_wear")
 		# Büyü, mızrak ve tuzak silahı aşındırmaz.
-		if weapon_wear > 0.0 and (ability == null or ability.with_weapon):
+		if weapon_wear > 0.0 and event.ability != CombatEvent.SIEGE and (ability == null or ability.with_weapon):
 			_wear(event.source, ItemDef.Slot.WEAPON, weapon_wear, inventories, balance, changed)
 	return changed
 
