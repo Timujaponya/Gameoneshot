@@ -253,6 +253,8 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 		if game.players[session.fighter_id].sheet == null:
 			game.players[session.fighter_id].sheet = sheet
 			_introduce(game.players[session.fighter_id], peer)
+			# Karakter bir kez yaratılır; sunucu hemen sonra çökse de ad sahibinde kalsın.
+			store()
 		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
 	_newcomers.erase(peer)
 	session.has_chart = false

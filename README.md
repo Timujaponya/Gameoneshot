@@ -32,6 +32,12 @@ kullanır ve üretirsin. Çıkınca girdiğin yere dönersin. **Y** yanındaki o
 
 Yalnız Kül Vadisi'ni açmak için `Gameoneshot.exe -- --host --map=vale --world=vadi`.
 
+### Karakterin
+
+İlk girişte adını ve görünüşünü seçersin. Bir dünyada tek karakterin olur; ad ve görünüş sonradan değişmez. **K** ekranındaki
+**Hesap kodum** düğmesi kodunu gösterir: bir yere yaz. Başka bilgisayardan aynı sunucuya girince yaratım ekranına bu kodu yazarsan
+karakterine dönersin. Kodu kimseye verme. Aynı bilgisayarda başka biri oynayacaksa açılışta **Oynayan** kutusundan kendi yerini seçer.
+
 ### Dövüş ve ölüm
 
 Adlı yuvalarda gulyabaniler, Kül Vadisi'nin yıkıntısında Bekçi, siyah bölgedeki Kor Avlusu'nda Kor Bekçi bekler. Ek tuşlar: **E** yerdekini al, ruh bağı taşına bağlan, basılı tutunca yardım et veya toparlan;

@@ -107,8 +107,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ✅ |
 | Tek aktif mastery altyapısı | B8, 9.15 | 6 | ✅ 21 dalın hepsi: yetenek ve pasif |
 | Zanaatkârlık puanları | B8 | 6 | ✅ V-61, V-76 |
-| Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 kimlik başına tek karakter; hesap olmadığı için kimlik dosyasını silen yeniden başlayabilir (V-41) |
-| Karakter yaratımı | B8 | Sonra | ⬜ |
+| Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 hesap başına tek karakter, ad ve görünüş kalıcı, hesap koduyla dönülür; yeni hesap açmayı engelleyen kimlik denetimi yok (V-41) |
+| Karakter yaratımı | B8 | Sonra | ✅ V-62, V-77; yüz ve ses geçici |
 
 ## Toplum
 
