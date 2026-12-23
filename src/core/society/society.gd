@@ -131,7 +131,7 @@ func _build(world: GameWorld, id: int, op: Op, amount: int, target: int) -> bool
 				player.tell(notes[refusal])
 			return refusal == Buildings.Refusal.NONE
 		Op.DISMANTLE:
-			return buildings.dismantle(world, id)
+			return world.engines.pack(world, id) or buildings.dismantle(world, id)
 		Op.SWING_GATE:
 			return buildings.swing_gate(world, id)
 		Op.UPKEEP:
@@ -148,6 +148,16 @@ func on_raid(world: GameWorld, id: int, building: Building, crime: Law.Crime = L
 	var guild: Guilds.Guild = hall.guilds.all.get(building.guild)
 	if guild and justice.raid(world, id, building.id, crime, guild.leader()):
 		hall.tell_guild(world, guild.id, Note.UNDER_ATTACK)
+
+
+## Başkasının kuşatma aracına dokunan da öyle; ama saldıranın aracını bozmak savunmadır.
+func on_tamper(world: GameWorld, id: int, engine: SiegeEngine, crime: Law.Crime = Law.Crime.SABOTAGE) -> void:
+	var owner := world.find_account(engine.account)
+	var owner_id: Variant = world.players.find_key(owner) if owner else null
+	if owner_id != null and justice.is_aggressor(owner_id):
+		return
+	if justice.raid(world, id, -engine.id, crime, engine.account):
+		world.tell_account(engine.account, Note.ENGINE_TAMPERED)
 
 
 func on_guild_gone(world: GameWorld, guild: int) -> void:

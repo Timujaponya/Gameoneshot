@@ -3,6 +3,8 @@ extends RefCounted
 ## Bir adımda olan ve görünüm, ses ya da arayüzün bilmesi gereken olay.
 
 const ARROW := 255
+## Kuşatma aracının mermisi (9.59).
+const SIEGE := 254
 
 ## DENIED olayında zone: neyin yetmediği.
 enum Lack { STAMINA, ESSENCE, COOLDOWN, NOTHING_THERE, NO_BODY }

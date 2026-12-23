@@ -1,0 +1,28 @@
+{
+  "engines": {
+    "_kural": "9.59–9.64 (ÖNERİ, V-71). siege: yapıya işleyen hasar; damage: insana. speed, gravity: fiziksel balistik. pitch_deg: yükseliş aralığı; arc_deg: kurulduğu yönün iki yanına dönebildiği açı. wear: atış başına aşınma; open_wear_per_day: açıkta durmanın yıpratması. sabotaged_at: bozulan mekanizmanın en yüksek dayanıklılığı",
+    "ballista": {
+      "item": "ballista_kit", "parts": 1, "ammo": "siege_bolt", "type": "pierce",
+      "speed": 46.0, "gravity": 9.8, "radius": 0.12, "burst": 0.0, "siege": 230.0,
+      "damage": 75.0, "penetration": 0.7, "poise_damage": 90.0, "knockback": 5.0, "block_cost": 90.0,
+      "pitch_deg": [-6, 22], "arc_deg": 45, "turn_deg_s": 50, "lift_deg_s": 12, "reload_s": 6.0, "wear": 0.012, "toughness": 260
+    },
+    "catapult": {
+      "item": "catapult_part", "parts": 3, "ammo": "stone", "type": "blunt",
+      "speed": 24.0, "gravity": 9.8, "radius": 0.35, "burst": 2.6, "siege": 420.0,
+      "damage": 70.0, "penetration": 0.4, "poise_damage": 110.0, "knockback": 6.0, "block_cost": 90.0,
+      "pitch_deg": [25, 65], "arc_deg": 25, "turn_deg_s": 18, "lift_deg_s": 12, "reload_s": 11.0, "wear": 0.02, "toughness": 420
+    },
+    "max_helpers": 2,
+    "max_per_player": 3,
+    "town_distance": 60.0,
+    "slope": 1.2,
+    "open_wear_per_day": 0.3,
+    "sabotaged_at": 0.3,
+    "pack_from": 0.5,
+    "seize_s": 6.0,
+    "sabotage_s": 8.0,
+    "mend_s": 5.0,
+    "mend_wood": 2
+  }
+}

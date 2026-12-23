@@ -16,8 +16,17 @@ var radius := 0.0
 var burst := 0.0
 var left := 0
 var attack: AttackDef
+## Yapılara işleyen hasarı; kuşatma aracından çıkmadıysa 0 (9.59).
+var siege := 0.0
+## SiegeEngine.Kind + 1; araçtan çıkmadıysa 0.
+var engine := 0
 ## Atanın gelişimden gelen hasar payı; fırlatma anında belirlenir.
 var power := 1.0
+
+
+## Olaylarda görünen CombatEvent.ability.
+func code() -> int:
+	return CombatEvent.SIEGE if engine != 0 else (ability if ability else CombatEvent.ARROW)
 
 
 ## Bir adım yol alır; eski yerini döndürür.

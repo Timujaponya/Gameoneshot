@@ -302,10 +302,10 @@ func test_leaving_the_banner_loses_the_claim() -> void:
 func test_raider_is_the_aggressor() -> void:
 	var one := raise_house()
 	hit(one, wall(one), 10, "blunt")
-	check(world.society.justice._is_aggressor(B), "yağmacı saldırgan sayılmadı")
+	check(world.society.justice.is_aggressor(B), "yağmacı saldırgan sayılmadı")
 	check(was_told(A, Note.UNDER_ATTACK), "sahibine haber gitmedi")
 	hit(one, wall(one), 10, "blunt", A)
-	check(not world.society.justice._is_aggressor(A), "kendi duvarına vuran suçlu sayıldı")
+	check(not world.society.justice.is_aggressor(A), "kendi duvarına vuran suçlu sayıldı")
 
 
 func test_workshop_crafts_without_a_town() -> void:

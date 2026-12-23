@@ -75,23 +75,32 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 		var contact := _first_touch(world, shot, from, to, events)
 		if contact:
 			world.projectiles.erase(id)
+			_land(world, shot, contact.point)
 			if shot.burst > 0.0:
-				_burst(world, shot.source, contact.point, shot.burst, shot.attack, shot.power, shot.ability, strikes, events)
+				_burst(world, shot.source, contact.point, shot.burst, shot.attack, shot.power, shot.code(), strikes, events)
 			else:
 				strikes.append(_direct(shot, contact))
 		elif wall != null:
 			world.projectiles.erase(id)
+			_land(world, shot, wall)
 			if shot.burst > 0.0:
-				_burst(world, shot.source, wall, shot.burst, shot.attack, shot.power, shot.ability, strikes, events)
+				_burst(world, shot.source, wall, shot.burst, shot.attack, shot.power, shot.code(), strikes, events)
 				continue
 			var event := CombatEvent.create(Type.HIT_WALL, shot.source, wall)
-			event.ability = shot.ability if shot.ability else CombatEvent.ARROW
+			event.ability = shot.code()
 			events.append(event)
 			var on_ground := (wall as Vector3).y <= world.arena.ground_height(wall + Vector3.UP * 0.1) + 0.15
 			world.land_arrow(shot, wall, "ground" if on_ground else "wall")
 		elif shot.left <= 0:
 			world.projectiles.erase(id)
 	return strikes
+
+
+## Kuşatma mermisinin çarptığı yeri yapıların hesabına bırakır (Buildings.step).
+static func _land(world: CombatWorld, shot: Projectile, at: Vector3) -> void:
+	if shot.siege > 0.0:
+		shot.position = at
+		world.impacts.append(shot)
 
 
 ## Yerdeki alanlar: tuzak kurulur, basılınca çalışır ya da vurularak kırılır; kutsal alan aralıklarla işler.
@@ -306,7 +315,7 @@ static func _direct(shot: Projectile, contact: BladeSweep.Contact) -> Strike:
 	strike.attack = shot.attack
 	strike.contact = contact
 	strike.power = shot.power
-	strike.ability = shot.ability if shot.ability else CombatEvent.ARROW
+	strike.ability = shot.code()
 	strike.projectile = shot
 	return strike
 
@@ -316,9 +325,9 @@ static func _strike(source: int, origin: Vector3, ability: AbilityDef, target: F
 	var strike := Strike.new()
 	strike.source = source
 	strike.origin = origin
-	strike.attack = ability.hit
+	strike.attack = ability.hit if ability else null
 	strike.power = power
-	strike.ability = ability.id
+	strike.ability = ability.id if ability else CombatEvent.SIEGE
 	strike.contact = BladeSweep.Contact.new()
 	strike.contact.target = target
 	strike.contact.zone = zone

@@ -53,6 +53,7 @@ var objects: Dictionary[int, WorldObject] = {}
 var veins: Dictionary[int, ResourceNodes.Vein] = {}
 var tents: Dictionary[int, Campsites.Tent] = {}
 var buildings: Buildings
+var engines: Engines
 ## Uçan mermiler view_tick anındaki yerleriyle, kurulu alanlar son bilinen hâlleriyle.
 var shots: Dictionary[int, Projectile] = {}
 var fields: Dictionary[int, Field] = {}
@@ -167,6 +168,8 @@ func scene(reach: float) -> Interaction.Scene:
 	seen.veins = veins
 	seen.tents = tents
 	seen.buildings = buildings
+	seen.engines = engines
+	seen.owns = func(engine: SiegeEngine) -> bool: return engine.is_mine
 	seen.opens = func(building: Building, piece: Piece) -> bool: return building.is_mine or building.is_abandoned or piece.is_forced
 	seen.layout = layout
 	seen.stages = chart.stages
@@ -213,6 +216,7 @@ func _handle(data: PackedByteArray) -> void:
 					return
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
 				buildings = Buildings.new(_balance, layout.arena)
+				engines = Engines.new(_balance, layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
@@ -292,6 +296,7 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	tents.clear()
 	for tent in message.tents:
 		tents[tent.id] = tent
+	engines.accept(message.engines)
 	_seen_shots = message.shots
 	_shots_tick = message.tick
 	fields.clear()
@@ -355,6 +360,7 @@ func _move_shots() -> void:
 		shot.id = seen.id
 		shot.source = seen.source
 		shot.ability = seen.ability
+		shot.engine = seen.engine
 		shot.gravity = seen.gravity
 		shot.velocity = seen.velocity + Vector3.DOWN * seen.gravity * ahead
 		shot.position = seen.position + (seen.velocity + shot.velocity) * 0.5 * ahead

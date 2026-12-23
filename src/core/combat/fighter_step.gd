@@ -16,6 +16,11 @@ const GROUND_SNAP := 0.12
 static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
 		arena: CombatArena) -> Array[CombatEvent]:
 	var events: Array[CombatEvent] = []
+	if s.crew != 0:
+		# Yürüyüş girdisi namluyu kaldırır (Engines), karakteri değil.
+		var aim := input.aim_yaw
+		input = CombatInput.new()
+		input.aim_yaw = aim
 	_count_down(s, rules)
 	_buffer_buttons(s, input, rules)
 	_advance_action(s, input, def, rules, events)

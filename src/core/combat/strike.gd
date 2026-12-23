@@ -24,4 +24,4 @@ var drain := 0.0
 
 
 func can_parry() -> bool:
-	return swing != null and not attack.is_area() or projectile != null
+	return swing != null and not attack.is_area() or (projectile != null and projectile.engine == 0)
