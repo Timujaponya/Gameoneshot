@@ -23,7 +23,7 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 ## Üretim sırası
 
-Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7. Ölçü genişlik × yükseklik × derinlik, metre.
+Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri. Ölçü genişlik × yükseklik × derinlik, metre.
 
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
@@ -39,7 +39,7 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7. Ölçü genişlik × yüksekli
 
 7. Av mızrağı, ateş kabı, buz mızrağı mermisi.
 8. Duman ve alev dokusu: yumuşak kenarlı, saydam, 256 px.
-9. Yetenek simgeleri: 25 adet, 64 px, adlar `data/balance/abilities.json` anahtarları.
+9. Yetenek simgeleri: `data/balance/abilities.json` içindeki her yetenek anahtarı için bir `icon_<anahtar>`, 64 px (41 adet).
 10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
 
 **Aşama 7** (hepsinin geçici şekli oyunda çalışıyor)
@@ -60,6 +60,12 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7. Ölçü genişlik × yüksekli
     - `prop_ballista`: kundak kökte, dönen üst gövde `Arm` (pivotu (0, 1,1, 0)), kuşatma oku `Arm/Load`
     - `prop_catapult`: üç parça `Base`, `Frame`, `Arm` (pivotu (0, 0,55, -0,3), kepçe +Z ucunda), taş `Arm/Load`
     - `prop_siege_bolt` ve `prop_siege_stone`: havadaki mermiler
+
+**Mastery ve silah seçenekleri** (geçici hâlleri `src/game/weapon_props.gd`, `src/game/fighter_view.gd`)
+
+18. Silah, kabza sıfır noktasında, uç -Z: `wpn_crossbow_light` 0,72 × 0,15 × 0,8; `wpn_crossbow_heavy` 0,9 × 0,19 × 1 (kiriş ve cıvata modelde yok, kod çizer); `wpn_bolt` 0,45 uzun; `wpn_axe_throwing` 0,55 uzun (şimdi `wpn_axe_iron`); `wpn_branch` 0,85 uzun. Yumruk kaya için `prop_rock` yeter.
+19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
+20. Yapı, pivot yerde, önü -Z: `prop_barricade` 0,86 × 1,5 × 0,3.
 
 ## Üreten kaydı
 
