@@ -109,6 +109,7 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 			if shot.burst > 0.0:
 				_burst(world, shot.source, wall, shot.burst, shot.attack, shot.power, shot.code(), strikes, events)
 				continue
+			_scorch(world, wall, 0.4, shot.attack, shot.power, shot.source)
 			var event := CombatEvent.create(Type.HIT_WALL, shot.source, wall)
 			event.ability = shot.code()
 			event.item = shot.item
@@ -118,6 +119,35 @@ static func fly(world: CombatWorld, events: Array[CombatEvent]) -> Array[Strike]
 		elif shot.left <= 0:
 			world.projectiles.erase(id)
 	return strikes
+
+
+## Elementin değdiği yeri yangının hesabına bırakır (9.52).
+static func _scorch(world: CombatWorld, at: Vector3, radius: float, attack: AttackDef, power: float, source: int) -> void:
+	if attack == null or not attack.damage_type in ["fire", "cold", "lightning", "wind"]:
+		return
+	var scorch := Scorch.new()
+	scorch.position = at
+	scorch.radius = radius
+	scorch.element = attack.damage_type
+	scorch.damage = attack.damage * power
+	scorch.source = source
+	world.scorches.append(scorch)
+
+
+## Püskürtülen ya da savrulan element önündeki alanı, engelin önünde kalarak kaplar.
+static func _scorch_area(world: CombatWorld, s: FighterState, ability: AbilityDef, center: Vector3, power: float) -> void:
+	var chest := s.position + Vector3.UP
+	var at := center + Vector3.UP
+	var radius := ability.radius
+	if ability.half_arc < PI * 0.5:
+		radius *= 0.5
+		at += s.forward() * radius
+	if not ability.remote:
+		var wall: Variant = world.arena.first_hit(chest, at)
+		if wall != null:
+			at = wall
+			radius = minf(radius, 1.0)
+	_scorch(world, at, radius, ability.hit, power, s.id)
 
 
 ## Kuşatma mermisinin çarptığı yeri yapıların hesabına bırakır (Buildings.step).
@@ -159,6 +189,7 @@ static func tend_fields(world: CombatWorld, events: Array[CombatEvent]) -> Array
 				strike.can_crit = false
 				strikes.append(strike)
 		elif not ability.hides and field.left % ability.every == 0:
+			_scorch(world, field.position + Vector3.UP * 0.5, ability.radius, ability.hit, field.power, field.source)
 			for s: FighterState in world.fighters.values():
 				if s.is_down() or not field.covers(s):
 					continue
@@ -187,6 +218,8 @@ static func _strike_area(world: CombatWorld, s: FighterState, ability: AbilityDe
 		strikes: Array[Strike], events: Array[CombatEvent]) -> void:
 	var center := s.position + s.forward() * ability.offset
 	var power := world.ability_power(s, ability)
+	if is_first:
+		_scorch_area(world, s, ability, center, power)
 	if ability.self_heal > 0.0:
 		world.heal(s.id, ability.self_heal * power, s.id, ability.id, events)
 	for contact in world.area_contacts(s, center, ability.radius, ability.half_arc, ability.remote, seen):
@@ -412,6 +445,7 @@ static func _burst(world: CombatWorld, source: int, center: Vector3, radius: flo
 	event.ability = ability
 	event.power = radius
 	events.append(event)
+	_scorch(world, center, radius, attack, power, source)
 	var eye := center + Vector3.UP * 0.4
 	var spell := world.rules.book.by_id(ability)
 	for target: FighterState in world.fighters.values():

@@ -92,6 +92,7 @@ var senses: Senses
 var buildings: Buildings
 var engines: Engines
 var crews: Crews
+var fires: Fires
 var flying: FlyingWeapons
 var scatter: Scatter
 var players: Dictionary[int, WorldPlayer] = {}
@@ -168,6 +169,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	engines = Engines.new(balance, region.arena)
 	_scene.engines = engines
 	crews = Crews.new(balance)
+	fires = Fires.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -206,6 +208,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.SABOTAGE: ticks.call("engines.sabotage_s"),
 		Interaction.Kind.RIG: ticks.call("rigs.take_s"),
 		Interaction.Kind.TRACK: ticks.call("tracks.read_s"),
+		Interaction.Kind.DOUSE: ticks.call("fire.douse_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -361,6 +364,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	nodes.step(combat.tick, people)
 	engines.step(self, all_inputs, events)
 	buildings.step(self, events)
+	fires.step(self, events)
 	economy.step(self)
 	society.step(self, events)
 	climate.advance()
@@ -538,7 +542,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		var engine := engines.near(s.position, reach, func(one: SiegeEngine) -> bool:
 			return engines.can_mend(self, one, id) or (not one.is_sabotaged and not engines.is_owner(self, one, id)))
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach, not buildings.mendable(self, id).is_empty(), engine,
-				engine != null and engines.is_owner(self, engine, id))
+				engine != null and engines.is_owner(self, engine, id),
+				not Fires.burning_ahead(s, buildings, engines, reach).is_empty())
 	elif buttons & Press.RITUAL:
 		job = Interaction.for_ritual(s, layout)
 	elif player.preparing.x >= 0:
@@ -600,7 +605,8 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	match job.kind:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
 				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND, \
-				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE, Interaction.Kind.RIG:
+				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE, Interaction.Kind.RIG, \
+				Interaction.Kind.DOUSE:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK:
@@ -647,6 +653,8 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			rigs.take_down(self, id, rigs.all[job.target])
 		Interaction.Kind.TRACK:
 			tracks.read(self, id, job.target)
+		Interaction.Kind.DOUSE:
+			fires.douse(self, id)
 		Interaction.Kind.SABOTAGE:
 			engines.sabotage(self, id, engines.all[job.target])
 		Interaction.Kind.FORCE:

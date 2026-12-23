@@ -135,7 +135,7 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 				man.steering.walk(input, me, world.combat.fighters[owner_id].position, num("follow"), 1.0, world.layout.arena)
 		elif engine.crew == man.id:
 			_serve(world, engine, input, owner_id != null)
-		elif engine.crew == 0:
+		elif engine.crew == 0 and not engine.is_burning:
 			if me.position.distance_to(engine.post()) > 1.0 or not world.engines.man(world, man.id, engine):
 				man.steering.walk(input, me, engine.post(), 0.3, 1.0, world.layout.arena)
 

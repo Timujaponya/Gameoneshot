@@ -1,0 +1,24 @@
+{
+  "fire": {
+    "_kural": "9.52 (ÖNERİ, V-86). Isı 1 olunca ahşap tutuşur. heat_per_damage: elementin hasar başına ısısı, elements: elemente göre çarpanı (eksi soğutur); tick_damage: hasarı olmayan ateş alanının her vuruşta sayılan hasarı. plated: levha arkasındaki duvarın aldığı ısı payı. range: yanandan ısının vardığı uzaklık, m; heat_per_s: dibindekine saniyede geçen ısı; cool_per_s: kendiliğinden soğuma; rise: yukarıya doğru artış; wind: 1 m/sn rüzgârın yönündeki payı. burn_s: bir parçanın yanma süresi, loss: bu sürede yitirdiği dayanıklılık. rain_shield, mud_shield: tam yağmurun ve ıslak zeminin tutuşmadan eksilttiği pay; rain_cool: yağmurun yananı saniyede soğutması. gust_s: rüzgâr büyüsünün birden yaydığı saniyelik ısı. touch: alevin insana değdiği uzaklık, m. ward_loss: ısının mühürden götürdüğü pay",
+    "elements": { "fire": 1.0, "lightning": 0.5, "cold": -1.6 },
+    "heat_per_damage": 0.03,
+    "tick_damage": 2.0,
+    "plated": 0.4,
+    "range": 4.0,
+    "heat_per_s": 0.06,
+    "cool_per_s": 0.015,
+    "rise": 0.6,
+    "wind": 0.08,
+    "burn_s": 60.0,
+    "loss": 0.55,
+    "rain_cool": 0.08,
+    "rain_shield": 0.9,
+    "mud_shield": 0.4,
+    "gust_s": 8.0,
+    "touch": 0.75,
+    "touch_s": 2.0,
+    "douse_s": 2.5,
+    "ward_loss": 0.4
+  }
+}

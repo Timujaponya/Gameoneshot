@@ -299,7 +299,7 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 	for i in message.engines.size():
 		var engine := message.engines[i]
 		out.put_u16(engine.id)
-		out.put_u8(engine.kind)
+		out.put_u8(engine.kind | int(engine.is_burning) << 4 | int(engine.is_charred()) << 5)
 		out.put_u8(engine.parts | int(engine.ward > 0.0) << 3 | engine.band() << 4 | int(engine.is_sabotaged) << 6 | int(message.owned_engines[i]) << 7)
 		_put_vector3(out, engine.position)
 		out.put_u16(_angle_code(engine.base_yaw))
@@ -712,9 +712,11 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 		var engine := SiegeEngine.new()
 		engine.id = reader.u16()
 		var kind := reader.u8()
-		if kind >= SiegeEngine.Kind.size():
+		if kind & 15 >= SiegeEngine.Kind.size():
 			return null
-		engine.kind = kind as SiegeEngine.Kind
+		engine.kind = kind & 15 as SiegeEngine.Kind
+		engine.is_burning = kind & 16 != 0
+		engine.fuel = float(kind & 32 == 0)
 		var code := reader.u8()
 		engine.parts = code & 7
 		engine.ward = code >> 3 & 1
@@ -778,7 +780,7 @@ static func building(one: Building, is_mine: bool) -> PackedByteArray:
 		out.put_8(slot.y)
 		out.put_u8(slot.z | slot.w << 4)
 		out.put_u8(piece.kind | piece.turn << 4 | int(piece.is_open) << 6 | int(piece.is_forced) << 7)
-		out.put_u8(piece.stuff | piece.band() << 4)
+		out.put_u8(piece.stuff | piece.band() << 4 | int(piece.is_burning) << 6 | int(piece.is_charred()) << 7)
 	out.put_u8(one.rubble.size())
 	for rubble in one.rubble:
 		_put_vector3(out, rubble.position)
@@ -816,7 +818,9 @@ static func read_building(data: PackedByteArray) -> Building:
 		if code & 15 >= Piece.STUFFS.size() or where >> 4 >= Piece.Side.size():
 			return null
 		piece.stuff = code & 15 as Piece.Stuff
-		piece.durability = [1.0, 0.5, 0.2][mini(code >> 4, 2)]
+		piece.durability = [1.0, 0.5, 0.2][mini(code >> 4 & 3, 2)]
+		piece.is_burning = code & 64 != 0
+		piece.fuel = float(code & 128 == 0)
 		one.pieces[piece.slot] = piece
 	for i in reader.u8():
 		var rubble := Building.Rubble.new()

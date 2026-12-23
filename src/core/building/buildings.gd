@@ -249,11 +249,16 @@ func _hurt(world: GameWorld, building: Building, piece: Piece, damage: float, ty
 	var before := piece.band()
 	piece.durability -= damage * num("against.%s.%s" % [Piece.STUFFS[piece.stuff], type]) / toughness(piece)
 	if piece.durability <= 0.0:
-		_fall(world, building, piece, source, events)
-		_collapse(world, building, source, events)
-		_forget_if_empty(building)
+		wreck(world, building, piece, source, events)
 	elif piece.band() != before:
 		building.revision += 1
+
+
+## Dayanıklılığı biten parça ve onsuz ayakta kalamayanlar yıkılır.
+func wreck(world: GameWorld, building: Building, piece: Piece, source: int, events: Array[CombatEvent]) -> void:
+	_fall(world, building, piece, source, events)
+	_collapse(world, building, source, events)
+	_forget_if_empty(building)
 
 
 func toughness(piece: Piece) -> float:
@@ -553,7 +558,8 @@ func to_data() -> Array:
 					return [r.position.x, r.position.y, r.position.z, r.yaw, Piece.STUFFS[r.stuff], r.left]),
 				"pieces": one.pieces.values().map(func(p: Piece) -> Dictionary:
 					var row := {"kind": Piece.KEYS[p.kind], "stuff": Piece.STUFFS[p.stuff], "slot": [p.slot.x, p.slot.y, p.slot.z, p.slot.w],
-							"turn": p.turn, "durability": p.durability, "ceiling": p.ceiling, "patches": p.patches, "open": p.is_open, "forced": p.is_forced}
+							"turn": p.turn, "durability": p.durability, "ceiling": p.ceiling, "patches": p.patches, "open": p.is_open, "forced": p.is_forced,
+							"fuel": p.fuel, "burning": p.is_burning}
 					if p.chest:
 						row["chest"] = ItemData.write_all(p.chest.bag)
 					return row)})
@@ -585,6 +591,9 @@ func apply_data(rows: Array, world: GameWorld) -> void:
 			piece.patches = int(line.patches)
 			piece.is_open = line.open
 			piece.is_forced = line.forced
+			piece.fuel = line.get("fuel", 1.0)
+			piece.is_burning = line.get("burning", false)
+			piece.heat = float(piece.is_burning)
 			if piece.kind == Kind.CHEST:
 				piece.chest = world.new_chest("building.chest")
 				for item in ItemData.read_all(line.get("chest", []), ItemCatalog.shared(_balance)):

@@ -27,7 +27,7 @@ F  zıpla; basılı tut: kayaya, halata tırman (W çık, S in)
 V  kamera değiştir        8  izini gizle (iz takımıyla)
 9  yanındakini gruba çağır / çağrısını kabul et        0  işaret taşı koy
 E  al, aç; basılı: topla, yardım et
-G (basılı)  yerdekini bitir / vazgeç
+G (basılı)  yerdekini bitir / vazgeç / yangını söndür
 I  çanta        C  elde üretim
 M  harita, defter, rota       T  takas
 B (basılı)  Inner Domain ritüeli
@@ -725,6 +725,10 @@ func _prompt(me: FighterState) -> String:
 	if engine:
 		return _engine_text(engine)
 	var job := _job_here(me)
+	# Yardım ve ganimet dışında, yanan bir şeyin dibinde ilk iş söndürmektir.
+	if not job.kind in [Interaction.Kind.HELP, Interaction.Kind.LOOT] \
+			and not Fires.burning_ahead(me, client.buildings, client.engines, _reach).is_empty():
+		return "G (basılı): yangını söndür"
 	var mending := "     G (basılı): onar" if _can_mend(me) else ""
 	match job.kind:
 		Interaction.Kind.MAN:

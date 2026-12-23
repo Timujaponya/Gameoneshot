@@ -159,6 +159,9 @@ func remove(engine: SiegeEngine) -> void:
 func man(world: GameWorld, id: int, engine: SiegeEngine) -> bool:
 	var s := world.combat.fighters[id]
 	var is_relief := Crews.is_crewman(engine.crew) and not Crews.is_crewman(id)
+	# Mürettebat alev alan araca yaklaşmaz.
+	if engine.is_burning and Crews.is_crewman(id):
+		return false
 	if (engine.crew != 0 and not is_relief) or not is_ready(engine) or not is_owner(world, engine, id) or s.action != FighterState.Action.FREE:
 		return false
 	var at := _arena.push_out(engine.post(), BodyZones.RADIUS, BodyZones.HEIGHT)
@@ -191,7 +194,7 @@ func step(world: GameWorld, inputs: Dictionary[int, CombatInput], events: Array[
 			engine.durability -= num("open_wear_per_day") * (1.0 + _storm_wear * harsh) * SECOND / _day
 			engine.ward = maxf(0.0, engine.ward - num("ward_fade_per_day") * SECOND / _day)
 			if engine.durability <= 0.0:
-				_break_up(world, engine, -1, events)
+				wreck(world, engine, -1, events)
 				continue
 		if engine.crew != 0:
 			_work(world, engine, inputs.get(engine.crew), events)
@@ -201,7 +204,7 @@ func step(world: GameWorld, inputs: Dictionary[int, CombatInput], events: Array[
 func _work(world: GameWorld, engine: SiegeEngine, input: CombatInput, events: Array[CombatEvent]) -> void:
 	var s: FighterState = world.combat.fighters.get(engine.crew)
 	if s == null or s.crew != engine.id or s.action != FighterState.Action.FREE or s.position.distance_to(engine.position) > 3.5 \
-			or (input and input.holds(Press.DODGE)):
+			or (input and input.holds(Press.DODGE)) or (engine.is_burning and Crews.is_crewman(engine.crew)):
 		leave(world, engine)
 		return
 	var spec := spec_of(engine)
@@ -385,7 +388,7 @@ func _fire(world: GameWorld, engine: SiegeEngine, spec: Spec, events: Array[Comb
 	engine.reload_ticks = spec.reload
 	engine.durability -= spec.wear
 	if engine.durability <= 0.0:
-		_break_up(world, engine, -1, events)
+		wreck(world, engine, -1, events)
 
 
 func hurt(world: GameWorld, engine: SiegeEngine, damage: float, type: String, source: int, events: Array[CombatEvent]) -> void:
@@ -403,10 +406,11 @@ func hurt(world: GameWorld, engine: SiegeEngine, damage: float, type: String, so
 		damage -= held
 	engine.durability -= damage * _balance.num("building.against.wood." + type) / spec_of(engine).toughness
 	if engine.durability <= 0.0:
-		_break_up(world, engine, source, events)
+		wreck(world, engine, source, events)
 
 
-func _break_up(world: GameWorld, engine: SiegeEngine, source: int, events: Array[CombatEvent]) -> void:
+## Dağılır; mühimmatı yere saçılır.
+func wreck(world: GameWorld, engine: SiegeEngine, source: int, events: Array[CombatEvent]) -> void:
 	leave(world, engine)
 	_spill(world, engine)
 	remove(engine)
@@ -483,7 +487,7 @@ func mend(world: GameWorld, id: int, engine: SiegeEngine) -> bool:
 func pack(world: GameWorld, id: int) -> bool:
 	var s := world.combat.fighters[id]
 	var engine := near(s.position, 2.0, func(one: SiegeEngine) -> bool: return is_owner(world, one, id))
-	if engine == null or engine.crew != 0 or s.in_combat():
+	if engine == null or engine.crew != 0 or engine.is_burning or s.in_combat():
 		return false
 	if engine.is_sabotaged or engine.durability < num("pack_from"):
 		world.players[id].tell(Note.ENGINE_TOO_WORN)
@@ -515,7 +519,8 @@ func to_data() -> Array:
 		return {"id": one.id, "kind": SiegeEngine.KEYS[one.kind], "account": one.account, "guild": one.guild,
 				"at": [one.position.x, one.position.y, one.position.z], "yaw": one.base_yaw, "pitch": one.pitch, "parts": one.parts,
 				"sabotaged": one.is_sabotaged, "durability": one.durability, "ceiling": one.ceiling, "patches": one.patches,
-				"reload": one.reload_ticks, "aim": one.yaw, "stock": one.stock, "ward": one.ward})
+				"reload": one.reload_ticks, "aim": one.yaw, "stock": one.stock, "ward": one.ward,
+				"fuel": one.fuel, "burning": one.is_burning})
 
 
 func apply_data(rows: Array) -> void:
@@ -540,6 +545,9 @@ func apply_data(rows: Array) -> void:
 		one.reload_ticks = int(row.reload)
 		one.stock = int(row.get("stock", 0))
 		one.ward = row.get("ward", 0.0)
+		one.fuel = row.get("fuel", 1.0)
+		one.is_burning = row.get("burning", false)
+		one.heat = float(one.is_burning)
 		add(one)
 
 

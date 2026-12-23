@@ -46,7 +46,8 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 
 
 static func _look_of(engine: SiegeEngine) -> int:
-	return engine.kind | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8 | int(engine.ward > 0.0) << 9
+	return engine.kind | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8 | int(engine.ward > 0.0) << 9 \
+			| int(engine.is_burning) << 10 | int(engine.is_charred()) << 11
 
 
 static func _reload_of(engine: SiegeEngine) -> int:
@@ -61,7 +62,10 @@ func _build(engine: SiegeEngine) -> Node3D:
 	var load := Node3D.new()
 	load.name = "Load"
 	arm.add_child(load)
-	var wood := WOOD.darkened(0.2 * engine.band())
+	var wood := WOOD.darkened(0.75 if engine.is_charred() else 0.2 * engine.band())
+	if engine.is_burning:
+		var size := SiegeEngine.SIZES[engine.kind]
+		root.add_child(Blaze.over(Vector3.UP * size.y * 0.5, size, true))
 	if engine.kind == SiegeEngine.Kind.RAM:
 		_build_ram(root, arm, engine, wood)
 	elif engine.kind == SiegeEngine.Kind.TOWER:

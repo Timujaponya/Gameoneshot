@@ -45,6 +45,8 @@ var history: CombatHistory
 var projectiles: Dictionary[int, Projectile] = {}
 ## Bu adımda çarpan kuşatma mermileri; position çarptığı yerdir.
 var impacts: Array[Projectile] = []
+## Bu adımda dünyaya değen elementler (Fires).
+var scorches: Array[Scorch] = []
 var fields: Dictionary[int, Field] = {}
 var summons: Array[Summons] = []
 var landed_arrows: Array[Landed] = []
@@ -150,6 +152,7 @@ func kill(id: int, killer: int) -> CombatEvent:
 ## alınır; block ve parry her zaman şimdiki durumdan okunur (TECH.md, Gecikme telafisi).
 func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, float] = {}) -> Array[CombatEvent]:
 	tick += 1
+	scorches.clear()
 	var events: Array[CombatEvent] = []
 	var ids := fighters.keys()
 	ids.sort()
