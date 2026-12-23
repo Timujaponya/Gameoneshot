@@ -7,6 +7,7 @@ const Op := GameWorld.Op
 const Note := WorldPlayer.Note
 const TERMINAL: Array[String] = ["terminal"]
 const MERCHANT: Array[String] = ["merchant"]
+const TENT_REFRESH := 300
 const REPAIRERS: Array[String] = ["merchant", "forge"]
 
 ## İş yeri sırası -> tüccar: her yerleşimin kasası, stoğu ve dolayısıyla fiyatı kendinindir (4.1-1).
@@ -48,6 +49,13 @@ func step(world: GameWorld) -> void:
 		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
 			player.open_station = -1
 			player.is_stall_changed = true
+		if player.open_tent != 0:
+			if _open_tent(world, id) == null:
+				player.open_tent = 0
+				player.is_stall_changed = true
+			elif tick % TENT_REFRESH == 0:
+				# Ateşin ve kampın kalan süresi.
+				player.is_stall_changed = true
 	for trade: Trade in trades.duplicate():
 		if not _is_trade_alive(world, trade):
 			_end_trade(world, trade, Note.TRADE_CANCELLED)
@@ -75,13 +83,23 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 	var item := player.inventory.in_bag(index)
 	match op:
 		Op.OPEN:
+			if target >= GameWorld.TENT_PLACE:
+				var tent: Campsites.Tent = world.camps.all.get(target - GameWorld.TENT_PLACE)
+				if tent == null or not tent.is_open_to(id) or not _is_by_tent(world, id, tent):
+					return false
+				player.open_station = -1
+				player.open_tent = tent.id
+				player.is_stall_changed = true
+				return true
 			if target < 0 or target >= world.layout.stations.size() or not _is_at(world, id, target):
 				return false
 			player.open_station = target
+			player.open_tent = 0
 			player.is_stall_changed = true
 			return true
 		Op.CLOSE:
 			player.open_station = -1
+			player.open_tent = 0
 			return true
 		Op.CRAFT:
 			return _craft(world, id, target)
@@ -114,6 +132,14 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 				return false
 			player.fund += amount
 			return true
+		Op.STORE:
+			return item != null and _store(world, id, index, amount)
+		Op.FETCH:
+			return _fetch(world, id, target, amount)
+		Op.FUEL:
+			return _feed_fire(world, id)
+		Op.PACK:
+			return _pack(world, id)
 		Op.TRADE_ASK:
 			return _ask(world, id, target)
 		_:
@@ -317,6 +343,87 @@ func _collect(world: GameWorld, id: int, index: int) -> bool:
 	return true
 
 
+## Açık sandığın içi; sandık açık değilse null. Dövüşürken sandık karıştırılmaz.
+func _open_chest(world: GameWorld, id: int) -> Inventory:
+	var tent := _open_tent(world, id)
+	return tent.chest if tent and not world.combat.fighters[id].in_combat() else null
+
+
+func _store(world: GameWorld, id: int, index: int, amount: int) -> bool:
+	var player := world.players[id]
+	var chest := _open_chest(world, id)
+	var item := player.inventory.in_bag(index)
+	if chest == null or amount <= 0 or amount > item.count:
+		return false
+	var part := item.copy()
+	part.count = amount
+	if not chest.take(part, false):
+		player.tell(Note.CHEST_FULL)
+		return false
+	player.inventory.remove_from_bag(index, amount)
+	world.sync_gear(id)
+	_refresh_chest(world, chest)
+	return true
+
+
+## seen: istemcinin o sırada gördüğü eşya türü; sandık arada değiştiyse yanlış eşya alınmasın.
+func _fetch(world: GameWorld, id: int, index: int, seen: int) -> bool:
+	var chest := _open_chest(world, id)
+	var item := chest.in_bag(index) if chest else null
+	if item == null or item.def.id != seen or not world.give(id, item.copy()):
+		return false
+	chest.remove_from_bag(index)
+	_refresh_chest(world, chest)
+	return true
+
+
+func _feed_fire(world: GameWorld, id: int) -> bool:
+	var tent := _open_tent(world, id)
+	if tent == null:
+		return false
+	var player := world.players[id]
+	var wood := ItemCatalog.shared(_balance).by_key("wood")
+	if player.inventory.count_of(wood) == 0:
+		player.tell(Note.NO_FUEL)
+		return false
+	if not world.camps.add_fuel(tent):
+		player.tell(Note.FIRE_FULL)
+		return false
+	player.inventory.consume(wood, 1)
+	world.sync_gear(id)
+	_refresh_chest(world, tent.chest)
+	return true
+
+
+## Kampı yalnızca sahibi toplar; sandık boş olmalıdır.
+func _pack(world: GameWorld, id: int) -> bool:
+	var tent := _open_tent(world, id)
+	if tent == null or tent.owner_id != id or world.combat.fighters[id].in_combat():
+		return false
+	if not tent.chest.bag.is_empty():
+		world.players[id].tell(Note.CAMP_NOT_EMPTY)
+		return false
+	if not world.give(id, Item.create(ItemCatalog.shared(_balance).by_key("camp_kit"))):
+		return false
+	world.camps.all.erase(tent.id)
+	return true
+
+
+func _open_tent(world: GameWorld, id: int) -> Campsites.Tent:
+	var tent: Campsites.Tent = world.camps.all.get(world.players[id].open_tent)
+	return tent if tent and tent.is_open_to(id) and _is_by_tent(world, id, tent) else null
+
+
+func _is_by_tent(world: GameWorld, id: int, tent: Campsites.Tent) -> bool:
+	return world.combat.fighters[id].position.distance_to(tent.position) <= _reach
+
+
+func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
+	for player: WorldPlayer in world.players.values():
+		if player.open_tent != 0 and world.camps.all.has(player.open_tent) and world.camps.all[player.open_tent].chest == chest:
+			player.is_stall_changed = true
+
+
 ## Kurulum ücreti, eşyanın pazar ortalama değerinin beşte biridir (B9 Sigorta).
 func _insure(world: GameWorld, id: int, place: int) -> bool:
 	var player := world.players[id]
@@ -474,5 +581,10 @@ func _town_at(world: GameWorld, id: int) -> String:
 	return world.layout.stations[world.layout.station_near(world.combat.fighters[id].position, _reach, TERMINAL)].town
 
 
+## Kamp, temel üretim için tezgâh ve kazan yerine geçer (10.12).
 func _is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
+	for tent: Campsites.Tent in world.camps.all.values():
+		if tent.is_open_to(id) and _is_by_tent(world, id, tent) \
+				and kinds.any(func(kind: String) -> bool: return Campsites.crafts(tent, kind)):
+			return true
 	return world.layout.station_near(world.combat.fighters[id].position, _reach, kinds) >= 0

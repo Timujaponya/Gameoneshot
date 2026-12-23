@@ -36,12 +36,14 @@ var party := 0
 var token: PackedByteArray
 var layout: RegionLayout
 var risk: RiskZones
+var climate: Climate
 ## Karşılama gelince kurulur.
 var world: CombatWorld
 var belongings := NetMessages.Belongings.new()
 ## Yakındaki yerde duran nesneler, son durum paketinden.
 var objects: Dictionary[int, WorldObject] = {}
 var veins: Dictionary[int, ResourceNodes.Vein] = {}
+var tents: Dictionary[int, Campsites.Tent] = {}
 var stall := NetMessages.Stall.new()
 var trade := NetMessages.TradeView.new()
 var shown: Dictionary[int, FighterState] = {}
@@ -66,6 +68,8 @@ var _hello_at := -INF
 var _is_linked := false
 
 var _ticks := 0
+## climate.day hangi sunucu adımına ait.
+var _climate_tick := 0
 ## Sunucu adımı ile yerel adım arasındaki fark ve geliş zamanındaki oynama.
 var _clock_offset := 0.0
 var _clock_spread := 0.0
@@ -132,6 +136,19 @@ func advance(input: CombatInput, now: float) -> Array[CombatEvent]:
 	return events
 
 
+## Etkileşimin gördüğü çevre (Interaction).
+func scene(reach: float) -> Interaction.Scene:
+	var seen := Interaction.Scene.new()
+	seen.fighters = shown
+	seen.defs = world.defs
+	seen.objects = objects
+	seen.veins = veins
+	seen.tents = tents
+	seen.layout = layout
+	seen.reach = reach
+	return seen
+
+
 func def_of(fighter_id: int) -> FighterDef:
 	return world.defs.get(fighter_id)
 
@@ -170,6 +187,9 @@ func _handle(data: PackedByteArray) -> void:
 					return
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
+				climate = Climate.new(_balance)
+				climate.day = welcome.day
+				_climate_tick = welcome.tick
 				token = welcome.token
 				_last_event = welcome.last_event
 				phase = Phase.PLAYING
@@ -213,6 +233,11 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	_others = message.others.map(func(s: FighterState) -> int: return s.id)
 	_latest = message
 	veins = message.veins
+	climate.advance(message.tick - _climate_tick)
+	_climate_tick = message.tick
+	tents.clear()
+	for tent in message.tents:
+		tents[tent.id] = tent
 	objects.clear()
 	for object in message.objects:
 		objects[object.id] = object

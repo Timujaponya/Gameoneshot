@@ -25,7 +25,8 @@ static func write(world: GameWorld) -> Dictionary:
 		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
 	return {
 		"map": world.layout.key, "players": people, "objects": objects, "creatures": creatures,
-		"nodes": world.nodes.to_data(tick),
+		"nodes": world.nodes.to_data(tick), "day": world.climate.day,
+		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants,
 		"market": world.economy.market.to_data(tick),
 	}
@@ -44,6 +45,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			player.left_as = null
 			player.bound = 0
 		world.away[account] = player
+	world.climate.day = data.get("day", world.climate.day)
 	world.economy.market.apply_data(data.market, tick, catalog)
 	for listing in world.economy.market.listings:
 		listing.town = _town(listing.town, world)
@@ -59,11 +61,35 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		if data.creatures[i] > 0:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
 	world.nodes.apply_data(data.nodes, tick)
+	for row: Dictionary in data.get("camps", []):
+		world.camps.add(_read_tent(row, world, catalog))
 	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}
 	for station in world.economy.merchants:
 		var town := world.layout.stations[station].town
 		if merchants.has(town):
 			world.economy.merchants[station].apply_data(merchants[town])
+
+
+static func _write_tent(tent: Campsites.Tent) -> Dictionary:
+	return {"account": tent.account, "at": _numbers(tent.position), "yaw": tent.yaw, "fuel": tent.fuel_ticks,
+			"left": tent.left_ticks, "abandoned": tent.is_abandoned, "forced": tent.is_forced,
+			"chest": ItemData.write_all(tent.chest.bag)}
+
+
+static func _read_tent(row: Dictionary, world: GameWorld, catalog: ItemCatalog) -> Campsites.Tent:
+	var tent := Campsites.Tent.new()
+	tent.account = row.account
+	tent.position = _vector(row.at)
+	tent.yaw = row.yaw
+	tent.fuel_ticks = int(row.fuel)
+	tent.left_ticks = int(row.left)
+	tent.is_abandoned = row.abandoned
+	tent.is_forced = row.forced
+	tent.chest = world.camps.empty_chest()
+	for item in ItemData.read_all(row.chest, catalog):
+		if item and tent.chest.fits(item.def, item.cell):
+			tent.chest.bag.append(item)
+	return tent
 
 
 static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
@@ -81,7 +107,7 @@ static func _write_player(player: WorldPlayer, tick: int) -> Dictionary:
 	if player.left_as:
 		var s := player.left_as
 		data.state = {"at": _numbers(s.position), "yaw": s.yaw, "health": s.health, "stamina": s.stamina,
-				"wounds": Array(s.wounds), "fatigue": s.fatigue_ticks}
+				"wounds": Array(s.wounds), "fatigue": s.fatigue_ticks, "chill": s.chill}
 	return data
 
 
@@ -120,6 +146,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		s.stamina = data.state.stamina
 		s.wounds = PackedFloat32Array(data.state.wounds)
 		s.fatigue_ticks = int(data.state.fatigue)
+		s.chill = data.state.get("chill", 0.0)
 		player.left_as = s
 	return player
 

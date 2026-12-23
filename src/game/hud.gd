@@ -161,11 +161,15 @@ func _show_wounds(s: FighterState, rules: CombatRules) -> void:
 			parts.append("%s yarası" % ZONES[zone])
 	if s.fatigue_ticks > 0:
 		parts.append("öz yorgunluğu %d sn" % ceili(s.fatigue_ticks * CombatRules.DT))
+	if s.chill > 0.6:
+		parts.append("donuyorsun: soluk ve can çok yavaş yenileniyor")
+	elif s.chill > 0.15:
+		parts.append("üşüyorsun")
 	_wounds.text = ", ".join(parts)
 
 
-func show_region(place: String, zone: int) -> void:
-	_region.text = "%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)]]
+func show_region(place: String, zone: int, weather: String = "") -> void:
+	_region.text = "%s\n%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)], weather]
 	_region.add_theme_color_override("font_color", RISK_COLORS[clampi(zone, 0, RISKS.size() - 1)])
 
 

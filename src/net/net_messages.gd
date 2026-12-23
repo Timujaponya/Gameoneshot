@@ -26,6 +26,8 @@ class Welcome:
 	var map := RegionLayouts.Map.TRAINING
 	## Tek bölgeli haritanın RiskZones.KEYS sırası.
 	var zone := 0
+	## Günün saati, Climate.day.
+	var day := 0.0
 	## Kopunca aynı karaktere dönmek için.
 	var token: PackedByteArray
 
@@ -46,6 +48,8 @@ class Snapshot:
 	var objects: Array[WorldObject] = []
 	## Yakındaki açık kaynak damarları: RegionLayout.sites sırası -> damar.
 	var veins: Dictionary[int, ResourceNodes.Vein] = {}
+	## Görünen kamplar; sandığın içi gitmez.
+	var tents: Array[Campsites.Tent] = []
 
 
 ## İstemcinin isteği. item_id ve cell, bag_index'te gördüğü eşya ve karesidir; eşyayla ilgisiz işte 0'dır.
@@ -74,9 +78,11 @@ class Listing:
 	var is_mine := false
 
 
-## Açık iş yeri. kind'e göre tüccar ya da terminal alanları doludur.
+## Açık iş yeri. kind'e göre tüccar, terminal ya da kamp ("camp") alanları doludur.
 class Stall:
 	const CLOSED := 255
+	## Açık olan bir iş yeri değil, kamptır.
+	const CAMP := 254
 	var station := CLOSED
 	var kind := ""
 	var budget := 0
@@ -88,6 +94,11 @@ class Stall:
 	var parcel_stations: PackedInt32Array = []
 	## Kuşanma yuvası başına sigorta ücreti.
 	var insurance_fees: PackedInt32Array = []
+	var chest: Array[Item] = []
+	var is_owner := false
+	var is_abandoned := false
+	var fuel_seconds := 0
+	var left_seconds := 0
 
 
 ## Süren takas; partner 0 ise takas yoktur.

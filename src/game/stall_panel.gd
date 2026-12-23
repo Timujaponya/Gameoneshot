@@ -52,6 +52,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_merchant()
 		"terminal":
 			_show_terminal()
+		"camp":
+			_show_camp()
 		_:
 			_show_recipes()
 
@@ -65,7 +67,7 @@ static func merchant_of(from: NetMessages.Stall) -> Merchant:
 
 func _show_recipes() -> void:
 	for recipe in RecipeBook.shared(Balance).all:
-		if recipe.station != stall.kind:
+		if recipe.station != stall.kind and (stall.kind != "camp" or not Campsites.CRAFTS.has(recipe.station)):
 			continue
 		var needs: PackedStringArray = []
 		var is_ready := true
@@ -78,8 +80,39 @@ func _show_recipes() -> void:
 		var line := UiKit.row(_rows)
 		UiKit.row_label(line, "%s%s\n    %s" % [recipe.output.name, " x%d" % recipe.count if recipe.count > 1 else "", ", ".join(needs)],
 				UiKit.TEXT if is_ready else UiKit.DIM)
+		if stall.kind == "camp" and recipe.station == "cauldron" and stall.fuel_seconds <= 0:
+			UiKit.label(line, "ateş gerek", UiKit.DIM)
+			continue
 		_ask_button(line, "Üret", Op.CRAFT, 0, recipe.id, is_ready)
 	UiKit.row_label(_rows, "Üretim garantilidir. İyi malzeme ve ustalık en düşük kaliteyi yükseltir.", UiKit.DIM)
+
+
+func _show_camp() -> void:
+	var state := "Ateş sönük." if stall.fuel_seconds <= 0 else "Ateş yaklaşık %d dakika daha yanar." % ceili(stall.fuel_seconds / 60.0)
+	if stall.is_abandoned:
+		state += " Kamp terk edilmiş: %d dakika sonra içindekilerle yok olur." % ceili(stall.left_seconds / 60.0)
+	elif stall.is_owner:
+		state += " Uzaklaşırsan kamp %d dakika ayakta kalır." % ceili(stall.left_seconds / 60.0)
+	UiKit.row_label(_rows, state, UiKit.WARN if stall.is_abandoned else UiKit.DIM)
+	var line := UiKit.row(_rows)
+	UiKit.row_label(line, "Yanan ateş ısıtır, dinlendirir ve yerini belli eder")
+	_ask_button(line, "Odun at", Op.FUEL, 0, 0)
+	if stall.is_owner:
+		_ask_button(line, "Kampı topla", Op.PACK, 0, 0, stall.chest.is_empty())
+	_show_chest("Sandık")
+	UiKit.label(_rows, "Temel üretim", UiKit.TITLE)
+	_show_recipes()
+
+
+func _show_chest(title: String) -> void:
+	UiKit.label(_rows, title, UiKit.TITLE)
+	for i in stall.chest.size():
+		var item := stall.chest[i]
+		var line := UiKit.row(_rows)
+		UiKit.row_label(line, UiKit.item_name(item), UiKit.QUALITY[item.quality])
+		_ask_button(line, "Al", Op.FETCH, item.def.id, i)
+	if stall.chest.is_empty():
+		UiKit.row_label(_rows, "Boş. Koymak için çantandan eşya seç.", UiKit.DIM)
 
 
 func _show_merchant() -> void:

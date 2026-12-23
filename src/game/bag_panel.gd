@@ -111,6 +111,8 @@ func _show_details() -> void:
 	if item.def.wears_out():
 		facts.append(UiKit.condition_text(item))
 	facts.append("%.1f kg" % item.kg())
+	if item.def.warmth > 0.0:
+		facts.append("sıcaklık +%d" % roundi(item.def.warmth))
 	if item.is_starter:
 		facts.append("ücretsiz, satılamaz")
 	if item.is_insured:
@@ -142,6 +144,10 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Kuşan", Op.WEAR, _selected)
 	elif item.def.potion or item.def.heals_wound > 0.0:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
+	elif item.def.pitches:
+		_ask_button(actions, "Kamp kur", Op.USE, _selected)
+	if stall.kind == "camp":
+		_ask_button(actions, "Sandığa koy", Op.STORE, _selected, item.count)
 	_ask_button(actions, "Bırak", Op.DROP, _selected)
 	if item.count > 1:
 		_ask_button(actions, "Yarısını bırak", Op.DROP, _selected, item.count / 2)

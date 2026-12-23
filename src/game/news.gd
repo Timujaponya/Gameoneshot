@@ -36,6 +36,15 @@ const TEXTS: Dictionary[int, String] = {
 	Note.POTION_WAIT: "Şu an içemezsin",
 	Note.STARTER_GIVEN: "Eksik parçaların verildi",
 	Note.STARTER_HAS_ALL: "Takımın eksik değil",
+	Note.CAMP_PITCHED: "Kamp kuruldu. Ateşi ve dumanı uzaktan görünür",
+	Note.CAMP_BAD_GROUND: "Buraya kamp kurulmaz: düz, açık ve yerleşimden uzak bir yer bul",
+	Note.CAMP_LIMIT: "Bu bölgede daha fazla kamp kurulamaz",
+	Note.CAMP_ALARM: "Biri kampındaki sandığın kilidini zorluyor!",
+	Note.CAMP_FORCED: "Kilit kırıldı, sandık açık",
+	Note.CAMP_NOT_EMPTY: "Önce sandığı boşalt",
+	Note.CHEST_FULL: "Sandıkta yer yok",
+	Note.NO_FUEL: "Ateş için kereste gerekiyor",
+	Note.FIRE_FULL: "Ateş şimdilik daha fazla odun almaz",
 }
 
 

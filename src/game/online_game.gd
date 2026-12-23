@@ -44,6 +44,7 @@ var _told: Dictionary[String, int] = {}
 var _objects := ObjectViews.new()
 var _telegraphs := Telegraphs.new()
 var _veins := VeinViews.new()
+var _tents := TentViews.new()
 var _map_name := ""
 var _reach := 0.0
 ## Fizik adımlarıyla sayılan süre. Açılışta takılan bir kare, kurulmakta olan bağlantıyı düşürmesin
@@ -56,6 +57,7 @@ func _ready() -> void:
 	add_child(_objects)
 	add_child(_telegraphs)
 	add_child(_veins)
+	add_child(_tents)
 	_reach = Balance.num("world_objects.reach")
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
@@ -115,6 +117,9 @@ func _process(delta: float) -> void:
 		_objects.show_objects(client.objects, client.shown, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs)
 		_veins.show_veins(client.veins, client.layout.sites)
+		_tents.show_tents(client.tents, delta)
+		if client.layout.arena.terrain:
+			DaySky.apply($Sun, $WorldEnvironment.environment, client.climate)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -131,9 +136,10 @@ func _ask_by_key(event: InputEvent) -> bool:
 	var me := client.shown[player_id]
 	if event.is_action_pressed(&"interact"):
 		var job := _job_here(me)
-		if job.kind != Interaction.Kind.STATION or _hud.has_open_panel():
+		var is_tent := job.kind == Interaction.Kind.CAMP
+		if not (is_tent or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
 			return false
-		client.request(GameWorld.Op.OPEN, -1, 0, job.target)
+		client.request(GameWorld.Op.OPEN, -1, 0, job.target + (GameWorld.TENT_PLACE if is_tent else 0))
 	elif event.is_action_pressed(&"craft"):
 		if not _hud.has_open_panel():
 			_hud.stall.is_portable = true
@@ -174,7 +180,7 @@ func _show_panels() -> void:
 		_hud.bag.trade = client.trade
 		_hud.bag.show_belongings(client.belongings)
 		_hud.stall.layout = client.layout
-		_hud.stall.show_stall(client.stall, client.layout.stations[station].name if client.stall.kind else "", client.belongings)
+		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if _hud.trade.visible:
 			_hud.stall.visible = false
@@ -190,6 +196,12 @@ func _show_panels() -> void:
 	_had_panel = _hud.has_open_panel()
 
 
+func _stall_name(station: int) -> String:
+	if client.stall.kind == "camp":
+		return "Kampın" if client.stall.is_owner else "Kamp"
+	return client.layout.stations[station].name if client.stall.kind else ""
+
+
 ## Takas edilebilecek en yakın ayaktaki oyuncu; yoksa 0.
 func _player_near(me: FighterState) -> int:
 	var best := 0
@@ -203,7 +215,7 @@ func _player_near(me: FighterState) -> int:
 
 
 func _job_here(me: FighterState) -> Interaction:
-	return Interaction.for_interact(me, client.shown, client.world.defs, client.objects, client.veins, client.layout, _reach)
+	return Interaction.for_interact(me, client.scene(_reach))
 
 
 func _exit_tree() -> void:
@@ -337,8 +349,12 @@ func _show_status() -> void:
 	if me.is_down() and _hud.has_open_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
-	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position))
+	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position), _weather_at(me.position))
 	_hud.show_prompt(_prompt(me))
+
+
+func _weather_at(at: Vector3) -> String:
+	return "%s   %d°C" % [client.climate.clock_text(), roundi(client.climate.temperature(client.layout, at))]
 
 
 ## Etkileşimin adını sunucuyla aynı hesaptan çıkarır (Interaction).
@@ -364,6 +380,10 @@ func _prompt(me: FighterState) -> String:
 				return "E: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
 		Interaction.Kind.STATION:
 			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
+		Interaction.Kind.CAMP:
+			return "" if _hud.has_open_panel() else "E: kamp"
+		Interaction.Kind.FORCE:
+			return "E (basılı): kilidi zorla     Sahibi haber alır"
 		Interaction.Kind.GATHER:
 			var kind := client.layout.sites[job.target].kind
 			var vein := client.veins[job.target]

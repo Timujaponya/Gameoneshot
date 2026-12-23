@@ -47,6 +47,8 @@ var _linger_ticks := 0
 var _view_range := 0.0
 var _object_range := 0.0
 var _max_objects := 0
+var _camp_range := 0.0
+var _max_camps := 0
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
@@ -63,6 +65,8 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_view_range = balance.num("net.view_range")
 	_object_range = balance.num("net.object_range")
 	_max_objects = int(balance.num("net.max_objects"))
+	_camp_range = balance.num("camp.seen_range")
+	_max_camps = int(balance.num("camp.max_seen"))
 	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
 	world = game.combat
 	_save = save
@@ -205,6 +209,7 @@ func _greet(peer: int, hello: Array) -> void:
 	player.is_changed = true
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
+	player.open_tent = 0
 
 	var welcome := NetMessages.Welcome.new()
 	welcome.id = session.fighter_id
@@ -213,6 +218,7 @@ func _greet(peer: int, hello: Array) -> void:
 	welcome.party = world.parties[session.fighter_id]
 	welcome.map = _map
 	welcome.zone = _zone
+	welcome.day = game.climate.day
 	welcome.token = session.token
 	_transport.send(peer, NetCodec.welcome(welcome), true)
 
@@ -269,6 +275,7 @@ func _broadcast() -> void:
 		for site in game.nodes.active:
 			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
 				message.veins[site] = game.nodes.active[site]
+		message.tents = _near_tents(message.own.position)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
 		_send_news(session)
 
@@ -283,7 +290,7 @@ func _send_news(session: Session) -> void:
 		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0
 	if player.is_stall_changed:
 		player.is_stall_changed = false
-		_transport.send(session.peer, NetCodec.stall(player, game.layout, game.economy, world.tick, _catalog), true)
+		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)
 	if player.is_trade_changed:
 		player.is_trade_changed = false
 		var trade := game.economy.trade_of(session.fighter_id)
@@ -301,6 +308,17 @@ func _near_objects(at: Vector3) -> Array[WorldObject]:
 	near.sort_custom(func(a: WorldObject, b: WorldObject) -> bool:
 		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
 	return near.slice(0, _max_objects)
+
+
+## Yanan ateş ve dumanı uzaktan görünür (B17 Sıcaklık: ateş konumu ele verir).
+func _near_tents(at: Vector3) -> Array[Campsites.Tent]:
+	var near: Array[Campsites.Tent] = []
+	for tent: Campsites.Tent in game.camps.all.values():
+		if tent.position.distance_to(at) < (_camp_range if tent.is_burning() else _object_range):
+			near.append(tent)
+	near.sort_custom(func(a: Campsites.Tent, b: Campsites.Tent) -> bool:
+		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
+	return near.slice(0, _max_camps)
 
 
 func _session_of(peer: int) -> Session:
