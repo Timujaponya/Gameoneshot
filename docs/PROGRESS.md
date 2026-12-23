@@ -12,7 +12,7 @@
 | 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `388f8fa` |
 | 7. Toplum | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.7, commit `65cb00b` |
 | Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
-| Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9 |
+| Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9, commit `8748f11` |
 
 ## Aşama 0
 
@@ -206,6 +206,8 @@ Sürüm commit'i: `772617a`; hortlağın etek düzeltmesi hemen sonraki PR 51 il
 için uygulanmadı.
 
 ## Kalan iş K.7 (v0.9)
+
+Sürüm commit'i: `8748f11`
 
 - Karakter yaratım ekranı, dünyada benzersiz ve kalıcı ad, hesap kodu. Panolar, takas, lonca, haberler ve baş üstü artık ad yazar;
   ödül, tanıklık ve lonca çağrısında numara yerine ad yazılır. Kurallar: B8 Tek karakter, Karakter yaratımı. Varsayımlar: V-41,
