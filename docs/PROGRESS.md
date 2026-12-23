@@ -16,7 +16,7 @@
 | Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, commit `e1c2a44` |
 | Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, commit `4ae3f71` |
 | Kalan iş K.11 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.12, commit `cd90fd7` |
-| Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13 |
+| Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13, commit `27e5d16` |
 
 ## Aşama 0
 
@@ -286,6 +286,7 @@ alev geçici şekildir; yangının ve tekerleğin kendi sesi yoktur.
   yargıç delile ve sicile bakar, ödenmeyen borç hizmet kısıtı getirir (12.5, 12.8). Varsayımlar: V-87, V-88.
 - Paket sürümü 25, kayıt sürümü 16; eski kayıt açılır. 668 test. Savaş isteği, kabulü, muhafız önünde gerçek kılıçla dövüş,
   sözleşme, dava ve borç iki istemciyle 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta, ekranın kendi düğmeleriyle sınandı.
+- Codex'in çadır, yıkık çadır, yatak, sandık ve ateş modelleri kampta kullanılıyor (B16).
 
 **Denenmedi:** insan eliyle oynama, iki gerçek loncanın savaşı, 10 dakikalık ihbarın ve 7 günlük sürenin gerçek zamanda dolması
 (saat ileri alınarak sınandı), `.exe`'nin Windows'ta açılması.
