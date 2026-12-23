@@ -1,0 +1,121 @@
+# Görsel rehber
+
+Kaynak: GDD B20 Atmosfer ve Görsel Okunabilirlik, B2 Fiziksel isabet ve Okunabilirlik. GDD'de olmayan her sayı `ÖNERİ` niteliğindedir. Asset üreten herkes (Codex dahil) bu rehbere uyar.
+
+## Stil
+
+- Karanlık, stilize 3D. Gerçekçi geometri ve foto-gerçekçi yüzey yok.
+- Büyük, sade formlar; hafif elle boyanmış, mat yüzey. Mikro ayrıntı, gürültü ve ince desen yok.
+- Zemin düşük-orta kontrastlıdır. Karakter ve silah zeminden açıkça ayrılır.
+- Siluette silah, omuz ve pelerin uzaktan ayrı okunur. İzometrik kameradan bakınca da okunmalıdır.
+- Metal, deri, kumaş ve taş birbirinden renk ve roughness ile ayrılır.
+- Işık, gölge ve parıltı dokuya boyanmaz; ışığı oyun verir.
+- Yazı, logo, filigran ve başka oyunlardan karakter, sembol veya içerik taklidi yok.
+
+## Palet
+
+Renkler sRGB. Bir assette en fazla 4 ana renk ve 1 vurgu kullanılır.
+
+| Ad | Renk | Kullanım |
+|---|---|---|
+| Kömür | `#1E2124` | En koyu ton, derin yarıklar |
+| Soğuk gölge | `#333B42` | Kumaş, taşın gölgesi |
+| Taş | `#55595A` | Taş, duvar |
+| Yosun | `#3E4634` | Zemin, nem |
+| Toprak | `#4A3F33` | Zemin, deri |
+| Koyu deri | `#2E211A` | Kabza, kemer, çizme |
+| Çelik | `#9AA3AA` | Namlu, keskin kenar |
+| Demir | `#5A6066` | Zırh plakası |
+| Pas | `#6B3A26` | Pelerin, eskimiş metal |
+| Ten | `#8C7361` | Yüz, el |
+| Tehlike kırmızısı | `#B3261E` | Nadir: düşman ve tehlike |
+| Eşya altını | `#C9A24A` | Nadir: değerli eşya |
+| Ateş amberi | `#E08A3C` | Nadir: ateş |
+
+Kış biyomu: `#7E93A3`, `#A9AEB0`, `#D5D9DA`.
+
+Roughness ailesi: kumaş 0,9 · deri 0,75 · taş ve toprak 0,95 · zırh demiri 0,55 · namlu çeliği 0,35. Metallic yalnızca metalde 0,7, diğerlerinde 0.
+
+## Ölçü ve eksen
+
+- 1 birim = 1 metre. Oyunda ileri -Z, yukarı +Y, sağ +X.
+- Blender'da ileri **+Y**, yukarı +Z, sağ +X. glTF dışa aktarımında `export_yup=True` bunu oyunun eksenine çevirir.
+- Dışa aktarmadan önce bütün nesnelerde ölçek 1, dönüş 0 olur. Pivot, nesnenin origin noktasıdır.
+
+## Dosya biçimi ve adlandırma
+
+- Adlar ASCII, küçük harf ve alt çizgi: `<tür>_<ad>[_<harita>].<uzantı>`.
+- Türler: `tex` doku, `wpn` silah, `chr` karakter, `prop` nesne, `icon` simge, `sfx` ses.
+
+| Tür | Biçim | Yer |
+|---|---|---|
+| Doku | PNG, 1024×1024, 8 bit RGB, 4 kenardan kesintisiz | `assets/textures/` |
+| Model | GLB, tek dosya, doku gömülü değil | `assets/models/` |
+| Model kaynağı | Modeli üreten Blender Python betiği, aynı adla | `assets/models/source/` |
+
+- Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. İlk aşamada yalnızca `_albedo` istenir.
+- PNG ve GLB Git LFS'e gider. Tek dosya 5 MB'ı geçmez.
+- Codex yalnızca `assets/` altına yazar. Godot'nun ürettiği `.import` dosyası da commit edilir.
+
+## Modeller
+
+- Üçgen sınırı: karakter 8.000, silah 1.500, küçük nesne 1.000.
+- Malzemeler düz renkli Principled BSDF olur, adı paletten gelir (`mat_steel`, `mat_leather`). Renk paletteki sRGB değerinden doğrusal değere çevrilir.
+- Kenarlarda küçük pah (bevel) olur; yüzler dışa bakar; görünmeyen iç yüz bırakılmaz.
+- Işık, kamera ve boş koleksiyon dışa aktarılmaz.
+- Betik rastgelelik kullanmaz; tekrar çalıştırınca aynı modeli verir.
+
+### Silah
+
+Pivot elin kavradığı noktadır, silah oyunda -Z yönüne uzanır. Tek el kılıcı (`wpn_sword_iron.glb`): namlu ucu tam 1,05 m uzaklıkta (`blade_length`), topuz en fazla 0,18 m geride. Namlu genişliği 0,05–0,07 m, yassı yüzü ±Y'ye, keskin kenarları ±X'e bakar. Balçak ±X yönünde 0,22–0,26 m. Kök düğümün adı `Sword`.
+
+### Karakter
+
+Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yapılır; iskelet ve animasyon istenmez. Model ayrı, sert parçalardan oluşur. Düğüm adları ve pivotlar oyunun eksenindedir:
+
+| Düğüm | Üst düğüm | Pivot (x, y, z) | İçerik |
+|---|---|---|---|
+| `Body` | kök | 0, 0, 0 | Boş kök |
+| `Head`, `Torso`, `Cape` | `Body` | 0, 0, 0 | Baş, gövde ve kemer, pelerin |
+| `Shoulder_L`, `Shoulder_R` | `Body` | 0, 0, 0 | Omuz parçası |
+| `Leg_L`, `Leg_R` | `Body` | ∓0,135, 0,8, 0 | Kalçadan tabana bacak ve çizme |
+| `UpperArm_L`, `UpperArm_R` | kök | parçanın kendi başlangıcı | 0,34 m, -Z boyunca |
+| `Forearm_L`, `Forearm_R` | kök | parçanın kendi başlangıcı | 0,34 m, -Z boyunca, ucunda kapalı el |
+| `Armor_Head`, `Armor_Torso`, `Armor_Arms_L/R`, `Armor_Legs_L/R` | kapladığı parça | kapladığı parçanınki | Çıkarılabilir zırh |
+
+- Sol -X, sağ +X tarafıdır.
+- Zırh ayrı düğümdür, çünkü zırhı eksik bölge modelde görünür olmalıdır (B2 Fiziksel isabet). Zırh gizlenince altta delik görünmez.
+- Gövde, `src/core/combat/body_zones.gd` içindeki isabet kapsüllerine oturur. Görünen beden kapsülden en fazla 5 cm taşar; pelerin ve omuz parçası serbesttir.
+- Vurulma parlaması ve yara rengi bölgeye göre verilir. Bu yüzden bir malzeme iki farklı bölgede paylaşılmaz: `mat_head_skin`, `mat_torso_cloth`, `mat_arms_cloth`, `mat_legs_cloth`.
+
+## Dokular
+
+- Zemin dokusu 4×4 m alanı kaplar. En büyük şekil karonun dörtte birini geçmez; göze batan tek leke tekrar edince desen yapar.
+- Ortalama parlaklık (sRGB) %18–32, standart sapma %10'un altında: karakter üzerinde kaybolmaz.
+- Tam tepeden bakış; perspektif, gölge yönü ve ufuk yok.
+
+## Codex'e iş verme
+
+Tek istekte tek asset. İstek beş şeyi söyler: amaç, boyut, biçim, kayıt yolu, stil. Kalıp:
+
+```
+Önce docs/ART_GUIDE.md dosyasını oku ve tamamına uy.
+Amaç: <oyunda nerede, ne için>
+Boyut: <ölçü, üçgen sınırı veya piksel>
+Biçim: <PNG veya GLB + Blender betiği>
+Kayıt yolu: <assets/... tam yol>
+Stil: <bu assete özgü 1-3 cümle>
+Yalnızca assets/ altına yaz. Başka dosyayı değiştirme, git komutu çalıştırma, hiçbir şey kurma.
+Üretemiyorsan yerine başka bir şey koyma; nedenini yaz.
+```
+
+- 2D işte Codex'in görsel üretimi, 3D işte Blender betiği kullanılır. Blender yoksa oyundaki geçici şekil kalır.
+- Uymayan dosya en fazla 2 kez düzelttirilir, sonra `docs/ASSETS_TODO.md`'ye yazılır.
+
+## Kabul kontrolü
+
+1. `git status`: yalnızca `assets/` değişmiş.
+2. Doku: boyut ve biçim doğru, 2×2 yan yana dizilince dikiş görünmüyor, parlaklık sınırları tutuyor.
+3. Model: düğüm adları, pivotlar, ölçüler ve üçgen sayısı tutuyor; Godot hatasız içe aktarıyor.
+4. Oyunda iki kamerada da ekran görüntüsü alınır: karakter ve silah zeminden ayrılıyor mu?
+5. `tools/test.sh` geçiyor.
