@@ -10,9 +10,9 @@ static func write(world: GameWorld) -> Dictionary:
 	for id in world.players:
 		if world.players[id].account:
 			world.remember_fighter(id)
-			people[world.players[id].account] = _write_player(world.players[id], tick, world.layout)
+			people[world.players[id].account] = _write_player(world.players[id], tick, world)
 	for account in world.away:
-		people[account] = _write_player(world.away[account], tick, world.layout)
+		people[account] = _write_player(world.away[account], tick, world)
 	var objects: Array = []
 	for object: WorldObject in world.objects.all.values():
 		objects.append({"kind": object.kind, "at": _numbers(object.position), "yaw": object.yaw,
@@ -141,7 +141,33 @@ static func _read_tent(row: Dictionary, world: GameWorld, catalog: ItemCatalog) 
 	return tent
 
 
-static func _write_player(player: WorldPlayer, tick: int, layout: RegionLayout) -> Dictionary:
+## Beceriler, sınıf ve mastery adlarıyla yazılır; denge dosyasındaki sıraları değişebilir.
+static func _write_growth(growth: Growth, world: GameWorld) -> Dictionary:
+	var rows := {}
+	for skill in world.experience.book.all:
+		if growth.xp[skill.index] > 0.0 or growth.craft[skill.index] > 0:
+			rows[skill.key] = [growth.xp[skill.index], growth.surpass[skill.index], growth.craft[skill.index]]
+	var path := world.combat.rules.book.path_of(growth.path)
+	var mastery := world.combat.rules.book.mastery_of(growth.mastery)
+	return {"path": path.key if path else "", "mastery": mastery.key if mastery else "", "general": growth.general, "skills": rows}
+
+
+static func _read_growth(data: Dictionary, world: GameWorld) -> Growth:
+	var book := world.combat.rules.book
+	var growth := Growth.new(world.experience.book)
+	growth.path = maxi(0, book.paths.find_custom(func(p: AbilityBook.Path) -> bool: return p != null and p.key == data.get("path", "")))
+	growth.mastery = maxi(0, book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.key == data.get("mastery", "")))
+	growth.general = data.get("general", 0.0)
+	for key: String in data.get("skills", {}):
+		var skill := world.experience.book.by_key(key)
+		if skill:
+			growth.xp[skill.index] = data.skills[key][0]
+			growth.surpass[skill.index] = int(data.skills[key][1])
+			growth.craft[skill.index] = int(data.skills[key][2])
+	return growth
+
+
+static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> Dictionary:
 	var ready := {}
 	for category in player.potion_ready:
 		ready[category] = player.potion_ready[category] - tick
@@ -153,11 +179,13 @@ static func _write_player(player: WorldPlayer, tick: int, layout: RegionLayout) 
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player),
 		"dead": player.is_dead_away, "xp": player.chart.xp,
-		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, layout),
+		"growth": _write_growth(player.growth, world),
+		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout),
 	}
 	if player.left_as:
 		var s := player.left_as
 		data.state = {"at": _numbers(s.position), "yaw": s.yaw, "health": s.health, "stamina": s.stamina,
+				"essence": s.essence, "cooldowns": Array(s.cooldowns),
 				"wounds": Array(s.wounds), "fatigue": s.fatigue_ticks, "chill": s.chill}
 	return data
 
@@ -166,6 +194,8 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	var player := WorldPlayer.new()
 	player.inventory = world.new_inventory()
 	player.inventory.worn = ItemData.read_all(data.worn, catalog)
+	player.inventory.worn.resize(Inventory.SLOTS)
+	player.growth = _read_growth(data.get("growth", {}), world)
 	for item in ItemData.read_all(data.bag, catalog):
 		# Çanta küçültüldüyse ya da eşya büyüdüyse yeniden yerleştirilir; sığmayan teslimata düşer.
 		if item == null:
@@ -206,6 +236,9 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		s.yaw = data.state.yaw
 		s.health = data.state.health
 		s.stamina = data.state.stamina
+		s.essence = data.state.get("essence", 0.0)
+		if data.state.has("cooldowns"):
+			s.cooldowns = PackedInt32Array(data.state.cooldowns)
 		s.wounds = PackedFloat32Array(data.state.wounds)
 		s.fatigue_ticks = int(data.state.fatigue)
 		s.chill = data.state.get("chill", 0.0)

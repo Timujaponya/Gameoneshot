@@ -66,7 +66,8 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 
 func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> void:
 	for event in events:
-		if event.type != CombatEvent.Type.DIED or event.target < FIRST_ID:
+		if event.type != CombatEvent.Type.DIED or event.target < FIRST_ID \
+				or event.target >= FIRST_ID + spots.size():
 			continue
 		var spot := spots[event.target - FIRST_ID]
 		if spot.is_alive:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Dünya kaydının diskteki hâli (TECH.md Kalıcı veri). Yeni kayıt yan dosyaya yazılır, sonra adı değiştirilir:
 ## yazma yarıda kesilirse bir önceki sağlam kayıt durur.
 
-const VERSION := 3
+const VERSION := 4
 
 enum Load { OK, NEW, UNREADABLE, TOO_NEW }
 

@@ -180,11 +180,13 @@ func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
 	var recipe := _recipes.by_id(recipe_id)
 	if recipe == null or (recipe.station and not _is_near(world, id, [recipe.station])):
 		return false
-	var result := Crafting.craft(recipe, player.inventory, player.practice.get(recipe.trade, 0), world.random, _balance)
+	var result := Crafting.craft(recipe, player.inventory, player.practice.get(recipe.trade, 0), world.random, _balance,
+			world.craft_luck(id, recipe.trade))
 	if result != Crafting.Result.DONE:
 		player.tell(Note.NO_ROOM if result == Crafting.Result.NO_ROOM else Note.NO_MATERIAL)
 		return false
 	player.practice[recipe.trade] = player.practice.get(recipe.trade, 0) + 1
+	world.experience.crafted(world, id, recipe.trade)
 	player.tell(Note.CRAFTED, recipe.output, recipe.count)
 	world.sync_gear(id)
 	return true

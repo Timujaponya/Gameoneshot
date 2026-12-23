@@ -9,8 +9,10 @@ const Type := CombatEvent.Type
 ## Durumu ya da görünen dayanıklılığı değişen savaşçıların numaralarını döndürür.
 static func apply(events: Array[CombatEvent], inventories: Dictionary[int, Inventory], balance: Node) -> Array[int]:
 	var changed: Array[int] = []
+	var book := AbilityBook.shared(balance)
 	for event in events:
 		var weapon_wear := 0.0
+		var ability := book.by_id(event.ability) if event.ability != CombatEvent.ARROW else null
 		match event.type:
 			Type.HIT:
 				weapon_wear = balance.num("condition.hit_wear")
@@ -23,7 +25,8 @@ static func apply(events: Array[CombatEvent], inventories: Dictionary[int, Inven
 				_wear(event.target, ItemDef.Slot.WEAPON, balance.num("condition.guard_wear"), inventories, balance, changed)
 			Type.HIT_WALL:
 				weapon_wear = balance.num("condition.wall_wear")
-		if weapon_wear > 0.0:
+		# Büyü, mızrak ve tuzak silahı aşındırmaz.
+		if weapon_wear > 0.0 and (ability == null or ability.with_weapon):
 			_wear(event.source, ItemDef.Slot.WEAPON, weapon_wear, inventories, balance, changed)
 	return changed
 

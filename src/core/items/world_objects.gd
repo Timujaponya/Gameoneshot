@@ -28,6 +28,16 @@ func drop_item(item: Item, at: Vector3, tick: int) -> WorldObject:
 	return _add(WorldObject.Kind.ITEM, [item], at, tick, life)
 
 
+## Saplanan ok: aynı türden yakındaki yığına eklenir ki bütçeyi doldurmasın (4.1-2, 9.31).
+func drop_arrow(def: ItemDef, at: Vector3, tick: int) -> void:
+	for object: WorldObject in all.values():
+		if object.kind == WorldObject.Kind.ITEM and object.items[0].def == def and object.items[0].count < def.stack \
+				and object.position.distance_to(at) < 2.0:
+			object.items[0].count += 1
+			return
+	drop_item(Item.create(def), at, tick)
+
+
 func leave_corpse(items: Array[Item], at: Vector3, yaw: float, owner_id: int, tick: int) -> WorldObject:
 	var corpse := _add(WorldObject.Kind.CORPSE, items, at, tick, _corpse_life)
 	corpse.yaw = yaw

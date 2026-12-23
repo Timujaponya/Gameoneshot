@@ -25,6 +25,8 @@ enum Op {
 	FUEL, PACK,
 	## target: oyuncu, yakındakini alana davet et ya da daveti geri al; konuğu çıkar; target: alanın sahibi, 0 kendisi; -.
 	INVITE, EXPEL, ENTER, LEAVE,
+	## Silahı yedek yere koy; target: sınıf; target: mastery (0 yok); target: beceri; target: meslek; -; -.
+	SPARE, PATH, MASTERY, SURPASS, CRAFT_POINT, FREE_SURPASS, OATH,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -38,6 +40,8 @@ const TENT_PLACE := 1000
 var combat: CombatWorld
 var objects: WorldObjects
 var creatures: Creatures
+var servants: Servants
+var experience: Experience
 var layout: RegionLayout
 var risk: RiskZones
 var nodes: ResourceNodes
@@ -83,6 +87,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	combat = CombatWorld.new(CombatRules.load_from(balance), region.arena)
 	risk = RiskZones.new(balance, region.slices_or(zone))
 	combat.risk = risk
+	combat.arrows = ArrowTip.shared(balance)
+	servants = Servants.new(balance, combat)
+	experience = Experience.new(balance)
 	objects = WorldObjects.new(balance, random)
 	creatures = Creatures.new(balance, region, combat, objects, random)
 	nodes = ResourceNodes.new(balance, region, risk, random)
@@ -120,6 +127,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.FORCE: ticks.call("camp.force_s"),
 		Interaction.Kind.SURVEY: ticks.call("exploration.research_s"),
 		Interaction.Kind.RITUAL: ticks.call("domain.ritual_s"),
+		Interaction.Kind.PREPARE: ticks.call("growth.prepare_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -133,12 +141,13 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.account = account
 		player.inventory = new_inventory()
 		player.chart = maps.new_chart()
+		player.growth = Growth.new(experience.book)
 		player.vault = new_chest("domain.vault")
-		player.inventory.fill_with(_starter)
+		player.inventory.fill_with(starter_of(player))
 	players[id] = player
 	camps.link(player.account, id)
 	if player.is_dead_away:
-		player.inventory.fill_with(_starter)
+		player.inventory.fill_with(starter_of(player))
 	var spawn := _free_spawn(player.bound)
 	var s := combat.add_fighter(id, _def_of(player), spawn.origin, spawn.basis.get_euler().y)
 	if player.is_dead_away:
@@ -146,7 +155,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	elif player.left_as:
 		s.position = layout.arena.push_out(player.left_as.position, BodyZones.RADIUS, BodyZones.HEIGHT)
 		s.position.y = layout.arena.ground_height(s.position + Vector3.UP * 0.5)
-		for field: StringName in [&"yaw", &"health", &"stamina", &"wounds", &"fatigue_ticks", &"chill"]:
+		for field: StringName in [&"yaw", &"health", &"stamina", &"essence", &"cooldowns", &"wounds", &"fatigue_ticks", &"chill"]:
 			s.set(field, player.left_as.get(field))
 	player.is_dead_away = false
 	player.left_as = null
@@ -203,7 +212,11 @@ func find_account(account: String) -> WorldPlayer:
 func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, float] = {}) -> Array[CombatEvent]:
 	var people := _people()
 	var all_inputs := inputs.duplicate()
-	creatures.think(all_inputs, people)
+	# Dumanın içindeki görünmez; çağrılar da hedef olur.
+	var seen: Array[FighterState] = []
+	seen.assign((people + servants.states()).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
+	creatures.think(all_inputs, seen)
+	servants.think(all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
 	events.append_array(combat.step(all_inputs, seen_ticks))
@@ -211,7 +224,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	for event: CombatEvent in events:
 		if event.type == Type.HIT or event.type == Type.BLOCKED:
 			disturbed[event.target] = true
+	servants.after_step(events)
+	_tend_weapons(events)
 	_wear_down(events)
+	experience.step(self, events)
 	for id: int in players:
 		var input: CombatInput = inputs.get(id)
 		_interact(id, input.buttons if input else 0, disturbed.has(id), events)
@@ -265,6 +281,19 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return item != null and _use(id, bag_index)
 		Op.PATCH:
 			return item != null and _patch(id, bag_index, target)
+		Op.SPARE:
+			if combat.fighters[id].in_combat() or not player.inventory.wear_spare(bag_index):
+				return false
+			sync_gear(id)
+			return true
+		Op.PATH:
+			return _choose(id, Vector2i(target, 0))
+		Op.MASTERY:
+			return _choose(id, Vector2i(player.growth.path, target))
+		Op.SURPASS, Op.CRAFT_POINT:
+			return _spend_point(player, id, target, op == Op.CRAFT_POINT)
+		Op.FREE_SURPASS, Op.OATH:
+			return _free_points(player, id, op == Op.OATH)
 		Op.INVITE:
 			return _invite(id, target)
 		Op.EXPEL:
@@ -308,7 +337,7 @@ func give_starter(id: int) -> int:
 	for slot in worn.size():
 		if worn[slot] and worn[slot].is_starter and worn[slot].durability <= 0.0:
 			worn[slot] = null
-	var given := players[id].inventory.fill_with(_starter)
+	var given := players[id].inventory.fill_with(starter_of(players[id]))
 	sync_gear(id)
 	return given
 
@@ -351,6 +380,9 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach)
 	elif buttons & Press.RITUAL:
 		job = Interaction.for_ritual(s, layout)
+	elif player.preparing.x >= 0:
+		job.kind = Interaction.Kind.PREPARE
+		job.target = id
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		job = Interaction.for_interact(s, _scene)
@@ -367,6 +399,9 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		# İş yeri ve kamp iletiyle açılır (Op.OPEN).
 		job = Interaction.new()
 	if not _may_continue(id, job, is_disturbed):
+		if job.kind == Interaction.Kind.PREPARE:
+			player.preparing.x = -1
+			player.tell(WorldPlayer.Note.PREPARE_STOPPED)
 		job = Interaction.new()
 	if job.kind != player.job.kind or job.target != player.job.target:
 		s.channel_tick = 0
@@ -376,7 +411,9 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		s.channel_length = 0
 		return
 	if job.kind == Interaction.Kind.GATHER:
-		s.channel_length = nodes.gather_ticks(job.target, _find_tool(id, nodes.tool_for(job.target)) >= 0)
+		var skill := experience.book.by_key("gathering")
+		s.channel_length = roundi(nodes.gather_ticks(job.target, _find_tool(id, nodes.tool_for(job.target)) >= 0)
+				/ (1.0 + skill.haste * player.growth.effective_level(skill, experience.book)))
 	else:
 		s.channel_length = _job_ticks[job.kind]
 	if job.kind == Interaction.Kind.HELP:
@@ -399,7 +436,7 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 				Interaction.Kind.RITUAL:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
-		Interaction.Kind.SURVEY:
+		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE:
 			return not is_disturbed and not s.in_combat() and s.action == FighterState.Action.FREE \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SELF_HELP:
@@ -427,6 +464,8 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			_enter_domain(id, id)
 		Interaction.Kind.SURVEY:
 			_survey(id, job.target)
+		Interaction.Kind.PREPARE:
+			_take_up(id, players[id].preparing)
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
 			players[id].tell(WorldPlayer.Note.CAMP_FORCED)
@@ -531,6 +570,11 @@ func _use(id: int, bag_index: int) -> bool:
 	var item := players[id].inventory.in_bag(bag_index)
 	if item.def.pitches:
 		return _pitch(id, bag_index)
+	if item.def.is_arrow:
+		# Kullanmak, yaya takılacak oku seçer (9.32).
+		s.ammo = item.def.id
+		sync_gear(id)
+		return true
 	if item.def.potion:
 		if not Potions.start(players[id], s, item, combat.tick, _balance):
 			players[id].tell(WorldPlayer.Note.POTION_WAIT, item.def)
@@ -636,7 +680,7 @@ func _respawn_dead(events: Array[CombatEvent]) -> void:
 		player.respawn_ticks -= 1
 		if player.respawn_ticks > 0:
 			continue
-		player.inventory.fill_with(_starter)
+		player.inventory.fill_with(starter_of(player))
 		sync_gear(id)
 		var spawn := _free_spawn(player.bound)
 		combat.reset_fighter(id, spawn.origin, spawn.basis.get_euler().y)
@@ -676,6 +720,153 @@ func sync_gear(id: int) -> void:
 	player.is_changed = true
 	combat.change_def(id, _def_of(player))
 	combat.fighters[id].load = load_of(player.inventory)
+	_count_arrows(player, combat.fighters[id])
+	sync_growth(id)
+
+
+## Sınıfın, mastery'nin ve becerilerin etkisini savaşçıya yazar.
+func sync_growth(id: int) -> void:
+	var growth := players[id].growth
+	var s := combat.fighters[id]
+	s.path = growth.path
+	s.mastery = growth.mastery
+	s.edges = growth.edges(experience.book, combat.rules.book, combat.defs[id].weapon)
+	players[id].is_growth_changed = true
+
+
+## Ücretsiz takım; bazı sınıflar ek parça alır (B9 Ekipman kaybı).
+func starter_of(player: WorldPlayer) -> Array[ItemDef]:
+	var starter := _starter.duplicate()
+	var path := combat.rules.book.path_of(player.growth.path)
+	if path and path.starter:
+		starter.append(ItemCatalog.shared(_balance).by_key(path.starter))
+	return starter
+
+
+## Zanaatkârlık puanlarının rastlantıya kattığı pay (B8, B12).
+func craft_luck(id: int, trade: String) -> float:
+	var skill := experience.book.by_key(trade)
+	return players[id].growth.craft[skill.index] * experience.book.luck_per_point if skill else 0.0
+
+
+## Sınıf ve mastery: şehirde ve kendi alanında hemen, arazide hazırlıkla, savaşta hiç (9.16). İlk seçim her yerde hemen.
+func _choose(id: int, wanted: Vector2i) -> bool:
+	var player := players[id]
+	var s := combat.fighters[id]
+	var book := combat.rules.book
+	if s.in_combat() or s.action != FighterState.Action.FREE or book.path_of(wanted.x) == null \
+			or wanted == Vector2i(player.growth.path, player.growth.mastery):
+		return false
+	if wanted.y != 0 and not player.growth.is_mastery_open(experience.book, wanted.y, book):
+		player.tell(WorldPlayer.Note.MASTERY_CLOSED)
+		return false
+	if player.growth.path == 0 or is_in_town(s.position) or player.room >= 0:
+		_take_up(id, wanted)
+		return true
+	player.preparing = wanted
+	player.tell(WorldPlayer.Note.PREPARING)
+	return true
+
+
+func is_in_town(at: Vector3) -> bool:
+	return climate.is_sheltered(layout, at)
+
+
+func _take_up(id: int, wanted: Vector2i) -> void:
+	var player := players[id]
+	var s := combat.fighters[id]
+	var is_first := player.growth.path == 0
+	var is_path := wanted.x != player.growth.path
+	player.preparing.x = -1
+	player.growth.path = wanted.x
+	player.growth.mastery = wanted.y
+	sync_growth(id)
+	for slot: int in [AbilityBook.Slot.FIRST, AbilityBook.Slot.SECOND, AbilityBook.Slot.MASTERY]:
+		var ability := combat.rules.book.in_slot(s, combat.defs[id], slot)
+		# Değişim beklemeleri sıfırlamaz: yeni yetenek dolu bekleyişle gelir (9.14).
+		if ability and not is_first and (is_path or slot == AbilityBook.Slot.MASTERY):
+			s.cooldowns[slot] = maxi(s.cooldowns[slot], ability.cooldown)
+	if is_first:
+		player.inventory.fill_with(starter_of(player))
+		sync_gear(id)
+	player.tell(WorldPlayer.Note.PATH_SET if is_path else WorldPlayer.Note.MASTERY_SET, null, wanted.x if is_path else wanted.y)
+
+
+## Aşım puanı yalnızca doğal sınıra varmış beceriye, zanaatkârlık puanı mesleğe verilir (B8).
+func _spend_point(player: WorldPlayer, id: int, index: int, is_craft: bool) -> bool:
+	var book := experience.book
+	if index < 0 or index >= book.all.size() or is_craft and not book.all[index].is_trade:
+		return false
+	if (player.growth.free_craft(book, player.chart.xp) if is_craft else player.growth.free_surpass(book, player.chart.xp)) <= 0:
+		player.tell(WorldPlayer.Note.NO_POINTS)
+		return false
+	if is_craft:
+		player.growth.craft[index] += 1
+	elif player.growth.level(book.all[index], book) < book.cap:
+		player.tell(WorldPlayer.Note.NEEDS_CAP)
+		return false
+	else:
+		player.growth.surpass[index] += 1
+	sync_growth(id)
+	return true
+
+
+## Pahalı ritüel: nadir malzeme ve para karşılığı puanlar boşa çıkar (B8 Ustalık Yemini).
+func _free_points(player: WorldPlayer, id: int, is_craft: bool) -> bool:
+	var s := combat.fighters[id]
+	var points := player.growth.craft if is_craft else player.growth.surpass
+	var near_stone := player.room >= 0 or layout.bind_points.any(func(point: RegionLayout.BindPoint) -> bool:
+		return point.position.distance_to(s.position) < _station_reach)
+	if s.in_combat() or not near_stone:
+		player.tell(WorldPlayer.Note.NEEDS_STONE)
+		return false
+	if points.count(0) == points.size():
+		return false
+	var offering := ItemCatalog.shared(_balance).by_key(_balance.text("offering.item"))
+	var needed := int(_balance.num("offering.count"))
+	if player.inventory.count_of(offering) < needed or player.money < int(_balance.num("offering.money")):
+		player.tell(WorldPlayer.Note.NO_OFFERING, offering, needed)
+		return false
+	player.pay(int(_balance.num("offering.money")))
+	player.inventory.consume(offering, needed)
+	points.fill(0)
+	if is_craft:
+		player.growth.craft = points
+	else:
+		player.growth.surpass = points
+	sync_gear(id)
+	player.tell(WorldPlayer.Note.POINTS_FREED)
+	return true
+
+
+## Değişen silah seti, atılan ve saplanan oklar.
+func _tend_weapons(events: Array[CombatEvent]) -> void:
+	for event in events:
+		if event.type == Type.SWAPPED and players.has(event.source):
+			players[event.source].inventory.swap_weapons()
+			sync_gear(event.source)
+	var catalog := ItemCatalog.shared(_balance)
+	for spent in combat.spent_arrows:
+		if players.has(spent.x):
+			players[spent.x].inventory.consume(catalog.by_id(spent.y), 1)
+			sync_gear(spent.x)
+	combat.spent_arrows.clear()
+	for landed in combat.landed_arrows:
+		var at := landed.position
+		at.y = layout.arena.ground_height(at + Vector3.UP * 0.3)
+		objects.drop_arrow(catalog.by_id(landed.item), at, combat.tick)
+	combat.landed_arrows.clear()
+
+
+## Seçili ok bitince çantadaki ilk oka geçer; hiç yoksa ücretsiz kaba ok kalır.
+func _count_arrows(player: WorldPlayer, s: FighterState) -> void:
+	var catalog := ItemCatalog.shared(_balance)
+	var chosen := catalog.by_id(s.ammo)
+	if chosen == null or player.inventory.count_of(chosen) == 0:
+		var first := player.inventory.find_in_bag(func(item: Item) -> bool: return item.def.is_arrow)
+		chosen = player.inventory.bag[first].def if first >= 0 else null
+	s.ammo = chosen.id if chosen else 0
+	s.ammo_left = player.inventory.count_of(chosen) if chosen else 0
 
 
 func _wear_down(events: Array[CombatEvent]) -> void:

@@ -210,6 +210,7 @@ func _greet(peer: int, hello: Array) -> void:
 	session.heard_at = _now
 	var player := game.players[session.fighter_id]
 	player.is_changed = true
+	player.is_growth_changed = true
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
@@ -279,6 +280,12 @@ func _broadcast() -> void:
 			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
 				message.veins[site] = game.nodes.active[site]
 		message.tents = _near_tents(message.own.position)
+		for shot: Projectile in world.projectiles.values():
+			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(message.own.position) < _view_range:
+				message.shots.append(shot)
+		for field: Field in world.fields.values():
+			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range:
+				message.fields.append(field)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
 		_send_news(session)
 
@@ -296,6 +303,9 @@ func _send_news(session: Session) -> void:
 		session.has_chart = true
 		player.is_chart_changed = false
 		player.chart.news.clear()
+	if player.is_growth_changed:
+		player.is_growth_changed = false
+		_transport.send(session.peer, NetCodec.growth(player), true)
 	if player.is_stall_changed:
 		player.is_stall_changed = false
 		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)

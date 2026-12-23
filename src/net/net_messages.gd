@@ -50,6 +50,8 @@ class Snapshot:
 	var veins: Dictionary[int, ResourceNodes.Vein] = {}
 	## Görünen kamplar; sandığın içi gitmez.
 	var tents: Array[Campsites.Tent] = []
+	var shots: Array[Projectile] = []
+	var fields: Array[Field] = []
 
 
 ## İstemcinin isteği. item_id ve cell, bag_index'te gördüğü eşya ve karesidir; eşyayla ilgisiz işte 0'dır.
