@@ -43,6 +43,10 @@ func add_client(round_trip: float = 0.0, jitter: float = 0.0, loss: float = 0.0,
 	var link := hub.connect_client(100 + links.size())
 	var transport := BadLink.new(link, round_trip / 1000.0, jitter / 1000.0, loss / 100.0, link_seed + links.size())
 	var client := MatchClient.new(transport, balance, token)
+	# Yeni hesap karakterini hemen yaratır; adı istemci sırasındandır.
+	var sheet := CharacterSheet.new()
+	sheet.name = "Deneme " + char("A".unicode_at(0) + clients.size())
+	client.character_needed.connect(func(_problem: int) -> void: client.create(sheet))
 	links.append(link)
 	clients.append(client)
 	seen_events.append([])

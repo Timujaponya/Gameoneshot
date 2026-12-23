@@ -22,7 +22,8 @@ func _face(client: MatchClient, other: MatchClient) -> float:
 func _face_off(distance: float) -> void:
 	server.world.reset_fighter(clients[0].id, Vector3(0, 0, distance), 0.0)
 	server.world.reset_fighter(clients[1].id, Vector3.ZERO, PI)
-	run(60)
+	# Kötü hatta ikinci istemci önce katılabilir; doğduğu yöne değil rakibine baksın.
+	run(60, func(k: int) -> CombatInput: return command(0, Vector2.ZERO, 0.0 if k == 0 else PI))
 
 
 func test_two_clients_join_and_see_each_other() -> void:

@@ -1,0 +1,25 @@
+{
+  "character": {
+    "_kural": "B8 Tek karakter ve Karakter yaratımı (ÖNERİ, V-41, V-62). Ad uzunluğu harf sayısıdır. name_range: karakterin adı bu uzaklıktan sonra okunmaz, metre. create_wait_s: yaratım ekranında bundan uzun bekleyen bağlantı bırakılır. reserved: kimsenin alamayacağı adlar",
+    "name_min": 3,
+    "name_max": 16,
+    "name_range": 14.0,
+    "create_wait_s": 900.0,
+    "reserved": ["Oyuncu", "Muhafız", "Kutsal Muhafız", "Bekçi", "Kor Bekçi", "Yönetici", "Moderatör", "Sunucu", "Sistem", "Admin", "Yerleşim"]
+  },
+  "traits": {
+    "_kural": "B8 Karakter yaratımı: temel vücut tipleri, hazır yüzler ve sınırlı ince ayar. Yalnızca görünüştür; isabet kutusu, hız ve güç herkeste aynıdır. Seçenek ya ad ya da [ad, renk]. Kayıt sırayla yazılır: yeni seçenek sona eklenir",
+    "body": ["Orta", "İri", "İnce"],
+    "face": ["Köşeli", "Yuvarlak", "Uzun", "Çökük"],
+    "jaw": ["Çok dar", "Dar", "Orta", "Geniş", "Çok geniş"],
+    "nose": ["Çok küçük", "Küçük", "Orta", "Büyük", "Çok büyük"],
+    "brow": ["Çok yüksek", "Yüksek", "Orta", "Alçak", "Çatık"],
+    "hair": ["Kısa", "Kazınmış", "Uzun", "Topuz", "Tepeli", "Örgü"],
+    "hair_color": [["Kuzgun", "1b1a1d"], ["Koyu kahve", "3a271b"], ["Kestane", "5e3620"], ["Kızıl", "7d3218"], ["Saman", "a5834c"], ["Kül", "77726c"], ["Ak", "c9c5bb"]],
+    "beard": ["Yok", "Kirli", "Kısa", "Uzun", "Bıyık", "Keçi"],
+    "skin": [["Buğday", "a97f61"], ["Solgun", "c7a58c"], ["Kumral", "8c735f"], ["Esmer", "7d563c"], ["Tunç", "65422d"], ["Abanoz", "432c21"], ["Külrengi", "8a8580"]],
+    "eyes": [["Kahverengi", "4a2f1b"], ["Siyah", "15120f"], ["Mavi", "4a7399"], ["Yeşil", "56764a"], ["Gri", "848c90"], ["Kehribar", "a8742a"]],
+    "voice": ["Tok", "Derin", "Kısık", "İnce"],
+    "cloak": [["Pas", "6b3321"], ["Gece", "29425c"], ["Yosun", "3d5229"], ["Hardal", "5c4d1f"], ["Kül", "4c4b4b"], ["Şarap", "50202f"], ["Kemik", "857d6c"], ["Mor", "42304f"]]
+  }
+}

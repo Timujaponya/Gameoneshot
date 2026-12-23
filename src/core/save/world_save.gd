@@ -239,6 +239,9 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"growth": _write_growth(player.growth, world),
 		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout),
 	}
+	if player.sheet:
+		data.name = player.sheet.name
+		data.look = Array(player.sheet.look)
 	if player.left_as:
 		var s := player.left_as
 		data.state = {"at": _numbers(s.position), "yaw": s.yaw, "health": s.health, "stamina": s.stamina,
@@ -273,6 +276,12 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.depots[town] = world.new_chest("domain.depot")
 		_fill_chest(player.depots[town], data.depots[town], player, tick, catalog, world)
 	player.number = int(data.get("number", 0))
+	if data.has("name"):
+		# Sürüm 10 ve öncesinde ad yoktu; sahibi dönünce seçer.
+		player.sheet = CharacterSheet.new()
+		player.sheet.name = data.name
+		for i in mini(data.look.size(), player.sheet.look.size()):
+			player.sheet.look[i] = int(data.look[i])
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)

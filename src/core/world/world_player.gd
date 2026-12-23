@@ -50,6 +50,8 @@ class Parcel:
 var account := ""
 ## Dünyadaki herkesin birbirini tanıdığı kalıcı numara; bağlıyken savaşçı numarası da budur.
 var number := 0
+## Adı ve görünüşü (B8 Karakter yaratımı); v0.8 ve öncesinin karakterinde, sahibi dönüp seçene dek null.
+var sheet: CharacterSheet
 var inventory: Inventory
 ## Ölünce doğacağı RegionLayout.bind_points sırası (11.1).
 var bound := 0

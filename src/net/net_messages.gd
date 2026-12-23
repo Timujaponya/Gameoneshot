@@ -2,8 +2,8 @@ class_name NetMessages
 extends RefCounted
 ## Sunucu ile istemci arasında gidip gelen iletilerin içeriği. Baytlara NetCodec çevirir.
 
-## IN_USE: bu kimlikle bağlı ve konuşan başka bir istemci var.
-enum Reject { VERSION, FULL, IN_USE }
+## IN_USE: bu kimlikle bağlı ve konuşan başka bir istemci var. SLOW: karakter yaratımı çok uzadı.
+enum Reject { VERSION, FULL, IN_USE, SLOW }
 
 ## İstemcinin tek adımlık girdisi ve o adımda rakipleri hangi sunucu adımında gördüğü.
 class Command:

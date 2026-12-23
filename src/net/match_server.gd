@@ -39,6 +39,8 @@ var _now := 0.0
 var _map: RegionLayouts.Map
 var _zone := 0
 var _sessions: Array[Session] = []
+## Karakterini yaratmakta olan bağlantı -> başladığı an.
+var _newcomers: Dictionary[int, float] = {}
 var _same_party := false
 var _events: Array[NetMessages.NumberedEvent] = []
 var _event_number := 0
@@ -53,12 +55,16 @@ var _max_objects := 0
 var _camp_range := 0.0
 var _max_camps := 0
 var _building_range := 0.0
+var _create_wait_s := 0.0
+var _balance: Node
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
 func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone: String = "red",
 		same_party: bool = false, random_seed: int = 1, save: SaveFile = null) -> void:
 	_transport = transport
+	_balance = balance
+	_create_wait_s = balance.num("character.create_wait_s")
 	_map = map
 	_zone = RiskZones.KEYS.find(zone)
 	_same_party = same_party
@@ -105,6 +111,7 @@ func tick(now: float) -> void:
 	for event in tick_events:
 		_log(event)
 	_remove_lingering()
+	_drop_slow_newcomers()
 	if world.tick % _snapshot_every == 0:
 		_broadcast()
 	if world.tick % _save_ticks == 0:
@@ -138,6 +145,11 @@ func _receive(packet: NetTransport.Packet) -> void:
 		NetCodec.Kind.HELLO:
 			if session == null:
 				_greet(packet.peer, NetCodec.read_hello(packet.data))
+		NetCodec.Kind.CREATE:
+			if session == null and _newcomers.has(packet.peer):
+				var asked := NetCodec.read_create(packet.data)
+				if not asked.is_empty():
+					_create(packet.peer, asked[0], asked[1])
 		NetCodec.Kind.INPUT:
 			if session == null or session.packets >= PACKETS_PER_TICK:
 				return
@@ -193,7 +205,24 @@ func _greet(peer: int, hello: Array) -> void:
 	if hello.is_empty() or hello[0] != NetCodec.VERSION:
 		_transport.send(peer, NetCodec.reject(NetMessages.Reject.VERSION), true)
 		return
-	var session := _session_with_token(hello[1])
+	_admit(peer, hello[1], null)
+
+
+## Kural sunucudadır: ad başkasınınsa ya da görünüş geçersizse istemci yeniden seçer.
+func _create(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
+	var account := account_of(token)
+	if not Census.has_character(game, account):
+		var problem := Census.refusal(game, account, sheet, _balance)
+		if problem != CharacterSheet.Refusal.NONE:
+			_transport.send(peer, NetCodec.newcomer(problem), true)
+			return
+	_admit(peer, token, sheet)
+
+
+## Oyuncuyu dünyaya alır. sheet yalnızca karakteri olmayan hesapta kullanılır: karakter bir kez yaratılır (B8).
+func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
+	var account := account_of(token)
+	var session := _session_with_token(token)
 	if session and session.peer != 0 and _now - session.heard_at < _takeover_s:
 		_transport.send(peer, NetCodec.reject(NetMessages.Reject.IN_USE), true)
 		return
@@ -204,19 +233,28 @@ func _greet(peer: int, hello: Array) -> void:
 		session.commands = CommandQueue.new()
 		if old != 0:
 			_transport.drop(old)
-	elif _sessions.size() >= _max_players or _id_for(account_of(hello[1])) == 0:
+	elif _sessions.size() >= _max_players or _id_for(account) == 0:
 		_transport.send(peer, NetCodec.reject(NetMessages.Reject.FULL), true)
+		return
+	elif sheet == null and not Census.has_character(game, account):
+		if not _newcomers.has(peer):
+			_newcomers[peer] = _now
+		_transport.send(peer, NetCodec.newcomer(CharacterSheet.Refusal.NONE), true)
 		return
 	else:
 		session = Session.new()
 		session.peer = peer
 		# Tanınan anahtar önceki karakterini geri alır. Tanınmayan da kabul edilir: istemci aynı adresteki başka bir
 		# dünyaya girince eski dünyadaki karakterinin anahtarını yitirmesin.
-		session.token = hello[1] if not hello[1].is_empty() else Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
-		session.fighter_id = _id_for(account_of(session.token))
+		session.token = token
+		session.fighter_id = _id_for(account)
 		_sessions.append(session)
-		game.add_player(session.fighter_id, account_of(session.token))
+		game.add_player(session.fighter_id, account)
+		if game.players[session.fighter_id].sheet == null:
+			game.players[session.fighter_id].sheet = sheet
+			_introduce(game.players[session.fighter_id], peer)
 		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
+	_newcomers.erase(peer)
 	session.has_chart = false
 	session.buildings.clear()
 	session.last_event = _event_number
@@ -239,9 +277,27 @@ func _greet(peer: int, hello: Array) -> void:
 	welcome.day = game.climate.day
 	welcome.token = session.token
 	_transport.send(peer, NetCodec.welcome(welcome), true)
+	var known := Census.everyone(game).filter(func(one: WorldPlayer) -> bool: return one.sheet != null)
+	for i in range(0, known.size(), NetCodec.MAX_PEOPLE):
+		_transport.send(peer, NetCodec.people(known.slice(i, i + NetCodec.MAX_PEOPLE)), true)
+
+
+## Yeni karakteri, oynayan herkese tanıtır; kendisi herkesi karşılamayla birlikte öğrenir.
+func _introduce(player: WorldPlayer, peer: int) -> void:
+	for session in _sessions:
+		if session.peer != 0 and session.peer != peer:
+			_transport.send(session.peer, NetCodec.people([player]), true)
+
+
+func _drop_slow_newcomers() -> void:
+	for peer: int in _newcomers.keys():
+		if _now - _newcomers[peer] > _create_wait_s:
+			_newcomers.erase(peer)
+			_transport.send(peer, NetCodec.reject(NetMessages.Reject.SLOW), true)
 
 
 func _on_peer_left(peer: int) -> void:
+	_newcomers.erase(peer)
 	var session := _session_of(peer)
 	if session:
 		session.peer = 0
