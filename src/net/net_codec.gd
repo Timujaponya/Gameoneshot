@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 16
+const VERSION := 17
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -39,7 +39,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
 	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8, &"crew": As.U16,
-	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8,
+	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [

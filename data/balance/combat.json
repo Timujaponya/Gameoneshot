@@ -92,7 +92,7 @@
     "wood": { "slash": 0.8, "pierce": 1.2, "blunt": 0.9, "fire": 0.3, "cold": 1.0, "lightning": 0.7, "wind": 0.8, "essence": 0.6 }
   },
   "weapons": {
-    "_kural": "9.9, 9.10, 9.11, 9.24 (ÖNERİ). from/to: [yön°, eğim°, el yüksekliği m, el uzaklığı m]; yön + sol. cancel_*: evrenin oranı. skill: silahın kendi yuvasındaki yetenek (9.14). shot: çekilip bırakılan atış, speed [boş, tam çekiş] (9.30, 9.34). shield: pasifte yarıçap kadar yer mermiyi durdurur, block'ta arc_deg yayı korur (9.28). two_handed: öteki el dolu, expert_blow: zincirin sonu uzmana açık, clinch: kısa silahın boğuşmadaki darbesi (9.40, 9.44), small: çabuk ve görünmeden saklanır (9.47), throw: fırlatılınca (9.49). branch ve rock doğaçlamadır (9.50)",
+    "_kural": "9.9, 9.10, 9.11, 9.24 (ÖNERİ). from/to: [yön°, eğim°, el yüksekliği m, el uzaklığı m]; yön + sol. cancel_*: evrenin oranı. skill: silahın kendi yuvasındaki yetenek (9.14). shot: çekilip bırakılan atış, speed [boş, tam çekiş] (9.30, 9.34); load_s: arbaletin kurma aşamaları, loads_moving: yürürken kurulur (9.35, 9.36). shield: pasifte yarıçap kadar yer mermiyi durdurur, block'ta arc_deg yayı korur (9.28). two_handed: öteki el dolu, expert_blow: zincirin sonu uzmana açık, clinch: kısa silahın boğuşmadaki darbesi (9.40, 9.44), small: çabuk ve görünmeden saklanır (9.47), throw: fırlatılınca (9.49). branch ve rock doğaçlamadır (9.50)",
     "longsword": { "throw": {"type": "slash", "damage": 16, "penetration": 8, "poise_damage": 18, "knockback": 2.0, "stamina_cost": 18, "block_cost": 14, "speed": 13, "gravity": 11},
       "blade_length": 1.05,
       "blade_radius": 0.05,
@@ -142,7 +142,7 @@
       "light_chain": ["bash"],
       "heavy": "bash",
       "skill": "arrow_fan",
-      "shot": { "damage": 25, "penetration": 14, "poise_damage": 16, "knockback": 2.0, "block_cost": 14, "speed": [16, 34], "gravity": 7.0, "radius": 0.04, "life_s": 3.0 },
+      "shot": { "damage": 25, "penetration": 14, "poise_damage": 16, "knockback": 2.0, "block_cost": 14, "ammo": "arrow", "speed": [16, 34], "gravity": 7.0, "radius": 0.04, "life_s": 3.0 },
       "attacks": {
         "bash": {
           "windup_s": 0.28, "active_s": 0.12, "recovery_s": 0.4,
@@ -160,7 +160,7 @@
       "cancel_cost": 0.0,
       "light_chain": ["bash"],
       "heavy": "bash",
-      "shot": { "damage": 11, "penetration": 10, "poise_damage": 7, "knockback": 1.0, "block_cost": 8, "speed": [22, 24], "gravity": 3.0, "radius": 0.04, "life_s": 1.2 },
+      "shot": { "damage": 11, "penetration": 10, "poise_damage": 7, "knockback": 1.0, "block_cost": 8, "ammo": "arrow", "speed": [22, 24], "gravity": 3.0, "radius": 0.04, "life_s": 1.2 },
       "attacks": {
         "bash": {
           "windup_s": 0.28, "active_s": 0.12, "recovery_s": 0.4,
@@ -249,6 +249,18 @@
         "bash": {"windup_s": 0.24, "active_s": 0.1, "recovery_s": 0.34, "from": [-35, 30, 1.5, 0.25], "to": [5, -10, 1.35, 0.72], "type": "blunt", "damage": 12, "penetration": 4, "poise_damage": 16, "knockback": 1.8, "stamina_cost": 9, "block_cost": 10, "lunge": 0.35, "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45, "turn_windup": 280, "turn_active": 40, "turn_recovery": 180},
         "crush": {"windup_s": 0.5, "active_s": 0.12, "recovery_s": 0.5, "from": [-10, 60, 1.7, 0.2], "to": [2, -30, 1.2, 0.72], "type": "blunt", "damage": 20, "penetration": 8, "poise_damage": 34, "knockback": 2.6, "stamina_cost": 17, "block_cost": 20, "lunge": 0.5, "cancel_windup_until": 0.6, "cancel_recovery_from": 0.45, "turn_windup": 280, "turn_active": 40, "turn_recovery": 180}
       }
+    },
+    "light_crossbow": {
+      "two_handed": true, "blade_length": 0.6, "blade_radius": 0.06, "cancel_cost": 5.0, "light_chain": ["bash"], "heavy": "bash", "skill": "pinning_bolt",
+      "throw": {"type": "blunt", "damage": 7, "penetration": 0, "poise_damage": 12, "knockback": 1.4, "stamina_cost": 15, "block_cost": 8, "speed": 11, "gravity": 11},
+      "shot": {"damage": 30, "penetration": 24, "poise_damage": 20, "knockback": 2.0, "block_cost": 18, "ammo": "bolt", "load_s": [0.5, 0.55], "loads_moving": true, "speed": [40, 40], "gravity": 5.0, "radius": 0.04, "life_s": 2.5},
+      "attacks": { "bash": {"windup_s": 0.28, "active_s": 0.12, "recovery_s": 0.4, "from": [-60, 10, 1.25, 0.4], "to": [50, -5, 1.15, 0.45], "type": "blunt", "damage": 8, "penetration": 4, "poise_damage": 14, "knockback": 3.5, "stamina_cost": 10, "block_cost": 10, "lunge": 0.2, "cancel_windup_until": 0.6, "cancel_recovery_from": 0.5, "turn_windup": 260, "turn_active": 40, "turn_recovery": 160} }
+    },
+    "heavy_crossbow": {
+      "two_handed": true, "blade_length": 0.75, "blade_radius": 0.06, "cancel_cost": 5.0, "light_chain": ["bash"], "heavy": "bash", "skill": "pinning_bolt",
+      "throw": {"type": "blunt", "damage": 12, "penetration": 0, "poise_damage": 22, "knockback": 2.4, "stamina_cost": 24, "block_cost": 14, "speed": 8.5, "gravity": 12},
+      "shot": {"damage": 52, "penetration": 42, "poise_damage": 46, "knockback": 4.5, "block_cost": 38, "ammo": "bolt", "load_s": [0.8, 0.8, 0.7], "speed": [48, 48], "gravity": 4.5, "radius": 0.05, "life_s": 2.5},
+      "attacks": { "bash": {"windup_s": 0.36, "active_s": 0.12, "recovery_s": 0.5, "from": [-60, 10, 1.25, 0.4], "to": [50, -5, 1.15, 0.45], "type": "blunt", "damage": 12, "penetration": 4, "poise_damage": 22, "knockback": 3.5, "stamina_cost": 15, "block_cost": 10, "lunge": 0.2, "cancel_windup_until": 0.6, "cancel_recovery_from": 0.5, "turn_windup": 260, "turn_active": 40, "turn_recovery": 160} }
     },
     "claws": {
       "blade_length": 0.6,

@@ -19,6 +19,8 @@ const STRING_REACH := 0.62
 static func weapon(key: String) -> Node3D:
 	if key == "bow":
 		return bow()
+	if key.ends_with("crossbow"):
+		return crossbow(key == "heavy_crossbow")
 	if key == "branch":
 		var root := Node3D.new()
 		var stick := CylinderMesh.new()
@@ -42,6 +44,40 @@ static func weapon(key: String) -> Node3D:
 	if not FighterView.WEAPONS.has(key):
 		return null
 	return (FighterView.WEAPONS[key][0] as PackedScene).instantiate()
+
+
+## Geçici şekil (ASSETS_TODO.md): kundak -Z boyunca, kabza sıfırda, kollar yanlarda. cock() kirişi ve cıvatayı oynatır.
+static func crossbow(is_heavy: bool) -> Node3D:
+	var root := Node3D.new()
+	var size := 1.25 if is_heavy else 1.0
+	add_box(root, Vector3(0.055, 0.07, 0.78) * size, Vector3(0, 0, -0.14 * size), WOOD)
+	add_box(root, Vector3(0.05, 0.13, 0.16) * size, Vector3(0, -0.04, 0.22 * size), WOOD)
+	add_box(root, Vector3(0.1, 0.05, 0.05) * size, Vector3(0, 0.01, -0.5 * size), IRON)
+	for side: float in [-1.0, 1.0]:
+		var limb := add_box(root, Vector3(0.36, 0.035, 0.045) * size, Vector3(0.17 * side, 0.02, -0.46) * size, IRON if is_heavy else WOOD)
+		limb.rotation.y = -0.35 * side
+		add_box(root, Vector3(0.008, 0.008, 1.0), Vector3.ZERO, Color(0.8, 0.77, 0.68)).name = "Cord%d" % int(side)
+	var bolt := Node3D.new()
+	bolt.name = "Bolt"
+	bolt.add_child(ARROW.instantiate())
+	bolt.scale = Vector3.ONE * 0.6
+	root.add_child(bolt)
+	root.set_meta(&"size", size)
+	cock(root, 0.0, false)
+	return root
+
+
+static func cock(root: Node3D, part: float, has_bolt: bool) -> void:
+	var size: float = root.get_meta(&"size")
+	var nock := Vector3(0, 0.045, lerpf(-0.36, -0.08, part)) * size
+	for side: float in [-1.0, 1.0]:
+		var end := Vector3(0.33 * side, 0.02, -0.4) * size
+		var along := nock - end
+		(root.get_node("Cord%d" % int(side)) as Node3D).transform = Transform3D(
+				Basis.looking_at(along.normalized(), Vector3.UP) * Basis.from_scale(Vector3(1, 1, along.length())), (nock + end) * 0.5)
+	var bolt: Node3D = root.get_node("Bolt")
+	bolt.visible = has_bolt
+	bolt.position = nock + Vector3(0, 0.005, -0.21)
 
 
 ## Kabza ortada, kollar ∓Z boyunca, kiriş +Y tarafında. Kiriş ve ok çekişle oynadığı için modelde değil, buradadır.

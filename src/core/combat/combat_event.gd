@@ -23,6 +23,8 @@ enum Type {
 	GRABBED, RELEASED,
 	## Silahını fırlattı (item); target silahını düşürdü (9.45, 9.49).
 	THROWN, DISARMED,
+	## Arbaletin bir kurma aşaması bitti; zone tamamlanan sayıdır (9.36).
+	LOADED,
 }
 
 var type: Type

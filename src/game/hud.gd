@@ -226,12 +226,19 @@ func _show_status(s: FighterState, def: FighterDef, rules: CombatRules) -> void:
 		parts.append("odaklanıyor")
 	if def.shot:
 		var arrow := ItemCatalog.shared(Balance).by_id(s.ammo)
-		parts.append("%s: %d" % [arrow.name, s.ammo_left] if arrow and s.ammo_left > 0 else "Kaba ok (ücretsiz)")
+		parts.append("%s: %d" % [arrow.name, s.ammo_left] if arrow and s.ammo_left > 0
+				else ("Kaba ok (ücretsiz)" if def.ammo == "arrow" else "Kaba cıvata (ücretsiz)"))
+		if not def.load_ticks.is_empty():
+			parts.append("Kurulu" if Archery.is_loaded(s, def) else "Kurma %d/%d" % [s.loaded, def.load_ticks.size()])
 	_status.text = "   ".join(parts)
 	if s.action == FighterState.Action.DRAW:
 		_channel.visible = true
 		_channel.ghost = 0.0
-		_channel.update(Archery.draw_of(s, rules), 0.0)
+		_channel.update(Archery.power_of(s, def, rules), 0.0)
+	elif s.action == FighterState.Action.RELOAD:
+		_channel.visible = true
+		_channel.ghost = 0.0
+		_channel.update((s.loaded + float(s.action_tick) / s.action_length) / def.load_ticks.size(), 0.0)
 	elif s.action == FighterState.Action.CAST:
 		var ability := rules.book.by_id(s.cast_id)
 		_channel.visible = ability.cast != AbilityDef.Cast.INSTANT

@@ -69,6 +69,12 @@ var shot_speed := Vector2.ZERO
 var shot_gravity := 0.0
 var shot_radius := 0.0
 var shot_life := 0
+## Kurulan silahın aşama süreleri; yayda boş (9.36).
+var load_ticks: PackedInt32Array = []
+## Yürürken kurulabilir mi: hafif arbalet evet, ağır hayır (9.35).
+var loads_moving := false
+## Atılan mermi türü (ItemDef.ammo).
+var ammo := ""
 ## Kalkanın yarıçapı; kalkansızda 0 (9.28).
 var shield_radius := 0.0
 ## Block'un yarı yayı ve hasar azaltması; sıfırsa ortak değer.
@@ -232,6 +238,11 @@ func _load_shot(balance: Node, path: String, damage_factor: float) -> void:
 	shot_gravity = balance.num(path + "gravity")
 	shot_radius = balance.num(path + "radius")
 	shot_life = CombatRules.to_ticks(balance.num(path + "life_s"))
+	ammo = balance.text(path + "ammo")
+	if balance.has_value(path + "load_s"):
+		for seconds: float in balance.list(path + "load_s"):
+			load_ticks.append(CombatRules.to_ticks(seconds))
+		loads_moving = balance.has_value(path + "loads_moving")
 
 
 static func _material(balance: Node, name: String) -> Dictionary:

@@ -92,7 +92,7 @@ func test_landed_arrows_can_be_taken_back() -> void:
 	run(60, command(Press.LIGHT))
 	run(150)
 	check_eq(a.ammo_left, 2, "ok harcanmadı")
-	var found := world.objects.all.values().filter(func(o: WorldObject) -> bool: return o.items[0].def.is_arrow)
+	var found := world.objects.all.values().filter(func(o: WorldObject) -> bool: return o.items[0].def.is_ammo())
 	check_eq(found.size(), 1, "ok yerde yok")
 	place(A, found[0].position)
 	run(2, command(Press.INTERACT))

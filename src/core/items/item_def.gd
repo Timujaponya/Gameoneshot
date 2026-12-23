@@ -41,8 +41,12 @@ var warmth := 0.0
 var pitches := false
 ## Kullanınca kurulan kuşatma aracı (SiegeEngine.KEYS), yoksa boş (9.59).
 var engine := ""
-## Yayla atılır (9.32).
-var is_arrow := false
+## Hangi atışa takılır: "arrow" yaya, "bolt" arbalete (9.32); mermi değilse boş.
+var ammo := ""
+
+
+func is_ammo() -> bool:
+	return not ammo.is_empty()
 
 
 func is_wearable() -> bool:

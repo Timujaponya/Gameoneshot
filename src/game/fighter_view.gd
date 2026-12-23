@@ -68,6 +68,7 @@ var _arms: Array[MeshInstance3D] = []
 var _model_arms: Array[Array] = []
 var _sword := Node3D.new()
 var _bow: Node3D
+var _crossbow: Node3D
 var _shield: Node3D
 ## Boştaki elin yeri; yoksa kabzayı tutar.
 var _off_hand: Variant = null
@@ -358,6 +359,17 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 			blade = pose[1]
 			trailing = pose[2]
 			follow = 1.0 - exp(-35.0 * delta)
+		Action.DRAW, Action.LOOSE when _crossbow != null:
+			hand = Vector3(0.1, 1.34, -0.3)
+			blade = Vector3.FORWARD
+			_edge_normal = Vector3.UP
+			follow = 1.0 - exp(-25.0 * delta)
+		Action.RELOAD:
+			# Ucu yere dayalı, boştaki el kirişi yukarı çeker.
+			hand = Vector3(0.08, 0.95, -0.34)
+			blade = Vector3(0, -0.95, -0.3).normalized()
+			_edge_normal = Vector3.FORWARD
+			follow = 1.0 - exp(-20.0 * delta)
 		Action.DRAW, Action.LOOSE:
 			hand = Vector3(-0.08, 1.38, -0.55)
 			blade = Vector3(0.12, 1.0, 0.0).normalized()
@@ -438,6 +450,12 @@ func _pose_props(s: FighterState, rules: CombatRules) -> void:
 		WeaponProps.pull(_bow, draw, is_drawn)
 		if is_drawn:
 			_off_hand = _sword.transform * Vector3(0, 0.2 + 0.42 * draw, 0)
+	if _crossbow:
+		var part := s.loaded / float(def.load_ticks.size())
+		if s.action == Action.RELOAD:
+			part += float(s.action_tick) / s.action_length / def.load_ticks.size()
+		WeaponProps.cock(_crossbow, part, Archery.is_loaded(s, def))
+		_off_hand = _sword.transform * (Vector3(0, 0.04, lerpf(-0.36, -0.08, part)) if s.action == Action.RELOAD else Vector3(0, -0.04, -0.28))
 	if _shield:
 		var at := Vector3(-0.34, 1.12, -0.28)
 		if s.action == Action.BLOCK or s.action == Action.CAST:
@@ -697,6 +715,8 @@ func _build_weapon(def: FighterDef) -> void:
 		# Uç, isabet hesabındaki uçla aynı yerde durur.
 		model.scale = Vector3(1, 1, def.blade_length / float(WEAPONS[def.weapon][1]))
 	_sword.add_child(model)
+	if not def.load_ticks.is_empty():
+		_crossbow = model
 
 
 ## Yedekteki büyük silah sırtta görünür; küçüğü görünmez (9.47).

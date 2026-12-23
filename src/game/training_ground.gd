@@ -14,7 +14,7 @@ const MODES: Dictionary[StringName, DummyBrain.Mode] = {
 }
 const MODE_NAMES: Array[String] = ["F1 Dövüş", "F2 Durur", "F3 Bloklar", "F4 Düzenli saldırır"]
 ## Denenebilen silahlar: [elde, yedekte].
-const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["throwing_axe", "branch"], ["rock", ""], ["", "steel_sword"]]
+const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["throwing_axe", "branch"], ["light_crossbow", "heavy_crossbow"], ["rock", ""], ["", "steel_sword"]]
 
 var rules: CombatRules
 var world: CombatWorld

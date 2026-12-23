@@ -112,7 +112,16 @@ func reset_fighter(id: int, position: Vector3, yaw: float) -> void:
 
 
 ## Kuşanılan değişince: can ve durum korunur, zırh ve silah değerleri değişir.
+## Eldeki arbalet başka bir silahla değişince kurulu hâli kalkar; iki silahın yer değiştirmesi korur (9.35).
 func change_def(id: int, def: FighterDef) -> void:
+	var s := fighters[id]
+	var hand := Item.id_in(def.gear[ItemDef.Slot.WEAPON])
+	var spare := Item.id_in(def.gear[Inventory.SPARE])
+	var old_hand := Item.id_in(defs[id].gear[ItemDef.Slot.WEAPON])
+	var old_spare := Item.id_in(defs[id].gear[Inventory.SPARE])
+	if hand != old_spare or spare != old_hand:
+		s.loaded = s.loaded if hand == old_hand else 0
+		s.spare_loaded = s.spare_loaded if spare == old_spare else 0
 	defs[id] = def
 	fighters[id].gear = def.gear.duplicate()
 

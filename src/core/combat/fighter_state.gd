@@ -4,7 +4,7 @@ extends RefCounted
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
 enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
-enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD, THROW }
+enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD, THROW, RELOAD }
 
 const FIELDS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"stamina", &"poise_taken",
@@ -16,7 +16,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl",
+	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded",
 ]
 
 var id := 0
@@ -108,6 +108,9 @@ var struggle := 0.0
 var grip_wait := 0
 ## Yakın dövüş becerisinin işleyen seviyesi (9.40).
 var brawl := 0
+## Eldeki ve yedekteki arbaletin tamamlanan kurma aşaması; kesilse de durur (9.35, 9.36).
+var loaded := 0
+var spare_loaded := 0
 
 
 func to_array() -> Array:
