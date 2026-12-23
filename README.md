@@ -27,6 +27,16 @@ Bekçi bekler. Ek tuşlar: **E** yerdekini al, ruh bağı taşına bağlan, bas�
 **G** (basılı) yerdekini bitir, yerdeysen vazgeç; **I** çanta. Kırmızı daire yere inecek darbeyi gösterir, kaçışla çık.
 Ölünce çantan ve kuşandıklarının bir kısmı cesedinde kalır; üç dakika içinde dönüp alabilirsin, başkası da alabilir.
 
+### Üretim ve ticaret
+
+Kayanın dibindeki damarı, ağacın dibindeki kütüğü ve kanotunu **E** (basılı) ile topla. Külkapı'daki örs, tezgâh ve kazanın
+yanında **E** üretim ekranını açar; **C** sargı bezi gibi elde yapılanları gösterir. Ürettiğini **Tüccar Mera**'ya sat ya da
+**Pazar terminali**'nde fiyatını yazıp ilana koy. Yanındaki oyuncuyla **T** takas açar. **1** ve **2** iksir içirir.
+Çantada (**I**) eşyayı seçince yapabileceklerin altında yazar.
+
+Dünya ve karakterin bilgisayarında saklanır (`%APPDATA%\Godot\app_userdata\Gameoneshot`); oyunu kapatıp açınca kaldığın yerden
+sürer. Sıfırdan başlamak için o klasördeki `dunyalar` klasörünü sil.
+
 ### İki kişi
 
 1. Bir oyuncu **Sunucu kur ve oyna**'ya basar. Windows güvenlik duvarı sorarsa özel ağa izin verir.

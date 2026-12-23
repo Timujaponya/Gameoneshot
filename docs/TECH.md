@@ -58,6 +58,19 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Yaratık da oyuncu gibi `CombatInput` üretir (`CreatureBrain`), aynı savaş kurallarına uyar.
 - `ExplorerBot` bölgeyi oynayan deneme oyuncusudur (`--bot`).
 
+## Ekonomi ve kayıt (`src/core/economy/`, `src/core/save/`)
+
+- `Economy.act` bütün iş yeri isteklerinin tek kapısıdır: üretim, onarım, tüccar, pazar, takas, sigorta. İstek
+  `GameWorld.act(oyuncu, iş, çanta sırası, eşya, adet, hedef)` biçimindedir; eskimiş istek reddedilir.
+- Çantaya dokunan her iş `Inventory.copy()` üzerinde denenir, bütünü olursa `become()` ile yerine geçer. Yarım kalan iş
+  olmaz; eşya ve para bu yüzden çoğalmaz.
+- `WorldPlayer` oyuncunun kalıcı yanıdır; ayrılınca `GameWorld.away` içinde bekler, dönünce aynı nesneyle sürer.
+- `WorldSave` dünyayı sürüm numaralı sözlüğe çevirir, `SaveFile` yazar: önce `.yeni`, eski kayıt `.yedek`, sonra
+  yeniden adlandırma. Kayıt alanı değişince `WorldSave` sürümü artar.
+- Kayıt yeri `user://dunyalar/<ad>.json` (Windows'ta `%APPDATA%\Godot\app_userdata\Gameoneshot`). İstemcinin karakter
+  anahtarı aynı klasörde `kimlik.json`'dadır.
+- `TraderBot` toplayan, üreten ve satan deneme oyuncusudur (`--bot=trader`).
+
 ## Çevrimiçi (`src/net/`)
 
 - `MatchServer` ve `MatchClient` sahne bilmez, `NetTransport` üzerinden bayt alıp verir. Taşıyıcı ENet, bellek içi
@@ -72,7 +85,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir.
 - **Görüş:** istemciye 48 m içindeki savaşçılar ve 40 m içindeki en yakın 24 nesne gider. Çanta içeriği yalnızca
   sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
-- Oyuncu hesabı ve şifreleme yoktur; tanımadığın ağlara açık sunucu için uygun değildir.
+- İş yeri içeriği (`STALL`), takas (`TRADE`) ve haberler (`NOTES`) yalnızca ilgilisine, güvenilir paketle gider.
+- Parola ve şifreleme yoktur, karakter anahtarı açık gider; tanımadığın ağlara açık sunucu için uygun değildir.
 
 ## Bilinen sınırlar
 
