@@ -43,5 +43,12 @@
     "share": 25.0,
     "xp": [0, 0, 15, 40, 90],
     "zone_xp": { "green": 1.0, "yellow": 1.5, "red": 2.5, "black": 4.0 }
+  },
+  "domain": {
+    "_kural": "B7 Inner Domain, 10.36 (ÖNERİ, AÇIK kapsam V-53). ritual_s: vahşi doğada kesilebilir giriş ritüeli; yerleşimdeki kapı beklemez. company_range: sahibiyle birlikte giren davetlinin uzaklığı. vault: kişisel depo; depot: şehir bankası ve ileri karakol deposu",
+    "ritual_s": 12.0,
+    "company_range": 4.0,
+    "vault": [10, 10],
+    "depot": [8, 6]
   }
 }

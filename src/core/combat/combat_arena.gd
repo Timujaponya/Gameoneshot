@@ -4,6 +4,9 @@ extends RefCounted
 ## kullanılır; sunucu, istemci tahmini ve testler aynı sonucu alır (TECH.md).
 
 const STEP_HEIGHT := 0.3
+const ROOM_HALF := 8.0
+## Odalar sınırdan en az bu kadar uzaktadır.
+const ROOM_GAP := 200.0
 
 class Box:
 	var center: Vector3
@@ -25,6 +28,8 @@ class Box:
 var boxes: Array[Box] = []
 ## Alanın yarı kenarı; dışına çıkılamaz.
 var half_extent := 30.0
+## Alanın çok uzağındaki kapalı odaların ortaları (Inner Domain); zeminleri düzdür.
+var rooms: Array[Vector3] = []
 ## Yoksa zemin düzdür.
 var terrain: Terrain
 
@@ -56,7 +61,21 @@ func add_on_ground(x: float, z: float, size: Vector3, yaw: float = 0.0, look: St
 
 
 func base_height(x: float, z: float) -> float:
-	return terrain.height(x, z) if terrain else 0.0
+	return terrain.height(x, z) if terrain and not is_in_room(Vector3(x, 0, z)) else 0.0
+
+
+func is_in_room(point: Vector3) -> bool:
+	return not rooms.is_empty() and point.x > half_extent + ROOM_GAP
+
+
+func room_at(point: Vector3) -> int:
+	if not is_in_room(point):
+		return -1
+	var best := 0
+	for i in rooms.size():
+		if rooms[i].distance_squared_to(point) < rooms[best].distance_squared_to(point):
+			best = i
+	return best
 
 
 ## Verilen noktada, ayakların basabileceği en yüksek zemin.
@@ -93,6 +112,11 @@ func push_out(point: Vector3, radius: float, height: float) -> Vector3:
 			flat = nearest + offset.normalized() * radius
 		var moved := Vector3(flat.x, local.y, flat.y).rotated(Vector3.UP, box.yaw) + box.center
 		point = Vector3(moved.x, point.y, moved.z)
+	var room := room_at(point)
+	if room >= 0:
+		var inside := ROOM_HALF - radius
+		return Vector3(clampf(point.x, rooms[room].x - inside, rooms[room].x + inside), point.y,
+				clampf(point.z, rooms[room].z - inside, rooms[room].z + inside))
 	var limit := half_extent - radius
 	return Vector3(clampf(point.x, -limit, limit), point.y, clampf(point.z, -limit, limit))
 

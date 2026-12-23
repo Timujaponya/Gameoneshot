@@ -43,12 +43,20 @@ const TEXTS: Dictionary[int, String] = {
 	Note.CAMP_FORCED: "Kilit kırıldı, sandık açık",
 	Note.CAMP_NOT_EMPTY: "Önce sandığı boşalt",
 	Note.CHEST_FULL: "Sandıkta yer yok",
+	Note.CHEST_LOCKED: "Bu depo yalnızca sahibine açılır",
 	Note.NO_FUEL: "Ateş için kereste gerekiyor",
 	Note.FIRE_FULL: "Ateş şimdilik daha fazla odun almaz",
 	Note.PLACE_REACHED: "Keşfettin: {place}, {amount} XP",
 	Note.PLACE_RESEARCHED: "Araştırdın: {place}, {amount} XP. M: harita",
 	Note.SECRET_FOUND: "{place} sırrını verdi, {amount} XP",
 	Note.FIRST_FOUND: "Dünyada ilk kez araştırıldı: {place}",
+	Note.DOMAIN_INVITED: "Oyuncu {amount} seni Inner Domain'ine davet etti",
+	Note.DOMAIN_INVITE_SENT: "Davet ettin: oyuncu {amount}. Yanındayken girersen o da girer",
+	Note.DOMAIN_INVITE_ENDED: "Davet bitti: oyuncu {amount}",
+	Note.DOMAIN_ENTERED: "Inner Domain. Burada kimse sana zarar veremez",
+	Note.DOMAIN_LEFT: "Girdiğin yere döndün",
+	Note.DOMAIN_NONE_FREE: "Bu alana şu an girilemiyor",
+	Note.DOMAIN_KEEP: "Burada yere eşya bırakılmaz, depoya koy",
 }
 
 

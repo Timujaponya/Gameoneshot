@@ -24,7 +24,7 @@ const COLORS: Dictionary[String, Color] = {
 	"pillar": Color(0.34, 0.34, 0.35),
 	"forge": Color(0.24, 0.23, 0.23), "bench": Color(0.3, 0.21, 0.13), "cauldron": Color(0.17, 0.17, 0.18),
 	"merchant": Color(0.28, 0.2, 0.13), "terminal": Color(0.2, 0.23, 0.28),
-	"bind": Color(0.2, 0.25, 0.3), "border": Color(0.16, 0.16, 0.17),
+	"bind": Color(0.2, 0.25, 0.3), "chest": Color(0.24, 0.17, 0.11), "gate": Color(0.22, 0.2, 0.27), "border": Color(0.16, 0.16, 0.17),
 }
 
 ## Ağaç ve kayalar bu genişlikte parçalar hâlinde topluca çizilir; uzak parça hiç çizilmez.
@@ -60,6 +60,8 @@ func build(layout: RegionLayout) -> void:
 		else:
 			_build_box(box)
 	_plant_crowds()
+	for room in layout.rooms:
+		_build_room(room)
 	for station in layout.stations:
 		_add_sign(station)
 	for place in layout.places:
@@ -142,6 +144,22 @@ func _build_box(box: CombatArena.Box) -> void:
 			head.height = 0.33
 			_add(holder, head, Vector3(0, ground + 1.68, 0.85), Color(0.55, 0.43, 0.35))
 			_add_light(box.center + Vector3.UP * 1.0, Color(1.0, 0.7, 0.4), 1.6, 7.0)
+		"vault", "depot":
+			_add(holder, _box(Vector3(box.size.x, 0.75, box.size.z)), Vector3(0, ground + 0.38, 0), COLORS["chest"])
+			_add(holder, _box(Vector3(box.size.x + 0.08, 0.22, box.size.z + 0.08)), Vector3(0, ground + 0.84, 0), COLORS["chest"].lightened(0.1))
+			for side: float in [-0.32, 0.32]:
+				_add(holder, _box(Vector3(0.1, 1.0, box.size.z + 0.12)), Vector3(side * box.size.x, ground + 0.5, 0), Color(0.36, 0.32, 0.26))
+			_add_light(box.center + Vector3.UP * 1.0, Color(0.95, 0.75, 0.45), 1.2, 6.0)
+		"gate", "door":
+			for side: float in [-1.0, 1.0]:
+				_add(holder, _box(Vector3(0.35, box.size.y, box.size.z)), Vector3(side * (box.size.x * 0.5 - 0.17), 0, 0), COLORS["gate"])
+			_add(holder, _box(Vector3(box.size.x + 0.3, 0.4, box.size.z + 0.1)), Vector3(0, box.size.y * 0.5, 0), COLORS["gate"].lightened(0.08))
+			var veil := StandardMaterial3D.new()
+			veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			veil.albedo_color = Color(0.55, 0.5, 0.85, 0.55)
+			_add(holder, _box(Vector3(box.size.x - 0.7, box.size.y - 0.4, 0.06)), Vector3.ZERO, Color.WHITE).material_override = veil
+			_add_light(box.center + Vector3.UP * 0.5, Color(0.6, 0.55, 0.95), 1.8, 7.0)
 		"terminal":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["terminal"])
 			var glyph := StandardMaterial3D.new()
@@ -283,6 +301,20 @@ func _ground_color(x: float, z: float) -> Color:
 	for offset: Vector2 in [Vector2(-7, -7), Vector2(7, -7), Vector2(-7, 7), Vector2(7, 7)]:
 		color += BIOMES[_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y))][0] * 0.25
 	return color
+
+
+## Inner Domain odası: boşlukta yüzen taş bir ada (B7). Geçici şekildir.
+func _build_room(center: Vector3) -> void:
+	var half := CombatArena.ROOM_HALF
+	_add(self, _box(Vector3(half * 2.0 + 0.6, 1.0, half * 2.0 + 0.6)), center + Vector3.DOWN * 0.5, Color(0.2, 0.2, 0.24))
+	_add(self, _box(Vector3(half * 1.2, 0.02, half * 1.2)), center + Vector3.UP * 0.01, Color(0.27, 0.23, 0.3))
+	for i in 12:
+		var angle := TAU * i / 12.0
+		var shard := PrismMesh.new()
+		shard.size = Vector3(0.6, 1.4 + 0.8 * absf(sin(i * 2.1)), 0.5)
+		var at := center + Vector3(cos(angle), 0, sin(angle)) * (half * 1.5) + Vector3.UP * (0.4 + sin(i * 1.7))
+		_add(self, shard, at, Color(0.34, 0.28, 0.46)).rotation = Vector3(0.2 * sin(i), angle, 0.2 * cos(i))
+	_add_light(center + Vector3.UP * 4.5, Color(0.72, 0.7, 0.95), 2.2, 16.0)
 
 
 func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:

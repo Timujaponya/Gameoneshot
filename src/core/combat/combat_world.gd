@@ -166,8 +166,10 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 	return events
 
 
-## Saldıranın hasarının hedefe işleyen payı: parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
+## Saldıranın hasarının hedefe işleyen payı: Inner Domain'de 0 (B7), parti dışına 1, partidekine bölgenin çarpanı (B4 Dost ateşi).
 func damage_share(attacker_id: int, target_id: int) -> float:
+	if arena.is_in_room(fighters[target_id].position):
+		return 0.0
 	var party: int = parties.get(attacker_id, 0)
 	if party < 0 and party == parties.get(target_id, 0):
 		return 0.0

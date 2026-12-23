@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
 
-const VERSION := 7
+const VERSION := 8
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -14,7 +14,7 @@ const MAX_LISTINGS := 200
 const COMMAND_SIZE := 12
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
-const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH
+const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL
 
 ## FighterState.FIELDS'in her biri için biçim. Kendi karakteri için hepsi gider.
 const OWN: Dictionary[StringName, As] = {
@@ -299,6 +299,19 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			out.put_u16(clampi(ceili((parcel.ready_tick - tick) * CombatRules.DT), 0, 65535))
 		for item in player.inventory.worn:
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
+	elif kind == "vault" or kind == "depot":
+		_put_items(out, Economy.chest_of(player, world).bag)
+	elif kind == "gate" or kind == "door":
+		var id: int = world.players.find_key(player)
+		var people := world.domains.open_to(id, world.players)
+		if kind == "door":
+			var room := layout.stations[player.open_station].room
+			out.put_u8(int(world.domains.owners[room] == id))
+			people = world.domains.people_in(room, world.players)
+			people.remove_at(people.find(id))
+		out.put_u8(people.size())
+		for other in people:
+			out.put_u16(other)
 	return out.data_array
 
 
@@ -346,6 +359,13 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 			message.parcels.append(item)
 		for slot in Inventory.SLOTS:
 			message.insurance_fees.append(reader.u32())
+	elif message.kind == "vault" or message.kind == "depot":
+		if not _read_items(reader, catalog, message.chest):
+			return null
+	elif message.kind == "gate" or message.kind == "door":
+		message.is_owner = message.kind == "door" and reader.u8() != 0
+		for i in reader.u8():
+			message.people.append(reader.u16())
 	return message if reader.is_done() else null
 
 

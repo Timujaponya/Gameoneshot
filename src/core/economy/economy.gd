@@ -93,6 +93,10 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 				return true
 			if target < 0 or target >= world.layout.stations.size() or not _is_at(world, id, target):
 				return false
+			var station := world.layout.stations[target]
+			if station.kind == "vault" and world.domains.owners[station.room] != id:
+				player.tell(Note.CHEST_LOCKED)
+				return false
 			player.open_station = target
 			player.open_tent = 0
 			player.is_stall_changed = true
@@ -345,8 +349,22 @@ func _collect(world: GameWorld, id: int, index: int) -> bool:
 
 ## Açık sandığın içi; sandık açık değilse null. Dövüşürken sandık karıştırılmaz.
 func _open_chest(world: GameWorld, id: int) -> Inventory:
+	if world.combat.fighters[id].in_combat():
+		return null
 	var tent := _open_tent(world, id)
-	return tent.chest if tent and not world.combat.fighters[id].in_combat() else null
+	return tent.chest if tent else chest_of(world.players[id], world)
+
+
+## Açık iş yeri kişisel bir depoysa içi (B7 güvenli depo, B17 banka); değilse null.
+static func chest_of(player: WorldPlayer, world: GameWorld) -> Inventory:
+	if player.open_station < 0:
+		return null
+	var station := world.layout.stations[player.open_station]
+	if station.kind == "vault":
+		return player.vault
+	if station.kind == "depot":
+		return player.depots.get_or_add(station.town, world.new_chest("domain.depot"))
+	return null
 
 
 func _store(world: GameWorld, id: int, index: int, amount: int) -> bool:
@@ -420,6 +438,8 @@ func _is_by_tent(world: GameWorld, id: int, tent: Campsites.Tent) -> bool:
 
 func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
 	for player: WorldPlayer in world.players.values():
+		if player.open_station >= 0 and chest_of(player, world) == chest:
+			player.is_stall_changed = true
 		if player.open_tent != 0 and world.camps.all.has(player.open_tent) and world.camps.all[player.open_tent].chest == chest:
 			player.is_stall_changed = true
 

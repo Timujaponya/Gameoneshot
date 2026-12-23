@@ -2,7 +2,7 @@ class_name Interaction
 extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
-enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY }
+enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -78,6 +78,13 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 				and Vector2(me.position.x - spot.x, me.position.z - spot.z).length() < range:
 			return _create(Kind.SURVEY, i)
 	return Interaction.new()
+
+
+## Vahşi doğadan kendi alanına giriş ritüeli (B7). Savaşta ve odanın içinde yapılmaz.
+static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
+	if me.is_down() or me.in_combat() or layout.rooms.is_empty() or layout.arena.is_in_room(me.position):
+		return Interaction.new()
+	return _create(Kind.RITUAL, me.id)
 
 
 ## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek, yerdeyken vazgeçmek (B9 Düşme ve yara).

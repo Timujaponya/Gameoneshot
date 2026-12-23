@@ -23,6 +23,8 @@ enum Op {
 	STORE, FETCH,
 	## Açık kampta: ateşe odun at; topla.
 	FUEL, PACK,
+	## target: oyuncu, yakındakini alana davet et ya da daveti geri al; konuğu çıkar; target: alanın sahibi, 0 kendisi; -.
+	INVITE, EXPEL, ENTER, LEAVE,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -43,6 +45,7 @@ var economy: Economy
 var climate: Climate
 var camps: Campsites
 var maps: Cartography
+var domains: Domains
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -62,10 +65,14 @@ var _rest_wounds := 0.0
 var _rest_fatigue := 0.0
 var _job_ticks: Dictionary[Interaction.Kind, int] = {}
 var _help_heavy_ticks := 0
+var _invite_range := 0.0
+var _station_reach := 0.0
 ## Adımlar arasında, iletiyle olan şeyler.
 var _queued: Array[CombatEvent] = []
 
 const REST_RANGE := 7.0
+const GATE: Array[String] = ["gate"]
+const DOOR: Array[String] = ["door"]
 
 
 ## zone: tek bölgeli haritanın B17 risk bölgesi; dilimli dünya kendi bölgelerini kullanır.
@@ -83,6 +90,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	climate = Climate.new(balance)
 	camps = Campsites.new(balance)
 	maps = Cartography.new(balance, region, risk)
+	domains = Domains.new(balance, region)
+	_invite_range = balance.num("trade.range")
+	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
 	_scene.defs = combat.defs
 	_scene.objects = objects.all
@@ -109,6 +119,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.GIVE_UP: ticks.call("downed.give_up_s"),
 		Interaction.Kind.FORCE: ticks.call("camp.force_s"),
 		Interaction.Kind.SURVEY: ticks.call("exploration.research_s"),
+		Interaction.Kind.RITUAL: ticks.call("domain.ritual_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -122,6 +133,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.account = account
 		player.inventory = new_inventory()
 		player.chart = maps.new_chart()
+		player.vault = new_chest("domain.vault")
 		player.inventory.fill_with(_starter)
 	players[id] = player
 	camps.link(player.account, id)
@@ -152,6 +164,10 @@ func remove_player(id: int) -> void:
 		_queued.append(combat.kill(id, -1))
 		_die(id)
 	economy.leave(self, id)
+	domains.leave(id, self)
+	for other: WorldPlayer in players.values():
+		other.guests.erase(id)
+	player.guests.clear()
 	if player.drink:
 		Potions.stop(player, combat.fighters[id])
 	remember_fighter(id)
@@ -171,6 +187,10 @@ func remove_player(id: int) -> void:
 func remember_fighter(id: int) -> void:
 	players[id].is_dead_away = combat.fighters[id].is_down()
 	players[id].left_as = null if players[id].is_dead_away else combat.fighters[id].copy()
+	if players[id].room >= 0:
+		# Inner Domain'den çıkan girdiği yere döner (10.36).
+		players[id].left_as.position = players[id].outside
+		players[id].left_as.yaw = players[id].outside_yaw
 
 
 func find_account(account: String) -> WorldPlayer:
@@ -245,6 +265,19 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return item != null and _use(id, bag_index)
 		Op.PATCH:
 			return item != null and _patch(id, bag_index, target)
+		Op.INVITE:
+			return _invite(id, target)
+		Op.EXPEL:
+			return _expel(id, target)
+		Op.ENTER:
+			return layout.station_near(combat.fighters[id].position, _station_reach, GATE) >= 0 \
+					and _enter_domain(id, target if target != 0 else id)
+		Op.LEAVE:
+			if player.room < 0 or layout.station_near(combat.fighters[id].position, _station_reach, DOOR) < 0:
+				return false
+			domains.leave(id, self)
+			player.tell(WorldPlayer.Note.DOMAIN_LEFT)
+			return true
 	return economy.act(self, id, op, bag_index, amount, target)
 
 
@@ -280,6 +313,12 @@ func give_starter(id: int) -> int:
 	return given
 
 
+## path: denge dosyasındaki [en, boy].
+func new_chest(path: String) -> Inventory:
+	var grid: Array = _balance.list(path)
+	return Inventory.new(Vector2i(grid[0], grid[1]))
+
+
 func new_inventory() -> Inventory:
 	return Inventory.new(_bag_grid)
 
@@ -310,6 +349,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	var job := Interaction.new()
 	if buttons & Press.FINISH:
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach)
+	elif buttons & Press.RITUAL:
+		job = Interaction.for_ritual(s, layout)
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		job = Interaction.for_interact(s, _scene)
@@ -354,7 +395,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	var s := combat.fighters[id]
 	match job.kind:
-		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE:
+		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
+				Interaction.Kind.RITUAL:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY:
@@ -381,11 +423,50 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			events.append(combat.kill(job.target, id))
 		Interaction.Kind.GATHER:
 			_gather(id, job.target, events)
+		Interaction.Kind.RITUAL:
+			_enter_domain(id, id)
 		Interaction.Kind.SURVEY:
 			_survey(id, job.target)
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
 			players[id].tell(WorldPlayer.Note.CAMP_FORCED)
+
+
+func _enter_domain(id: int, owner_id: int) -> bool:
+	if players[id].room >= 0 or not Domains.may_travel(combat.fighters[id]):
+		return false
+	if not domains.enter(id, owner_id, self):
+		players[id].tell(WorldPlayer.Note.DOMAIN_NONE_FREE)
+		return false
+	for inside in domains.people_in(players[id].room, players):
+		if inside == id or owner_id == id:
+			players[inside].tell(WorldPlayer.Note.DOMAIN_ENTERED)
+	return true
+
+
+## Davet karşı karşıya verilir; ikinci kez istenince geri alınır.
+func _invite(id: int, other: int) -> bool:
+	if other == id or not players.has(other) or layout.rooms.is_empty() \
+			or combat.fighters[id].position.distance_to(combat.fighters[other].position) > _invite_range:
+		return false
+	if players[id].guests.has(other):
+		return _expel(id, other)
+	players[id].guests[other] = true
+	players[id].tell(WorldPlayer.Note.DOMAIN_INVITE_SENT, null, other)
+	players[other].tell(WorldPlayer.Note.DOMAIN_INVITED, null, id)
+	return true
+
+
+## Daveti kaldırır; konuk içerideyse girdiği yere döner.
+func _expel(id: int, other: int) -> bool:
+	if not players[id].guests.erase(other):
+		return false
+	players[id].tell(WorldPlayer.Note.DOMAIN_INVITE_ENDED, null, other)
+	if players[other].room >= 0 and domains.owners[players[other].room] == id:
+		domains.leave(other, self)
+		players[other].tell(WorldPlayer.Note.DOMAIN_LEFT)
+	players[id].is_stall_changed = true
+	return true
 
 
 ## Yakındaki parti üyeleri ortak araştırmadan yararlanır (10.21). İlk keşif herkese duyurulur (10.22, 10.23).
@@ -432,6 +513,10 @@ func _loot(id: int, object: WorldObject, events: Array[CombatEvent]) -> void:
 
 func _drop(id: int, bag_index: int, amount: int) -> bool:
 	var s := combat.fighters[id]
+	if players[id].room >= 0:
+		# Oda sahibiyle birlikte kapanır; yerde kalan kaybolurdu.
+		players[id].tell(WorldPlayer.Note.DOMAIN_KEEP)
+		return false
 	var item := players[id].inventory.remove_from_bag(bag_index, amount)
 	if item == null:
 		return false

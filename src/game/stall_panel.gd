@@ -54,6 +54,14 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_terminal()
 		"camp":
 			_show_camp()
+		"vault":
+			_show_chest("Yalnızca sana açılır, ölünce kaybolmaz")
+		"depot":
+			_show_chest("Bu yerleşimdeki eşyaların")
+		"gate":
+			_show_gate()
+		"door":
+			_show_door()
 		_:
 			_show_recipes()
 
@@ -102,6 +110,21 @@ func _show_camp() -> void:
 	_show_chest("Sandık")
 	UiKit.label(_rows, "Temel üretim", UiKit.TITLE)
 	_show_recipes()
+
+
+func _show_gate() -> void:
+	UiKit.row_label(_rows, "Kendi cep evrenin: güvenli depo ve üretim. Çıkınca buraya dönersin.", UiKit.DIM)
+	_ask_button(_rows, "Inner Domain'ine gir", Op.ENTER, 0, 0)
+	for owner_id in stall.people:
+		_ask_button(_rows, "Oyuncu %d davet etti: gir" % owner_id, Op.ENTER, 0, owner_id)
+
+
+func _show_door() -> void:
+	_ask_button(_rows, "Çık", Op.LEAVE, 0, 0)
+	UiKit.row_label(_rows, "Çıkınca alan kapanır, konukların da girdikleri yere döner." if stall.is_owner else "Girdiğin yere dönersin.", UiKit.DIM)
+	for other in stall.people:
+		if stall.is_owner:
+			_ask_button(_rows, "Oyuncu %d: çıkar" % other, Op.EXPEL, 0, other)
 
 
 func _show_chest(title: String) -> void:

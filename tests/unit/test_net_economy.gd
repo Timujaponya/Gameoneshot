@@ -23,7 +23,7 @@ func _open_vale() -> void:
 
 func _put_at(client: MatchClient, kind: String, side: float = 0.0) -> void:
 	for station in server.game.layout.stations:
-		if station.kind == kind:
+		if station.kind == kind and station.room < 0:
 			var to_center := (server.game.layout.bind_points[0].position - station.position).normalized()
 			var at := station.position + to_center * 1.6 + to_center.cross(Vector3.UP) * side
 			at.y = server.world.arena.ground_height(at + Vector3.UP * 0.5)
@@ -141,3 +141,28 @@ func test_second_window_with_same_identity_waits() -> void:
 	second.rejected.connect(func(reason: int) -> void: reasons.append(reason))
 	run(30)
 	check_eq([reasons, server.player_count(), first.phase], [[int(NetMessages.Reject.IN_USE)], 1, MatchClient.Phase.PLAYING], "bağlı oyuncu atıldı")
+
+
+## Inner Domain'e giriş ve çıkış kötü hatta da iki tarafta aynı yeri gösterir (B7, 10.36).
+func test_inner_domain_round_trip_over_a_bad_link() -> void:
+	var owner := add_client(120.0, 20.0, 3.0)
+	var guest := add_client(120.0, 20.0, 3.0)
+	run(90)
+	_put_at(owner, "gate", -0.5)
+	_put_at(guest, "gate", 0.5)
+	run(40)
+	var door := real(owner).position
+	owner.request(Op.INVITE, -1, 0, guest.id)
+	owner.request(Op.ENTER)
+	run(60)
+	check(owner.layout.arena.is_in_room(owner.shown[owner.id].position), "sahibi kendini içeride görmüyor")
+	check(guest.shown.has(owner.id) and guest.layout.arena.is_in_room(guest.shown[owner.id].position), "konuk sahibini yanında görmüyor")
+	check(owner.shown[owner.id].position.distance_to(real(owner).position) < 0.3, "yer uyuşmuyor")
+	for station in server.game.layout.stations:
+		if station.kind == "door" and station.room == server.game.players[owner.id].room:
+			real(owner).position = station.position + Vector3(0, 0, -1.4)
+	run(40)
+	owner.request(Op.LEAVE)
+	run(60)
+	check(owner.shown[owner.id].position.distance_to(door) < 0.3, "sahibi kapıya dönmedi")
+	check(not guest.layout.arena.is_in_room(guest.shown[guest.id].position), "konuk içeride kaldı")

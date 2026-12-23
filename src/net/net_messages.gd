@@ -107,7 +107,10 @@ class Stall:
 	var parcel_stations: PackedInt32Array = []
 	## Kuşanma yuvası başına sigorta ücreti.
 	var insurance_fees: PackedInt32Array = []
+	## Kamp, kişisel depo ve bankanın içi.
 	var chest: Array[Item] = []
+	## "gate": alanına girilebilecek oyuncular; "door": içerideki konuklar.
+	var people: PackedInt32Array = []
 	var is_owner := false
 	var is_abandoned := false
 	var fuel_seconds := 0

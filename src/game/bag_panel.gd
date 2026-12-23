@@ -146,8 +146,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
 	elif item.def.pitches:
 		_ask_button(actions, "Kamp kur", Op.USE, _selected)
-	if stall.kind == "camp":
-		_ask_button(actions, "Sandığa koy", Op.STORE, _selected, item.count)
+	if stall.kind == "camp" or stall.kind == "vault" or stall.kind == "depot":
+		_ask_button(actions, "Sandığa koy" if stall.kind == "camp" else "Depoya koy", Op.STORE, _selected, item.count)
 	_ask_button(actions, "Bırak", Op.DROP, _selected)
 	if item.count > 1:
 		_ask_button(actions, "Yarısını bırak", Op.DROP, _selected, item.count / 2)
