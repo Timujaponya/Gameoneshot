@@ -7,6 +7,7 @@ const Op := GameWorld.Op
 const Note := WorldPlayer.Note
 const Type := CombatEvent.Type
 const BOARD: Array[String] = ["board"]
+const GUIDE_EVERY := 30
 
 var board: JobBoard
 var bounties: Bounties
@@ -46,6 +47,8 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 		_follow(world, event)
 	justice.step(world, events)
 	hall.step(world)
+	if tick % GUIDE_EVERY == 0:
+		_check_guides(world)
 	for job in board.step(tick):
 		world.pay(job.issuer, job.reward, Note.JOB_LAPSED)
 		if job.taker:
@@ -198,6 +201,11 @@ func _post(world: GameWorld, id: int, code: int, reward: int, text: String) -> b
 			if what >= board.prey.size():
 				return false
 			job.what = board.prey[what]
+		JobBoard.Kind.GUIDE:
+			job.count = 1
+			if not places_to_ask(world, player).has(what):
+				return false
+			job.what = world.layout.places[what].name
 		JobBoard.Kind.FREE:
 			job.count = 1
 			if text.is_empty():
@@ -261,6 +269,42 @@ func _work(world: GameWorld, id: int, op: Op, job: JobBoard.Job) -> bool:
 				_tell(world, job.taker, Note.JOB_REFUSED)
 				return true
 	return false
+
+
+## Oyuncunun rehber arayabileceği yerler: uzaktan gördükleri ve kasabada adı bilinenler; bulunduğu yerleşim hariç.
+func places_to_ask(world: GameWorld, player: WorldPlayer) -> Array[int]:
+	var found: Array[int] = []
+	var id: Variant = world.players.find_key(player)
+	var desk := world.layout.station_near(world.combat.fighters[id].position, INF, BOARD) if id != null else -1
+	if desk < 0:
+		return found
+	var town := world.layout.stations[desk].town
+	var known := world.guides.heard_of(world, town)
+	for i in world.layout.places.size():
+		if world.layout.places[i].name != town and (known.has(i) or player.chart.stages[i] >= Chart.Stage.SEEN):
+			found.append(i)
+	return found
+
+
+## Rehberlik işi, ilan sahibi üstlenenle birlikte yere varınca biter: yol yürünmüş olmalıdır (10.16).
+func _check_guides(world: GameWorld) -> void:
+	for job in board.all:
+		if job.kind != JobBoard.Kind.GUIDE or job.state != JobBoard.State.TAKEN:
+			continue
+		var issuer: Variant = world.players.find_key(world.find_account(job.issuer))
+		var taker: Variant = world.players.find_key(world.find_account(job.taker))
+		if issuer == null or taker == null:
+			continue
+		var a := world.combat.fighters[issuer]
+		var b := world.combat.fighters[taker]
+		if a.is_down() or b.is_down() or a.position.distance_to(b.position) > _balance.num("board.guide_range"):
+			continue
+		for place in world.layout.places:
+			if place.name == job.what and Vector2(a.position.x - place.position.x, a.position.z - place.position.z).length() < place.radius:
+				_pay_out(world, job)
+				world.tell_account(job.issuer, Note.JOB_GUIDED)
+				_refresh(world)
+				break
 
 
 ## Bütün mal bir kerede teslim edilir ve ilan sahibinin terminaline gider. Kırık ya da ücretsiz eşya sayılmaz.
@@ -434,6 +478,8 @@ func describe(job: JobBoard.Job) -> String:
 			return "Teslimat: %d %s" % [job.count, ItemCatalog.shared(_balance).by_key(job.what).name]
 		JobBoard.Kind.HUNT:
 			return "Av: %d %s" % [job.count, _balance.text("board.prey." + job.what)]
+		JobBoard.Kind.GUIDE:
+			return "Rehberlik: %s" % job.what
 	return job.text
 
 
@@ -466,6 +512,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return hall.view(world, player)
 		"banner":
 			return world.buildings.view(world, player)
+		"guide":
+			return world.guides.view(world, player)
 	return view(world, player)
 
 
@@ -495,7 +543,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 					"done": job.done, "count": job.count, "left": _seconds(job.ends_tick - tick), "from": world.number_of(job.issuer), "to": world.number_of(job.taker),
 					"mine": job.issuer == me, "taken": job.taker == me, "refused": job.was_refused,
 					"complained": reputation.has_complained(me, job.id), "record": _profile(job.issuer)}),
-		"bounties": hunted, "protections": protections, "me": _profile(me),
+		"places": places_to_ask(world, player), "bounties": hunted, "protections": protections, "me": _profile(me),
 		"evidence": reputation.evidence_of(me).map(func(one: Reputation.Evidence) -> Dictionary: return _describe_evidence(one, world)),
 		"complaints": complaints.map(func(one: Reputation.Complaint) -> Dictionary:
 			var proof := reputation.find_evidence(one.evidence)

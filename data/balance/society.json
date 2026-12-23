@@ -1,9 +1,10 @@
 {
   "board": {
-    "_kural": "B11 Oyuncular arası görev panosu (ÖNERİ, V-63). fee: her ilanda ekonomiden silinen sabit ücret (B11 Para giderleri). life_s: ilanın ömrü; dolunca emanet ilan sahibine döner. closed_s: biten işin şikâyet için saklandığı süre. prey: av ilanında seçilebilen yaratıklar",
+    "_kural": "B11 Oyuncular arası görev panosu (ÖNERİ, V-63). fee: her ilanda ekonomiden silinen sabit ücret (B11 Para giderleri). life_s: ilanın ömrü; dolunca emanet ilan sahibine döner. closed_s: biten işin şikâyet için saklandığı süre. prey: av ilanında seçilebilen yaratıklar. guide_range: ilan sahibi yere varınca rehberi bu kadar yakındaysa ödeme olur (10.16)",
     "fee": 5,
     "life_s": 86400.0,
     "closed_s": 86400.0,
+    "guide_range": 25.0,
     "max_posted": 5,
     "max_taken": 3,
     "max_count": 40,
@@ -26,6 +27,32 @@
     "protection_share": 0.25,
     "max_mercenaries": 6,
     "raid_s": 60.0
+  },
+  "party": {
+    "_kural": "10.17 Grup konumu (ÖNERİ, V-82). range: üyenin yerinin bilindiği uzaklık; biomes: iki uçtan dar olanın çarpanı; dark: gece yarısı çarpanı. absent_s: kopan üyenin yeri bu süre tutulur",
+    "max": 20,
+    "ask_range": 6.0,
+    "ask_s": 30.0,
+    "range": 130.0,
+    "dark": 0.55,
+    "absent_s": 600.0,
+    "biomes": { "steppe": 1.2, "volcanic": 0.9, "forest": 0.7, "swamp": 0.75, "mountain": 0.6 }
+  },
+  "guides": {
+    "_kural": "10.16 NPC rehber (ÖNERİ, V-81). near: yolu iyi bildiği uzaklık, far: yalnızca duyduğu; error: duyduğu yerde yanılması, m. price + per_meter * uzaklık, zones: bölge çarpanı (0: götürmez). wait_range: tutan bu kadar geride kalınca bekler, wait_s sonra döner. fear: kovalayan yaratıktan korktuğu uzaklık; nest_gap: yuvaya yaklaşmadığı uzaklık; seen_range: kimse görmüyorsa dönüş yolu atlanır",
+    "near": 120.0,
+    "far": 230.0,
+    "error": 24.0,
+    "price": 8.0,
+    "per_meter": 0.15,
+    "zones": [1.0, 1.4, 2.5, 0.0],
+    "news_price": 4,
+    "wait_range": 14.0,
+    "wait_s": 90.0,
+    "fear": 14.0,
+    "nest_gap": 24.0,
+    "respawn_s": 300.0,
+    "seen_range": 60.0
   },
   "guild": {
     "_kural": "B15 Yönetim (ÖNERİ, V-68). fee: kuruluş ücreti. proposal_s: önergenin oylamada kaldığı süre",

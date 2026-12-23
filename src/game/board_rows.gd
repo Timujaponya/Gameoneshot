@@ -5,7 +5,7 @@ extends VBoxContainer
 const Op := GameWorld.Op
 const Kind := JobBoard.Kind
 const State := JobBoard.State
-const KINDS: Array[String] = ["Teslimat", "Av", "Serbest"]
+const KINDS: Array[String] = ["Teslimat", "Av", "Serbest", "Rehberlik"]
 const STATES: Array[String] = ["açık", "yapılıyor", "bitti deniyor", "ödendi", "süresi doldu", "bırakıldı", "geri çekildi"]
 const VERDICTS: Array[String] = ["moderatör bekliyor", "onaylandı", "reddedildi"]
 
@@ -16,10 +16,12 @@ var drafts: Dictionary = {}
 
 var _view: Dictionary
 var _money := 0
+var _layout: RegionLayout
 
 
-func _init(view: Dictionary, money: int, old_drafts: Dictionary, asked: Callable) -> void:
+func _init(view: Dictionary, layout: RegionLayout, money: int, old_drafts: Dictionary, asked: Callable) -> void:
 	_view = view
+	_layout = layout
 	_money = money
 	drafts = old_drafts
 	ask = asked
@@ -37,7 +39,7 @@ func _show_jobs() -> void:
 		var state := int(job.state)
 		var is_live := state <= State.CLAIMED
 		var facts: PackedStringArray = ["ödül %d" % int(job.reward), STATES[state]]
-		if int(job.kind) != Kind.FREE:
+		if int(job.kind) in [Kind.DELIVERY, Kind.HUNT]:
 			facts.append("%d/%d" % [int(job.done), int(job.count)])
 		facts.append("ilan: %s" % ("sen" if job.mine else "%s (%s)" % [People.name_of(int(job.from)), _record(job.record)]))
 		if int(job.to) != 0 and not job.taken:
@@ -47,7 +49,7 @@ func _show_jobs() -> void:
 		UiKit.row_label(line, "%s%s\n    %s" % [job.name, note, ", ".join(facts)], UiKit.TEXT if is_live else UiKit.DIM)
 		if state == State.OPEN:
 			_button(line, "Geri çek" if job.mine else "Üstlen", Op.CANCEL_JOB if job.mine else Op.TAKE_JOB, 0, int(job.id))
-		if job.taken and state == State.TAKEN and int(job.kind) != Kind.HUNT:
+		if job.taken and state == State.TAKEN and int(job.kind) in [Kind.DELIVERY, Kind.FREE]:
 			_button(line, "Teslim et" if int(job.kind) == Kind.DELIVERY else "Bitti", Op.HAND_IN, 0, int(job.id))
 		if job.taken and is_live:
 			_button(line, "Bırak", Op.DROP_JOB, 0, int(job.id))
@@ -63,21 +65,21 @@ func _show_jobs() -> void:
 
 func _show_form() -> void:
 	UiKit.label(self, "İlan ver", UiKit.TITLE)
-	UiKit.row_label(self, "Ödül baştan emanete alınır, ayrıca %d ilan ücreti kesilir. Teslimat ve avda ödeme kendiliğinden olur; serbest işte ödemeyi sen onaylarsın."
+	UiKit.row_label(self, "Ödül baştan emanete alınır, ayrıca %d ilan ücreti kesilir. Teslimat ve avda ödeme kendiliğinden olur; rehberlikte, üstlenenle birlikte yürüyüp oraya vardığında. Serbest işte ödemeyi sen onaylarsın."
 			% int(Balance.num("board.fee")), UiKit.DIM)
 	var line := UiKit.row(self)
 	var kind := _choice(line, "kind", KINDS)
 	var what := _choice(line, "what", _names(kind.selected))
 	what.visible = kind.selected != Kind.FREE
 	var count := _number(line, "count", int(Balance.num("board.max_count")), 1)
-	count.visible = kind.selected != Kind.FREE
+	count.visible = kind.selected in [Kind.DELIVERY, Kind.HUNT]
 	kind.item_selected.connect(func(chosen: int) -> void:
 		drafts["what"] = 0
 		what.clear()
 		for one in _names(chosen):
 			what.add_item(one)
 		what.visible = chosen != Kind.FREE
-		count.visible = chosen != Kind.FREE)
+		count.visible = chosen in [Kind.DELIVERY, Kind.HUNT])
 	line = UiKit.row(self)
 	var text := _writing(line, "text", "Açıklama")
 	UiKit.label(line, "Ödül", UiKit.DIM)
@@ -88,6 +90,10 @@ func _show_form() -> void:
 			number = ItemCatalog.shared(Balance).tradable()[what.selected].id
 		elif kind.selected == Kind.HUNT:
 			number = what.selected
+		elif kind.selected == Kind.GUIDE:
+			if what.selected < 0:
+				return
+			number = int(_view.places[what.selected])
 		ask.call(Op.POST_JOB, int(reward.value), kind.selected | number << 8 | int(count.value) << 16, text.text))
 
 
@@ -156,12 +162,14 @@ func _offer_complaint(job: Dictionary) -> void:
 		ask.call(Op.COMPLAIN, int(proofs[chosen.selected].id), int(job.id), text.text))
 
 
-static func _names(kind: int) -> Array[String]:
+func _names(kind: int) -> Array[String]:
 	var names: Array[String] = []
 	if kind == Kind.DELIVERY:
 		names.assign(ItemCatalog.shared(Balance).tradable().map(func(def: ItemDef) -> String: return def.name))
 	elif kind == Kind.HUNT:
 		names.assign(Array(Balance.keys("board.prey")).map(func(key: String) -> String: return Balance.text("board.prey." + key)))
+	elif kind == Kind.GUIDE:
+		names.assign(_view.get("places", []).map(func(id: float) -> String: return _layout.places[int(id)].name))
 	return names
 
 

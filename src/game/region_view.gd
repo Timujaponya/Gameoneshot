@@ -155,6 +155,13 @@ func _build_box(box: CombatArena.Box) -> void:
 				var sheet := _add(holder, _box(Vector3(0.28, 0.36, 0.13)), Vector3(-0.74 + i * 0.37, 0.35 + 0.22 * sin(i * 2.3), 0), Color(0.62, 0.57, 0.45))
 				sheet.rotation.z = 0.12 * sin(i * 1.7)
 			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.4, 6.0)
+		"guide":
+			# Yolları gösteren tahtalı direk.
+			_add(holder, _box(Vector3(0.14, 2.6, 0.14)), Vector3(0, ground + 1.3, 0), COLORS["wood"])
+			for i in 3:
+				var plank := _add(holder, _box(Vector3(1.0, 0.22, 0.06)), Vector3(0.25 * (1 - i % 2 * 2), ground + 2.3 - i * 0.36, 0.08), COLORS["bench"])
+				plank.rotation.y = 0.5 * (i - 1)
+			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.2, 6.0)
 		"guard":
 			_add(holder, _box(Vector3(box.size.x, 1.0, box.size.z)), Vector3(0, ground + 0.5, 0), COLORS["gate"])
 			for side: float in [-1.0, 1.0]:

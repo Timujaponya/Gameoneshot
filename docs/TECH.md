@@ -119,6 +119,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
 - **İz (`TRACKS`):** yarım saniyede bir, güvenilmez paketle, yalnızca o oyuncunun seçebildiği izler gider. İzin sahibi
   ve hilesi pakette yoktur; yabancı tuzak da ancak seçilecek kadar yaklaşınca yollanır.
+- **Grup (`PARTY`):** üyelerin son bilinen yerleri yarım saniyede bir gider. Menzil dışındakinin gerçek yeri pakete girmez.
 - Yanan kamp ateşi 140 m'den gider; kişisel harita (`CHART`) bağlanınca bütün, sonra yalnızca değişen kareleriyle gider.
 - İş yeri içeriği (`STALL`), takas (`TRADE`) ve haberler (`NOTES`) yalnızca ilgilisine, güvenilir paketle gider.
 - Parola ve şifreleme yoktur, karakter anahtarı açık gider; tanımadığın ağlara açık sunucu için uygun değildir.

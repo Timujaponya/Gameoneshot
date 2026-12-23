@@ -3,15 +3,15 @@ extends RefCounted
 ## Oyuncular arası görev panosu (B11): ilan, üstlenme, teslim ve ömür. Ödül ilan verilirken emanete alınmıştır; para
 ## burada değil Society'de el değiştirir.
 
-## DELIVERY ve HUNT'ı sistem doğrular ve ödülü kendisi aktarır. FREE her şey olabilir; doğrulaması ilan sahibinindir.
-enum Kind { DELIVERY, HUNT, FREE }
+## DELIVERY, HUNT ve GUIDE'ı sistem doğrular ve ödülü kendisi aktarır; GUIDE'da ilan sahibi yere yürüyerek varınca (10.16). FREE her şey olabilir; doğrulaması ilan sahibinindir.
+enum Kind { DELIVERY, HUNT, FREE, GUIDE }
 ## CLAIMED: serbest işi yapan bitirdiğini bildirdi. PAID'den sonrası kapanmış iştir.
 enum State { OPEN, TAKEN, CLAIMED, PAID, LAPSED, DROPPED, WITHDRAWN }
 
 class Job:
 	var id := 0
 	var kind := Kind.FREE
-	## Eşya ya da yaratık anahtarı; serbest işte boş.
+	## Eşya ya da yaratık anahtarı, rehberlikte yerin adı; serbest işte boş.
 	var what := ""
 	var count := 1
 	var done := 0

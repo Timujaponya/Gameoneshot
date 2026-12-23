@@ -18,6 +18,7 @@ signal stall_changed
 signal trade_changed
 signal chart_changed
 signal ink_changed
+signal party_changed
 signal growth_changed
 signal building_changed(id: int)
 signal told(message: WorldPlayer.Message)
@@ -42,7 +43,13 @@ class Pending:
 
 var phase := Phase.CONNECTING
 var id := 0
-var party := 0
+## Kendi grubunun numarası; grubu yoksa 0.
+var party: int:
+	get:
+		return shown[id].party if shown.has(id) else 0
+## Grubundakiler, öncü önce (10.17).
+var companions: Array[Parties.Companion] = []
+var _party_tick := -1
 var token: PackedByteArray
 ## Dünyadaki karakterler, oyuncu numarasıyla.
 var people: Dictionary[int, CharacterSheet] = {}
@@ -242,7 +249,6 @@ func _handle(data: PackedByteArray) -> void:
 			var welcome := NetCodec.read_welcome(data)
 			if welcome and phase in [Phase.CONNECTING, Phase.CREATING]:
 				id = welcome.id
-				party = welcome.party
 				layout = RegionLayouts.build(welcome.map)
 				if layout == null:
 					phase = Phase.CLOSED
@@ -312,6 +318,12 @@ func _handle(data: PackedByteArray) -> void:
 			if not message.is_empty() and message[0] > _prints_tick:
 				_prints_tick = message[0]
 				prints = message[1]
+		NetCodec.Kind.PARTY:
+			var message := NetCodec.read_party(data)
+			if not message.is_empty() and message[0] > _party_tick:
+				_party_tick = message[0]
+				companions = message[1]
+				party_changed.emit()
 		NetCodec.Kind.SHEET:
 			var message := NetCodec.read_sheet(data, layout, chart.cells.size()) if layout else null
 			if message:

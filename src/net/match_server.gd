@@ -6,12 +6,12 @@ extends RefCounted
 ## Bir oyuncudan adım başına işlenen en çok paket; fazlası atılır.
 const PACKETS_PER_TICK := 12
 const EVENT_KEEP_TICKS := 90
-const PARTY := 1
 
 class Session:
 	var fighter_id := 0
 	## Bu bağlantıya haritanın tamamı gitti mi.
 	var has_chart := false
+	var had_party := false
 	## Bu bağlantıya gönderilen yapılar -> sürümü; işaret, sahibinin gözünden mi gönderildiği.
 	var buildings: Dictionary[int, int] = {}
 	## Bağlı değilse 0.
@@ -255,7 +255,8 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 			_introduce(game.players[session.fighter_id], peer)
 			# Karakter bir kez yaratılır; sunucu hemen sonra çökse de ad sahibinde kalsın.
 			store()
-		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
+		if _same_party:
+			game.parties.join_everyone(game, session.fighter_id)
 	_newcomers.erase(peer)
 	session.has_chart = false
 	session.buildings.clear()
@@ -274,7 +275,6 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 	welcome.id = session.fighter_id
 	welcome.tick = world.tick
 	welcome.last_event = _event_number
-	welcome.party = world.fighters[session.fighter_id].party
 	welcome.map = _map
 	welcome.zone = _zone
 	welcome.day = game.climate.day
@@ -372,6 +372,16 @@ func _broadcast() -> void:
 		_send_news(session)
 		if world.tick % Tracks.SEND_EVERY == 0:
 			_send_tracks(session)
+			_send_party(session)
+
+
+## Grup bitince bir kez boş liste gider; o paket kaybolsa da istemci grubu olmadığını durumundan bilir.
+func _send_party(session: Session) -> void:
+	var party := game.parties.of(session.fighter_id)
+	if party or session.had_party:
+		var members: PackedInt32Array = party.members if party else PackedInt32Array()
+		_transport.send(session.peer, NetCodec.party(members, game.players[session.fighter_id].companions, world.tick), false)
+	session.had_party = party != null
 
 
 ## Sık yenilendiği için kayıp paket yinelenmez.

@@ -151,6 +151,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"guard":
 			view.cloth = Color(0.16, 0.2, 0.28)
 			view.accent = Color(0.18, 0.28, 0.46)
+		"guide":
+			view.cloth = Color(0.24, 0.22, 0.14)
+			view.accent = Color(0.3, 0.36, 0.2)
 		"holy_guard":
 			view.cloth = Color(0.42, 0.4, 0.34)
 			view.accent = Color(0.66, 0.56, 0.3)

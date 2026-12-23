@@ -111,9 +111,10 @@
     "least": 0.9
   },
   "rigs": {
-    "_kural": "B16 10.10 (ÖNERİ, V-80). life_s: halat ve köprünün ömrü; per_player: aynı anda kurulu en çok. rope_length: en yüksek yüzey; bridge_size: [en, kalınlık, uzunluk] m; bridge_level: iki yakanın yükseklik farkı; bridge_gap: altındaki en az boşluk; building_gap: yapılara en az uzaklık; take_s: sökme süresi",
+    "_kural": "B16 10.10 (ÖNERİ, V-80). life_s: halat ve köprünün ömrü; per_player: aynı anda kurulu en çok. rope_length: en yüksek yüzey; bridge_size: [en, kalınlık, uzunluk] m; bridge_level: iki yakanın yükseklik farkı; bridge_gap: altındaki en az boşluk; building_gap: yapılara en az uzaklık; take_s: sökme süresi. signs: 10.17 işaret taşı, kişi başına; fazlası en eskisini kaldırır",
     "life_s": 1800,
     "per_player": 3,
+    "signs": 5,
     "rope_length": 12.0,
     "bridge_size": [1.4, 0.2, 6.0],
     "bridge_level": 0.3,

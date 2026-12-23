@@ -152,11 +152,29 @@ const TEXTS: Dictionary[int, String] = {
 	Note.RIG_READY: "Kuruldu: {item}. Herkes kullanabilir ve sökebilir",
 	Note.RIG_BAD_GROUND: "Buraya kurulmaz. Halat tırmanılır bir kayaya, köprü iki yakası denk bir boşluğa kurulur",
 	Note.RIG_LIMIT: "Daha fazla halat ya da köprü kuramazsın, birini sök",
+	Note.PARTY_ASKED: "{who} seni grubuna çağırıyor. 9: kabul et",
+	Note.PARTY_ASK_SENT: "Gruba çağırdın: {who}",
+	Note.PARTY_JOINED: "Gruba katıldı: {who}",
+	Note.PARTY_LEFT: "Gruptan ayrıldı: {who}",
+	Note.PARTY_FULL: "Grup dolu",
+	Note.PARTY_OTHER: "Önce eski gruptan ayrılmak gerek",
+	Note.PARTY_BUSY: "Dövüşürken grup değişmez",
+	Note.GUIDE_HIRED: "Rehber yola çıkıyor: {place}. Varınca {amount} para daha ödeyeceksin",
+	Note.GUIDE_ARRIVED: "Rehber: \"{place} işte orada, {way}.\" {paid} para ödedin",
+	Note.GUIDE_UNSURE: "Rehber: \"{place} buralarda olmalıydı.\" Kalanını istemeden döndü",
+	Note.GUIDE_WAITS: "Rehber seni bekliyor",
+	Note.GUIDE_LEFT: "Rehber geri dönüyor",
+	Note.GUIDE_FLED: "Rehber canını kurtarmak için kaçtı",
+	Note.GUIDE_DIED: "Rehberin öldü",
+	Note.GUIDE_AWAY: "Rehber şu an burada değil",
+	Note.GUIDE_NO_WAY: "Rehber oraya yol bilmiyor",
+	Note.GUIDE_NEWS: "Rehber {amount} yuvanın bu sabahki hâlini anlattı. M: defter",
+	Note.JOB_GUIDED: "Rehberinle vardın, ödülü ödendi",
 	Note.FOREIGN_MAP: "Bu harita başka bir dünyanın; okunmuyor",
 }
 
 
-const SPECIES: Dictionary[String, String] = {"player": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
+const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
@@ -211,5 +229,5 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
 			"gait": GAITS[mini(message.amount, GAITS.size() - 1)],
 			"skill": skills[message.place].name if message.place < skills.size() else "",
-			"item": def.name if def else "", "amount": message.amount, "who": People.name_of(message.amount),
+			"item": def.name if def else "", "amount": message.amount, "paid": message.amount & 0xffffff, "way": Navigation.NORTH[message.amount >> 24 & 7], "who": People.name_of(message.amount),
 			"place": layout.places[message.place].name if message.place < layout.places.size() else ""})

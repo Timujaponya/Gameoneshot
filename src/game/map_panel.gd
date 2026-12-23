@@ -27,6 +27,9 @@ var _tools: Array[Button] = []
 var _hint: Label
 var _title: Label
 var _list := VBoxContainer.new()
+var _party := VBoxContainer.new()
+## Gösterilen üyeler; değişmedikçe düğmeler yeniden kurulmaz.
+var _members: PackedInt32Array = []
 var _mark_form := HBoxContainer.new()
 var _icon := OptionButton.new()
 var _text := LineEdit.new()
@@ -67,6 +70,9 @@ func _ready() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
+	_party.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(_party)
+	column.move_child(_party, 1)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	map.clicked.connect(_on_clicked)
@@ -137,6 +143,7 @@ func refresh(client: MatchClient) -> void:
 	map.sheet = client.sheets.get(_open_sheet) if not held.is_empty() else null
 	if not visible:
 		return
+	show_party()
 	var walked := client.chart.cells.count(Chart.Cell.WALKED)
 	_title.text = "Harita ve defter   %d XP   açılan: %%%d" % [client.chart.xp, floori(100.0 * walked / client.chart.cells.size())]
 	_draw_form.visible = _tool == Tool.LOOK and _blank() >= 0
@@ -151,6 +158,28 @@ func refresh(client: MatchClient) -> void:
 		_list_marks(client)
 	if _tool == Tool.LOOK or _tool == Tool.ROUTE:
 		_list_places(client)
+
+
+## Grubun; yalnızca öncü birini çıkarabilir (10.17).
+func show_party() -> void:
+	var members: PackedInt32Array = []
+	if _client.party != 0:
+		for one in _client.companions:
+			members.append(one.number)
+	if members == _members:
+		return
+	_members = members
+	UiKit.clear(_party)
+	if members.is_empty():
+		return
+	var head := UiKit.row(_party)
+	UiKit.row_label(head, "Grubun: %d kişi" % members.size(), UiKit.TITLE)
+	UiKit.button(head, "Gruptan ayrıl", _ask.bind(Op.PARTY_LEAVE))
+	for i in members.size():
+		var line := UiKit.row(_party)
+		UiKit.row_label(line, People.name_of(members[i]) + (" (öncü)" if i == 0 else ""))
+		if members[0] == _client.id and i > 0:
+			UiKit.button(line, "Çıkar", _ask.bind(Op.PARTY_DROP, 0, members[i]))
 
 
 func _list_maps(client: MatchClient) -> void:

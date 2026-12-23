@@ -25,6 +25,7 @@ Arbalet: sol tık önce kurar, sonra nişan alır
 Tutulunca Space  çırpın, hemen N  tersine çevir
 F  zıpla; basılı tut: kayaya, halata tırman (W çık, S in)
 V  kamera değiştir        8  izini gizle (iz takımıyla)
+9  yanındakini gruba çağır / çağrısını kabul et        0  işaret taşı koy
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
 I  çanta        C  elde üretim
@@ -259,6 +260,12 @@ func _ask_by_key(event: InputEvent) -> bool:
 		client.request(GameWorld.Op.EVIDENCE)
 	elif event.is_action_pressed(&"gait"):
 		client.request(GameWorld.Op.GAIT, -1, 0, (me.gait + 1) % Tracks.Gait.size())
+	elif event.is_action_pressed(&"party"):
+		var other := _player_near(me)
+		if other != 0:
+			client.request(GameWorld.Op.PARTY_ASK, -1, 0, other)
+	elif event.is_action_pressed(&"sign"):
+		client.request(GameWorld.Op.SIGN)
 	elif event.is_action_pressed(&"surrender"):
 		client.request(GameWorld.Op.SURRENDER)
 	elif event.is_action_pressed(&"dismantle") and client.engines.near(me.position, 2.0, func(one: SiegeEngine) -> bool: return one.is_mine):
@@ -428,6 +435,9 @@ func _connect() -> void:
 	for changed: Signal in [client.chart_changed, client.ink_changed]:
 		changed.connect(func() -> void: _hud.refresh_map(client))
 	client.ink_changed.connect(func() -> void: _next_point = 0)
+	client.party_changed.connect(func() -> void:
+		if _hud.map.visible:
+			_hud.map.show_party())
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
@@ -620,7 +630,10 @@ func _is_name_seen(s: FighterState) -> bool:
 func _show_status() -> void:
 	var party := ""
 	if client.party != 0:
-		party = "\nParti, dost ateşi %%%d" % roundi(client.risk.friendly_fire_at(client.shown[player_id].position) * 100.0)
+		party = "\nGrup, dost ateşi %%%d" % roundi(client.risk.friendly_fire_at(client.shown[player_id].position) * 100.0)
+		for one in client.companions:
+			if one.number != player_id:
+				party += "\n" + _companion_text(one)
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
 	var me := client.shown[player_id]
@@ -639,6 +652,18 @@ func _show_status() -> void:
 		_hud.announce_zone(zone)
 	_zone = zone
 	_hud.show_prompt(_prompt(me))
+
+
+## Üyenin yeri ya da ondan son haber (10.17).
+func _companion_text(one: Parties.Companion) -> String:
+	var who := People.name_of(one.number)
+	if one.seen_tick < 0:
+		return "%s: haber yok" % who
+	if not one.is_live:
+		return "%s: son haber %s önce" % [who, "%d sn" % one.age if one.age < 60 else "%d dk" % (one.age / 60)]
+	var me := client.shown[player_id].position
+	var here := Vector2(me.x, me.z)
+	return "%s: %s, %d m" % [who, Navigation.heading(here, one.at), roundi(here.distance_to(one.at))]
 
 
 ## Pusulanın gösterdiği yön ve rotadaki sıradaki nokta. Yerini bilmeyen, noktanın yönünü de bilmez (10.3, 10.4).
@@ -725,6 +750,9 @@ func _prompt(me: FighterState) -> String:
 			if client.chart.stages[job.target] == Chart.Stage.RESEARCHED:
 				return "E (basılı): burada bir şey gizli"
 			return "E (basılı): %s, %s" % [place.name, "çevreyi gözle" if place.is_lookout else "araştır"]
+		Interaction.Kind.RIG when client.rigs.all[job.target].kind == Rigs.Kind.SIGN:
+			var way := client.rigs.all[job.target].forward()
+			return "İşaret taşı: %s     E (basılı): dağıt" % Navigation.heading(Vector2.ZERO, Vector2(way.x, way.z))
 		Interaction.Kind.RIG:
 			return "E (basılı): %s     %s" % ["halatı sök", "F (basılı) ve W: tırman"] if client.rigs.all[job.target].kind == Rigs.Kind.ROPE \
 					else "E (basılı): köprüyü sök"
@@ -739,7 +767,7 @@ func _prompt(me: FighterState) -> String:
 		return mending.strip_edges()
 	if _player_near(me) != 0 and not me.in_combat():
 		var who := People.name_of(_player_near(me))
-		return "%s     T: takas iste" % who if client.layout.rooms.is_empty() else "%s     T: takas iste     Y: Inner Domain'ine davet et" % who
+		return "%s     T: takas iste     9: gruba çağır" % who if client.layout.rooms.is_empty() else "%s     T: takas iste     9: gruba çağır     Y: Inner Domain'ine davet et" % who
 	return ""
 
 

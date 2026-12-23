@@ -37,6 +37,10 @@ enum Op {
 	DRAW_LINE, RUB_LINE, SET_ROUTE,
 	## target: Tracks.Gait.
 	GAIT,
+	## target: oyuncu, çağır ya da çağrısını kabul et; -; target: oyuncu, öncüysen çıkar (Parties). -: işaret taşı.
+	PARTY_ASK, PARTY_LEAVE, PARTY_DROP, SIGN,
+	## target: yer; -; - (Guides).
+	HIRE_GUIDE, SEND_OFF, ASK_NEWS,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -77,6 +81,8 @@ var desk: MapDesk
 var tracks: Tracks
 var danger: Danger
 var rigs: Rigs
+var parties: Parties
+var guides: Guides
 var domains: Domains
 var society: Society
 var senses: Senses
@@ -140,6 +146,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	danger = Danger.new(balance)
 	rigs = Rigs.new(balance, region.arena)
 	_scene.rigs = rigs
+	parties = Parties.new(balance)
+	guides = Guides.new(balance, region)
 	domains = Domains.new(balance, region)
 	society = Society.new(balance, region, random_seed)
 	senses = Senses.new(balance, combat, climate, camps, region)
@@ -222,6 +230,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	if player.income_away > 0:
 		player.tell(WorldPlayer.Note.EARNED_AWAY, null, player.income_away)
 		player.income_away = 0
+	parties.welcome(self, id)
 	sync_gear(id)
 	return s
 
@@ -309,9 +318,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var all_inputs := inputs.duplicate()
 	# Dumanın içindeki görünmez; çağrılar da hedef olur.
 	var seen: Array[FighterState] = []
-	seen.assign((people + servants.states()).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
+	seen.assign((people + servants.states() + guides.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
+	guides.think(self, all_inputs)
 	servants.think(all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
@@ -349,6 +359,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	desk.step(self)
 	tracks.step(self, events)
 	danger.step(self)
+	guides.after_step(self, events)
+	parties.step(self)
 	rigs.step()
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
@@ -406,6 +418,16 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return _use_loadout(id, target)
 		Op.GAIT:
 			return _set_gait(id, target)
+		Op.PARTY_ASK:
+			return parties.ask(self, id, target)
+		Op.PARTY_LEAVE:
+			return parties.leave(self, id)
+		Op.PARTY_DROP:
+			return parties.dismiss(self, id, target)
+		Op.SIGN:
+			return rigs.put_sign(self, id)
+		Op.HIRE_GUIDE, Op.SEND_OFF, Op.ASK_NEWS:
+			return guides.act(self, id, op, target)
 		Op.INVITE:
 			return _invite(id, target)
 		Op.EXPEL:
