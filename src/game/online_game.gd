@@ -23,7 +23,8 @@ N  kap; tutarken sol tık vur, R fırlat, Q silahını düşür
 Arbalet: sol tık önce kurar, sonra nişan alır
 7  elindeki silahı fırlat, Tab  sakla / değiştir
 Tutulunca Space  çırpın, hemen N  tersine çevir
-F  zıpla        V  kamera değiştir
+F  zıpla; basılı tut: kayaya, halata tırman (W çık, S in)
+V  kamera değiştir        8  izini gizle (iz takımıyla)
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
 I  çanta        C  elde üretim
@@ -67,6 +68,8 @@ var _told: Dictionary[String, int] = {}
 var _objects := ObjectViews.new()
 var _telegraphs := Telegraphs.new()
 var _veins := VeinViews.new()
+var _prints := TrackViews.new()
+var _rigs := RigViews.new()
 var _tents := TentViews.new()
 var _buildings := BuildingViews.new()
 var _build := BuildMode.new()
@@ -86,6 +89,8 @@ func _ready() -> void:
 	add_child(_objects)
 	add_child(_telegraphs)
 	add_child(_veins)
+	add_child(_prints)
+	add_child(_rigs)
 	add_child(_tents)
 	add_child(_buildings)
 	add_child(_build)
@@ -163,6 +168,8 @@ func _process(delta: float) -> void:
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
 		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
+		_prints.show_prints(client.prints, client.layout.arena)
+		_rigs.show_rigs(client.rigs.all)
 		_tents.show_tents(client.tents, delta)
 		_engines.show_engines(client.engines.all, delta)
 		if _build.is_on:
@@ -250,6 +257,8 @@ func _ask_by_key(event: InputEvent) -> bool:
 			client.request(GameWorld.Op.INVITE, -1, 0, other)
 	elif event.is_action_pressed(&"evidence"):
 		client.request(GameWorld.Op.EVIDENCE)
+	elif event.is_action_pressed(&"gait"):
+		client.request(GameWorld.Op.GAIT, -1, 0, (me.gait + 1) % Tracks.Gait.size())
 	elif event.is_action_pressed(&"surrender"):
 		client.request(GameWorld.Op.SURRENDER)
 	elif event.is_action_pressed(&"dismantle") and client.engines.near(me.position, 2.0, func(one: SiegeEngine) -> bool: return one.is_mine):
@@ -716,6 +725,11 @@ func _prompt(me: FighterState) -> String:
 			if client.chart.stages[job.target] == Chart.Stage.RESEARCHED:
 				return "E (basılı): burada bir şey gizli"
 			return "E (basılı): %s, %s" % [place.name, "çevreyi gözle" if place.is_lookout else "araştır"]
+		Interaction.Kind.RIG:
+			return "E (basılı): %s     %s" % ["halatı sök", "F (basılı) ve W: tırman"] if client.rigs.all[job.target].kind == Rigs.Kind.ROPE \
+					else "E (basılı): köprüyü sök"
+		Interaction.Kind.TRACK:
+			return "E (basılı): izi oku"
 		Interaction.Kind.GATHER:
 			var kind := client.layout.sites[job.target].kind
 			var vein := client.veins[job.target]

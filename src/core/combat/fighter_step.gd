@@ -28,8 +28,16 @@ static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: Co
 		_try_buffered(s, input, def, rules, events)
 	_hold_block(s, input)
 	s.focusing = def.essence > 0.0 and s.action == Action.FREE and s.grounded and input.holds(Press.FOCUS)
+	if s.in_combat():
+		# Dövüşen izini düşünmez (10.8).
+		s.gait = 0
 	_turn(s, input, def, rules)
-	_move(s, input, def, rules, arena)
+	if s.action == Action.FREE and not s.grounded and input.holds(Press.JUMP):
+		_grab_wall(s, def, rules, arena)
+	if s.action == Action.CLIMB:
+		_climb(s, input, def, rules, arena)
+	else:
+		_move(s, input, def, rules, arena)
 	_regenerate(s, def, rules)
 	return events
 
@@ -49,7 +57,8 @@ static func dodge_cost(s: FighterState, def: FighterDef, rules: CombatRules) -> 
 ## Yükün ve içilen iksirin yürüyüşe etkisi; kapasitenin üstü yavaşlatır (9.17, 9.18, B19).
 static func pace(s: FighterState, rules: CombatRules) -> float:
 	var over := maxf(0.0, s.load - 1.0)
-	return maxf(rules.load_min_speed, 1.0 - rules.load_over_speed * over) * rules.drink_speed[clampi(s.drinking, 0, 2)]
+	return maxf(rules.load_min_speed, 1.0 - rules.load_over_speed * over) * rules.drink_speed[clampi(s.drinking, 0, 2)] \
+			* (rules.gait_speed if s.gait != 0 else 1.0)
 
 
 ## Kol yarası saldırıyı pahalılaştırır (B3 Stamina, B9 Sonraki etkiler).
@@ -128,7 +137,7 @@ static func _buffer_buttons(s: FighterState, input: CombatInput, rules: CombatRu
 
 static func _advance_action(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules,
 		events: Array[CombatEvent]) -> void:
-	if s.action == Action.FREE:
+	if s.action == Action.FREE or s.action == Action.CLIMB:
 		return
 	if s.cast_hold > 0:
 		s.cast_hold -= 1
@@ -413,9 +422,50 @@ static func _turn(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			rate = minf(rate, casting(s, rules).turn)
 		Action.GRAB, Action.HOLD:
 			rate = minf(rate, rules.hold_turn)
-		Action.DODGE, Action.STAGGER, Action.DOWN, Action.HELD:
+		Action.DODGE, Action.STAGGER, Action.DOWN, Action.HELD, Action.CLIMB:
 			return
 	s.yaw = wrapf(rotate_toward(s.yaw, input.aim_yaw, rate * CombatRules.DT), -PI, PI)
+
+
+## Zıplama tuşunu bırakmayan, önündeki uygun yüzeye tutunur (10.10).
+static func _grab_wall(s: FighterState, def: FighterDef, rules: CombatRules, arena: CombatArena) -> void:
+	if s.exhausted or def.is_fixed or s.load > 1.0 or s.effects[Effects.Status.ROOT] > 0:
+		return
+	var wall := arena.wall_ahead(s.position, s.forward(), def.radius() + rules.climb_reach)
+	if wall and wall.top() - s.position.y > rules.climb_least and arena.may_climb(wall, s.position, rules.climb_free):
+		s.start(Action.CLIMB, 0)
+
+
+## İleri basınca çıkar, geri basınca iner, hiçbiri asılı durur. Tuş bırakılınca, soluk bitince ya da vurulup sendeleyince düşer.
+static func _climb(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules, arena: CombatArena) -> void:
+	s.sprinting = false
+	var wall := arena.wall_ahead(s.position, s.forward(), def.radius() + rules.climb_reach)
+	if not input.holds(Press.JUMP) or s.exhausted or wall == null or not arena.may_climb(wall, s.position, rules.climb_free):
+		s.velocity = Vector3.ZERO
+		s.start(Action.FREE, 0)
+		return
+	var has_rope := arena.has_rope(s.position, wall.top())
+	var along := input.move.dot(Vector2(s.forward().x, s.forward().z))
+	var way := signf(along) if absf(along) > 0.3 else 0.0
+	s.velocity = Vector3(0, way * rules.climb_speed * (1.0 / rules.climb_rope if has_rope else 1.0), 0)
+	s.position += s.velocity * CombatRules.DT
+	spend_stamina(s, rules.climb_cost * (1.0 if way > 0.0 else rules.climb_hang) * (rules.climb_rope if has_rope else 1.0)
+			* (1.0 + s.load) * CombatRules.DT, rules)
+	var ground := arena.ground_height(s.position)
+	if way > 0.0 and s.position.y >= wall.top() - CombatArena.STEP_HEIGHT:
+		# Tepeye çekilir.
+		s.position += s.forward() * (def.radius() + rules.climb_reach + 0.2)
+		s.position.y = maxf(wall.top(), arena.ground_height(Vector3(s.position.x, wall.top(), s.position.z)))
+		s.velocity = Vector3.ZERO
+		s.grounded = true
+		s.start(Action.FREE, 0)
+	elif way < 0.0 and s.position.y <= ground:
+		s.position.y = ground
+		s.velocity = Vector3.ZERO
+		s.grounded = true
+		s.start(Action.FREE, 0)
+	else:
+		s.grounded = false
 
 
 static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: CombatRules, arena: CombatArena) -> void:
@@ -430,7 +480,7 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			if s.focusing:
 				wish = Vector2.ZERO
 			s.sprinting = input.holds(Press.SPRINT) and not s.exhausted and s.grounded and not is_rooted \
-					and s.load <= 1.0 and s.drinking == 0 \
+					and s.load <= 1.0 and s.drinking == 0 and s.gait == 0 \
 					and wish.length() > 0.5 and wish.normalized().dot(forward) > 0.5
 			target = wish * (rules.sprint_speed if s.sprinting else rules.walk_speed)
 			target *= 1.0 - rules.wound_speed * wound_effect(s, BodyZones.Zone.LEGS, rules)

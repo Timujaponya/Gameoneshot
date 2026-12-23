@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 20
+const VERSION := 21
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -42,7 +42,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
 	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8, &"crew": As.U16,
-	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8,
+	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8, &"gait": As.U8,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
@@ -98,7 +98,7 @@ static func kind_of(data: PackedByteArray) -> int:
 
 
 static func is_reliable(data: PackedByteArray) -> bool:
-	return kind_of(data) != Kind.INPUT and kind_of(data) != Kind.SNAPSHOT
+	return not kind_of(data) in [Kind.INPUT, Kind.SNAPSHOT, Kind.TRACKS]
 
 
 static func hello(token: PackedByteArray) -> PackedByteArray:
@@ -299,6 +299,13 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		out.put_u16(_angle_code(engine.pitch))
 		out.put_u16(mini(engine.reload_ticks, 65535))
 		out.put_u16(engine.crew)
+	out.put_u8(message.rigs.size())
+	for rig in message.rigs:
+		out.put_u16(rig.id)
+		out.put_u8(rig.kind)
+		_put_vector3(out, rig.position)
+		out.put_float(rig.yaw)
+		out.put_float(rig.length)
 	out.put_u8(message.shots.size())
 	for shot in message.shots:
 		out.put_u16(shot.id)
@@ -709,6 +716,17 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 		engine.crew = reader.u16()
 		message.engines.append(engine)
 	for i in reader.u8():
+		var rig := Rigs.Rig.new()
+		rig.id = reader.u16()
+		var kind := reader.u8()
+		rig.position = reader.vector3()
+		rig.yaw = reader.real()
+		rig.length = reader.real()
+		if reader.broken or kind >= Rigs.Kind.size() or rig.id == 0:
+			return null
+		rig.kind = kind as Rigs.Kind
+		message.rigs.append(rig)
+	for i in reader.u8():
 		var shot := Projectile.new()
 		shot.id = reader.u16()
 		shot.source = reader.u16()
@@ -833,6 +851,42 @@ static func read_sheet(data: PackedByteArray, layout: RegionLayout, cell_count: 
 			found.places[place.name] = mini(stage, Chart.Stage.REACHED)
 	found.ink = _read_ink(reader)
 	return found if reader.is_done() else null
+
+
+## Oyuncunun seçebildiği izler. İzi bırakanın kim olduğu ve hilesi gitmez; is_strange yalnızca uzmana.
+static func tracks(prints: Array[Tracks.Print], tick: int, followed: int, strange: Callable) -> PackedByteArray:
+	var out := _start(Kind.TRACKS)
+	out.put_u32(tick)
+	out.put_u8(prints.size())
+	for one in prints:
+		out.put_u32(one.id)
+		out.put_16(roundi(one.at.x * 32.0))
+		out.put_16(roundi(one.at.y * 32.0))
+		out.put_u8(roundi(fposmod(one.yaw, TAU) / TAU * 255.0))
+		out.put_u8(roundi(Tracks.freshness(one, tick) * 255.0))
+		out.put_u8(one.mark | int(one.trail != 0 and one.trail == followed) << 4 | int(strange.call(one)) << 5)
+	return out.data_array
+
+
+## Birinci öğe gönderildiği adım, ikincisi izler; bozuksa boş.
+static func read_tracks(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var tick := reader.u32()
+	var prints: Array[Tracks.Print] = []
+	for i in reader.u8():
+		var one := Tracks.Print.new()
+		one.id = reader.u32()
+		one.at = Vector2(reader.s16(), reader.s16()) / 32.0
+		one.yaw = reader.u8() / 255.0 * TAU
+		one.clarity = reader.u8() / 255.0
+		var code := reader.u8()
+		if reader.broken or code & 15 >= Tracks.Mark.size():
+			return []
+		one.mark = code & 15 as Tracks.Mark
+		one.is_followed = code & 16 != 0
+		one.is_strange = code & 32 != 0
+		prints.append(one)
+	return [tick, prints] if reader.is_done() else []
 
 
 static func _put_ink(out: StreamPeerBuffer, from: MapInk) -> void:

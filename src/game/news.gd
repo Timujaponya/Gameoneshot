@@ -145,8 +145,59 @@ const TEXTS: Dictionary[int, String] = {
 	Note.NO_PARCHMENT: "Boş parşömen gerekiyor",
 	Note.NOTHING_TO_DRAW: "Orayı tanımıyorsun, çizecek bir şey yok",
 	Note.JOURNAL_FULL: "Defterin doldu, önce bir şey sil",
+	Note.TRACK_READ: "{track}",
+	Note.DANGER_NEAR: "{danger}",
+	Note.NEEDS_TRAIL_KIT: "İzini gizlemek için iz takımı gerekiyor",
+	Note.GAIT_SET: "{gait}",
+	Note.RIG_READY: "Kuruldu: {item}. Herkes kullanabilir ve sökebilir",
+	Note.RIG_BAD_GROUND: "Buraya kurulmaz. Halat tırmanılır bir kayaya, köprü iki yakası denk bir boşluğa kurulur",
+	Note.RIG_LIMIT: "Daha fazla halat ya da köprü kuramazsın, birini sök",
 	Note.FOREIGN_MAP: "Bu harita başka bir dünyanın; okunmuyor",
 }
+
+
+const SPECIES: Dictionary[String, String] = {"player": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
+	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
+	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
+const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
+const AGES: Array[String] = ["çok taze", "yakın zamandan", "epey eski", "silinmek üzere"]
+const OMENS: Array[String] = ["Kuşlar birden sustu", "Havada çürük kokusu var", "Yerde kemirilmiş kemikler var"]
+
+
+## Okunan izin anlattığı (Tracks.read bitleri). Kimin izi olduğu hiç söylenmez.
+static func track_text(code: int) -> String:
+	var mark := (code >> 13 & 7) as Tracks.Mark
+	var species: String = SPECIES.get(FighterDef.KINDS[mini(code >> 16, FighterDef.KINDS.size() - 1)], "bilmediğin bir şey")
+	var parts: PackedStringArray = []
+	match mark:
+		Tracks.Mark.ASHES:
+			parts.append("Sönmüş bir kampın külü")
+		Tracks.Mark.STRUGGLE:
+			parts.append("Burada dövüşülmüş")
+		Tracks.Mark.BLOOD:
+			parts.append("Kan: " + species)
+		_:
+			parts.append("İz: %s, %s yönüne" % [species, Navigation.NORTH[code >> 8 & 7]])
+	if code & Tracks.Known.AGE:
+		parts.append(AGES[code >> 11 & 3])
+	var traits := code >> 5 & 7
+	for entry: Array in [[Tracks.Trait.RUNNING, "koşuyordu"], [Tracks.Trait.HEAVY, "ağır yüklüydü"], [Tracks.Trait.HURT, "yaralıydı"]]:
+		if traits & int(entry[0]):
+			parts.append(entry[1])
+	if code & Tracks.Known.REVERSED:
+		parts.append("topuklar yanlış yerde: ters basılmış")
+	elif code & Tracks.Known.SWEPT:
+		parts.append("silinmeye çalışılmış")
+	return ", ".join(parts)
+
+
+static func danger_text(code: int) -> String:
+	var text := OMENS[mini(code >> 13, OMENS.size() - 1)]
+	if code & Danger.Known.KIND:
+		text += ". Yakında bir %s yuvası olmalı" % SPECIES.get(FighterDef.KINDS[mini(code >> 5 & 255, FighterDef.KINDS.size() - 1)], "yaratık")
+	else:
+		text += ". Yakında bir şey var"
+	return text + (", %s yönünde" % Navigation.NORTH[code >> 2 & 7] if code & Danger.Known.DIRECTION else "")
 
 
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
@@ -156,6 +207,9 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 	var mastery := book.mastery_of(message.amount)
 	var skills := SkillBook.shared(Balance).all
 	return TEXTS[message.note].format({"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
+			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
+			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
+			"gait": GAITS[mini(message.amount, GAITS.size() - 1)],
 			"skill": skills[message.place].name if message.place < skills.size() else "",
 			"item": def.name if def else "", "amount": message.amount, "who": People.name_of(message.amount),
 			"place": layout.places[message.place].name if message.place < layout.places.size() else ""})

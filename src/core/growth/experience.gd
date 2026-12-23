@@ -110,6 +110,11 @@ func _teach_companion(world: GameWorld, id: int, amount: float) -> void:
 		player.tell(Note.COMPANION_UP, null, level + 1)
 
 
+## Her iz bir kez öğretir (10.7).
+func tracked(world: GameWorld, id: int) -> void:
+	_gain(world, id, "tracking", _amount.tracked)
+
+
 ## Karşıdakinin zorluğu; dost, kendi çağrısı ve karşılıksız duran için 0.
 func _worth(world: GameWorld, id: int, other: int) -> float:
 	var combat := world.combat

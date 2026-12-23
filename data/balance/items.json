@@ -50,7 +50,10 @@
     "siege_bolt": { "name": "Balista cıvatası", "kg": 1.0, "grid": [1, 2], "stack": 8, "value": 6 },
     "parchment": { "name": "Boş parşömen", "parchment": true, "kg": 0.1, "grid": [1, 1], "stack": 10, "value": 6 },
     "map": { "name": "Harita", "kg": 0.1, "grid": [1, 1], "value": 5 },
-    "compass": { "name": "Pusula", "compass": true, "kg": 0.2, "grid": [1, 1], "value": 45 }
+    "compass": { "name": "Pusula", "compass": true, "kg": 0.2, "grid": [1, 1], "value": 45 },
+    "rope": { "name": "Kancalı halat", "rig": "rope", "kg": 2.0, "grid": [2, 1], "value": 30 },
+    "bridge": { "name": "Taşınır köprü", "rig": "bridge", "kg": 9.0, "grid": [2, 4], "value": 70 },
+    "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",

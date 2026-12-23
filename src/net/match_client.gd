@@ -65,6 +65,10 @@ var veins: Dictionary[int, ResourceNodes.Vein] = {}
 var tents: Dictionary[int, Campsites.Tent] = {}
 var buildings: Buildings
 var engines: Engines
+var rigs: Rigs
+## Seçebildiği izler (10.7) ve gönderildikleri adım.
+var prints: Array[Tracks.Print] = []
+var _prints_tick := -1
 ## Uçan mermiler view_tick anındaki yerleriyle, kurulu alanlar son bilinen hâlleriyle.
 var shots: Dictionary[int, Projectile] = {}
 var fields: Dictionary[int, Field] = {}
@@ -180,6 +184,8 @@ func scene(reach: float) -> Interaction.Scene:
 	seen.tents = tents
 	seen.buildings = buildings
 	seen.engines = engines
+	seen.rigs = rigs
+	seen.prints = prints
 	seen.owns = func(engine: SiegeEngine) -> bool: return engine.is_mine
 	seen.opens = func(building: Building, piece: Piece) -> bool: return building.is_mine or building.is_abandoned or piece.is_forced
 	seen.layout = layout
@@ -245,6 +251,7 @@ func _handle(data: PackedByteArray) -> void:
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
 				buildings = Buildings.new(_balance, layout.arena)
 				engines = Engines.new(_balance, layout.arena)
+				rigs = Rigs.new(_balance, layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
@@ -300,6 +307,11 @@ func _handle(data: PackedByteArray) -> void:
 			if message:
 				ink = message
 				ink_changed.emit()
+		NetCodec.Kind.TRACKS:
+			var message := NetCodec.read_tracks(data)
+			if not message.is_empty() and message[0] > _prints_tick:
+				_prints_tick = message[0]
+				prints = message[1]
 		NetCodec.Kind.SHEET:
 			var message := NetCodec.read_sheet(data, layout, chart.cells.size()) if layout else null
 			if message:
@@ -343,6 +355,7 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	for tent in message.tents:
 		tents[tent.id] = tent
 	engines.accept(message.engines)
+	rigs.accept(message.rigs)
 	_seen_shots = message.shots
 	_shots_tick = message.tick
 	fields.clear()

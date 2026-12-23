@@ -281,6 +281,8 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 			tilt.x = -0.1
 			if s.velocity.length() > 9.0:
 				tilt.x = 0.45 if local.z > 0.0 else -0.45
+		Action.CLIMB:
+			tilt.x = 0.08
 		Action.BLOCK:
 			tilt.x = -0.06
 			height = -0.04
@@ -337,6 +339,12 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 		Action.HOLD:
 			hand = _reach_out(0.8)
 			follow = 1.0 - exp(-25.0 * delta)
+		Action.CLIMB:
+			# Eller sırayla uzanır; silah görünmez.
+			var reach := 0.22 * sin(s.position.y * 5.0)
+			hand = Vector3(0.22, 1.6 + reach, -0.36)
+			_off_hand = Vector3(-0.22, 1.6 - reach, -0.36)
+			_sword.visible = false
 		Action.HELD:
 			# Çırpındıkça kolları oynar.
 			hand = Vector3(0.36, 1.0 + 0.1 * sin(tick * 0.5), -0.2)

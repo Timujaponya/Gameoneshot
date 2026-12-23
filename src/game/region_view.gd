@@ -122,6 +122,8 @@ func _build_box(box: CombatArena.Box) -> void:
 				glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				glow.albedo_color = ZONE_COLORS[zone]
 				gem.material_override = glow
+		"cliff", "ice_cliff":
+			_build_cliff(holder, box)
 		"tower":
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS["pillar"].darkened(0.25))
 			_add(holder, _box(Vector3(box.size.x + 0.7, 0.5, box.size.z + 0.7)), Vector3(0, box.size.y * 0.5, 0), COLORS["pillar"])
@@ -161,6 +163,24 @@ func _build_box(box: CombatArena.Box) -> void:
 			_add_light(box.center + Vector3.UP * 1.4, Color(0.75, 0.8, 1.0), 1.5, 7.0)
 		_:
 			_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
+
+
+## Dik kaya: üst üste kaymış katmanlar çarpışma kutusunu kaplar. Buzlu olan parlak ve mavidir, tırmanılmaz (10.10).
+func _build_cliff(holder: Node3D, box: CombatArena.Box) -> void:
+	var is_icy := box.look == "ice_cliff"
+	var color := Color(0.5, 0.64, 0.74) if is_icy else Color(0.3, 0.31, 0.33)
+	_add(holder, _box(box.size), Vector3.ZERO, color)
+	for i in 7:
+		var layer := _add(holder, _box(Vector3(box.size.x + 0.25 + 0.2 * sin(i * 2.7), box.size.y / 9.0, box.size.z + 0.25 + 0.2 * cos(i * 1.9))),
+				Vector3(0, box.size.y * (i / 7.0 - 0.45), 0), color.darkened(0.12 + 0.1 * sin(i * 3.1)))
+		layer.rotation.y = 0.02 * sin(i * 2.2)
+	if is_icy:
+		var ice := StandardMaterial3D.new()
+		ice.albedo_color = color
+		ice.roughness = 0.08
+		ice.metallic_specular = 0.9
+		for part: MeshInstance3D in holder.get_children():
+			part.material_override = ice
 
 
 ## Tezgâhın arkasında, meydana bakar.

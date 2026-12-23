@@ -22,6 +22,16 @@ var stagger_friction := 0.0
 var push_ticks := 0
 var gravity := 0.0
 var jump_speed := 0.0
+## Tırmanma (10.10): hız, saniyelik soluk, asılı durma ve halatın payı, halatsız çıkılan en büyük yükseklik.
+var climb_speed := 0.0
+var climb_cost := 0.0
+var climb_hang := 0.0
+var climb_rope := 0.0
+var climb_free := 0.0
+var climb_reach := 0.0
+var climb_least := 0.0
+## İz gizlerken yürüyüş hızı çarpanı.
+var gait_speed := 1.0
 var turn_rate := 0.0
 var push_share := 0.0
 
@@ -213,6 +223,9 @@ static func load_from(balance: Node) -> CombatRules:
 	for key: String in ["walk_speed", "sprint_speed", "block_speed", "backward_factor", "acceleration",
 			"air_acceleration", "stagger_friction", "gravity", "jump_speed", "push_share"]:
 		r.set(key, balance.num("movement." + key))
+	for key: String in ["speed", "cost", "hang", "rope", "free", "reach", "least"]:
+		r.set("climb_" + key, balance.num("climbing." + key))
+	r.gait_speed = balance.num("tracks.gait_speed")
 	r.push_ticks = ticks.call("movement.push_s")
 	r.turn_rate = deg_to_rad(balance.num("movement.turn_deg_per_s"))
 
