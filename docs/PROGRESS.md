@@ -13,8 +13,8 @@
 | 7. Toplum | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.7, commit `65cb00b` |
 | Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
 | Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9, commit `8748f11` |
-| Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, PR 54, 55 ve rehberlik PR'ı |
-| Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, mevsim ve hava PR'ı |
+| Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, commit `e1c2a44` |
+| Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, PR 58 |
 
 ## Aşama 0
 
@@ -225,6 +225,8 @@ Sürüm commit'i: `8748f11`
 **Bilinen eksik:** yüz, saç ve sakal basit şekillerden kurulur, ses seti tek iniltinin perdesidir. Miğfer takınca yüz görünmez.
 
 ## Kalan iş K.9 (v0.10)
+
+Sürüm commit'i: `e1c2a44`
 
 - Harita ve defter (10.2–10.6): parşömene harita çizme, kopyalama, satma; not, çizgi, rota, pusula, tarihli gözlemler.
 - İz ve arazi (10.7–10.10): ayak izi, kan, boğuşma ve kül; iz takımıyla gizleme, uzmanın hileyi anlaması; yuva belirtisi, gizli
