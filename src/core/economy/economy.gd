@@ -8,8 +8,8 @@ const Note := WorldPlayer.Note
 const TERMINAL: Array[String] = ["terminal"]
 const MERCHANT: Array[String] = ["merchant"]
 const TENT_REFRESH := 1800
-## Süren işin ilerleyişi.
-const WORKER_REFRESH := 300
+## Süren işin ve ekilenin ilerleyişi.
+const WORK_REFRESH := 300
 const REPAIRERS: Array[String] = ["merchant", "forge"]
 
 ## İş yeri sırası -> tüccar: her yerleşimin kasası, stoğu ve dolayısıyla fiyatı kendinindir (4.1-1).
@@ -51,6 +51,8 @@ func step(world: GameWorld) -> void:
 		if player.open_station >= 0 and not _is_at(world, id, player.open_station):
 			player.open_station = -1
 			player.is_stall_changed = true
+		elif player.open_station >= 0 and tick % WORK_REFRESH == 0 and world.layout.stations[player.open_station].kind == "garden":
+			player.is_stall_changed = true
 		if player.open_piece and open_structure(world, id) == null:
 			player.open_piece = null
 			player.is_stall_changed = true
@@ -65,7 +67,7 @@ func step(world: GameWorld) -> void:
 			if world.workers.opened_by(world, id) == null:
 				player.open_worker = 0
 				player.is_stall_changed = true
-			elif tick % WORKER_REFRESH == 0:
+			elif tick % WORK_REFRESH == 0:
 				player.is_stall_changed = true
 	for trade: Trade in trades.duplicate():
 		if not _is_trade_alive(world, trade):
@@ -116,7 +118,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 			if world.society.justice.is_barred(world, id, target):
 				player.tell(Note.SERVICE_REFUSED)
 				return false
-			if station.kind == "vault" and world.domains.owners[station.room] != id:
+			if station.kind in ["vault", "garden"] and world.domains.owners[station.room] != id:
 				player.tell(Note.CHEST_LOCKED)
 				return false
 			player.open_station = target

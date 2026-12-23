@@ -155,6 +155,14 @@ func _build_box(box: CombatArena.Box) -> void:
 				var sheet := _add(holder, _box(Vector3(0.28, 0.36, 0.13)), Vector3(-0.74 + i * 0.37, 0.35 + 0.22 * sin(i * 2.3), 0), Color(0.62, 0.57, 0.45))
 				sheet.rotation.z = 0.12 * sin(i * 1.7)
 			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.4, 6.0)
+		"garden":
+			# Geçici: kenarlıklı toprak ve filizler (ASSETS_TODO).
+			_add(holder, _box(Vector3(box.size.x, 0.45, box.size.z)), Vector3(0, ground + 0.22, 0), COLORS["wood"])
+			_add(holder, _box(Vector3(box.size.x - 0.2, 0.06, box.size.z - 0.2)), Vector3(0, ground + 0.45, 0), Color(0.13, 0.09, 0.06))
+			for i in 18:
+				var sprout := _add(holder, _box(Vector3(0.05, 0.3, 0.05)), Vector3(-1.4 + (i % 6) * 0.56, ground + 0.6, -0.4 + (i / 6) * 0.4), Color(0.28, 0.36, 0.16))
+				sprout.rotation = Vector3(0.25 * sin(i * 2.1), i * 0.9, 0.25 * cos(i * 1.3))
+			_add_light(box.center + Vector3.UP * 1.4, Color(0.8, 0.9, 0.6), 1.2, 6.0)
 		"guide":
 			# Yolları gösteren tahtalı direk.
 			_add(holder, _box(Vector3(0.14, 2.6, 0.14)), Vector3(0, ground + 1.3, 0), COLORS["wood"])

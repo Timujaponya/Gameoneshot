@@ -43,7 +43,7 @@ class Site:
 
 class Station:
 	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı).
-	## Inner Domain odasında ayrıca "vault" ve "door".
+	## Inner Domain odasında ayrıca "vault", "garden" ve "door".
 	var kind := ""
 	var name := ""
 	## Yerleşimin adı: tüccarın kasası ve teslimatlar yerleşime aittir (4.1-1).

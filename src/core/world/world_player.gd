@@ -37,6 +37,7 @@ enum Note {
 	CREW_HIRED, CREW_LIMIT, NO_CREW, CREW_TAKES_OVER, CREW_OUT_OF_AMMO, CREW_DIED, CREW_LEFT,
 	## WORKER_STOPPED'da Workers.State.
 	WORKER_HIRED, WORKER_LIMIT, WORKER_NO_PLACE, WORKER_STOPPED, WORKER_REFUND, WORKER_DIED, WORKER_LEFT,
+	SOWN, REAPED, GARDEN_FULL,
 	LOADOUT_SAVED, LOADOUT_MISSING, MILESTONE,
 	MAP_DRAWN, MAP_COPIED, NO_PARCHMENT, NOTHING_TO_DRAW, JOURNAL_FULL, FOREIGN_MAP,
 	## amount: Tracks.read ve Danger._warn bitleri.
@@ -85,6 +86,8 @@ var growth: Growth
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
 var vault: Inventory
 var depots: Dictionary[String, Inventory] = {}
+## Inner Domain'deki ekim yatağı (B7).
+var plots: Array[Garden.Plot] = []
 ## Meslek -> yapılan üretim sayısı (B12 ustalık).
 var practice: Dictionary[String, int] = {}
 ## Üstadın imzasının yanına yazılan söz; sonradan değişse de eski eşyadaki kalır.

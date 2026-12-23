@@ -46,6 +46,7 @@
     "bridge": { "station": "bench", "trade": "leatherwork", "in": [["wood", 10], ["hide", 2]], "count": 1 },
     "trail_kit": { "station": "bench", "trade": "leatherwork", "in": [["hide", 2], ["wood", 2], ["herb", 2]], "count": 1 },
     "camp_kit": { "station": "bench", "trade": "leatherwork", "in": [["hide", 4], ["wood", 6]], "count": 1 },
+    "barley_soup": { "station": "cauldron", "trade": "medicine", "in": [["barley", 3], ["wood", 1]], "count": 2 },
     "warm_broth": { "station": "cauldron", "trade": "medicine", "in": [["herb", 2], ["wood", 1]], "count": 2 },
     "repair_kit": { "station": "bench", "trade": "leatherwork", "in": [["iron_ingot", 1], ["hide", 1]], "count": 2 },
     "small_potion": { "station": "cauldron", "trade": "medicine", "in": [["herb", 3]], "count": 1 },
@@ -71,6 +72,7 @@
       "bandage": { "target": 10, "make": 2, "use": 1 },
       "small_potion": { "target": 8, "make": 1, "use": 1 },
       "herb": { "target": 40, "make": 4, "use": 4 },
+      "barley": { "target": 12, "make": 2, "use": 2 },
       "wood": { "target": 40, "make": 4, "use": 4 },
       "iron_ore": { "target": 30, "make": 2, "use": 3 },
       "iron_ingot": { "target": 16, "make": 1, "use": 1 },
@@ -107,6 +109,14 @@
   "save": {
     "_kural": "B1 Dünya modeli. Sunucunun kendiliğinden kaydettiği aralık",
     "every_s": 20.0
+  },
+  "garden": {
+    "_kural": "B7 Inner Domain tarımı (ÖNERİ, AÇIK kapsam V-92). Yatak başına bir bitki ekilir, grow_s sonra yield kadar sıradan kalitede alınır. Güvenli olduğu için açık dünyada toplamaktan yavaştır (B12 Toplama)",
+    "plots": 6,
+    "crops": {
+      "herb": { "grow_s": 2400.0, "yield": 4 },
+      "barley": { "grow_s": 3600.0, "yield": 5 }
+    }
   },
   "workers": {
     "_kural": "B12 NPC emeği (ÖNERİ, V-91). trades: meslek ve başında durduğu iş yeri. shift: çalıştığı oyun günü aralığı. Bir iş base_s + per_value_s * değer sürer, değerin wage_share payı kadar ücret ister. gear_quality_max: oyuncu ustalığının altında kalan kalite sınırı. refuses: işlemediği malzeme. fright_s: fear_range içinde dövüş olunca işin durduğu süre. idle_s: işsiz kalınca ayrılma süresi",

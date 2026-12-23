@@ -292,7 +292,23 @@ alev geçici şekildir; yangının ve tekerleğin kendi sesi yoktur.
 (saat ileri alınarak sınandı), `.exe`'nin Windows'ta açılması.
 
 **Bilinen eksik:** tarafsız iki tanık bir savaş eylemini suç diye anlatabilir, muhafız bunu ayırt edemez. Savaşın dostu düşmanı
-karakterin üstünde görünmez (12.6 gereği). Zanaat sipariş sözleşmesi K.13'tedir.
+karakterin üstünde görünmez (12.6 gereği).
+
+## Kalan iş K.13 (v0.14)
+
+- Usta imzası: mesleğinde 20. seviyeye varan oyuncunun yaptığı seçkin takıma adı ve isterse kısa sözü yazılır; güç katmaz (B12).
+- Zanaat sipariş sözleşmesi: tür, en düşük kalite, adet, süre, ödül; hep teminatlı, teslim edileni kâtip sayar (B12, 12.5).
+- NPC işçi: demirci, derici, iksirci; yerleşimde ya da lonca atölyesinde. Stok, ücret, vardiya, sandık ve güvenlikle sınırlı, sahibi
+  bağlı değilken de çalışır; kalitesi oyuncu ustalarının altında kalır (B12 NPC emeği).
+- Inner Domain'de ekim yatağı: kanotu ve arpa, yalnızca sahibine; güvenli ama açık dünyada toplamaktan çok yavaş (B7).
+- Varsayımlar: V-89, V-90, V-91, V-92. Paket sürümü 28, kayıt sürümü 19; eski kayıt açılır. TESTSAYISI test. Sipariş ve işçi iki istemciyle,
+  ekim yatağı bir istemciyle, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta, ekranın kendi düğmeleriyle sınandı.
+- Yeni ekranların ve ekim yatağının görüntüsü incelendi. Yatağın ve işçinin modeli geçicidir (ASSETS_TODO).
+
+**Denenmedi:** insan eliyle oynama, iki günlük işsizlik ve bir saatlik büyümenin gerçek zamanda dolması (saat ileri alınarak
+sınandı), `.exe`'nin Windows'ta açılması.
+
+**Bilinen eksik:** özel sipariş alan efsanevi NPC usta K.14'e bırakıldı (efsanevi öz gerekiyor).
 
 ## Sonraki thread için
 

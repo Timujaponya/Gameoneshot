@@ -241,7 +241,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
-		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player),
+		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player), "plots": Garden.to_data(player.plots, tick),
 		"dead": player.is_dead_away, "xp": player.chart.xp,
 		"growth": _write_growth(player.growth, world),
 		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
@@ -281,6 +281,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.chart.stages[i] = int(data.get("places", {}).get(world.layout.places[i].name, 0))
 	player.ink = MapInk.from_data(data.get("ink", {}))
 	player.vault = world.new_chest("domain.vault")
+	player.plots = world.garden.read(data.get("plots", []), tick)
 	_fill_chest(player.vault, data.get("vault", []), player, tick, catalog, world)
 	for town: String in data.get("depots", {}):
 		player.depots[town] = world.new_chest("domain.depot")

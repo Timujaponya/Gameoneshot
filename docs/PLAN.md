@@ -157,6 +157,6 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 - [x] K.10 Mevsim ve hava (B17). Gizlilik, yıpranma ve ok da havaya bağlanır
 - [x] K.11 Koçbaşı ve kuşatma kulesi, NPC mürettebat (9.59–9.64); yangın yayılımı (9.52); büyülü koruma
 - [x] K.12 Savaş tanıma, otoriteler, sözleşme (12.1–12.5)
-- [ ] K.13 NPC işçi, usta imzası, sipariş sözleşmesi (B12); Inner Domain'de tarım (B7)
-- [ ] K.14 Zindan ve özü, dünya olayları, NPC toplumu (B7, B18); binek ve kervan (B17); efsanevi öz ve rün (B10)
+- [x] K.13 NPC işçi, usta imzası, sipariş sözleşmesi (B12); Inner Domain'de tarım (B7)
+- [ ] K.14 Zindan ve özü, dünya olayları, NPC toplumu (B7, B18); binek ve kervan (B17); efsanevi öz ve rün (B10), özel sipariş alan efsanevi NPC usta (B12)
 - [ ] K.15 Ölçek: parola ve şifreleme, veritabanı, birden çok sunucu süreci (TECH.md, Bilinen sınırlar)
