@@ -16,6 +16,8 @@ var _milestones: Array = []
 var _rivalry: Dictionary[Vector2i, float] = {}
 ## Koşunun ölçüldüğü başlangıç noktası.
 var _anchors: Dictionary[int, Vector3] = {}
+## Oyuncunun beceriye sayılmış keşif XP'si.
+var _charted: Dictionary[WorldPlayer, int] = {}
 
 
 func _init(balance: Node) -> void:
@@ -32,6 +34,7 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 		_learn(world, event)
 	for id in world.players:
 		_run(world, id)
+		_chart(world, id)
 	for pair: Vector2i in _rivalry.keys():
 		_rivalry[pair] -= _amount.rival_rest * CombatRules.DT
 		if _rivalry[pair] <= 0.0:
@@ -160,6 +163,15 @@ func _run(world: GameWorld, id: int) -> void:
 			_gain(world, id, "running", _amount.run)
 
 
+## Keşfin genel XP'si Chart'tadır; burada yalnızca ilgili beceri gelişir (10.24).
+func _chart(world: GameWorld, id: int) -> void:
+	var player := world.players[id]
+	var known: int = _charted.get(player, player.chart.xp)
+	_charted[player] = player.chart.xp
+	if player.chart.xp > known:
+		_practise(world, id, "cartography", (player.chart.xp - known) * _amount.charted)
+
+
 ## skill boşsa yalnızca genel XP. Seviye atlayınca oyuncuya bildirir ve etkisini uygular.
 func _gain(world: GameWorld, id: int, skill_key: String, amount: float) -> void:
 	var player: WorldPlayer = world.players.get(id)
@@ -171,9 +183,16 @@ func _gain(world: GameWorld, id: int, skill_key: String, amount: float) -> void:
 	player.is_growth_changed = true
 	if growth.general_level(book, player.chart.xp) > general:
 		player.tell(Note.LEVEL_UP, null, general + 1)
+	_practise(world, id, skill_key, amount)
+
+
+func _practise(world: GameWorld, id: int, skill_key: String, amount: float) -> void:
 	var skill := book.by_key(skill_key)
 	if skill == null:
 		return
+	var player := world.players[id]
+	var growth := player.growth
+	player.is_growth_changed = true
 	var level := growth.level(skill, book)
 	growth.xp[skill.index] += amount
 	if growth.level(skill, book) > level:

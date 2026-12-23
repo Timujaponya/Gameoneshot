@@ -13,6 +13,8 @@ static func write(item: Item) -> Dictionary:
 		data.starter = true
 	if item.is_insured:
 		data.insured = true
+	if item.sheet:
+		data.sheet = item.sheet.write()
 	return data
 
 
@@ -28,6 +30,8 @@ static func read(data: Dictionary, catalog: ItemCatalog) -> Item:
 	item.patches = int(data.get("patches", 0))
 	item.is_starter = data.get("starter", false)
 	item.is_insured = data.get("insured", false)
+	if data.has("sheet"):
+		item.sheet = MapSheet.read(data.sheet)
 	return item
 
 

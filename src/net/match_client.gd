@@ -17,6 +17,7 @@ signal belongings_changed
 signal stall_changed
 signal trade_changed
 signal chart_changed
+signal ink_changed
 signal growth_changed
 signal building_changed(id: int)
 signal told(message: WorldPlayer.Message)
@@ -52,6 +53,9 @@ var climate: Climate
 var chart := Chart.new()
 var chart_view := NetMessages.ChartView.new()
 var chart_side := 0
+## Kendi defteri (10.5) ve içeriği okunmuş haritalar: MapSheet.id -> harita.
+var ink := MapInk.new()
+var sheets: Dictionary[int, MapSheet] = {}
 ## Karşılama gelince kurulur.
 var world: CombatWorld
 var belongings := NetMessages.Belongings.new()
@@ -291,6 +295,16 @@ func _handle(data: PackedByteArray) -> void:
 			var message := NetCodec.read_chart(data, chart.cells.size(), layout.places.size()) if layout else null
 			if message:
 				_take_chart(message)
+		NetCodec.Kind.INK:
+			var message := NetCodec.read_ink(data)
+			if message:
+				ink = message
+				ink_changed.emit()
+		NetCodec.Kind.SHEET:
+			var message := NetCodec.read_sheet(data, layout, chart.cells.size()) if layout else null
+			if message:
+				sheets[message.id] = message
+				ink_changed.emit()
 		NetCodec.Kind.GROWTH:
 			var message := NetCodec.read_growth(data, SkillBook.shared(_balance))
 			if message:

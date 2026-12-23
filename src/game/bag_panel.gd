@@ -4,6 +4,9 @@ extends PanelContainer
 
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 
+## Çantadaki harita okunacak.
+signal map_opened(bag_index: int)
+
 const Op := GameWorld.Op
 const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacaklar", "Yedek silah"]
 
@@ -113,6 +116,8 @@ func _show_details() -> void:
 	facts.append("%.1f kg" % item.kg())
 	if item.def.warmth > 0.0:
 		facts.append("sıcaklık +%d" % roundi(item.def.warmth))
+	if item.def.is_parchment:
+		facts.append("M: haritanı çiz")
 	if item.is_starter:
 		facts.append("ücretsiz, satılamaz")
 	if item.is_insured:
@@ -152,6 +157,10 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Önüne kur", Op.USE, _selected, 0)
 	elif item.def.pitches:
 		_ask_button(actions, "Kamp kur", Op.USE, _selected)
+	elif item.sheet:
+		UiKit.button(actions, "Oku", map_opened.emit.bind(_selected))
+		_ask_button(actions, "Kopyala", Op.COPY_MAP, _selected, 0, 0,
+				_belongings.bag.any(func(one: Item) -> bool: return one.def.is_parchment))
 	if stall.kind in ["camp", "vault", "depot", "chest"]:
 		_ask_button(actions, "Sandığa koy" if stall.kind in ["camp", "chest"] else "Depoya koy", Op.STORE, _selected, item.count)
 	_ask_button(actions, "Bırak", Op.DROP, _selected)

@@ -19,6 +19,8 @@ var is_starter := false
 var is_insured := false
 ## Çantadaki sol üst karesi.
 var cell := Vector2i.ZERO
+## Çizilmiş haritanın içeriği (10.2); başka eşyada null.
+var sheet: MapSheet
 
 
 static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int = 1) -> Item:
@@ -31,7 +33,7 @@ static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int 
 
 func copy() -> Item:
 	var other := Item.new()
-	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell"]:
+	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet"]:
 		other.set(field, get(field))
 	return other
 

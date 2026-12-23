@@ -41,6 +41,7 @@ var _center := Label.new()
 var _hurt := ColorRect.new()
 var _region := Label.new()
 var _prompt := Label.new()
+var _route := Label.new()
 var _wounds := Label.new()
 var _channel := _Bar.new(Color(0.72, 0.6, 0.32))
 var _message_left := 0.0
@@ -112,6 +113,7 @@ func _ready() -> void:
 	_center.add_theme_font_size_override("font_size", 26)
 	_place(_region, Control.PRESET_CENTER_TOP, Vector2(-160, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_region.add_theme_font_size_override("font_size", 16)
+	_place(_route, Control.PRESET_CENTER_TOP, Vector2(-160, 98), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -256), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -131,10 +133,12 @@ func _ready() -> void:
 	path.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	path.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	path.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(map)
-	map.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	map.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	map.grow_vertical = Control.GROW_DIRECTION_BOTH
+	# İçeriği kısalınca panel de kısalsın diye ortalayan kabın içinde.
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(middle)
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	middle.add_child(map)
 	add_child(mini_map)
 	mini_map.visible = false
 	mini_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -150,7 +154,7 @@ func _ready() -> void:
 
 ## Açık panel varken fare onundur.
 func has_open_panel() -> bool:
-	return bag.visible or stall.visible or trade.visible or path.visible
+	return bag.visible or stall.visible or trade.visible or path.visible or map.visible
 
 
 ## Harita yalnızca arazisi olan bölgede vardır.
@@ -165,10 +169,13 @@ func set_up_map(client: MatchClient, region: RegionView) -> void:
 	_last.position.y = MINI_MAP + 50.0
 
 
-func toggle_map(client: MatchClient) -> void:
-	map.visible = not map.visible and _has_map
-	map.refresh(client)
-	refresh_help()
+## Yönün ve rotan; üst ortadaki bölge yazısının altında (10.3, 10.4).
+func show_route(text: String) -> void:
+	_route.text = text
+
+
+func has_map() -> bool:
+	return _has_map
 
 
 func refresh_map(client: MatchClient) -> void:
@@ -320,7 +327,7 @@ func toggle_help() -> void:
 
 ## Açık panel yardım yazısının ve küçük haritanın üstüne biner; o sırada ikisi gizlenir.
 func refresh_help() -> void:
-	_help.visible = _is_help_wanted and not has_open_panel() and not map.visible
+	_help.visible = _is_help_wanted and not has_open_panel()
 	mini_map.visible = _has_map and not has_open_panel()
 
 

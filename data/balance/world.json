@@ -52,6 +52,21 @@
     "xp": [0, 0, 15, 40, 90],
     "zone_xp": { "green": 1.0, "yellow": 1.5, "red": 2.5, "black": 4.0 }
   },
+  "navigation": {
+    "_kural": "B16 10.2–10.6 (ÖNERİ, V-78). known_range: ulaşılmış bir yerin bu kadar yakınında konum nettir. blur: vahşi doğada yanılma payı, metre; compass, focus: pusula taşırken ve öze odaklanırken çarpanı; per_level: Haritacılık seviyesi başına azalması. dark: karanlık bunu geçince pusulasız ve skilled seviyenin altında olan kaybolur. nest_range: önerilen rota bilinen yuvadan bu kadar uzak durur; safe_zones: önerinin işlediği ilk risk bölgeleri. sight: yapı, kamp ve yuvanın deftere işlendiği uzaklık; gone_range: artık olmadığının fark edildiği uzaklık",
+    "known_range": 45.0,
+    "blur": 24.0,
+    "compass": 0.5,
+    "focus": 0.6,
+    "per_level": 0.012,
+    "dark": 0.6,
+    "skilled": 10,
+    "nest_range": 22.0,
+    "safe_zones": 2,
+    "sight": 40.0,
+    "gone_range": 25.0,
+    "title_length": 24
+  },
   "domain": {
     "_kural": "B7 Inner Domain, 10.36 (ÖNERİ, AÇIK kapsam V-53). ritual_s: vahşi doğada kesilebilir giriş ritüeli; yerleşimdeki kapı beklemez. company_range: sahibiyle birlikte giren davetlinin uzaklığı. vault: kişisel depo; depot: şehir bankası ve ileri karakol deposu",
     "ritual_s": 12.0,

@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 19
+const VERSION := 20
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -795,6 +795,121 @@ static func read_building(data: PackedByteArray) -> Building:
 	return one if reader.is_done() else null
 
 
+## Karakterin defteri: işaretler, çizgiler, rota, gözlemler. Yalnızca sahibine gider (10.5).
+static func ink(from: MapInk) -> PackedByteArray:
+	var out := _start(Kind.INK)
+	_put_ink(out, from)
+	return out.data_array
+
+
+static func read_ink(data: PackedByteArray) -> MapInk:
+	var reader := _reader(data)
+	var found := _read_ink(reader)
+	return found if reader.is_done() else null
+
+
+## Okunan haritanın içeriği; numarası eşyanın üstündekiyle aynıdır.
+static func sheet(from: MapSheet, layout: RegionLayout) -> PackedByteArray:
+	var out := _start(Kind.SHEET)
+	out.put_u32(from.id)
+	out.put_data(from.cells)
+	for place in layout.places:
+		out.put_u8(from.places.get(place.name, 0))
+	_put_ink(out, from.ink)
+	return out.data_array
+
+
+static func read_sheet(data: PackedByteArray, layout: RegionLayout, cell_count: int) -> MapSheet:
+	var reader := _reader(data)
+	var found := MapSheet.new()
+	found.id = reader.u32()
+	found.map = layout.key
+	if not reader.has(cell_count):
+		return null
+	found.cells = reader.buffer.get_data(cell_count)[1]
+	for place in layout.places:
+		var stage := reader.u8()
+		if stage > 0:
+			found.places[place.name] = mini(stage, Chart.Stage.REACHED)
+	found.ink = _read_ink(reader)
+	return found if reader.is_done() else null
+
+
+static func _put_ink(out: StreamPeerBuffer, from: MapInk) -> void:
+	out.put_u8(from.marks.size())
+	for mark in from.marks:
+		out.put_u8(mark.id)
+		out.put_u8(mark.icon | int(mark.is_open) << 7)
+		_put_point(out, mark.at)
+		out.put_u16(mini(mark.day, 65535))
+		_put_text(out, mark.text)
+	out.put_u8(from.lines.size())
+	for line: PackedVector2Array in from.lines + [from.route]:
+		out.put_u8(line.size())
+		for point in line:
+			_put_point(out, point)
+	out.put_u8(from.sights.size())
+	for sight: MapInk.Sight in from.sights.values():
+		out.put_u8(sight.sort | int(sight.is_quiet) << 6 | int(sight.is_hearsay) << 7)
+		_put_point(out, sight.at)
+		out.put_u16(mini(sight.day, 65535))
+
+
+static func _read_ink(reader: Reader) -> MapInk:
+	var found := MapInk.new()
+	for i in reader.u8():
+		var mark := MapInk.Mark.new()
+		mark.id = reader.u8()
+		var code := reader.u8()
+		mark.icon = mini(code & 0x7f, MapInk.Icon.size() - 1) as MapInk.Icon
+		mark.is_open = code & 0x80 != 0
+		mark.at = _read_point(reader)
+		mark.day = reader.u16()
+		mark.text = _read_text(reader)
+		found.marks.append(mark)
+	var line_count := reader.u8()
+	for i in line_count + 1:
+		var line: PackedVector2Array = []
+		for k in reader.u8():
+			line.append(_read_point(reader))
+		if i < line_count:
+			found.lines.append(line)
+		else:
+			found.route = line
+	for i in reader.u8():
+		var code := reader.u8()
+		var at := _read_point(reader)
+		found.note(mini(code & 0x3f, MapInk.Sort.size() - 1) as MapInk.Sort, Vector3(at.x, 0, at.y), reader.u16(), code & 0x40 != 0, code & 0x80 != 0)
+	return found
+
+
+## Yarım metre duyarlıkla.
+static func _put_point(out: StreamPeerBuffer, at: Vector2) -> void:
+	out.put_16(clampi(roundi(at.x * 2.0), -32768, 32767))
+	out.put_16(clampi(roundi(at.y * 2.0), -32768, 32767))
+
+
+static func _read_point(reader: Reader) -> Vector2:
+	return Vector2(reader.s16(), reader.s16()) * 0.5
+
+
+static func _put_text(out: StreamPeerBuffer, text: String) -> void:
+	var written := text.to_utf8_buffer()
+	out.put_u8(mini(written.size(), 255))
+	out.put_data(written.slice(0, 255))
+
+
+static func _read_text(reader: Reader) -> String:
+	var size := reader.u8()
+	if size == 0 or not reader.has(size):
+		return ""
+	var written: PackedByteArray = reader.buffer.get_data(size)[1]
+	if not _is_plain(written):
+		reader.broken = true
+		return ""
+	return written.get_string_from_utf8()
+
+
 ## Seyrek giden, yazı ağırlıklı listeler (pano) JSON olarak gider.
 static func _put_view(out: StreamPeerBuffer, view: Dictionary) -> void:
 	var data := JSON.stringify(view).to_utf8_buffer()
@@ -985,6 +1100,14 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(ceili(item.ceiling * 255.0))
 	out.put_u8(item.quality | int(item.is_starter) << 2 | int(item.is_insured) << 3 | mini(item.patches, 15) << 4)
 	out.put_u8(cell_code(item))
+	if item.def.key == "map":
+		# Haritanın yalnızca kapağı görünür; içeriği READ_MAP ister (10.2).
+		var sheet := item.sheet if item.sheet else MapSheet.new()
+		out.put_u32(sheet.id)
+		out.put_u16(sheet.author)
+		out.put_u16(mini(sheet.day, 65535))
+		out.put_u8(sheet.share)
+		_put_text(out, sheet.title)
 
 
 static func _put_items(out: StreamPeerBuffer, items: Array[Item]) -> void:
@@ -1021,6 +1144,13 @@ static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
 	item.patches = flags >> 4
 	var cell := reader.u8()
 	item.cell = Vector2i(cell & 15, cell >> 4)
+	if def.key == "map":
+		item.sheet = MapSheet.new()
+		item.sheet.id = reader.u32()
+		item.sheet.author = reader.u16()
+		item.sheet.day = reader.u16()
+		item.sheet.share = reader.u8()
+		item.sheet.title = _read_text(reader)
 	return item
 
 

@@ -7,6 +7,8 @@ const RETRY_S := 2.0
 ## Bir adımda bundan uzağa giden yürümemiş, yer değiştirmiştir (Inner Domain).
 const JUMP := 20.0
 const MAX_RETRIES := 8
+## Rota noktasına bu kadar yaklaşan sıradakine geçer.
+const ROUTE_REACH := 12.0
 const MAX_FIRST_TRIES := 2
 ## Hesap başka yerde oyundaysa kaç kez beklenir: az önce kapanan pencere olabilir.
 const MAX_WAITS := 2
@@ -25,7 +27,7 @@ F  zıpla        V  kamera değiştir
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç
 I  çanta        C  elde üretim
-M  harita       T  takas
+M  harita, defter, rota       T  takas
 B (basılı)  Inner Domain ritüeli
 Y  yanındakini alanına davet et
 1-4  yetenek, X  silkin, 5, 6  iksir
@@ -55,6 +57,8 @@ var _was_down := false
 var _is_path_offered := false
 var _last_at := Vector3.ZERO
 var _had_panel := false
+## Rotada sıradaki nokta.
+var _next_point := 0
 var _bot: DummyBrain
 var _explorer: ExplorerBot
 var _skills: SkillBrain
@@ -95,6 +99,12 @@ func _ready() -> void:
 	_hud.stall.asked_in_writing.connect(func(op: GameWorld.Op, amount: int, target: int, text: String) -> void:
 		if client:
 			client.request(op, -1, amount, target, text))
+	_hud.map.asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int, text: String) -> void:
+		if client:
+			client.request(op, index, amount, target, text))
+	_hud.bag.map_opened.connect(func(index: int) -> void:
+		_toggle_map(true)
+		_hud.map.open_sheet(index))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -170,9 +180,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
 		return
-	if client and client.phase == MatchClient.Phase.PLAYING and (event.is_action_pressed(&"toggle_map")
-			or (_hud.map.visible and event.is_action_pressed(&"release_mouse"))):
-		_hud.toggle_map(client)
+	if client and client.phase == MatchClient.Phase.PLAYING and event.is_action_pressed(&"toggle_map"):
+		_toggle_map(not _hud.map.visible)
 	elif event.is_action_pressed(&"toggle_path") and client and client.shown.has(player_id):
 		_toggle_path(not _hud.path.visible)
 	elif event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
@@ -260,6 +269,12 @@ func _toggle_path(is_open: bool) -> void:
 	_show_panels()
 
 
+func _toggle_map(is_open: bool) -> void:
+	_toggle_panels(false)
+	_hud.map.visible = is_open and _hud.has_map()
+	_show_panels()
+
+
 func _is_friend(id: int) -> bool:
 	return id == player_id or client.shown.has(id) and client.world.fighters.has(player_id) \
 			and Relations.is_friend(client.shown[player_id], client.shown[id])
@@ -267,6 +282,7 @@ func _is_friend(id: int) -> bool:
 
 func _toggle_panels(is_open: bool) -> void:
 	_hud.path.visible = false
+	_hud.map.visible = false
 	_hud.bag.visible = is_open
 	if not is_open:
 		_hud.stall.is_portable = false
@@ -292,10 +308,13 @@ func _show_panels() -> void:
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if client.shown.has(player_id):
 			_hud.path.show_growth(client.growth, client.chart.xp, client.shown[player_id])
+		if _hud.has_map():
+			_hud.map.refresh(client)
 		if _hud.trade.visible:
 			_hud.stall.visible = false
 		if _hud.trade.visible or _hud.stall.visible:
 			_hud.bag.visible = true
+			_hud.map.visible = false
 	_hud.refresh_help()
 	if _options.is_bot:
 		return
@@ -397,7 +416,9 @@ func _connect() -> void:
 	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed, client.growth_changed]:
 		changed.connect(_show_panels)
 	client.building_changed.connect(func(id: int) -> void: _buildings.show_building(id, client.buildings))
-	client.chart_changed.connect(func() -> void: _hud.refresh_map(client))
+	for changed: Signal in [client.chart_changed, client.ink_changed]:
+		changed.connect(func() -> void: _hud.refresh_map(client))
+	client.ink_changed.connect(func() -> void: _next_point = 0)
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
@@ -599,14 +620,41 @@ func _show_status() -> void:
 		_toggle_panels(false)
 	if client.layout.arena.is_in_room(me.position):
 		_hud.show_safe_place(client.layout.place_name_at(me.position))
+		_hud.show_route("")
 		_hud.show_prompt(_prompt(me))
 		return
 	_hud.show_region(client.layout.place_name_at(me.position), client.risk.at(me.position), _weather_at(me.position))
+	_hud.show_route(_route_text(me))
 	var zone := client.risk.at(me.position)
 	if zone != _zone and _zone >= 0:
 		_hud.announce_zone(zone)
 	_zone = zone
 	_hud.show_prompt(_prompt(me))
+
+
+## Pusulanın gösterdiği yön ve rotadaki sıradaki nokta. Yerini bilmeyen, noktanın yönünü de bilmez (10.3, 10.4).
+func _route_text(me: FighterState) -> String:
+	if not _hud.has_map():
+		return ""
+	var parts: PackedStringArray = []
+	var error := _hud.map.map.error_at(me)
+	if client.belongings.bag.any(func(item: Item) -> bool: return item.def.is_compass):
+		parts.append("Pusula: " + Navigation.heading(Vector2.ZERO, Vector2(me.forward().x, me.forward().z)))
+	var route := client.ink.route
+	if error == Navigation.LOST:
+		parts.append("Yönünü kaybettin")
+	elif not route.is_empty():
+		var here := Vector2(me.position.x, me.position.z)
+		while _next_point < route.size() and here.distance_to(route[_next_point]) < ROUTE_REACH:
+			_next_point += 1
+		if _next_point == route.size():
+			parts.append("Rotanın sonundasın")
+		else:
+			var from := Navigation.rough(me.position, error)
+			var step := 25.0 if error > 0.0 else 5.0
+			parts.append("Rota %d/%d: %s, %s%d m" % [_next_point + 1, route.size(), Navigation.heading(from, route[_next_point]),
+					"aşağı yukarı " if error > 0.0 else "", maxi(int(step), roundi(from.distance_to(route[_next_point]) / step) * int(step))])
+	return "     ".join(parts)
 
 
 func _weather_at(at: Vector3) -> String:

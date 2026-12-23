@@ -54,6 +54,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			player.left_as = null
 			player.bound = 0
 			player.chart = _blank_chart(world, player.chart.xp)
+			player.ink = MapInk.new()
 		world.away[account] = player
 	_number_people(world)
 	if data.has("society"):
@@ -237,7 +238,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player),
 		"dead": player.is_dead_away, "xp": player.chart.xp,
 		"growth": _write_growth(player.growth, world),
-		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout),
+		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
 	}
 	if player.sheet:
 		data.name = player.sheet.name
@@ -270,6 +271,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.chart.cells = known
 	for i in world.layout.places.size():
 		player.chart.stages[i] = int(data.get("places", {}).get(world.layout.places[i].name, 0))
+	player.ink = MapInk.from_data(data.get("ink", {}))
 	player.vault = world.new_chest("domain.vault")
 	_fill_chest(player.vault, data.get("vault", []), player, tick, catalog, world)
 	for town: String in data.get("depots", {}):

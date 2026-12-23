@@ -51,6 +51,8 @@ func _init(balance: Node) -> void:
 		def.repairs = balance.has_value(path + "repairs")
 		def.engine = balance.text(path + "engine") if balance.has_value(path + "engine") else ""
 		def.pitches = balance.has_value(path + "pitches")
+		def.is_parchment = balance.has_value(path + "parchment")
+		def.is_compass = balance.has_value(path + "compass")
 		_defs.append(def)
 		_ids[key] = def.id
 

@@ -78,6 +78,9 @@ static func item_name(item: Item) -> String:
 	parts.append(item.def.name.to_lower() if item.quality > 0 else item.def.name)
 	if item.count > 1:
 		parts.append("x%d" % item.count)
+	if item.sheet:
+		parts.append("“%s” (%s, %d. gün, dünyanın %%%d kadarı)" % [item.sheet.title if item.sheet.title else "adsız",
+				People.name_of(item.sheet.author), item.sheet.day + 1, item.sheet.share])
 	return " ".join(parts)
 
 
