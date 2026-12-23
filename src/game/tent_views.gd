@@ -1,11 +1,13 @@
 class_name TentViews
 extends Node3D
 ## Oyuncu kampları (B16 Kamp): çadır, yatak, sandık, ateş. Yanan ateşin ışığı ve dumanı uzaktan görünür.
-## Modeller geçici şekildir (ASSETS_TODO.md).
+## Eşyalar hazır modeldir; alev, ışık ve duman burada kurulur.
 
-const CANVAS := Color(0.3, 0.25, 0.18)
-const CANVAS_OLD := Color(0.2, 0.19, 0.17)
-const WOOD := Color(0.24, 0.17, 0.11)
+const TENT := preload("res://assets/models/prop_tent.glb")
+const TENT_RUINED := preload("res://assets/models/prop_tent_ruined.glb")
+const BEDROLL := preload("res://assets/models/prop_bedroll.glb")
+const CHEST := preload("res://assets/models/prop_camp_chest.glb")
+const CAMPFIRE := preload("res://assets/models/prop_campfire.glb")
 const FIRE_AT := Vector3(0, 0, 0.9)
 
 var _views: Dictionary[int, Node3D] = {}
@@ -41,14 +43,10 @@ func show_tents(tents: Dictionary[int, Campsites.Tent], delta: float) -> void:
 
 func _build(is_old: bool) -> Node3D:
 	var root := Node3D.new()
-	var cloth := PrismMesh.new()
-	cloth.size = Vector3(2.2, 0.9 if is_old else 1.45, 2.0)
-	_add(root, cloth, Vector3(0, cloth.size.y * 0.5, -0.9), CANVAS_OLD if is_old else CANVAS)
-	_add(root, _box(Vector3(0.7, 0.08, 1.5)), Vector3(-0.55, 0.05, 0.55), Color(0.27, 0.2, 0.16))
-	_add(root, _box(Vector3(0.62, 0.42, 0.42)), Vector3(1.1, 0.21, 0.35), WOOD)
-	_add(root, _box(Vector3(0.66, 0.07, 0.46)), Vector3(1.1, 0.44, 0.35), WOOD.lightened(0.12))
-	for i in 6:
-		_add(root, _box(Vector3(0.16, 0.13, 0.16)), FIRE_AT + Vector3(cos(i * PI / 3), 0, sin(i * PI / 3)) * 0.34 + Vector3.UP * 0.06, Color(0.25, 0.25, 0.26))
+	_place(root, TENT_RUINED if is_old else TENT, Vector3(0, 0, -0.9))
+	_place(root, BEDROLL, Vector3(-1.0, 0, 0.5))
+	_place(root, CHEST, Vector3(1.1, 0, 0.35))
+	_place(root, CAMPFIRE, FIRE_AT)
 	var fire := Node3D.new()
 	fire.name = "Fire"
 	root.add_child(fire)
@@ -81,6 +79,12 @@ func _build(is_old: bool) -> Node3D:
 	return root
 
 
+static func _place(parent: Node3D, model: PackedScene, at: Vector3) -> void:
+	var made: Node3D = model.instantiate()
+	made.position = at
+	parent.add_child(made)
+
+
 static func _glow(part: MeshInstance3D, color: Color) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -98,9 +102,3 @@ static func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshI
 	part.position = at
 	parent.add_child(part)
 	return part
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
