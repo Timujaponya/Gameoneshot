@@ -14,6 +14,7 @@ signal stall_changed
 signal trade_changed
 signal chart_changed
 signal growth_changed
+signal building_changed(id: int)
 signal told(message: WorldPlayer.Message)
 
 enum Phase { CONNECTING, PLAYING, CLOSED }
@@ -51,6 +52,7 @@ var belongings := NetMessages.Belongings.new()
 var objects: Dictionary[int, WorldObject] = {}
 var veins: Dictionary[int, ResourceNodes.Vein] = {}
 var tents: Dictionary[int, Campsites.Tent] = {}
+var buildings: Buildings
 ## Uçan mermiler view_tick anındaki yerleriyle, kurulu alanlar son bilinen hâlleriyle.
 var shots: Dictionary[int, Projectile] = {}
 var fields: Dictionary[int, Field] = {}
@@ -164,6 +166,8 @@ func scene(reach: float) -> Interaction.Scene:
 	seen.objects = objects
 	seen.veins = veins
 	seen.tents = tents
+	seen.buildings = buildings
+	seen.opens = func(building: Building, piece: Piece) -> bool: return building.is_mine or building.is_abandoned or piece.is_forced
 	seen.layout = layout
 	seen.stages = chart.stages
 	seen.reach = reach
@@ -208,6 +212,7 @@ func _handle(data: PackedByteArray) -> void:
 					rejected.emit(NetMessages.Reject.VERSION)
 					return
 				world = CombatWorld.new(CombatRules.load_from(_balance), layout.arena)
+				buildings = Buildings.new(_balance, layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]))
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
@@ -236,6 +241,11 @@ func _handle(data: PackedByteArray) -> void:
 			if message:
 				stall = message
 				stall_changed.emit()
+		NetCodec.Kind.BUILDING:
+			var message := NetCodec.read_building(data) if layout else null
+			if message:
+				buildings.accept(message)
+				building_changed.emit(message.id)
 		NetCodec.Kind.TRADE:
 			var message := NetCodec.read_trade(data, _catalog)
 			if message:

@@ -111,6 +111,7 @@ func _ready() -> void:
 	_region.add_theme_font_size_override("font_size", 16)
 	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -230), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -112), HORIZONTAL_ALIGNMENT_LEFT)
 	_channel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_channel.position += Vector2(-140, -124)

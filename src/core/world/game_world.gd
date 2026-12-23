@@ -35,6 +35,10 @@ enum Op {
 	EVIDENCE, COMPLAIN, EXPLAIN, JUDGE,
 	## -, teslim ol ya da vazgeç; target: oyuncu | suç << 16, amount: kanıt; -; - (Justice).
 	SURRENDER, REPORT, PAY_FINE, EXILE,
+	## text: ad; target: oyuncu; target: lonca; -; amount: para; target: tür | oyuncu << 4, amount: sayı; target: önerge, amount: 1 evet (GuildHall).
+	FOUND_GUILD, CALL_TO_GUILD, JOIN_GUILD, LEAVE_GUILD, GIVE_TO_GUILD, MOTION, VOTE,
+	## target: parça | malzeme << 4; önündekini sök; kapıyı aç ya da kapa; amount: para, target: 1 kasadan; - (Buildings).
+	BUILD, DISMANTLE, SWING_GATE, UPKEEP, CLAIM,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 }
@@ -44,6 +48,8 @@ const WORN_PLACE := 200
 const ANY_ITEM := 0
 ## Op.OPEN hedefi: iş yeri sırası ya da bu sayı + kamp numarası.
 const TENT_PLACE := 1000
+## Op.OPEN hedefi: önünde durulan yapı parçası.
+const STRUCTURE_PLACE := 100000
 
 var combat: CombatWorld
 var objects: WorldObjects
@@ -60,6 +66,7 @@ var maps: Cartography
 var domains: Domains
 var society: Society
 var senses: Senses
+var buildings: Buildings
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -111,6 +118,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	society = Society.new(balance, region, random_seed)
 	senses = Senses.new(balance, combat, climate, camps, region)
 	creatures.senses = senses
+	buildings = Buildings.new(balance, region.arena)
+	_scene.buildings = buildings
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -141,6 +150,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.SURVEY: ticks.call("exploration.research_s"),
 		Interaction.Kind.RITUAL: ticks.call("domain.ritual_s"),
 		Interaction.Kind.PREPARE: ticks.call("growth.prepare_s"),
+		Interaction.Kind.BREAK: ticks.call("building.break_s"),
+		Interaction.Kind.CLEAR: ticks.call("building.clear_s"),
+		Interaction.Kind.MEND: ticks.call("building.mend_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -198,6 +210,7 @@ func remove_player(id: int) -> void:
 	player.respawn_ticks = 0
 	player.open_station = -1
 	player.open_tent = 0
+	player.open_piece = null
 	camps.link(player.account, 0)
 	player.held_buttons = 0
 	player.messages.clear()
@@ -290,6 +303,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	creatures.after_step(events, people)
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)
+	buildings.step(self, events)
 	economy.step(self)
 	society.step(self, events)
 	climate.advance()
@@ -431,7 +445,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		return
 	var job := Interaction.new()
 	if buttons & Press.FINISH:
-		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach)
+		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach, not buildings.mendable(self, id).is_empty())
 	elif buttons & Press.RITUAL:
 		job = Interaction.for_ritual(s, layout)
 	elif player.preparing.x >= 0:
@@ -439,6 +453,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		job.target = id
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
+		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		job = Interaction.for_interact(s, _scene)
 	if job.kind == Interaction.Kind.LOOT or job.kind == Interaction.Kind.BIND:
 		if pressed & Press.INTERACT:
@@ -449,7 +464,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 				player.is_changed = true
 				events.append(CombatEvent.create(Type.BOUND, id, s.position))
 		job = Interaction.new()
-	elif job.kind == Interaction.Kind.STATION or job.kind == Interaction.Kind.CAMP:
+	elif job.kind in [Interaction.Kind.STATION, Interaction.Kind.CAMP, Interaction.Kind.STRUCTURE]:
 		# İş yeri ve kamp iletiyle açılır (Op.OPEN).
 		job = Interaction.new()
 	if not _may_continue(id, job, is_disturbed):
@@ -487,7 +502,7 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 	var s := combat.fighters[id]
 	match job.kind:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
-				Interaction.Kind.RITUAL:
+				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE:
@@ -520,6 +535,12 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			_survey(id, job.target)
 		Interaction.Kind.PREPARE:
 			_take_up(id, players[id].preparing)
+		Interaction.Kind.BREAK:
+			buildings.break_lock(self, id)
+		Interaction.Kind.CLEAR:
+			buildings.clear_rubble(self, id)
+		Interaction.Kind.MEND:
+			buildings.mend(self, id)
 		Interaction.Kind.FORCE:
 			camps.all[job.target].is_forced = true
 			society.justice.commit(self, Law.Crime.THEFT, id, camps.all[job.target].account)
@@ -590,7 +611,19 @@ func _gather(id: int, site: int, events: Array[CombatEvent]) -> void:
 			if bag[tool].durability <= 0.0:
 				bag.remove_at(tool)
 			sync_gear(id)
+		_gather_extra(id, site)
 		events.append(event)
+
+
+## Damarla birlikte çıkan taş; yer yoksa bırakılır, haber verilmez.
+func _gather_extra(id: int, site: int) -> void:
+	var path := "nodes.%s.extra" % layout.sites[site].kind
+	if not _balance.has_value(path):
+		return
+	var extra := Item.create(ItemCatalog.shared(_balance).by_key(_balance.text(path)))
+	var inventory := players[id].inventory
+	if load_of(inventory) + extra.kg() / _capacity < 0.6 and inventory.take(extra, false):
+		sync_gear(id)
 
 
 func _loot(id: int, object: WorldObject, events: Array[CombatEvent]) -> void:

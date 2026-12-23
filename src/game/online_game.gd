@@ -28,6 +28,7 @@ Z (basılı)  odaklan        Tab  silah değiştir
 K  sınıfın ve becerilerin
 J  kanıt görüntüsü al
 U  aranıyorsan teslim ol
+O  inşa kipi (loncan varsa)
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -58,6 +59,8 @@ var _objects := ObjectViews.new()
 var _telegraphs := Telegraphs.new()
 var _veins := VeinViews.new()
 var _tents := TentViews.new()
+var _buildings := BuildingViews.new()
+var _build := BuildMode.new()
 var _map_name := ""
 var _senses: Senses
 var _zone := -1
@@ -73,6 +76,8 @@ func _ready() -> void:
 	add_child(_telegraphs)
 	add_child(_veins)
 	add_child(_tents)
+	add_child(_buildings)
+	add_child(_build)
 	_reach = Balance.num("world_objects.reach")
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
@@ -140,6 +145,8 @@ func _process(delta: float) -> void:
 		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_tents.show_tents(client.tents, delta)
+		if _build.is_on:
+			_build.show_ghost(client.shown[player_id], client.buildings)
 		if client.layout.arena.is_in_room(client.shown[player_id].position):
 			DaySky.apply_inside($Sun, $WorldEnvironment.environment)
 		elif client.layout.arena.terrain:
@@ -147,6 +154,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
+		return
 	if client and client.phase == MatchClient.Phase.PLAYING and (event.is_action_pressed(&"toggle_map")
 			or (_hud.map.visible and event.is_action_pressed(&"release_mouse"))):
 		_hud.toggle_map(client)
@@ -160,12 +169,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		super(event)
 
 
+## İnşa kipinin tuşları (B15); kip kapalıyken yalnızca açanı dinler.
+func _build_by_key(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"toggle_build") and not _hud.has_open_panel():
+		_set_building(not _build.is_on)
+	elif not _build.is_on or _hud.has_open_panel():
+		return false
+	elif event.is_action_pressed(&"release_mouse"):
+		_set_building(false)
+	elif event.is_action_pressed(&"zoom_in"):
+		_build.next_kind(-1)
+	elif event.is_action_pressed(&"zoom_out"):
+		_build.next_kind(1)
+	elif event.is_action_pressed(&"build_stuff"):
+		_build.next_stuff()
+	elif event.is_action_pressed(&"attack_light") and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		client.request(GameWorld.Op.BUILD, -1, 0, _build.code())
+	elif event.is_action_pressed(&"dismantle"):
+		client.request(GameWorld.Op.DISMANTLE)
+	else:
+		return false
+	return true
+
+
+func _set_building(is_on: bool) -> void:
+	_build.is_on = is_on
+	_camera.can_zoom = not is_on
+
+
 ## İletiyle yapılan işlerin tuşları. Tuş bunlardan biri değilse false.
 func _ask_by_key(event: InputEvent) -> bool:
 	var me := client.shown[player_id]
 	if event.is_action_pressed(&"interact"):
 		var job := _job_here(me)
 		var is_tent := job.kind == Interaction.Kind.CAMP
+		if job.kind == Interaction.Kind.STRUCTURE and not _hud.has_open_panel():
+			if job.target == Piece.Kind.GATE:
+				client.request(GameWorld.Op.SWING_GATE)
+			else:
+				client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.STRUCTURE_PLACE)
+			return true
 		if not (is_tent or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
 			return false
 		client.request(GameWorld.Op.OPEN, -1, 0, job.target + (GameWorld.TENT_PLACE if is_tent else 0))
@@ -250,6 +293,8 @@ func _show_panels() -> void:
 func _stall_name(station: int) -> String:
 	if client.stall.kind == "camp":
 		return "Kampın" if client.stall.is_owner else "Kamp"
+	if station == NetMessages.Stall.STRUCTURE:
+		return Piece.NAMES[Piece.KEYS.find(client.stall.kind)]
 	return client.layout.stations[station].name if client.stall.kind else ""
 
 
@@ -278,6 +323,8 @@ func _exit_tree() -> void:
 func _read_input() -> CombatInput:
 	if not _options.is_bot:
 		var input := _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
+		if _build.is_on:
+			input.buttons &= CombatInput.Press.SPRINT | CombatInput.Press.JUMP | CombatInput.Press.DODGE
 		if _hud.has_open_panel():
 			# Çanta açıkken fare çantanındır; yürünebilir ama vurulmaz.
 			input.buttons &= CombatInput.Press.SPRINT
@@ -326,6 +373,7 @@ func _connect() -> void:
 	client.disconnected.connect(_retry)
 	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed, client.growth_changed]:
 		changed.connect(_show_panels)
+	client.building_changed.connect(func(id: int) -> void: _buildings.show_building(id, client.buildings))
 	client.chart_changed.connect(func() -> void: _hud.refresh_map(client))
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
@@ -356,6 +404,7 @@ func _on_joined() -> void:
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_hud.set_up_map(client, _region)
+	_buildings.clear()
 	var camps := Campsites.new(Balance)
 	camps.all = client.tents
 	_senses = Senses.new(Balance, client.world, client.climate, camps, client.layout)
@@ -474,8 +523,19 @@ func _prompt(me: FighterState) -> String:
 		var has_bandage := client.belongings.bag.any(func(item: Item) -> bool: return item.def.heals_wound > 0.0)
 		var hope := "E (basılı): toparlan" if not is_heavy else ("E (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
 		return "Yere düştün. Kan kaybı: %d sn\n%s     G (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
+	if _build.is_on:
+		return _build.text(client.buildings, client.belongings)
 	var job := _job_here(me)
+	var mending := "     G (basılı): onar" if _can_mend(me) else ""
 	match job.kind:
+		Interaction.Kind.STRUCTURE:
+			if _hud.has_open_panel():
+				return ""
+			return "E: %s%s" % ["kapıyı aç ya da kapa" if job.target == Piece.Kind.GATE else Piece.NAMES[job.target].to_lower(), mending]
+		Interaction.Kind.BREAK:
+			return "E (basılı): kilidi kır, %s     Sahibi haber alır" % Piece.NAMES[job.target].to_lower()
+		Interaction.Kind.CLEAR:
+			return "E (basılı): enkazı temizle" + mending
 		Interaction.Kind.HELP:
 			return "E (basılı): yardım et     G (basılı): bitir"
 		Interaction.Kind.LOOT:
@@ -501,6 +561,14 @@ func _prompt(me: FighterState) -> String:
 			var vein := client.veins[job.target]
 			return "E (basılı): topla, %s%s  (%d kaldı)" % ["iyi " if vein.is_rich else "",
 					ItemCatalog.shared(Balance).by_key(Balance.text("nodes.%s.item" % kind)).name.to_lower(), vein.left]
+	if mending:
+		return mending.strip_edges()
 	if _player_near(me) != 0 and not me.in_combat():
 		return "T: takas iste" if client.layout.rooms.is_empty() else "T: takas iste     Y: Inner Domain'ine davet et"
 	return ""
+
+
+## Önünde, loncasının hasarı görünen bir parçası var mı (9.56).
+func _can_mend(me: FighterState) -> bool:
+	var found := client.buildings.aimed(me, func(piece: Piece) -> bool: return piece.band() > 0)
+	return not found.is_empty() and found[0].is_mine

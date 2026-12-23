@@ -14,6 +14,7 @@ const CAMP_RANGE := 16.0
 const UNSEEN_COST := 200.0
 ## Bir damara varmak ve toplamak için tanınan adım; engele takılınca başka yere gider.
 const GIVE_UP := 60 * 25
+const STUCK := 100
 
 ## Toplama: [damar türü, eşya, adet]. İş yeri: [iş yeri, istekler]; istek: [iş, eşya, adet ya da bedel].
 const ROUND: Array[Array] = [
@@ -37,6 +38,11 @@ var _wait := 0
 ## Gidilen kaynak yeri; -1 ise seçilmedi.
 var _site := -1
 var _walked := 0
+## Son bakılan yer ve ne zamandır orada; kaya arkasında kalınca yana açılmak için.
+var _last_at := Vector3.ZERO
+var _still := 0
+var _detour := 0
+var _side := 1.0
 ## Boş bulunan kaynak yerleri; başka yere bakılsın diye.
 var _visited: Dictionary[int, bool] = {}
 
@@ -167,6 +173,17 @@ func _next() -> void:
 
 func _walk(client: MatchClient, me: FighterState, input: CombatInput, goal: Vector3, stop_at: float) -> void:
 	var way := _through_gate(client.layout, me.position, goal)
+	_still += 1
+	if me.position.distance_to(_last_at) > 1.5:
+		_last_at = me.position
+		_still = 0
+	if _still > STUCK:
+		_still = 0
+		_detour = STUCK
+		_side = -_side
+	if _detour > 0:
+		_detour -= 1
+		way = me.position + (way - me.position).normalized().rotated(Vector3.UP, _side * PI * 0.6) * 5.0
 	_steering.walk(input, me, way, stop_at if way == goal else 0.3, 1.0, client.layout.arena)
 	if me.stamina > 40.0:
 		input.buttons |= CombatInput.Press.SPRINT

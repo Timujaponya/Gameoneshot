@@ -1,0 +1,171 @@
+class_name GuildRows
+extends VBoxContainer
+## Lonca kâtibinin içi (B15 Yönetim): kuruluş, üyeler, tüzük, kasa ve oylama. GuildHall.view'ı çizer.
+
+const Op := GameWorld.Op
+const Motion := Guilds.Motion
+const RANKS: Array[String] = ["üye", "konsey", "lider"]
+const STYLES: Array[String] = ["Lider karar verir", "Konsey çoğunluğu", "Üye çoğunluğu", "Karma: parada ve kişilerde lider, düzende üyeler"]
+
+var ask: Callable
+var drafts: Dictionary = {}
+
+var _view: Dictionary
+
+
+func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
+	_view = view
+	drafts = old_drafts
+	ask = asked
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 6)
+	if _view.has("name"):
+		_show_guild()
+	else:
+		_show_founding()
+
+
+func _show_founding() -> void:
+	for one: Dictionary in _view.get("invites", []):
+		var line := UiKit.row(self)
+		UiKit.row_label(line, "%s seni çağırdı" % one.name)
+		UiKit.button(line, "Katıl", func() -> void: ask.call(Op.JOIN_GUILD, 0, int(one.id), ""))
+	UiKit.label(self, "Lonca kur", UiKit.TITLE)
+	UiKit.row_label(self, "Kuruluş %d para. Loncanın adını ve üyelerini yalnızca kendi üyeleri görür. Yapı kurmak için lonca gerekir."
+			% int(_view.get("fee", 0)), UiKit.DIM)
+	var line := UiKit.row(self)
+	var name := LineEdit.new()
+	name.placeholder_text = "Loncanın adı"
+	name.max_length = int(Balance.num("guild.name_length"))
+	name.text = drafts.get("guild", "")
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.text_changed.connect(func(now: String) -> void: drafts["guild"] = now)
+	line.add_child(name)
+	UiKit.button(line, "Kur", func() -> void: ask.call(Op.FOUND_GUILD, 0, 0, name.text))
+
+
+func _show_guild() -> void:
+	var rank := int(_view.rank)
+	var charter := Guilds.Charter.from_code(int(_view.charter))
+	UiKit.label(self, _view.name, UiKit.TITLE)
+	_show_motions()
+	var may_move := rank >= charter.move
+	UiKit.label(self, "Kasa: %d para" % int(_view.purse), UiKit.TITLE)
+	var line := UiKit.row(self)
+	var money := _number(line, "give", int(Balance.num("board.max_reward")), 50)
+	UiKit.button(line, "Kasaya koy", func() -> void: ask.call(Op.GIVE_TO_GUILD, int(money.value), 0, ""))
+	if may_move:
+		var who := _choice(line, "paid", _view.members.map(func(row: Array) -> String: return "Oyuncu %d" % int(row[0])))
+		UiKit.button(line, "Ona ödemeyi öner", func() -> void:
+			_move(Motion.SPEND, int(_view.members[who.selected][0]), int(money.value)))
+	_show_members(may_move, rank >= charter.invite)
+	_show_charter(charter, may_move)
+	UiKit.label(self, "Yapılar", UiKit.TITLE)
+	for row: Array in _view.places:
+		UiKit.row_label(self, "%s, %d parça, bakımı %.1f gün yeter" % [row[0], int(row[1]), row[2]], UiKit.WARN if row[2] < 1.0 else UiKit.TEXT)
+	if _view.places.is_empty():
+		UiKit.row_label(self, "Yok. Yerleşimlerden uzakta O tuşuyla inşa edilir.", UiKit.DIM)
+	UiKit.button(self, "Loncadan ayrıl", func() -> void: ask.call(Op.LEAVE_GUILD, 0, 0, ""))
+
+
+func _show_motions() -> void:
+	for one: Dictionary in _view.motions:
+		var line := UiKit.row(self)
+		UiKit.row_label(line, "Oylama: %s\n    öneren Oyuncu %d, %d evet, %d hayır" % [_motion_text(one), int(one.by), int(one.yes), int(one.no)], UiKit.WARN)
+		UiKit.button(line, "Evet", func() -> void: ask.call(Op.VOTE, 1, int(one.id), ""))
+		UiKit.button(line, "Hayır", func() -> void: ask.call(Op.VOTE, 0, int(one.id), ""))
+
+
+func _show_members(may_move: bool, may_call: bool) -> void:
+	UiKit.label(self, "Üyeler", UiKit.TITLE)
+	for row: Array in _view.members:
+		var number := int(row[0])
+		var rank := int(row[1])
+		var facts: PackedStringArray = [RANKS[rank]]
+		if number == int(_view.acting) and rank != Guilds.Rank.LEADER:
+			facts.append("lider yokken vekil")
+		if number == int(_view.heir):
+			facts.append("halef")
+		if number == int(_view.me):
+			facts.append("sen")
+		var line := UiKit.row(self)
+		UiKit.row_label(line, "Oyuncu %d (%s)" % [number, ", ".join(facts)])
+		if not may_move or rank == Guilds.Rank.LEADER:
+			continue
+		UiKit.button(line, "Konseye al" if rank == Guilds.Rank.MEMBER else "Konseyden çıkar", func() -> void:
+			_move(Motion.RANK, number, 1 - rank))
+		UiKit.button(line, "Halef", func() -> void: _move(Motion.HEIR, number, 0))
+		UiKit.button(line, "Lider yap", func() -> void: _move(Motion.RANK, number, Guilds.Rank.LEADER))
+		UiKit.button(line, "Çıkar", func() -> void: _move(Motion.EXPEL, number, 0))
+	if may_call:
+		var line := UiKit.row(self)
+		UiKit.label(line, "Oyuncu no", UiKit.DIM)
+		var who := _number(line, "called", Creatures.FIRST_ID - 1, 1)
+		UiKit.button(line, "Çağır", func() -> void: ask.call(Op.CALL_TO_GUILD, 0, int(who.value), ""))
+
+
+func _show_charter(charter: Guilds.Charter, may_move: bool) -> void:
+	UiKit.label(self, "Tüzük", UiKit.TITLE)
+	UiKit.row_label(self, "%s. Çağırabilen: %s, inşa edebilen: %s, önerge verebilen: %s. Lider %d saat görünmezse yerine halefi karar verir." % [
+			STYLES[charter.style], RANKS[charter.invite], RANKS[charter.build], RANKS[charter.move], charter.absence], UiKit.DIM)
+	if not may_move:
+		return
+	var line := UiKit.row(self)
+	var style := _choice(line, "style", STYLES, charter.style)
+	line = UiKit.row(self)
+	UiKit.label(line, "Çağrı", UiKit.DIM)
+	var invite := _choice(line, "invite", RANKS, charter.invite)
+	UiKit.label(line, "İnşa", UiKit.DIM)
+	var build := _choice(line, "build", RANKS, charter.build)
+	UiKit.label(line, "Önerge", UiKit.DIM)
+	var move := _choice(line, "move", RANKS, charter.move)
+	UiKit.label(line, "Saat", UiKit.DIM)
+	var absence := _number(line, "absence", 720, charter.absence)
+	UiKit.button(self, "Bu tüzüğü öner", func() -> void:
+		var one := Guilds.Charter.new()
+		one.style = style.selected as Guilds.Style
+		one.invite = invite.selected as Guilds.Rank
+		one.build = build.selected as Guilds.Rank
+		one.move = move.selected as Guilds.Rank
+		one.absence = int(absence.value)
+		_move(Motion.CHARTER, 0, one.to_code()))
+
+
+func _move(motion: Motion, who: int, value: int) -> void:
+	ask.call(Op.MOTION, value, motion | who << 4, "")
+
+
+static func _motion_text(one: Dictionary) -> String:
+	var who := "Oyuncu %d" % int(one.who)
+	match int(one.motion):
+		Motion.SPEND:
+			return "kasadan %s için %d para" % [who, int(one.value)]
+		Motion.EXPEL:
+			return "%s loncadan çıkarılsın" % who
+		Motion.RANK:
+			return "%s %s olsun" % [who, RANKS[int(one.value)]]
+		Motion.HEIR:
+			return "%s halef olsun" % who
+	var charter := Guilds.Charter.from_code(int(one.value))
+	return "yeni tüzük: %s; çağrı %s, inşa %s, önerge %s, %d saat" % [STYLES[charter.style], RANKS[charter.invite], RANKS[charter.build],
+			RANKS[charter.move], charter.absence]
+
+
+func _choice(line: Control, key: String, labels: Array, value: int = 0) -> OptionButton:
+	var made := OptionButton.new()
+	made.focus_mode = Control.FOCUS_NONE
+	made.clip_text = false
+	made.add_theme_font_size_override("font_size", 13)
+	for label: String in labels:
+		made.add_item(label)
+	made.selected = clampi(drafts.get(key, value), 0, labels.size() - 1)
+	made.item_selected.connect(func(index: int) -> void: drafts[key] = index)
+	line.add_child(made)
+	return made
+
+
+func _number(line: Control, key: String, highest: int, value: int) -> SpinBox:
+	var made := UiKit.number_box(line, highest, drafts.get(key, value))
+	made.min_value = 1
+	made.value_changed.connect(func(now: float) -> void: drafts[key] = int(now))
+	return made

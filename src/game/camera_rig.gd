@@ -12,6 +12,8 @@ var mode := Mode.ISOMETRIC
 ## Karakterin dönmesi istenen yön.
 var aim_yaw := 0.0
 var arena: CombatArena
+## İnşa kipinde tekerlek parça seçer.
+var can_zoom := true
 
 var _camera := Camera3D.new()
 var _focus := Vector3.ZERO
@@ -80,9 +82,9 @@ func handle_mouse(event: InputEvent) -> void:
 			_pitch = clampf(_pitch - motion.screen_relative.y * _sensitivity, _pitch_range.x, _pitch_range.y)
 		elif motion.relative.length() > 1.5:
 			_cursor_moved = true
-	elif event.is_action_pressed(&"zoom_in"):
+	elif event.is_action_pressed(&"zoom_in") and can_zoom:
 		_zoom(-1.0)
-	elif event.is_action_pressed(&"zoom_out"):
+	elif event.is_action_pressed(&"zoom_out") and can_zoom:
 		_zoom(1.0)
 
 

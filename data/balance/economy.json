@@ -4,7 +4,7 @@
     "tool_speed": 0.5,
     "absence": 12.0,
     "rich_chance": { "green": 0.1, "yellow": 0.25, "red": 0.5, "black": 0.8 },
-    "iron": { "item": "iron_ore", "tool": "mining", "active": { "green": 6, "yellow": 8, "red": 10, "black": 10 }, "amount": [4, 7], "gather_s": 2.4, "regrow_s": [90, 160] },
+    "iron": { "item": "iron_ore", "extra": "stone", "tool": "mining", "active": { "green": 6, "yellow": 8, "red": 10, "black": 10 }, "amount": [4, 7], "gather_s": 2.4, "regrow_s": [90, 160] },
     "timber": { "item": "wood", "tool": "woodcutting", "active": { "green": 10, "yellow": 9, "red": 6, "black": 5 }, "amount": [4, 7], "gather_s": 2.0, "regrow_s": [80, 140] },
     "herb": { "item": "herb", "tool": "", "active": { "green": 10, "yellow": 9, "red": 6, "black": 5 }, "amount": [3, 6], "gather_s": 1.0, "regrow_s": [70, 130] },
     "essence": { "item": "essence_shard", "tool": "mining", "active": { "green": 0, "yellow": 0, "red": 3, "black": 6 }, "amount": [1, 2], "gather_s": 5.0, "regrow_s": [200, 320] }

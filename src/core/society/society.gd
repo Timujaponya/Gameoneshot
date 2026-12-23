@@ -12,6 +12,7 @@ var board: JobBoard
 var bounties: Bounties
 var reputation: Reputation
 var justice: Justice
+var hall: GuildHall
 ## Serbest işlerin şikâyetine karar verebilenlerin numaraları (B13 moderatör); sunucuyu açan belirler.
 var moderators: PackedInt32Array = []
 
@@ -29,6 +30,7 @@ var _raids: Dictionary[Vector2i, int] = {}
 func _init(balance: Node, layout: RegionLayout, random_seed: int) -> void:
 	_balance = balance
 	justice = Justice.new(balance, layout, random_seed)
+	hall = GuildHall.new(balance)
 	board = JobBoard.new(balance)
 	bounties = Bounties.new(balance)
 	reputation = Reputation.new(balance)
@@ -43,6 +45,7 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 	for event in events:
 		_follow(world, event)
 	justice.step(world, events)
+	hall.step(world)
 	for job in board.step(tick):
 		world.pay(job.issuer, job.reward, Note.JOB_LAPSED)
 		if job.taker:
@@ -62,6 +65,10 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 		return false
 	if op == Op.EVIDENCE:
 		return _take_evidence(world, id)
+	if op >= Op.BUILD:
+		return _build(world, id, op, amount, target)
+	if op >= Op.FOUND_GUILD:
+		return hall.act(world, id, op, amount, target, text)
 	if op >= Op.SURRENDER:
 		var is_heard := justice.act(world, id, op, amount, target)
 		world.players[id].is_stall_changed = true
@@ -103,6 +110,54 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 	if is_done:
 		_refresh(world)
 	return is_done
+
+
+func _build(world: GameWorld, id: int, op: Op, amount: int, target: int) -> bool:
+	var player := world.players[id]
+	var buildings := world.buildings
+	match op:
+		Op.BUILD:
+			var kind := target & 0xf
+			var stuff := target >> 4
+			if kind >= Piece.KEYS.size() or stuff >= Piece.STUFFS.size():
+				return false
+			var refusal := buildings.build(world, id, kind as Piece.Kind, stuff as Piece.Stuff)
+			var notes: Dictionary[Buildings.Refusal, Note] = {
+				Buildings.Refusal.NO_GUILD: Note.NEEDS_GUILD, Buildings.Refusal.NO_RIGHT: Note.NO_RIGHT,
+				Buildings.Refusal.BAD_GROUND: Note.BUILD_BAD_GROUND, Buildings.Refusal.NO_SUPPORT: Note.BUILD_NO_SUPPORT,
+				Buildings.Refusal.TOO_MANY: Note.BUILD_LIMIT, Buildings.Refusal.NO_MATERIAL: Note.NO_MATERIAL,
+			}
+			if notes.has(refusal):
+				player.tell(notes[refusal])
+			return refusal == Buildings.Refusal.NONE
+		Op.DISMANTLE:
+			return buildings.dismantle(world, id)
+		Op.SWING_GATE:
+			return buildings.swing_gate(world, id)
+		Op.UPKEEP:
+			player.is_stall_changed = true
+			return buildings.pay_upkeep(world, id, amount, target == 1)
+		Op.CLAIM:
+			player.is_stall_changed = true
+			return buildings.claim(world, id)
+	return false
+
+
+## Birinin yapısına zarar veren saldırgandır: gören muhafız işaretler, savunanın karşılığı suç olmaz (B15, 12.2).
+func on_raid(world: GameWorld, id: int, building: Building, crime: Law.Crime = Law.Crime.SABOTAGE) -> void:
+	var guild: Guilds.Guild = hall.guilds.all.get(building.guild)
+	if guild and justice.raid(world, id, building.id, crime, guild.leader()):
+		hall.tell_guild(world, guild.id, Note.UNDER_ATTACK)
+
+
+func on_guild_gone(world: GameWorld, guild: int) -> void:
+	world.buildings.orphan(guild)
+
+
+## Loncanın yapıları: [yer, parça sayısı, bakımı ödenmiş gün].
+func places_of(world: GameWorld, guild: int) -> Array:
+	return world.buildings.all.values().filter(func(one: Building) -> bool: return one.guild == guild).map(func(one: Building) -> Array:
+		return [world.layout.place_name_at(one.origin), one.pieces.size(), one.funds / maxf(1.0, world.buildings.upkeep(one))])
 
 
 ## Tek satır, denetim karaktersiz ve sınırlı uzunlukta oyuncu yazısı.
@@ -394,7 +449,14 @@ func about(world: GameWorld, account: String) -> String:
 
 ## Yazı ağırlıklı iş yerinin (NetCodec.WRITTEN) bu oyuncuya görünen hâli.
 func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
-	return justice.view(world, player) if kind == "guard" else view(world, player)
+	match kind:
+		"guard":
+			return justice.view(world, player)
+		"registry":
+			return hall.view(world, player)
+		"banner":
+			return world.buildings.view(world, player)
+	return view(world, player)
 
 
 ## Panonun bir oyuncuya görünen hâli; hesaplar yerine numaralar gider.
@@ -457,7 +519,8 @@ static func _seconds(ticks: int) -> int:
 
 func to_data(tick: int) -> Dictionary:
 	return {"board": board.to_data(tick), "bounties": bounties.to_data(tick), "reputation": reputation.to_data(tick),
-			"law": justice.law.to_data(tick)}
+			"law": justice.law.to_data(tick),
+			"guilds": hall.guilds.to_data(tick)}
 
 
 func apply_data(data: Dictionary, tick: int) -> void:
@@ -466,3 +529,5 @@ func apply_data(data: Dictionary, tick: int) -> void:
 	reputation.apply_data(data.reputation, tick)
 	if data.has("law"):
 		justice.law.apply_data(data.law, tick)
+	if data.has("guilds"):
+		hall.guilds.apply_data(data.guilds, tick)

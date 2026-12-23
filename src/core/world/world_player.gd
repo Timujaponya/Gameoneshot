@@ -21,6 +21,10 @@ enum Note {
 	EVIDENCE_KEPT, COMPLAINT_WAITING, COMPLAINT_UPHELD, COMPLAINT_REJECTED, ACCUSED,
 	WANTED, NOT_WANTED, SURRENDERED, ARRESTED, ACQUITTED, RELEASED, EXILED, COMPENSATED, WARNED,
 	REPORT_TAKEN, REPORT_KNOWN, LIE_CAUGHT, SERVICE_REFUSED,
+	GUILD_FOUNDED, NAME_TAKEN, GUILD_INVITED, GUILD_INVITE_SENT, GUILD_JOINED, GUILD_LEFT, GUILD_PAID, NO_RIGHT,
+	MOTION_OPEN, MOTION_PASSED, MOTION_FAILED,
+	NEEDS_GUILD, BUILD_BAD_GROUND, BUILD_NO_SUPPORT, BUILD_LIMIT, LOCK_BROKEN, UNDER_ATTACK,
+	BANNER_CLAIMED, BANNER_CONTESTED, BANNER_LOST, BANNER_TAKEN,
 }
 
 class Message:
@@ -76,6 +80,8 @@ var drink: Potions.Drink
 var open_station := -1
 ## Baktığı kampın numarası; yoksa 0.
 var open_tent := 0
+## Baktığı yapı parçası (sandık, sancak, atölye); yoksa null.
+var open_piece: Piece
 ## İçinde olduğu Inner Domain odası; dışarıdaysa -1. outside: girdiği yer.
 var room := -1
 var outside := Vector3.ZERO

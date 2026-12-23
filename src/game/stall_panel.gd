@@ -70,6 +70,12 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_rows.add_child(BoardRows.new(stall.view, belongings.money, _drafts, asked_in_writing.emit))
 		"guard":
 			_rows.add_child(GuardRows.new(stall.view, _drafts, asked_in_writing.emit))
+		"registry":
+			_rows.add_child(GuildRows.new(stall.view, _drafts, asked_in_writing.emit))
+		"banner":
+			_rows.add_child(BannerRows.new(stall.view, _drafts, asked_in_writing.emit))
+		"chest":
+			_show_chest("Loncanın emaneti: kimin ne aldığı yalnızca sözle sorulur")
 		_:
 			_show_recipes()
 
@@ -83,7 +89,8 @@ static func merchant_of(from: NetMessages.Stall) -> Merchant:
 
 func _show_recipes() -> void:
 	for recipe in RecipeBook.shared(Balance).all:
-		if recipe.station != stall.kind and (stall.kind != "camp" or not Campsites.CRAFTS.has(recipe.station)):
+		if recipe.station != stall.kind and (stall.kind != "camp" or not Campsites.CRAFTS.has(recipe.station)) \
+				and (stall.kind != "workshop" or not recipe.station in ["forge", "bench"]):
 			continue
 		var needs: PackedStringArray = []
 		var is_ready := true

@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 11
+const VERSION := 12
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -16,7 +16,7 @@ const MAX_SHOTS := 60
 const MAX_FIELDS := 40
 const MAX_TEXT_BYTES := 512
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard"]
+const WRITTEN: Array[String] = ["board", "guard", "registry"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -326,6 +326,14 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		out.put_u16(clampi(ceili(tent.left_ticks * CombatRules.DT), 0, 65535))
 		_put_items(out, tent.chest.bag)
 		return out.data_array
+	if player.open_piece:
+		out.put_u8(NetMessages.Stall.STRUCTURE)
+		out.put_u8(player.open_piece.kind)
+		if player.open_piece.chest:
+			_put_items(out, player.open_piece.chest.bag)
+		elif player.open_piece.kind == Piece.Kind.BANNER:
+			_put_view(out, world.society.view_at("banner", world, player))
+		return out.data_array
 	if player.open_station < 0:
 		out.put_u8(NetMessages.Stall.CLOSED)
 		return out.data_array
@@ -386,6 +394,16 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 		message.fuel_seconds = reader.u16()
 		message.left_seconds = reader.u16()
 		return message if _read_items(reader, catalog, message.chest) and reader.is_done() else null
+	if message.station == NetMessages.Stall.STRUCTURE:
+		var kind := reader.u8()
+		if kind >= Piece.KEYS.size():
+			return null
+		message.kind = Piece.KEYS[kind]
+		if kind == Piece.Kind.CHEST and not _read_items(reader, catalog, message.chest):
+			return null
+		if kind == Piece.Kind.BANNER:
+			message.view = _read_view(reader)
+		return message if reader.is_done() else null
 	if message.station >= layout.stations.size():
 		return null
 	message.kind = layout.stations[message.station].kind
@@ -594,6 +612,69 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 			return null
 		message.fields.append(field)
 	return message if reader.is_done() else null
+
+
+## Yapının tamamı; parçası ve enkazı kalmayan yapı kalkmış demektir. Dayanıklılık yalnızca görünen hâliyle gider (9.55).
+static func building(one: Building, is_mine: bool) -> PackedByteArray:
+	var out := _start(Kind.BUILDING)
+	out.put_u16(one.id)
+	out.put_u8(int(is_mine) | int(one.is_abandoned) << 1 | int(one.claimant != 0) << 2)
+	_put_vector3(out, one.origin)
+	out.put_float(one.yaw)
+	out.put_u16(one.pieces.size())
+	for slot in one.pieces:
+		var piece := one.pieces[slot]
+		out.put_8(slot.x)
+		out.put_8(slot.y)
+		out.put_u8(slot.z | slot.w << 4)
+		out.put_u8(piece.kind | piece.turn << 4 | int(piece.is_open) << 6 | int(piece.is_forced) << 7)
+		out.put_u8(piece.stuff | piece.band() << 4)
+	out.put_u8(one.rubble.size())
+	for rubble in one.rubble:
+		_put_vector3(out, rubble.position)
+		out.put_float(rubble.yaw)
+		out.put_u8(rubble.stuff)
+	return out.data_array
+
+
+static func read_building(data: PackedByteArray) -> Building:
+	var reader := _reader(data)
+	var one := Building.new()
+	one.id = reader.u16()
+	var flags := reader.u8()
+	one.is_mine = flags & 1 != 0
+	one.is_abandoned = flags & 2 != 0
+	one.claimant = flags >> 2 & 1
+	one.origin = reader.vector3()
+	one.yaw = reader.real()
+	for i in reader.u16():
+		if not reader.has(5):
+			return null
+		var piece := Piece.new()
+		var x := reader.buffer.get_8()
+		var z := reader.buffer.get_8()
+		var where := reader.u8()
+		piece.slot = Vector4i(x, z, where & 15, where >> 4)
+		var code := reader.u8()
+		if code & 15 >= Piece.KEYS.size():
+			return null
+		piece.kind = code & 15 as Piece.Kind
+		piece.turn = code >> 4 & 3
+		piece.is_open = code & 64 != 0
+		piece.is_forced = code & 128 != 0
+		code = reader.u8()
+		if code & 15 >= Piece.STUFFS.size() or where >> 4 >= Piece.Side.size():
+			return null
+		piece.stuff = code & 15 as Piece.Stuff
+		piece.durability = [1.0, 0.5, 0.2][mini(code >> 4, 2)]
+		one.pieces[piece.slot] = piece
+	for i in reader.u8():
+		var rubble := Building.Rubble.new()
+		rubble.position = reader.vector3()
+		rubble.yaw = reader.real()
+		rubble.stuff = mini(reader.u8(), Piece.STUFFS.size() - 1) as Piece.Stuff
+		one.rubble.append(rubble)
+	return one if reader.is_done() else null
 
 
 ## Seyrek giden, yazı ağırlıklı listeler (pano) JSON olarak gider.
