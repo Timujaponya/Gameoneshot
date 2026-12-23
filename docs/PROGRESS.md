@@ -2,7 +2,7 @@
 
 | Aşama | Durum | Sürüm |
 |---|---|---|
-| 0. Hazırlık | Bitti (23 Aralık 2026) | `v0.0` |
+| 0. Hazırlık | Bitti (23 Aralık 2026) | commit `7058096` |
 | 1. Savaş hissi | Başlamadı | |
 | 1B. Asset denemesi | Başlamadı | |
 | 2. Çevrimiçi | Başlamadı | |
@@ -21,6 +21,8 @@
 - Windows `.exe` derlemesi üretiliyor.
 
 **Denenmedi:** oyun Windows'ta ekranlı olarak elle açılmadı (CI ekransız çalışır); gerçek ekran kartında kare hızı ölçülmedi.
+
+Etiket atılamadı: bu ortamdan etiket push isteği 403 ile reddediliyor. Aşama sürümleri commit kimliğiyle yazılır.
 
 ## Sonraki thread için
 
