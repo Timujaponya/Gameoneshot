@@ -54,7 +54,8 @@ jobs:
           curl -fsSLO --retry 3 "$GODOT_BASE_URL/$GODOT_VERSION/$file"
           curl -fsSLO --retry 3 "$GODOT_BASE_URL/$GODOT_VERSION/SHA512-SUMS.txt"
           grep " $file\$" SHA512-SUMS.txt | sha512sum -c -
-          unzip -q "$file" && rm "$file"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y "$file" > /dev/null; else unzip -q "$file"; fi
+          rm "$file"
 
       - name: Testler
         run: |
