@@ -76,8 +76,8 @@ func handle_mouse(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		if mode == Mode.THIRD_PERSON:
-			aim_yaw = wrapf(aim_yaw - motion.relative.x * _sensitivity, -PI, PI)
-			_pitch = clampf(_pitch - motion.relative.y * _sensitivity, _pitch_range.x, _pitch_range.y)
+			aim_yaw = wrapf(aim_yaw - motion.screen_relative.x * _sensitivity, -PI, PI)
+			_pitch = clampf(_pitch - motion.screen_relative.y * _sensitivity, _pitch_range.x, _pitch_range.y)
 		elif motion.relative.length() > 1.5:
 			_cursor_moved = true
 	elif event.is_action_pressed(&"zoom_in"):

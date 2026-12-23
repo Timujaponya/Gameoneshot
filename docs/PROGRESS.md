@@ -34,7 +34,9 @@ Etiket atılamadı: bu ortamdan etiket push isteği 403 ile reddediliyor. Aşama
 - Yazılımsal Vulkan ile iki kamerada 7 saniyelik dövüş kaydedilip kareleri incelendi.
 - Windows `.exe` alındı; paketinin içeriği Linux'ta ekransız açılıp hatasız çalıştı.
 
-**Denenmedi:** insan eliyle oynanış ve his, gerçek fareyle nişan, seslerin kulağa gelişi, gerçek ekran kartında kare hızı,
+- Yapay fare olaylarıyla imleç nişanı, kamera geçişi ve tıklamalar sanal ekranda doğrulandı.
+
+**Denenmedi:** insan eliyle oynanış ve his, seslerin kulağa gelişi, gerçek ekran kartında kare hızı,
 `.exe`'nin Windows'ta açılması. Denge sayıları bu yüzden başlangıç değeridir.
 
 **Bilinen eksik:** modeller ve sesler geçici ([ASSETS_TODO.md](ASSETS_TODO.md)). Üçüncü şahısta çok yakındaki rakibi karakter kısmen kapatıyor.
