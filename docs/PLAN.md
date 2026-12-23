@@ -63,15 +63,15 @@ Sahne:
 
 **Bitti:** oyuncu keşfedip savaşıp ganimet alabiliyor, ölünce kaybediyor.
 
-- [ ] 3.1 Bir bölge: arazi, engeller, yerleşim, ruh bağı noktası (11.1)
-- [ ] 3.2 Eşya ve kuşanma yuvaları
-- [ ] 3.3 Yaratık: fark etme, kovalama, saldırı, geri dönme (B18)
-- [ ] 3.4 Boss: telegraph'lı saldırılar, sabit güç, doğuş penceresi (9.23, B18)
-- [ ] 3.5 Fiziksel ganimet, sabit havuz, ömür ve sınır (B10, 4.1-2). Test: havuz 1 ve 10 katılımcıda aynı
-- [ ] 3.6 Boss parçasının bölgesel hasara göre düşmesi (B10)
-- [ ] 3.7 Yere düşme, kan kaybı, kurtarma, bitirme (B9)
-- [ ] 3.8 Ekipman kaybı, ceset, yeniden doğuş, öz yorgunluğu (B9, 11.1, 11.2)
-- [ ] 3.9 Uçtan uca döngü testi, `v0.3`
+- [x] 3.1 Bir bölge: arazi, engeller, yerleşim, ruh bağı noktası (11.1)
+- [x] 3.2 Eşya ve kuşanma yuvaları
+- [x] 3.3 Yaratık: fark etme, kovalama, saldırı, geri dönme (B18)
+- [x] 3.4 Boss: telegraph'lı saldırılar, sabit güç, doğuş penceresi (9.23, B18)
+- [x] 3.5 Fiziksel ganimet, sabit havuz, ömür ve sınır (B10, 4.1-2). Test: havuz 1 ve 10 katılımcıda aynı
+- [x] 3.6 Boss parçasının bölgesel hasara göre düşmesi (B10)
+- [x] 3.7 Yere düşme, kan kaybı, kurtarma, bitirme (B9)
+- [x] 3.8 Ekipman kaybı, ceset, yeniden doğuş, öz yorgunluğu (B9, 11.1, 11.2)
+- [x] 3.9 Uçtan uca döngü testi, `v0.3`
 
 ## 4. Üretim ve ekonomi
 
