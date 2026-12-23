@@ -14,32 +14,32 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | İzometrik ve üçüncü şahıs kamera, serbest geçiş | B2 Kamera | 1 | ✅ |
 | Karakterin baktığı yönden nişan | 4.1-4, 9.10 | 1 | ✅ |
 | Stamina havuzu ve yenilenme | B3 Stamina, 9.22 | 1 | ✅ |
-| Dodge ve dokunulmazlık penceresi | B3 Kaçış, 9.4 | 1 | 🟨 zırh ağırlığı etkili; mermiye karşı Aşama 6'da |
-| Block | 9.8, 9.28 | 1 | 🟨 kılıçla; kalkan Aşama 6'da |
-| Parry | 9.8, 9.29 | 1 | 🟨 yakın dövüşte; mermi savurma Aşama 6'da |
+| Dodge ve dokunulmazlık penceresi | B3 Kaçış, 9.4 | 1 | ✅ okun ve büyünün içinden de geçer |
+| Block | 9.8, 9.28 | 1 | ✅ |
+| Parry | 9.8, 9.29 | 1 | ✅ mermi savurma Duelist yeteneğiyle |
 | Poise ve sendeleme | 9.7 | 1 | ✅ |
 | Vuruş evreleri: hazırlık, aktif, toparlanma | 9.24 | 1 | ✅ |
 | Süpürülen alanla isabet, silahların çarpışmaması | 9.11 | 1 | ✅ |
 | Engelin saldırıyı durdurması | B2 Fiziksel isabet | 1 | ✅ |
 | Saldırı iptali ve maliyeti | 9.9 | 1 | ✅ |
 | Sınırlı yön düzeltmesi | 9.10 | 1 | ✅ |
-| Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | 🟨 kesici ve delici var; ezici, element, öz hasarını veren silah yok |
+| Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | ✅ |
 | Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ✅ |
 | Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ✅ |
 | Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; sesler ve modeller geçici, his Arda'nın denemesini bekliyor |
 | Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
-| Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | 🟨 parti ve bölge çarpanı; bölgeler Aşama 5'te |
+| Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ✅ |
 | Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ✅ |
-| AoE ve boss telegraph'ı | 9.23 | 3 | 🟨 yer işareti ve boss darbesi; oyuncu AoE'si Aşama 6'da |
-| Kontrol etkilerinde azalan verim, ortak direnç | 9.1, 9.2 | 6 | ⬜ |
-| Kontrol bozma | 9.3 | 6 | ⬜ |
-| Cast tipleri ve kesme | B3 Cast tipleri, 9.6 | 6 | ⬜ |
-| Öz enerjisi | B4 Öz enerjisi ve büyü, 9.22 | 6 | ⬜ |
-| Element etkileşimleri | 9.5 | 6 | ⬜ |
-| Silah setleri, yuvalar, dizilim değişimi | 9.13, 9.14, 9.16 | 6 | ⬜ |
-| Ok, yerçekimi, yay çekişi, salınım | 9.30, 9.33, 9.34 | 6 | ⬜ |
-| Ok toplama, mermi malzemesi | 9.31, 9.32 | 6 | ⬜ |
-| Kalkan geometrisi | 9.28 | 6 | ⬜ |
+| AoE ve boss telegraph'ı | 9.23 | 3 | ✅ dost işareti mavi, düşmanınki kırmızı |
+| Kontrol etkilerinde azalan verim, ortak direnç | 9.1, 9.2 | 6 | ✅ |
+| Kontrol bozma | 9.3 | 6 | ✅ **X** |
+| Cast tipleri ve kesme | B3 Cast tipleri, 9.6 | 6 | ✅ dört tip |
+| Öz enerjisi | B4 Öz enerjisi ve büyü, 9.22 | 6 | ✅ |
+| Element etkileşimleri | 9.5 | 6 | ✅ |
+| Silah setleri, yuvalar, dizilim değişimi | 9.13, 9.14, 9.16 | 6 | 🟨 iki silah, 5 yuva, sınıf hazırlığı; kayıtlı dizilim yok |
+| Ok, yerçekimi, yay çekişi, salınım | 9.30, 9.33, 9.34 | 6 | ✅ |
+| Ok toplama, mermi malzemesi | 9.31, 9.32 | 6 | ✅ |
+| Kalkan geometrisi | 9.28 | 6 | ✅ |
 | Arbalet | 9.35, 9.36 | Sonra | ⬜ |
 | Yumruk, tekme, itme, boğuşma | 9.40–9.44 | Sonra | ⬜ |
 | Silah düşürme, saklama, fırlatma, doğaçlama | 9.45–9.50 | Sonra | ⬜ |
@@ -54,7 +54,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Ceset | B9, 4.1-2 | 3 | ✅ |
 | Yeniden doğuş noktası | 11.1 | 3 | ✅ |
 | Öz yorgunluğu, kalıcı XP kaybı olmaması | 11.2 | 3 | ✅ |
-| Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | 🟨 dört oran da testli; oyunda tek bölge var, dördü Aşama 5'te |
+| Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | ✅ |
 | Sabit ödül havuzu | B10 Sabit havuz | 3 | ✅ |
 | Önceliksiz fiziksel ganimet, kaybolma süresi | B10, 4.1-2 | 3 | ✅ |
 | Dünya nesnesi ömrü ve bölge sınırı | 4.1-2 | 3 | 🟨 eşya ve ceset; kamp ve yapı kendi aşamalarında |
@@ -85,7 +85,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 |---|---|---|---|
 | Dört risk bölgesi | B17 Risk bölgeleri | 5 | ✅ |
 | Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ✅ |
-| Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP henüz harcanmaz |
+| Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |
 | Mini harita, bölge şeridi | B19 Arayüz dili | 5 | ✅ |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
@@ -102,12 +102,12 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
-| Yedi sınıf, sınıf başına en az iki yetenek | B8 Sınıflar ve mastery | 6 | ⬜ |
-| Silah kısıtının olmaması | B8 | 6 | ⬜ |
-| Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ⬜ |
-| Tek aktif mastery altyapısı | B8, 9.15 | 6 | ⬜ |
-| Zanaatkârlık puanları | B8 | 6 | ⬜ |
-| Dünya başına tek karakter | B8 Tek karakter | 6 | ⬜ |
+| Yedi sınıf, sınıf başına en az iki yetenek | B8 Sınıflar ve mastery | 6 | ✅ |
+| Silah kısıtının olmaması | B8 | 6 | ✅ |
+| Kullanıma dayalı gelişim, genel seviye, aşım puanı | B8, 9.15 | 6 | ✅ |
+| Tek aktif mastery altyapısı | B8, 9.15 | 6 | 🟨 21 dalın 7'si açık, sınıf başına bir |
+| Zanaatkârlık puanları | B8 | 6 | 🟨 seviyeye bağlı puan var; dönüm noktası ödülleri yok |
+| Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 kimlik başına tek karakter; hesap olmadığı için kimlik dosyasını silen yeniden başlayabilir (V-41) |
 | Karakter yaratımı | B8 | Sonra | ⬜ |
 
 ## Toplum

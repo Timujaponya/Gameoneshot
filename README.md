@@ -18,7 +18,7 @@ Güncel durum: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda yazar (H gizler):
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
-V kamera, 1-4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
+V kamera, 1-4 yetenek, C sınıf, M mastery, N silah, Tab yedek silah, F1-F4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
 
 ### Dünya
 
@@ -38,11 +38,18 @@ Adlı yuvalarda gulyabaniler, Kül Vadisi'nin yıkıntısında Bekçi, siyah bö
 **G** (basılı) yerdekini bitir, yerdeysen vazgeç; **I** çanta. Kırmızı daire yere inecek darbeyi gösterir, kaçışla çık.
 Ölünce çantan ve kuşandıklarının bir kısmı cesedinde kalır; üç dakika içinde dönüp alabilirsin, başkası da alabilir.
 
+### Sınıf ve yetenek
+
+İlk girişte bir sınıf seçersin; **K** aynı ekranı sonra da açar. Yedi sınıf da her silahı kullanır. **1** ve **2** sınıfın,
+**3** mastery'nin, **4** elindeki silahın yeteneğidir; **X** sersemletmeden kurtarır. **Tab** yedek silaha geçer, **Z** (basılı)
+odaklanıp soluğunu ve özünü çabuk toplar. Yayda sol tık basılı çeker, bırakınca atar. Beceriler kullandıkça gelişir; sınıf
+becerin 5 olunca mastery açılır.
+
 ### Üretim ve ticaret
 
 Kayanın dibindeki damarı, ağacın dibindeki kütüğü ve kanotunu **E** (basılı) ile topla. Kasabalardaki örs, tezgâh ve kazanın
 yanında **E** üretim ekranını açar; **C** sargı bezi gibi elde yapılanları gösterir. Ürettiğini tüccara sat ya da
-**Pazar terminali**'nde fiyatını yazıp ilana koy. Yanındaki oyuncuyla **T** takas açar. **1** ve **2** iksir içirir.
+**Pazar terminali**'nde fiyatını yazıp ilana koy. Yanındaki oyuncuyla **T** takas açar. **5** ve **6** iksir içirir.
 Çantada (**I**) eşyayı seçince yapabileceklerin altında yazar.
 
 Dünya ve karakterin bilgisayarında saklanır (`%APPDATA%\Godot\app_userdata\Gameoneshot`); oyunu kapatıp açınca kaldığın yerden
