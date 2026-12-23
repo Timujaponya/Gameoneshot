@@ -10,3 +10,18 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Antrenman kuklası modeli | `src/game/fighter_view.gd` | Karakterin ahşap renkli hâli | Sonra |
 | Duvar, sütun, ateş kaynağı | `src/game/training_ground.gd`, `scenes/main.tscn` | Düz kutular; ateş yalnızca ışık | Sonra |
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
+| Bekçi'yi bağlama | `src/game/fighter_view.gd` | Modeller hazır: `chr_wanderer.glb` üzerine `gear_warden.glb`, elinde `wpn_greatsword_warden.glb` (uç 1,35 m). Boss ayrı beden değildir | 3 |
+| Deri ve demir takımı bağlama | `src/game/fighter_view.gd`, `src/game/object_views.gd` | `gear_leather.glb`, `gear_warden.glb`. Bağlama notu aşağıda | 3 |
+| Gulyabaniyi bağlama | `src/game/fighter_view.gd` | `chr_ghoul.glb` (`chr_wanderer` ile aynı kol, bacak ve gövde düğümleri; pelerin ve zırh yok), `wpn_ghoul_claws.glb` | 3 |
+| Ceset | `src/game/object_views.gd` | Kapsüller. Ayrı model gerekmez: `chr_wanderer` ya da `chr_ghoul` yatmış hâlde yeter | 3 |
+| Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
+
+## Takım bağlama
+
+`gear_*.glb` düğümleri `chr_wanderer.glb` ile aynı adı, üst düğümü ve pivotu taşır. Kuşanılan bölge için:
+
+1. Bedenin o bölgedeki `Armor_*` (kolda ayrıca `Shoulder_*`) düğümünü gizle.
+2. Takımdaki aynı adlı ağı, bedendeki aynı adlı üst düğümün (`Head`, `Torso`, `Body`, `Leg_*`, `Forearm_*`) altına yerel dönüşümüyle ekle.
+3. Takımın malzeme rengini koru; `_armor_color` ile boyama. Parlama ve yara için malzemeyi yine kopyala.
+
+Yerdeki zırh için aynı ağ tek başına kullanılabilir.
