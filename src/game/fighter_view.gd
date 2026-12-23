@@ -18,6 +18,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"longsword": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
 	"greatsword": [preload("res://assets/models/wpn_greatsword_warden.glb"), 1.35],
 	"claws": [preload("res://assets/models/wpn_ghoul_claws.glb"), 0.6],
+	"hatchet": [preload("res://assets/models/wpn_axe_iron.glb"), 0.61],
 	"sword_shield": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
 }
 ## Üstündeki etkinin rengi; birkaçı birdense sıradaki ilki görünür (B2 Okunabilirlik).
@@ -310,6 +311,7 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 	var blade := IDLE_BLADE.normalized()
 	var follow := 1.0 - exp(-14.0 * delta)
 	var trailing := false
+	_sword.visible = true
 	if def.weapon == "fists":
 		_off_hand = Vector3(-0.16, 1.28, -0.38)
 	match s.action:
@@ -361,6 +363,14 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 			blade = Vector3(0.12, 1.0, 0.0).normalized()
 			_edge_normal = Vector3.BACK
 			follow = 1.0 - exp(-25.0 * delta)
+		Action.THROW:
+			# Omuzun gerisine çekilir, bırakınca kol öne savrulur.
+			var release := float(rules.throw_release_ticks)
+			var out := clampf((tick - release * 0.7) / (release * 0.3), 0.0, 1.0)
+			hand = Vector3(0.34, 1.62, 0.28).lerp(Vector3(0.05, 1.4, -0.72), out)
+			blade = Vector3(0.0, 0.8, 0.6).lerp(Vector3(0.0, 0.1, -1.0), out).normalized()
+			follow = 1.0 - exp(-30.0 * delta)
+			_sword.visible = tick < release
 		Action.SWAP:
 			hand = Vector3(0.3, 0.95, 0.12)
 			blade = Vector3(0.1, -1.0, 0.3).normalized()
@@ -677,12 +687,32 @@ func _build_weapon(def: FighterDef) -> void:
 		_shield = WeaponProps.shield(def.shield_radius)
 		_shield.position = Vector3(-0.34, 1.12, -0.28)
 		add_child(_shield)
-	if not WEAPONS.has(def.weapon):
+	_build_stowed(def)
+	if _bow:
 		return
-	var model: Node3D = (WEAPONS[def.weapon][0] as PackedScene).instantiate()
-	# Uç, isabet hesabındaki uçla aynı yerde durur.
-	model.scale = Vector3(1, 1, def.blade_length / float(WEAPONS[def.weapon][1]))
+	var model := WeaponProps.weapon(def.weapon)
+	if model == null:
+		return
+	if WEAPONS.has(def.weapon):
+		# Uç, isabet hesabındaki uçla aynı yerde durur.
+		model.scale = Vector3(1, 1, def.blade_length / float(WEAPONS[def.weapon][1]))
 	_sword.add_child(model)
+
+
+## Yedekteki büyük silah sırtta görünür; küçüğü görünmez (9.47).
+func _build_stowed(def: FighterDef) -> void:
+	var item := ItemCatalog.shared(Balance).by_id(Item.id_in(def.gear[Inventory.SPARE]))
+	if item == null or Balance.has_value("weapons.%s.small" % item.weapon):
+		return
+	var model := WeaponProps.weapon(item.weapon)
+	if model == null:
+		return
+	# Kabza sağ omuzda, uç sol kalçada; yay ortasından asılır.
+	var grip := Vector3(0.0, 1.15, 0.3) if item.weapon == "bow" else Vector3(0.24, 1.55, 0.3)
+	model.transform = Transform3D(Basis.looking_at(Vector3(-0.42, -0.9, 0.06), Vector3.BACK), grip)
+	if item.weapon == "bow":
+		model.get_node("Arrow").visible = false
+	_body.add_child(model)
 
 
 func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, zone: int = -1, roughness: float = 0.85,

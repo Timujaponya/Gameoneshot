@@ -2,7 +2,9 @@ class_name WorldObjects
 extends RefCounted
 ## Bölgedeki nesneler ve bütçesi: her türün ömrü ve sınırı vardır (4.1-2).
 
-const KIND_KEYS: Array[String] = ["item", "corpse"]
+const KIND_KEYS: Array[String] = ["item", "corpse", "prop"]
+
+const NEVER := 1 << 40
 
 var all: Dictionary[int, WorldObject] = {}
 
@@ -45,6 +47,16 @@ func leave_corpse(items: Array[Item], at: Vector3, yaw: float, owner_id: int, ti
 	return corpse
 
 
+## Yerdeki eşyanın en uzun ömrü, adım.
+func longest_life() -> int:
+	return CombatRules.to_ticks(_item_life.y)
+
+
+## Alınana dek yerinde duran çevre nesnesi (9.50).
+func stand(item: Item, at: Vector3) -> WorldObject:
+	return _add(WorldObject.Kind.PROP, [item], at, 0, NEVER)
+
+
 ## Kayıttan dönen nesne.
 func restore(kind: WorldObject.Kind, items: Array[Item], at: Vector3, yaw: float, tick: int, life: int) -> void:
 	_add(kind, items, at, tick, life).yaw = yaw
@@ -55,7 +67,7 @@ func take_from(object: WorldObject) -> Item:
 	if object.items.is_empty():
 		return null
 	var item: Item = object.items.pop_front()
-	if object.kind == WorldObject.Kind.ITEM:
+	if object.kind != WorldObject.Kind.CORPSE:
 		all.erase(object.id)
 	return item
 

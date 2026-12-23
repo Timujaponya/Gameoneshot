@@ -17,7 +17,8 @@ R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
 Ctrl  tekme (block'tayken itme)
-N  kap; tutarken sol tık vur, R fırlat
+N  kap; tutarken sol tık vur, R fırlat, Q silahını düşür
+7  elindeki silahı fırlat, Tab  sakla / değiştir
 Tutulunca Space  çırpın, hemen N  tersine çevir
 F  zıpla        V  kamera değiştir
 E  al, aç; basılı: topla, yardım et

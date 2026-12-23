@@ -50,6 +50,12 @@ var fist_power := 1.0
 var has_free_hand := true
 ## Kısa silahın boğuşmadaki darbesi; uzunda null.
 var clinch: AttackDef
+## Gizlenebilen, çabuk saklanan silah (9.47).
+var is_small := false
+## Fırlatılınca verdiği darbe; fırlatılamayanda null (9.49).
+var throw: AttackDef
+var throw_speed := 0.0
+var throw_gravity := 0.0
 var blade_length := 0.0
 var blade_radius := 0.0
 var cancel_cost := 0.0
@@ -167,6 +173,11 @@ func is_brawl(attack_index: int) -> bool:
 	return attack_index >= 0 and (attack_index == kick_index or attack_index == shove_index)
 
 
+## Elinden alınabilen bir silahı var mı; yaratığın pençesi alınamaz (9.45).
+func can_be_disarmed() -> bool:
+	return kick_index >= 0 and gear[ItemDef.Slot.WEAPON] != 0
+
+
 func radius() -> float:
 	return BodyZones.RADIUS * scale
 
@@ -192,6 +203,11 @@ func _load_weapon(balance: Node, windup_factor: float, damage_factor: float) -> 
 		guard_reduction = balance.num(path + "guard_reduction")
 	if balance.has_value(path + "clinch"):
 		clinch = AttackDef.load_blow(balance, path + "clinch", damage_factor)
+	is_small = balance.has_value(path + "small")
+	if balance.has_value(path + "throw"):
+		throw = AttackDef.load_blow(balance, path + "throw", damage_factor)
+		throw_speed = balance.num(path + "throw.speed")
+		throw_gravity = balance.num(path + "throw.gravity")
 	if balance.has_value(path + "skill"):
 		skill = AbilityBook.shared(balance).by_key(balance.text(path + "skill")).id
 	if balance.has_value(path + "shot"):

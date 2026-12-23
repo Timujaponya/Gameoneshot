@@ -439,6 +439,8 @@ func _take_id() -> int:
 func _begin(s: FighterState, event: CombatEvent, events: Array[CombatEvent]) -> void:
 	if event.type == CombatEvent.Type.SHOT:
 		Caster.shoot(self, s, event.yaw, event.power)
+	elif event.type == CombatEvent.Type.THROWN:
+		Caster.throw_weapon(self, s, event.item)
 	elif event.type == CombatEvent.Type.CAST_STARTED:
 		var ability := rules.book.by_id(event.ability)
 		if ability.needs_body > 0.0 and body_near(s.position, ability.needs_body) == null:
@@ -584,9 +586,13 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 		return
 
 	var def := defs[target.id]
+	# 9.45: sendeleyenin yorgun eline inen tekme silahı düşürür.
+	var is_kicked_loose := strike.swing != null and strike.swing.attack_index == defs[strike.source].kick_index and strike.swing.attack_index >= 0 \
+			and target.action == Action.STAGGER and defence == Action.FREE and Grapple.can_disarm(self, strike.swing, target)
 	var share := damage_share(strike.source, target.id)
 	var event := CombatEvent.create(CombatEvent.Type.HIT, strike.source, contact.point, target.id)
 	event.ability = strike.ability
+	event.item = strike.projectile.item if strike.projectile else 0
 	if strike.projectile and defence != Action.BLOCK and _is_shielded(target, strike.origin):
 		# 9.28: pasif kalkan mermiyi durdurur; ağırlığı yine de yorar.
 		event.type = CombatEvent.Type.BLOCKED
@@ -657,6 +663,8 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 		if defence != Action.BLOCK:
 			_disturb_cast(target, poise, events)
 			_disturb_grapple(target, poise, strike.source, events)
+			if is_kicked_loose:
+				events.append(CombatEvent.create(CombatEvent.Type.DISARMED, strike.source, target.position, target.id))
 		_take_poise(target, poise, defence == Action.BLOCK, strike.source, events)
 		afflict(target, added, strike.source, events)
 

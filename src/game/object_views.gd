@@ -47,7 +47,7 @@ func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int,
 			_views[id].visible = body == null or not body.is_dead()
 			_views[id].get_node("Glint").visible = not object.items.is_empty()
 		else:
-			_views[id].get_node("Glint").rotation.y = _time * 1.2
+			_views[id].get_node("Glint").rotation.y = _time * 1.2 if object.kind == WorldObject.Kind.ITEM else float(id)
 
 
 func _build(object: WorldObject) -> Node3D:
@@ -58,8 +58,10 @@ func _build(object: WorldObject) -> Node3D:
 	glint.name = "Glint"
 	root.add_child(glint)
 	var def: ItemDef = object.items[0].def if not object.items.is_empty() else null
-	if object.kind == WorldObject.Kind.ITEM and def:
+	if object.kind != WorldObject.Kind.CORPSE and def:
 		_build_item(glint, def)
+	if object.kind == WorldObject.Kind.PROP:
+		return root
 	# Ganimet karanlıkta seçilsin: altın tonu değerli eşyaya ayrılmış nadir vurgudur (B20).
 	var beam := CylinderMesh.new()
 	beam.top_radius = 0.0
@@ -109,14 +111,15 @@ static func _model_of(def: ItemDef) -> Node3D:
 			# Ağzı yana gelecek biçimde yatırılır.
 			prop.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.06, 0.2))
 		return prop
-	if def.slot == ItemDef.Slot.WEAPON and FighterView.WEAPONS.has(def.weapon):
-		var weapon: Node3D = (FighterView.WEAPONS[def.weapon][0] as PackedScene).instantiate()
-		weapon.position = Vector3(0, 0.08, 0.5)
-		return weapon
 	if def.weapon == "bow":
 		var bow := WeaponProps.bow()
 		bow.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.1, 0))
 		return bow
+	if def.slot == ItemDef.Slot.WEAPON:
+		var weapon := WeaponProps.weapon(def.weapon)
+		if weapon:
+			weapon.position = Vector3(0, 0.08, 0.1 if Balance.has_value("weapons.%s.small" % def.weapon) else 0.4)
+		return weapon
 	if def.slot < ItemDef.Slot.HEAD:
 		return null
 	# Kuşanılan ağın aynısı, yere indirilmiş.

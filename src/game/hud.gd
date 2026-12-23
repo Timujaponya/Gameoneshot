@@ -10,7 +10,8 @@ R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
 Ctrl  tekme (block'tayken itme)
-N  kap; tutarken sol tık vur, R fırlat
+N  kap; tutarken sol tık vur, R fırlat, Q silahını düşür
+7  elindeki silahı fırlat
 F  zıpla        V  kamera değiştir
 Tekerlek  yakınlaştır
 1-4  yetenek, X  silkin        Z (basılı)  odaklan
@@ -343,6 +344,8 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 			_last.text = "Parry! %s sendeledi" % _foe if mine else _foe + " parry etti"
 		CombatEvent.Type.GRABBED:
 			_last.text = "Yakaladın" if mine else "Yakalandın! Space  çırpın"
+		CombatEvent.Type.DISARMED:
+			_last.text = _foe + " silahını düşürdü" if mine else "Silahın elinden düştü"
 		CombatEvent.Type.GUARD_BROKEN:
 			_last.text = _foe_genitive + " savunması kırıldı" if mine else "Savunman kırıldı"
 		CombatEvent.Type.PICKED_UP:
@@ -381,6 +384,8 @@ func _show_lack(lack: int) -> void:
 			_last.text = "Bu bedeli ödeyecek canın yok"
 		CombatEvent.Lack.SILENCED:
 			_last.text = "Susturuldun"
+		CombatEvent.Lack.STILL_STRONG:
+			_last.text = "Hâlâ sıkı tutuyor, önce yor"
 		_:
 			_stamina.warn = 1.0
 

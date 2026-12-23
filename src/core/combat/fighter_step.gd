@@ -7,7 +7,7 @@ const Action := FighterState.Action
 const Press := CombatInput.Press
 ## Aynı adımda birden çok tuşa basılırsa savunma önce gelir.
 const BUFFERED: Array[CombatInput.Press] = [Press.SKILL_5, Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL,
-		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.GRAPPLE, Press.KICK, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
+		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.GRAPPLE, Press.THROW, Press.KICK, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
 const DEFENCES := Press.DODGE | Press.PARRY | Press.BLOCK
 
 const GROUND_SNAP := 0.12
@@ -152,6 +152,10 @@ static func _advance_action(s: FighterState, input: CombatInput, def: FighterDef
 		s.cooldowns[AbilityBook.Slot.WEAPON] = s.cooldowns[AbilityBook.SPARE_COOLDOWN]
 		s.cooldowns[AbilityBook.SPARE_COOLDOWN] = waiting
 		events.append(CombatEvent.create(CombatEvent.Type.SWAPPED, s.id, s.position))
+	if s.action == Action.THROW and s.action_tick == rules.throw_release_ticks:
+		var event := CombatEvent.create(CombatEvent.Type.THROWN, s.id, s.position)
+		event.item = Item.id_in(def.gear[ItemDef.Slot.WEAPON])
+		events.append(event)
 	if s.action == Action.ATTACK and s.action_tick == def.attacks[s.attack_index].windup:
 		events.append(CombatEvent.create(CombatEvent.Type.SWING, s.id, s.position))
 	if s.action != Action.BLOCK and s.action != Action.DOWN and s.action_tick >= s.action_length:
@@ -233,10 +237,16 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 		return
 	if button == Press.SWAP:
 		s.buffered_button = 0
-		if def.gear[Inventory.SPARE] == 0:
+		# Yedek yeri boşsa eldeki saklanır (9.47); iki yer de boşsa yapacak iş yoktur.
+		if def.gear[Inventory.SPARE] == 0 and def.gear[ItemDef.Slot.WEAPON] == 0:
 			events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
 			return
-		s.start(Action.SWAP, rules.swap_ticks)
+		s.start(Action.SWAP, roundi(rules.swap_ticks * (rules.stow_small if def.is_small else 1.0) \
+				* (rules.stow_large if def.gear[Inventory.SPARE] == 0 and not def.is_small else 1.0)))
+		return
+	if button == Press.THROW and def.throw == null:
+		s.buffered_button = 0
+		events.append(_denied(s, CombatEvent.Lack.NOTHING_THERE))
 		return
 	if def.attacks.is_empty() and (button == Press.LIGHT or button == Press.HEAVY):
 		s.buffered_button = 0
@@ -263,6 +273,8 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 			attack_index = def.shove_index if s.action == Action.BLOCK else def.kick_index
 			if attack_index < 0 or not s.grounded:
 				return
+		Press.THROW:
+			cost += def.throw.stamina_cost
 		Press.GRAPPLE:
 			cost += rules.grab_cost
 			if def.kick_index < 0 or not s.grounded:
@@ -291,6 +303,8 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 	match button:
 		Press.LIGHT when is_draw:
 			s.start(Action.DRAW, 0)
+		Press.THROW:
+			s.start(Action.THROW, rules.throw_ticks)
 		Press.GRAPPLE:
 			s.start(Action.GRAB, rules.grab_ticks)
 		Press.LIGHT, Press.HEAVY, Press.SPECIAL, Press.KICK:
@@ -413,7 +427,7 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			target = wish * rules.walk_speed * rules.draw_move
 		Action.GRAB, Action.HOLD:
 			target = wish * rules.walk_speed * rules.hold_move
-		Action.LOOSE, Action.SWAP:
+		Action.LOOSE, Action.SWAP, Action.THROW:
 			target = wish * rules.walk_speed * 0.6
 		Action.DODGE:
 			var travel := maxf(0.4, 1.0 - rules.dodge_weight_distance * def.armor_weight - rules.load_dodge_distance * s.load)

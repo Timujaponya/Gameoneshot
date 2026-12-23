@@ -2,7 +2,8 @@ class_name WorldObject
 extends RefCounted
 ## Yerde duran nesne: tek eşya ya da içinde eşya olan ceset (4.1-2, B9 Ceset).
 
-enum Kind { ITEM, CORPSE }
+## PROP: çevrenin parçası olan doğaçlama silah; alınınca eşya olur (9.50).
+enum Kind { ITEM, CORPSE, PROP }
 
 var id := 0
 var kind := Kind.ITEM

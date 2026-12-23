@@ -42,7 +42,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kalkan geometrisi | 9.28 | 6 | ✅ |
 | Arbalet | 9.35, 9.36 | Sonra | ⬜ |
 | Yumruk, tekme, itme, boğuşma | 9.40–9.44 | K.4 | ✅ V-73 |
-| Silah düşürme, saklama, fırlatma, doğaçlama | 9.45–9.50 | Sonra | ⬜ |
+| Silah düşürme, saklama, fırlatma, doğaçlama | 9.45–9.50 | K.4 | ✅ V-74 |
 
 ## Ölüm, ganimet, ekipman
 

@@ -7,9 +7,11 @@ const ARROW := 255
 const SIEGE := 254
 ## Yumruk dışındaki silahsız vuruş: tekme, itme, diz, fırlatma (9.40). Eldeki silahı aşındırmaz.
 const BRAWL := 253
+## Fırlatılan silah (9.49); item, silahın eşya numarasıdır.
+const THROW := 252
 
 ## DENIED olayında zone: neyin yetmediği.
-enum Lack { STAMINA, ESSENCE, COOLDOWN, NOTHING_THERE, NO_BODY, HEALTH, SILENCED }
+enum Lack { STAMINA, ESSENCE, COOLDOWN, NOTHING_THERE, NO_BODY, HEALTH, SILENCED, STILL_STRONG }
 
 enum Type {
 	ATTACK_STARTED, SWING, HIT, BLOCKED, GUARD_BROKEN, PARRIED, STAGGERED,
@@ -19,6 +21,8 @@ enum Type {
 	CRUMBLED,
 	## Kaptı (tersine çevirme de böyle görünür); boğuşma çözüldü.
 	GRABBED, RELEASED,
+	## Silahını fırlattı (item); target silahını düşürdü (9.45, 9.49).
+	THROWN, DISARMED,
 }
 
 var type: Type

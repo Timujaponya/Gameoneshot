@@ -142,6 +142,16 @@ var sway_wound := 0.0
 var sway_hold := 0.0
 var max_slope := 0.0
 var swap_ticks := 0
+## Küçük silahı elden bırakmanın süre payı (9.47).
+var stow_small := 1.0
+var stow_large := 1.0
+var throw_ticks := 0
+var throw_release_ticks := 0
+var throw_life := 0
+var throw_rise := 0.0
+var disarm_cost := 0.0
+var disarm_stamina := 0.0
+var disarm_craft := 0.0
 
 ## Yakın dövüş ve boğuşma (9.40-9.44).
 var brawl_damage := 0.0
@@ -286,7 +296,7 @@ static func load_from(balance: Node) -> CombatRules:
 func _load_grapple(balance: Node) -> void:
 	for key: String in ["brawl_damage", "brawl_master", "grab_cost", "grab_range", "grab_max_mass", "hold_full_hands", "hold_cost",
 			"hold_move", "hold_distance", "hold_pull", "struggle_step", "struggle_cost", "struggle_tired", "struggle_craft",
-			"struggle_beast", "reverse_craft", "grip_break_poise"]:
+			"struggle_beast", "disarm_cost", "disarm_stamina", "disarm_craft", "reverse_craft", "grip_break_poise"]:
 		set(key, balance.num("grapple." + key))
 	brawl_expert = int(balance.num("grapple.brawl_expert"))
 	hold_turn = deg_to_rad(balance.num("grapple.hold_turn"))
@@ -332,3 +342,9 @@ func _load_abilities(balance: Node) -> void:
 	for key: String in ["sway_base", "sway_move", "sway_tired", "sway_wound", "sway_hold"]:
 		set(key, deg_to_rad(balance.num("archery." + key)))
 	swap_ticks = to_ticks(balance.num("combat.swap_s"))
+	stow_small = balance.num("throwing.stow_small")
+	stow_large = balance.num("throwing.stow_large")
+	throw_ticks = to_ticks(balance.num("throwing.length_s"))
+	throw_release_ticks = to_ticks(balance.num("throwing.release_s"))
+	throw_life = to_ticks(balance.num("throwing.life_s"))
+	throw_rise = deg_to_rad(balance.num("throwing.rise"))

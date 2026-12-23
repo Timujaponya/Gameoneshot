@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 15
+const VERSION := 16
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -22,7 +22,7 @@ const SEEN_SCALE := 16.0
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
 		| CombatInput.Press.SKILL_1 | CombatInput.Press.SKILL_2 | CombatInput.Press.SKILL_3 | CombatInput.Press.SKILL_4 \
 		| CombatInput.Press.SKILL_5 | CombatInput.Press.SWAP | CombatInput.Press.FOCUS \
-		| CombatInput.Press.KICK | CombatInput.Press.GRAPPLE
+		| CombatInput.Press.KICK | CombatInput.Press.GRAPPLE | CombatInput.Press.THROW
 
 ## FighterState.FIELDS'in her biri için biçim. Kendi karakteri için hepsi gider.
 const OWN: Dictionary[StringName, As] = {
@@ -232,6 +232,7 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		out.put_u16(shot.source)
 		out.put_u8(shot.ability)
 		out.put_u8(shot.engine)
+		out.put_u8(shot.item)
 		_put_vector3(out, shot.position)
 		_put_vector3(out, shot.velocity)
 		out.put_float(shot.gravity)
@@ -630,6 +631,7 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 		shot.source = reader.u16()
 		shot.ability = reader.u8()
 		shot.engine = reader.u8()
+		shot.item = reader.u8()
 		shot.position = reader.vector3()
 		shot.velocity = reader.vector3()
 		shot.gravity = reader.real()

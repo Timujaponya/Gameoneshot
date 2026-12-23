@@ -8,9 +8,40 @@ const ARROW_LENGTH := 0.72
 const SHIELD := preload("res://assets/models/wpn_shield_round.glb")
 const SHIELD_RADIUS := 0.4
 
+const ROCK := preload("res://assets/models/prop_rock.glb")
+
 const WOOD := Color(0.36, 0.24, 0.14)
 const IRON := Color(0.42, 0.43, 0.46)
 const STRING_REACH := 0.62
+
+
+## Kabzası sıfırda, ucu -Z'de duran silah modeli; bilinmeyende null. Dal geçici şekildir (ASSETS_TODO.md).
+static func weapon(key: String) -> Node3D:
+	if key == "bow":
+		return bow()
+	if key == "branch":
+		var root := Node3D.new()
+		var stick := CylinderMesh.new()
+		stick.top_radius = 0.045
+		stick.bottom_radius = 0.026
+		stick.height = 1.0
+		add_mesh(root, stick, Vector3(0, 0, -0.35), WOOD).rotation.x = -PI / 2
+		var twig := CylinderMesh.new()
+		twig.top_radius = 0.008
+		twig.bottom_radius = 0.018
+		twig.height = 0.22
+		add_mesh(root, twig, Vector3(0.07, 0.02, -0.55), WOOD).rotation = Vector3(-PI / 2, -0.7, 0)
+		return root
+	if key == "rock":
+		var root := Node3D.new()
+		var rock: Node3D = ROCK.instantiate()
+		rock.scale = Vector3(0.19, 0.16, 0.21)
+		rock.position.z = -0.1
+		root.add_child(rock)
+		return root
+	if not FighterView.WEAPONS.has(key):
+		return null
+	return (FighterView.WEAPONS[key][0] as PackedScene).instantiate()
 
 
 ## Kabza ortada, kollar ∓Z boyunca, kiriş +Y tarafında. Kiriş ve ok çekişle oynadığı için modelde değil, buradadır.
