@@ -18,6 +18,7 @@ class Spot:
 
 
 var spots: Array[Spot] = []
+var senses: Senses
 
 var _balance: Node
 var _combat: CombatWorld
@@ -57,6 +58,7 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 		var me := _combat.fighters[spot.id]
 		if spot.brain.is_away(me) or players.any(func(s: FighterState) -> bool: return s.position.distance_to(me.position) < _sleep_range):
 			# Aynı oyuncuya vuruşlar arasında boşluk vardır: kalabalık da okunabilir kalır (B2 Okunabilirlik).
+			spot.brain.senses = senses
 			var may_strike: bool = _combat.tick >= _next_strike.get(spot.brain.target_id, 0)
 			var input := spot.brain.think(me, _combat.defs[spot.id], players, _combat.arena, may_strike)
 			inputs[spot.id] = input

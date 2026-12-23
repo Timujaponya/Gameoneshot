@@ -11,6 +11,7 @@ const BOARD: Array[String] = ["board"]
 var board: JobBoard
 var bounties: Bounties
 var reputation: Reputation
+var justice: Justice
 ## Serbest işlerin şikâyetine karar verebilenlerin numaraları (B13 moderatör); sunucuyu açan belirler.
 var moderators: PackedInt32Array = []
 
@@ -25,8 +26,9 @@ var _felled: Dictionary[int, int] = {}
 var _raids: Dictionary[Vector2i, int] = {}
 
 
-func _init(balance: Node) -> void:
+func _init(balance: Node, layout: RegionLayout, random_seed: int) -> void:
 	_balance = balance
+	justice = Justice.new(balance, layout, random_seed)
 	board = JobBoard.new(balance)
 	bounties = Bounties.new(balance)
 	reputation = Reputation.new(balance)
@@ -40,6 +42,7 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 	var tick := world.combat.tick
 	for event in events:
 		_follow(world, event)
+	justice.step(world, events)
 	for job in board.step(tick):
 		world.pay(job.issuer, job.reward, Note.JOB_LAPSED)
 		if job.taker:
@@ -59,6 +62,10 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 		return false
 	if op == Op.EVIDENCE:
 		return _take_evidence(world, id)
+	if op >= Op.SURRENDER:
+		var is_heard := justice.act(world, id, op, amount, target)
+		world.players[id].is_stall_changed = true
+		return is_heard
 	if not world.economy.is_near(world, id, BOARD):
 		return false
 	text = clean(text, _text_length)
@@ -273,7 +280,7 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 				return
 			if target >= Creatures.FIRST_ID:
 				_count_prey(world, hunter, target)
-			else:
+			elif world.players.has(target):
 				_collect(world, hunter, target)
 
 
@@ -313,6 +320,8 @@ func _take_evidence(world: GameWorld, id: int) -> bool:
 				and me.angle_to_point(s.position) < PI * 0.5 and not world.combat.is_hidden(s) \
 				and world.layout.arena.first_hit(me.position + Vector3.UP * BodyZones.EYE_HEIGHT, s.position + Vector3.UP, true) == null:
 			one.people.append(world.players[other].account)
+			if s.in_combat():
+				one.fighting.append(world.players[other].account)
 	reputation.keep(one)
 	world.players[id].tell(Note.EVIDENCE_KEPT, null, one.id)
 	return true
@@ -383,6 +392,11 @@ func about(world: GameWorld, account: String) -> String:
 	return where if id != null else "son görüldüğü yer: " + where
 
 
+## Yazı ağırlıklı iş yerinin (NetCodec.WRITTEN) bu oyuncuya görünen hâli.
+func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
+	return justice.view(world, player) if kind == "guard" else view(world, player)
+
+
 ## Panonun bir oyuncuya görünen hâli; hesaplar yerine numaralar gider.
 func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var me := player.account
@@ -393,7 +407,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 		var row := {"who": world.number_of(target), "sum": bounties.total_on(target), "about": about(world, target)}
 		if target == me:
 			# Karşı bounty koyabilmesi için hedef, koyanları görür.
-			row["by"] = bounties.prices[target].keys().map(world.number_of)
+			row["by"] = bounties.prices[target].keys().map(world.number_of)  # yerleşimin ödülünde 0
 		hunted.append(row)
 	var protections: Array = []
 	for target in bounties.protections:
@@ -434,9 +448,7 @@ func _refresh(world: GameWorld) -> void:
 
 
 func _tell(world: GameWorld, account: String, note: Note, amount: int = 0) -> void:
-	var player := world.find_account(account)
-	if player and world.players.values().has(player):
-		player.tell(note, null, amount)
+	world.tell_account(account, note, amount)
 
 
 static func _seconds(ticks: int) -> int:
@@ -444,10 +456,13 @@ static func _seconds(ticks: int) -> int:
 
 
 func to_data(tick: int) -> Dictionary:
-	return {"board": board.to_data(tick), "bounties": bounties.to_data(tick), "reputation": reputation.to_data(tick)}
+	return {"board": board.to_data(tick), "bounties": bounties.to_data(tick), "reputation": reputation.to_data(tick),
+			"law": justice.law.to_data(tick)}
 
 
 func apply_data(data: Dictionary, tick: int) -> void:
 	board.apply_data(data.board, tick)
 	bounties.apply_data(data.bounties, tick)
 	reputation.apply_data(data.reputation, tick)
+	if data.has("law"):
+		justice.law.apply_data(data.law, tick)

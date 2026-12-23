@@ -51,6 +51,11 @@
       "pattern": ["light", "light", "pause", "special", "pause", "heavy", "light", "pause", "special", "special", "pause"],
       "respawn_s": [300.0, 480.0], "needs_absence": 0.0,
       "pool": "ember_warden"
+    },
+    "guard": {
+      "notice_range": 24.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 40.0,
+      "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,
+      "pattern": ["light", "light", "pause", "heavy", "pause"]
     }
   }
 }

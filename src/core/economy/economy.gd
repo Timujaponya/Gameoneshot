@@ -94,6 +94,9 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 			if target < 0 or target >= world.layout.stations.size() or not _is_at(world, id, target):
 				return false
 			var station := world.layout.stations[target]
+			if world.society.justice.is_barred(world, id, target):
+				player.tell(Note.SERVICE_REFUSED)
+				return false
 			if station.kind == "vault" and world.domains.owners[station.room] != id:
 				player.tell(Note.CHEST_LOCKED)
 				return false
@@ -595,7 +598,8 @@ func _is_at(world: GameWorld, id: int, station: int) -> bool:
 
 
 func _merchant_near(world: GameWorld, id: int) -> Merchant:
-	return merchants.get(world.layout.station_near(world.combat.fighters[id].position, _reach, MERCHANT))
+	return merchants.get(world.layout.station_near(world.combat.fighters[id].position, _reach, MERCHANT)) \
+			if is_near(world, id, MERCHANT) else null
 
 
 ## Yanında durulan terminalin yerleşimi.
@@ -609,4 +613,5 @@ func is_near(world: GameWorld, id: int, kinds: Array[String]) -> bool:
 		if tent.is_open_to(id) and _is_by_tent(world, id, tent) \
 				and kinds.any(func(kind: String) -> bool: return Campsites.crafts(tent, kind)):
 			return true
-	return world.layout.station_near(world.combat.fighters[id].position, _reach, kinds) >= 0
+	var station := world.layout.station_near(world.combat.fighters[id].position, _reach, kinds)
+	return station >= 0 and not world.society.justice.is_barred(world, id, station)
