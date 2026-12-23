@@ -60,14 +60,14 @@ func offer_for(item: Item, amount: int) -> int:
 	return floori(total + 0.0001)
 
 
-## Tüccarın istediği para; stok yetmiyorsa -1.
-func price_of(key: String, amount: int) -> int:
+## Tüccarın istediği para; stok yetmiyorsa -1. discount: tanıdığın indirimi, 0-1.
+func price_of(key: String, amount: int, discount: float = 0.0) -> int:
 	if not goods.has(key) or goods[key].stock < amount or amount <= 0:
 		return -1
 	var total := 0.0
 	for i in amount:
 		total += _def(key).value * _balance.num("merchant.sell_ratio") * _factor(goods[key], goods[key].stock - 1 - i)
-	return ceili(total - 0.0001)
+	return ceili(total * (1.0 - discount) - 0.0001)
 
 
 func buy(item: Item, amount: int, price: int) -> void:

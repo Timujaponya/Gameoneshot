@@ -51,6 +51,10 @@ enum Op {
 	DELIVER_ORDER,
 	## Kapısında: çantadaki özle aç; grubunun açtığına gir (Dungeons).
 	OPEN_DUNGEON, ENTER_DUNGEON,
+	## Konuşulan sakine: çantadan hediye; istediğini ver; yarana baksın (Townsfolk).
+	FOLK_GIFT, FOLK_NEED, FOLK_AID,
+	## Panoda: olaya çantadan mal ver, amount: adet; başka yerleşimden yardım iste (WorldEvents).
+	EVENT_GIVE, EVENT_PLEAD,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -79,7 +83,7 @@ const ANY_ITEM := 0
 const TENT_PLACE := 1000
 ## Op.OPEN hedefi: önünde durulan yapı parçası.
 const STRUCTURE_PLACE := 100000
-## Op.OPEN hedefi: bu sayı + işçinin savaşçı numarası.
+## Op.OPEN hedefi: bu sayı + işçinin ya da sakinin savaşçı numarası.
 const WORKER_PLACE := 200000
 
 var combat: CombatWorld
@@ -110,6 +114,8 @@ var buildings: Buildings
 var engines: Engines
 var crews: Crews
 var workers: Workers
+var folk: Townsfolk
+var world_events: WorldEvents
 var fires: Fires
 var flying: FlyingWeapons
 var scatter: Scatter
@@ -190,6 +196,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	_scene.engines = engines
 	crews = Crews.new(balance)
 	workers = Workers.new(balance)
+	folk = Townsfolk.new(balance, region, random_seed)
+	world_events = WorldEvents.new(balance, region, random_seed)
 	fires = Fires.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
@@ -356,12 +364,14 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var all_inputs := inputs.duplicate()
 	# Dumanın içindeki görünmez; çağrılar da hedef olur.
 	var seen: Array[FighterState] = []
-	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
+	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
 	guides.think(self, all_inputs)
 	crews.think(self, all_inputs)
 	workers.think(self, all_inputs)
+	folk.think(self, all_inputs)
+	world_events.think(self, all_inputs, seen)
 	servants.think(all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
@@ -403,6 +413,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	guides.after_step(self, events)
 	crews.after_step(self, events)
 	workers.after_step(self, events)
+	folk.after_step(self, events)
+	world_events.step(self, events)
 	parties.step(self)
 	rigs.step()
 	camps.step(combat.fighters)
@@ -476,6 +488,10 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return crews.hire(self, id)
 		Op.HIRE_WORKER, Op.SET_WORK, Op.PAY_WORKER, Op.DISMISS_WORKER:
 			return workers.act(self, id, op, amount, target)
+		Op.FOLK_GIFT, Op.FOLK_NEED, Op.FOLK_AID:
+			return folk.act(self, id, op, bag_index)
+		Op.EVENT_GIVE, Op.EVENT_PLEAD:
+			return world_events.act(self, id, op, bag_index, amount)
 		Op.SOW, Op.REAP:
 			return garden.act(self, id, op, amount, target)
 		Op.INVITE:

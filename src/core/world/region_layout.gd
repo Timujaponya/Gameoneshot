@@ -86,6 +86,26 @@ class Post:
 	var is_holy := false
 
 
+class Resident:
+	## Adı olan yerleşim sakininin yerleri (B18 NPC toplumu); kendisi Townsfolk'tadır.
+	var town := ""
+	var trade := ""
+	var home := Vector3.ZERO
+	var work := Vector3.ZERO
+	var square := Vector3.ZERO
+	var facing := 0.0
+
+
+class Work:
+	## Dünya olayıyla yükselebilen kalıcı ortak yapı (B18): yerleşimin gözcü kulesi.
+	var town := ""
+	var position := Vector3.ZERO
+	var yaw := 0.0
+	var is_raised := false
+
+
+const WORK_SIZE := Vector3(2.8, 7.5, 2.8)
+
 ## Kayıtta ve ağda haritayı ayırt eden ad.
 var key := ""
 var name := ""
@@ -103,6 +123,8 @@ var sites: Array[Site] = []
 var stations: Array[Station] = []
 var posts: Array[Post] = []
 var lairs: Array[Lair] = []
+var residents: Array[Resident] = []
+var works: Array[Work] = []
 ## Inner Domain'lerin açıldığı odalar; arena.rooms'un başındadırlar, ardından kapalı zindanlar gelir.
 var rooms: Array[Vector3] = []
 
@@ -193,6 +215,14 @@ func add_post(town: String, at: Vector3, is_holy: bool = false) -> void:
 	post.position = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
 	post.is_holy = is_holy
 	posts.append(post)
+
+
+## Ortak yapıyı dünyaya diker; sunucu ve istemci aynısını yapar.
+func raise_work(index: int) -> void:
+	var work := works[index]
+	if not work.is_raised:
+		work.is_raised = true
+		arena.add_on_ground(work.position.x, work.position.z, WORK_SIZE, work.yaw, "watchtower")
 
 
 ## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1.

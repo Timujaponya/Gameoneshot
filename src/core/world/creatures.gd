@@ -151,10 +151,14 @@ func _fall(spot: Spot) -> void:
 	var window: Vector2 = _balance.num_range("creatures.%s.respawn_s" % spot.creature)
 	var pace := climate.factor("respawn") if climate and _is_common(spot) else 1.0
 	spot.born_at = _combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * pace)
-	var s := _combat.fighters[spot.id]
-	var pool: String = _balance.text("creatures.%s.pool" % spot.creature)
-	var share := dungeons.share_in(spot.lair) if spot.lair >= 0 else 1.0
-	var items := LootRules.roll(_balance, pool, _combat.defs[spot.id], _combat.zone_damage[spot.id], _random, share)
+	spill(spot.creature, spot.id, dungeons.share_in(spot.lair) if spot.lair >= 0 else 1.0)
+
+
+## Ölenin ganimetini çevresine saçar. Dünya olaylarının yaratıkları da kullanır.
+func spill(creature: String, id: int, share: float = 1.0) -> void:
+	var s := _combat.fighters[id]
+	var pool: String = _balance.text("creatures.%s.pool" % creature)
+	var items := LootRules.roll(_balance, pool, _combat.defs[id], _combat.zone_damage[id], _random, share)
 	for i in items.size():
 		var angle := TAU * i / items.size() + s.yaw
 		var at := s.position + Vector3(cos(angle), 0, sin(angle)) * (0.7 + 0.12 * items.size())

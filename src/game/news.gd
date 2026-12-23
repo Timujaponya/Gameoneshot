@@ -4,6 +4,22 @@ extends RefCounted
 
 const Note := WorldPlayer.Note
 const TEXTS: Dictionary[int, String] = {
+	Note.FOLK_BEGS: "\"Yalvarırım, vurma! Ne istersen al!\"",
+	Note.FOLK_WARNS: "Tanıdığın bir sakin haber yolladı: \"Çete toplanıyor, {later} dakikaya kalmaz gelirler.\"",
+	Note.FOLK_ENOUGH: "\"Sağ ol, şimdilik bu kadarı yeter.\"",
+	Note.FOLK_THANKS: "\"Bu {item} çok işime yarayacak, unutmam.\"",
+	Note.FOLK_PAID: "\"Tam da bu lazımdı.\" {amount} para aldın",
+	Note.FOLK_AIDED: "Şifacı yaranı sardı, para istemedi",
+	Note.EVENT_DRAKE: "HABER: {place} yakınlarına bir ejder indi! Panolarda ayrıntısı var",
+	Note.EVENT_RAID: "{place}: haberci, doğuda bir yağmacı çetesinin toplandığını söylüyor",
+	Note.EVENT_RAID_COMES: "{place}: yağmacılar yola çıktı! Meydanı savunun",
+	Note.EVENT_SHORTAGE: "{place}: kıtlık başladı, pano yardım istiyor",
+	Note.EVENT_TOWER: "{place}: gözcü kulesi için ortak yapım başladı, pano malzeme topluyor",
+	Note.EVENT_WON: "{won}",
+	Note.EVENT_LOST: "{lost}",
+	Note.EVENT_REWARD: "Olaydaki emeğinin karşılığı: {amount} para",
+	Note.EVENT_PLEDGED: "Bu yerleşimi yardıma razı ettin, malları yola çıktı",
+	Note.EVENT_GIVEN: "Verdin: {item}. İhtiyacın %{amount} kadarı tamam",
 	Note.LAIR_STATE: "Zindanın özü %{amount} güçte. Tükendikçe yaratığı ve ganimeti azalır",
 	Note.DUNGEON_ENTERED: "Kapalı zindan. {amount} dakika sonra dağılır; içeride ölürsen eşyan kapının önüne düşer",
 	Note.DUNGEON_WEAK: "Öz yorgun: enerjisi %{amount}. Yanında ya da kişisel deponda dinlensin",
@@ -239,12 +255,16 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
+	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
 ## İşçinin durma nedeni (Workers.State).
 const WORKER_WORDS: Dictionary[int, String] = {Workers.State.NO_STOCK: "İşçin: \"Malzeme bitti.\"",
 	Workers.State.NO_WAGE: "İşçin: \"Ücretim bitti.\"", Workers.State.NO_ROOM: "İşçin: \"Sandıkta yer kalmadı.\""}
+## WorldEvents.Kind sırasıyla.
+const WON: Array[String] = ["HABER: ejder öldürüldü! Yollar bir süre rahat edecek", "Yağmacılar püskürtüldü", "Kıtlık atlatıldı, tezgâhlar doldu", "Gözcü kulesi yükseldi"]
+const LOST: Array[String] = ["HABER: ejder yenilmeden uçup gitti. Peşinden yağmacılar gelebilir", "Yerleşim yağmalandı, tezgâhlar boşaldı", "Kıtlık bir sakini göçe zorladı", "Gözcü kulesi yarım kaldı, malzemesi dağıldı"]
 const AGES: Array[String] = ["çok taze", "yakın zamandan", "epey eski", "silinmek üzere"]
 const OMENS: Array[String] = ["Kuşlar birden sustu", "Havada çürük kokusu var", "Yerde kemirilmiş kemikler var"]
 
@@ -295,6 +315,7 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
 			"worker": WORKER_WORDS.get(message.amount, ""),
+			"won": WON[mini(message.amount, WON.size() - 1)], "lost": LOST[mini(message.amount, LOST.size() - 1)], "later": message.amount >> 16,
 			"gait": GAITS[mini(message.amount, GAITS.size() - 1)],
 			"skill": skills[message.place].name if message.place < skills.size() else "",
 			"item": def.name if def else "", "amount": message.amount, "paid": message.amount & 0xffffff, "way": Navigation.NORTH[message.amount >> 24 & 7], "who": People.name_of(message.amount),

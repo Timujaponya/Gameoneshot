@@ -63,6 +63,7 @@ var map_across := 0.0
 
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _layout: RegionLayout
+var _drawn_works: Dictionary[int, bool] = {}
 ## [parça karesi, "rock" ya da "tree", biyom] -> dönüşümler.
 var _crowds: Dictionary[Array, Array] = {}
 
@@ -72,6 +73,8 @@ func build(layout: RegionLayout) -> void:
 	if layout.arena.terrain:
 		_build_terrain(layout)
 	for box in layout.arena.boxes:
+		if box.look == "watchtower":
+			continue
 		if box.look == "tree" or box.look == "rock":
 			_add_to_crowd(box)
 		else:
@@ -81,6 +84,7 @@ func build(layout: RegionLayout) -> void:
 		_build_room(room)
 	for lair in layout.lairs:
 		_build_lair(lair)
+	show_works()
 	for station in layout.stations:
 		_add_sign(station)
 	for place in layout.places:
@@ -92,6 +96,29 @@ func build(layout: RegionLayout) -> void:
 			_build_nest(layout.arena, camp)
 		else:
 			_add_light(camp.spots[0] + Vector3.UP * 4.0, Color(0.75, 0.25, 0.16), 2.4, 16.0)
+
+
+## Dünya olayıyla yükselen ortak yapılar (geçici şekil); her biri bir kez çizilir.
+func show_works() -> void:
+	for i in _layout.works.size():
+		var work := _layout.works[i]
+		if not work.is_raised or _drawn_works.has(i):
+			continue
+		_drawn_works[i] = true
+		var holder := Node3D.new()
+		holder.position = Vector3(work.position.x, _layout.arena.base_height(work.position.x, work.position.z), work.position.z)
+		holder.rotation.y = work.yaw
+		add_child(holder)
+		var tall := RegionLayout.WORK_SIZE.y
+		for corner: Vector3 in [Vector3(1.2, 0, 1.2), Vector3(-1.2, 0, 1.2), Vector3(-1.2, 0, -1.2), Vector3(1.2, 0, -1.2)]:
+			_add(holder, _box(Vector3(0.28, tall, 0.28)), corner + Vector3.UP * tall * 0.45, COLORS["wood"])
+		for level in 3:
+			for turn in 4:
+				var beam := _add(holder, _box(Vector3(2.9, 0.16, 0.12)), Vector3(0, 0.9 + level * 1.7, 1.2).rotated(Vector3.UP, turn * PI * 0.5), COLORS["wood"].lightened(0.06))
+				beam.rotation = Vector3(0, turn * PI * 0.5, 0.35 * (1 - level % 2 * 2))
+		_add(holder, _box(Vector3(3.4, 0.25, 3.4)), Vector3.UP * (tall - 1.9), COLORS["bench"])
+		_add(holder, _box(Vector3(3.6, 0.3, 3.6)), Vector3.UP * (tall + 0.2), COLORS["wood"].darkened(0.2))
+		_add_light(holder.position + Vector3.UP * (tall - 1.0), Color(1.0, 0.65, 0.35), 3.0, 20.0)
 
 
 func _build_box(box: CombatArena.Box) -> void:

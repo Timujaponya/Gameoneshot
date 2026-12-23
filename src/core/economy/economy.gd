@@ -64,7 +64,7 @@ func step(world: GameWorld) -> void:
 				# Ateşin ve kampın kalan süresi.
 				player.is_stall_changed = true
 		if player.open_worker != 0:
-			if world.workers.opened_by(world, id) == null:
+			if world.workers.opened_by(world, id) == null and world.folk.opened_by(world, id) == null:
 				player.open_worker = 0
 				player.is_stall_changed = true
 			elif tick % WORK_REFRESH == 0:
@@ -103,7 +103,8 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 			if target >= GameWorld.WORKER_PLACE:
 				player.open_station = -1
 				player.open_tent = 0
-				return world.workers.open(world, id, target - GameWorld.WORKER_PLACE)
+				target -= GameWorld.WORKER_PLACE
+				return world.folk.open(world, id, target) if Townsfolk.is_one(target) else world.workers.open(world, id, target)
 			if target >= GameWorld.TENT_PLACE:
 				var tent: Campsites.Tent = world.camps.all.get(target - GameWorld.TENT_PLACE)
 				if tent == null or not tent.is_open_to(id) or not _is_by_tent(world, id, tent):
@@ -281,7 +282,7 @@ func _buy(world: GameWorld, id: int, def_id: int, amount: int) -> bool:
 	var merchant := _merchant_near(world, id)
 	if def == null or amount <= 0 or amount > def.stack or merchant == null:
 		return false
-	var price := merchant.price_of(def.key, amount)
+	var price := merchant.price_of(def.key, amount, discount_at(world, player))
 	if price < 0:
 		return false
 	if price > player.money:
@@ -653,6 +654,11 @@ func refresh_stalls(world: GameWorld, kind: String) -> void:
 
 func _is_at(world: GameWorld, id: int, station: int) -> bool:
 	return world.combat.fighters[id].position.distance_to(world.layout.stations[station].position) <= _reach
+
+
+## Yerleşimdeki dostluğun açık tezgâhtaki payı (B18).
+func discount_at(world: GameWorld, player: WorldPlayer) -> float:
+	return world.folk.discount(world.layout.stations[player.open_station].town, player.account) if player.open_station >= 0 else 0.0
 
 
 func _merchant_near(world: GameWorld, id: int) -> Merchant:

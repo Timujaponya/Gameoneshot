@@ -57,6 +57,18 @@
       "respawn_s": [300.0, 480.0], "needs_absence": 0.0,
       "pool": "ember_warden"
     },
+    "raider": {
+      "notice_range": 14.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.6,
+      "pattern": ["light", "light", "pause", "heavy", "pause", "light", "pause"], "pool": "raider"
+    },
+    "raid_chief": {
+      "notice_range": 16.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,
+      "pattern": ["light", "light", "heavy", "pause", "light", "pause", "heavy", "pause"], "pool": "raid_chief"
+    },
+    "drake": {
+      "notice_range": 26.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 34.0, "strike_range": 2.8, "special_range": 5.5, "keep_range": 1.4, "pause_s": 0.7,
+      "pattern": ["light", "light", "pause", "special", "pause", "heavy", "pause", "light", "special", "pause"], "pool": "drake"
+    },
     "guard": {
       "notice_range": 24.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 40.0,
       "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,

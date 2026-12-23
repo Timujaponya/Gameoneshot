@@ -339,6 +339,9 @@ func _handle(data: PackedByteArray) -> void:
 				growth_changed.emit()
 		NetCodec.Kind.NOTES:
 			for message in NetCodec.read_notes(data):
+				if message.note == WorldPlayer.Note.WORK_STANDS and message.amount < layout.works.size():
+					# Ortak yapı istemcinin tahmininde de engeldir.
+					layout.raise_work(message.amount)
 				told.emit(message)
 
 

@@ -271,6 +271,7 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 	player.open_tent = 0
 	player.open_worker = 0
 	player.open_piece = null
+	game.world_events.tell_works(player)
 
 	var welcome := NetMessages.Welcome.new()
 	welcome.id = session.fighter_id

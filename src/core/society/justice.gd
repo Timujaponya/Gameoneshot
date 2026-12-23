@@ -13,6 +13,8 @@ const MARK_EVERY := 10
 ## Teslim olan bu kadar uzaklaşırsa vazgeçmiş sayılır.
 const SURRENDER_ROOM := 4.0
 const CELL_ROOM := 1.1
+## Sakine saldırının _raids'teki yeri; yapı ve araç numaralarıyla karışmaz.
+const FOLK_RAID := 1000000
 ## Kasadan konan ödülün sahibi; oyuncu hesabı değildir.
 const TOWN_PURSE := "yerleşim:"
 
@@ -161,6 +163,13 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 		# Rehberi öldürmek de cinayettir; davacısı yoktur.
 		_show(world, source, law.remember(Crime.MURDER, world.players[source].account, "", world.combat.tick))
 		return
+	if world.folk.by_id(target):
+		if _is_lawful(world, event.position):
+			if event.type == Type.DIED:
+				_show(world, source, law.remember(Crime.MURDER, world.players[source].account, "", world.combat.tick))
+			else:
+				raid(world, source, -FOLK_RAID - target, Crime.ASSAULT, "")
+		return
 	if world.workers.all.has(target) and event.type == Type.DIED:
 		var employer := world.workers.all[target].account
 		if _is_lawful(world, event.position) and employer != world.players[source].account:
@@ -206,6 +215,8 @@ func _is_fair_game(world: GameWorld, source: int, target: int, at: Vector3) -> b
 ## O an gören her yerleşimin dosyasına yazar. surrendered: vurulan teslim olmuşsa numarası; ilkinde uyarılır.
 func _show(world: GameWorld, id: int, deed: Law.Deed, surrendered: int = -1) -> void:
 	var s := world.combat.fighters[id]
+	if surrendered < 0:
+		world.folk.witness_crime(world, id, deed)
 	var victim := world.find_account(deed.victim) if deed.victim else null
 	var victim_id: Variant = world.players.find_key(victim) if victim else null
 	for town in guards.towns_seeing(world, s):
@@ -227,6 +238,14 @@ func _accuse(world: GameWorld, town: String, crime: Crime, id: int, victim: Stri
 	var one := law.witness(town, crime, account, victim, world.layout.place_name_at(world.combat.fighters[id].position),
 			world.climate.days, world.combat.tick)
 	_announce(world, town, account, was_wanted, one)
+
+
+## Sakinin muhafıza anlattığı, bir tanığın sözü kadar inandırıcıdır (B18 tanıklık).
+func hear_townsman(world: GameWorld, town: String, crime: Crime, accused: String, witness: String, place: String) -> void:
+	var was_wanted := law.is_wanted(town, accused)
+	var one := law.report(town, crime, accused, witness, "", 0.0, place, world.climate.days, world.combat.tick)
+	if one:
+		_announce(world, town, accused, was_wanted, one)
 
 
 ## Yeni aranan haber alır; katilin başına yerleşimin kasasından ödül konur.
