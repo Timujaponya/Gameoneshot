@@ -16,6 +16,7 @@ var _place := 0
 var _wait := 0
 var _notice_range := 0.0
 var _strike_range := 0.0
+var _keep_range := 0.0
 var _pause_ticks := 0
 var _guard_ticks := 0
 
@@ -24,6 +25,7 @@ func _init(balance: Node, home_position: Vector3) -> void:
 	home = home_position
 	_notice_range = balance.num("dummy_brain.notice_range")
 	_strike_range = balance.num("dummy_brain.strike_range")
+	_keep_range = balance.num("dummy_brain.keep_range")
 	_pause_ticks = CombatRules.to_ticks(balance.num("dummy_brain.pause_s"))
 	_guard_ticks = CombatRules.to_ticks(balance.num("dummy_brain.guard_s"))
 
@@ -51,6 +53,9 @@ func think(me: FighterState, foe: FighterState) -> CombatInput:
 		return input
 	_walk_to(input, me, foe.position, _strike_range)
 	input.aim_yaw = atan2(-offset.x, -offset.z)
+	var flat := Vector2(offset.x, offset.z)
+	if flat.length() < _keep_range:
+		input.move = -flat.normalized()
 	if me.action == Action.STAGGER:
 		_wait = _pause_ticks / 2
 		return input
@@ -61,7 +66,7 @@ func think(me: FighterState, foe: FighterState) -> CombatInput:
 		if _wait == 0:
 			_place += 1
 		return input
-	if Vector2(offset.x, offset.z).length() > _strike_range + 0.25:
+	if flat.length() > _strike_range + 0.25:
 		return input
 	_act(input, me)
 	return input

@@ -1,0 +1,331 @@
+class_name FighterView
+extends Node3D
+## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Modeller geçicidir (ASSETS_TODO.md).
+## Aktif evrede kılıç, isabet hesabının kullandığı yolu birebir izler (AttackDef.pose_at).
+
+const Action := FighterState.Action
+const Zone := BodyZones.Zone
+const HIP := 0.8
+const TRAIL_POINTS := 10
+const IDLE_HAND := Vector3(0.12, 1.02, -0.36)
+const IDLE_BLADE := Vector3(-0.12, 0.72, -0.55)
+
+var cloth := Color(0.2, 0.23, 0.26)
+var skin := Color(0.55, 0.45, 0.38)
+var plate := Color(0.33, 0.35, 0.37)
+var accent := Color(0.42, 0.2, 0.13)
+var is_wooden := false
+
+var _body := Node3D.new()
+var _legs: Array[Node3D] = []
+var _arms: Array[MeshInstance3D] = []
+var _sword := Node3D.new()
+var _zone_materials: Dictionary[int, Array] = {}
+var _flash: Dictionary[int, float] = {}
+var _trail := MeshInstance3D.new()
+var _trail_mesh := ImmediateMesh.new()
+var _trail_edges: Array[PackedVector3Array] = []
+
+var _hand := IDLE_HAND
+var _blade := IDLE_BLADE.normalized()
+var _edge_normal := Vector3.UP
+var _from_hand := IDLE_HAND
+var _from_blade := IDLE_BLADE.normalized()
+var _seen_action := Action.FREE
+var _seen_attack := -1
+var _seen_tick := 0
+var _stride := 0.0
+var _freeze_left := 0.0
+## Duraksama yüzünden görüntünün kuraldan kaç adım geride olduğu.
+var _lag := 0.0
+var _slip := Vector3.ZERO
+
+
+func setup(def: FighterDef) -> void:
+	add_child(_body)
+	_build_body(def)
+	_build_sword(def.blade_length)
+	_trail.mesh = _trail_mesh
+	_trail.top_level = true
+	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_trail.material_override = material
+	add_child(_trail)
+
+
+## Vuruş anındaki kısa duraksama (B2 Okunabilirlik). Yalnızca görüntü durur.
+func freeze(seconds: float) -> void:
+	_freeze_left = maxf(_freeze_left, seconds)
+
+
+func flash_zone(zone: int) -> void:
+	_flash[zone] = 1.0
+
+
+func body_position() -> Vector3:
+	return global_position
+
+
+## previous ve current art arda iki kural adımı, alpha aralarındaki oran.
+func show_state(previous: Array, current: FighterState, def: FighterDef, rules: CombatRules, alpha: float, delta: float) -> void:
+	_fade_flash(delta, current.health / def.health)
+	var old_position: Vector3 = previous[FighterState.FIELDS.find(&"position")]
+	var place := old_position.lerp(current.position, alpha)
+	if old_position.distance_to(current.position) > 2.0:
+		place = current.position
+		_slip = Vector3.ZERO
+	if _freeze_left > 0.0:
+		_freeze_left -= delta
+		_lag += delta * CombatRules.TICK_RATE
+		_slip = global_position - place
+		return
+	_slip *= exp(-18.0 * delta)
+	global_position = place + _slip
+	rotation.y = lerp_angle(previous[FighterState.FIELDS.find(&"yaw")], current.yaw, alpha)
+
+	if current.action != _seen_action or current.attack_index != _seen_attack or current.action_tick < _seen_tick:
+		_seen_action = current.action
+		_seen_attack = current.attack_index
+		_from_hand = _hand
+		_from_blade = _blade
+		_lag = 0.0
+	_seen_tick = current.action_tick
+	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
+	var tick := maxf(0.0, current.action_tick + alpha - _lag)
+	_pose_body(current, tick, delta)
+	_pose_sword(current, def, rules, tick, delta)
+	_pose_arms()
+
+
+func _pose_body(s: FighterState, tick: float, delta: float) -> void:
+	var local := s.velocity.rotated(Vector3.UP, -s.yaw)
+	var speed := Vector2(local.x, local.z).length()
+	var tilt := Vector3.ZERO
+	var height := 0.0
+	match s.action:
+		Action.DOWN:
+			tilt.x = PI / 2 * ease(minf(1.0, tick / 26.0), 2.2)
+			height = 0.14 * minf(1.0, tick / 26.0)
+		Action.STAGGER:
+			tilt.x = 0.42 * sin(PI * clampf(tick / maxf(1.0, s.action_length), 0.0, 1.0) ** 0.5)
+			height = -0.05
+		Action.DODGE:
+			var push := sin(PI * minf(1.0, tick / s.action_length))
+			var direction := Vector3(s.dodge_direction.x, 0, s.dodge_direction.y).rotated(Vector3.UP, -s.yaw)
+			tilt = Vector3(direction.z, 0, -direction.x) * 0.6 * push
+			height = -0.24 * push
+		Action.BLOCK:
+			tilt.x = -0.06
+			height = -0.04
+		_:
+			tilt = Vector3(local.z, 0, -local.x) * 0.022
+	var smooth := 1.0 if s.action == Action.DOWN else 1.0 - exp(-20.0 * delta)
+	_body.rotation = _body.rotation.lerp(tilt, smooth)
+	_body.position.y = lerpf(_body.position.y, height, smooth)
+
+	_stride = fposmod(_stride + speed * delta * 2.6, TAU)
+	var swing := clampf(speed / 5.0, 0.0, 1.0) * 0.75 * sin(_stride)
+	if not s.grounded:
+		swing = 0.45
+	var way := signf(-local.z) if absf(local.z) > absf(local.x) * 0.5 else 1.0
+	for i in 2:
+		var target := swing * way * (1.0 if i == 0 else -1.0)
+		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target, 1.0 - exp(-24.0 * delta))
+
+
+func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, delta: float) -> void:
+	var hand := IDLE_HAND
+	var blade := IDLE_BLADE.normalized()
+	var follow := 1.0 - exp(-14.0 * delta)
+	var trailing := false
+	match s.action:
+		Action.ATTACK:
+			var attack := def.attacks[s.attack_index]
+			_edge_normal = _swing_normal(attack)
+			follow = 1.0
+			if tick < attack.windup:
+				# Hazırlık duruşu erken belli olur, sonra bekler: saldırı okunabilsin (9.23).
+				var part := ease(minf(1.0, tick / (attack.windup * 0.75)), 0.4)
+				var points := BladeSweep.blade_points(attack.from_pose, 1.0)
+				hand = _from_hand.lerp(points[0], part)
+				blade = _turn_blade(_from_blade, (points[1] - points[0]).normalized(), part)
+			else:
+				var progress := minf(1.0, (tick - attack.windup) / attack.active)
+				var points := BladeSweep.blade_points(attack.pose_at(progress), 1.0)
+				hand = points[0]
+				blade = (points[1] - points[0]).normalized()
+				trailing = progress < 1.0
+				var rest := (tick - attack.windup - attack.active) / attack.recovery
+				if rest > 0.35:
+					var back := smoothstep(0.35, 1.0, rest)
+					hand = hand.lerp(IDLE_HAND, back)
+					blade = _turn_blade(blade, IDLE_BLADE.normalized(), back)
+		Action.BLOCK:
+			hand = Vector3(0.3, 1.12, -0.42)
+			blade = Vector3(-0.95, 0.35, -0.1).normalized()
+			follow = 1.0 - exp(-30.0 * delta)
+		Action.PARRY:
+			var window := float(rules.parry_startup_ticks + rules.parry_window_ticks)
+			var part := clampf(tick / window, 0.0, 1.0)
+			hand = Vector3(lerpf(0.4, -0.1, part), 1.25, -0.5)
+			blade = Vector3(lerpf(0.7, -0.5, part), 0.8, -0.25).normalized()
+			follow = 1.0 - exp(-40.0 * delta)
+			trailing = tick < window
+		Action.STAGGER:
+			hand = Vector3(0.45, 0.85, -0.05)
+			blade = Vector3(0.6, -0.35, -0.5).normalized()
+		Action.DOWN:
+			hand = Vector3(0.6, 0.12, 0.4)
+			blade = Vector3(0.3, 0.0, -1.0).normalized()
+	_hand = _hand.lerp(hand, follow)
+	_blade = blade if follow == 1.0 else _turn_blade(_blade, blade, follow)
+	var up := _edge_normal if absf(_edge_normal.dot(_blade)) < 0.95 else Vector3.RIGHT
+	if absf(up.dot(_blade)) > 0.95:
+		up = Vector3.UP
+	_sword.transform = Transform3D(Basis.looking_at(_blade, up), _hand)
+	_draw_trail(trailing, def.blade_length)
+
+
+func _swing_normal(attack: AttackDef) -> Vector3:
+	var from := BladeSweep.blade_points(attack.from_pose, 1.0)
+	var to := BladeSweep.blade_points(attack.to_pose, 1.0)
+	var normal := (to[1] - from[1]).cross(Vector3.FORWARD)
+	return Vector3.UP if normal.length() < 0.2 else normal.normalized()
+
+
+## Zıt yönlerde bile sıçramayan yön geçişi: kılıç gövdenin önünden döner.
+func _turn_blade(from: Vector3, to: Vector3, part: float) -> Vector3:
+	var middle := from.lerp(to, part)
+	if from.dot(to) < -0.2:
+		middle += Vector3(0, 0.5, -0.5) * sin(PI * part)
+	return middle.normalized() if middle.length() > 0.01 else Vector3.UP
+
+
+func _pose_arms() -> void:
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var shoulder := _body.transform * Vector3(0.29 * side, 1.38, 0)
+		var grip := _hand - _blade * (0.12 if i == 0 else 0.0)
+		var length := maxf(0.05, shoulder.distance_to(grip))
+		var direction := (grip - shoulder) / length
+		var arm := _arms[i]
+		var hint := Vector3.RIGHT if absf(direction.y) > 0.9 else Vector3.UP
+		arm.transform = Transform3D(Basis.looking_at(direction, hint) * Basis.from_scale(Vector3(1, 1, length)),
+				(shoulder + grip) * 0.5)
+
+
+func _draw_trail(active: bool, length: float) -> void:
+	if active:
+		_trail_edges.push_front(PackedVector3Array([to_global(_hand + _blade * length * 0.35), to_global(_hand + _blade * length)]))
+	elif not _trail_edges.is_empty():
+		_trail_edges.pop_back()
+	if _trail_edges.size() > TRAIL_POINTS:
+		_trail_edges.resize(TRAIL_POINTS)
+	_trail_mesh.clear_surfaces()
+	if _trail_edges.size() < 2:
+		return
+	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in _trail_edges.size():
+		var fade := 1.0 - float(i) / (_trail_edges.size() - 1)
+		for k in 2:
+			_trail_mesh.surface_set_color(Color(0.8, 0.86, 0.9, (0.1 if k == 0 else 0.5) * fade))
+			_trail_mesh.surface_add_vertex(_trail_edges[i][k])
+	_trail_mesh.surface_end()
+
+
+func _fade_flash(delta: float, health_left: float) -> void:
+	for zone in _zone_materials:
+		var value := maxf(0.0, _flash.get(zone, 0.0) - delta * 5.0)
+		_flash[zone] = value
+		for material: StandardMaterial3D in _zone_materials[zone]:
+			material.emission = Color(1.0, 0.55, 0.4)
+			material.emission_energy_multiplier = value * 1.6
+			# Can ekrandaki çubuktan değil, bedenden okunur: yara aldıkça koyulaşır ve kızarır (B19).
+			material.albedo_color = (material.get_meta(&"base") as Color).lerp(Color(0.26, 0.05, 0.04), (1.0 - health_left) * 0.55)
+
+
+func _build_body(def: FighterDef) -> void:
+	var head := SphereMesh.new()
+	head.radius = 0.15
+	head.height = 0.32
+	_add(_body, head, Vector3(0, 1.68, 0), skin, Zone.HEAD)
+	# Yüzün yönü uzaktan okunsun diye başlık siperi.
+	_add(_body, _box(0.2, 0.07, 0.12), Vector3(0, 1.7, -0.13), accent if is_wooden else cloth.darkened(0.4), Zone.HEAD)
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.22
+	torso.height = 0.74
+	_add(_body, torso, Vector3(0, 1.17, 0), cloth, Zone.TORSO)
+	_add(_body, _box(0.46, 0.12, 0.34), Vector3(0, 0.86, 0), accent, Zone.TORSO)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var leg := Node3D.new()
+		leg.position = Vector3(0.135 * side, HIP, 0)
+		_body.add_child(leg)
+		_legs.append(leg)
+		var limb := CapsuleMesh.new()
+		limb.radius = 0.1
+		limb.height = HIP
+		_add(leg, limb, Vector3(0, -HIP / 2, 0), cloth.darkened(0.15), Zone.LEGS)
+		_add(leg, _box(0.17, 0.1, 0.3), Vector3(0, -HIP + 0.05, -0.05), accent.darkened(0.4), Zone.LEGS)
+		if def.armor[Zone.LEGS] > 0:
+			_add(leg, _box(0.2, 0.3, 0.2), Vector3(0, -0.5, -0.02), plate, Zone.LEGS)
+		var arm := CylinderMesh.new()
+		arm.top_radius = 0.06
+		arm.bottom_radius = 0.075
+		arm.height = 1.0
+		var arm_view := _add(self, arm, Vector3.ZERO, skin if def.armor[Zone.ARMS] <= 0 else cloth, Zone.ARMS)
+		# Silindir ekseni Y'dir; kol -Z boyunca uzatılacağı için ağ bir kez yatırılır.
+		arm_view.mesh = _laid_down(arm)
+		_arms.append(arm_view)
+		if def.armor[Zone.ARMS] > 0 or not is_wooden:
+			_add(_body, _box(0.2, 0.12, 0.26), Vector3(0.3 * side, 1.44, 0), plate, Zone.ARMS)
+	if def.armor[Zone.TORSO] > 0:
+		_add(_body, _box(0.42, 0.42, 0.42), Vector3(0, 1.2, 0), plate, Zone.TORSO)
+	if not is_wooden:
+		var cape := _add(_body, _box(0.42, 0.9, 0.04), Vector3(0, 0.98, 0.26), accent, Zone.TORSO)
+		cape.rotation.x = -0.12
+
+
+func _build_sword(length: float) -> void:
+	add_child(_sword)
+	var steel := Color(0.62, 0.66, 0.7)
+	_add(_sword, _box(0.055, 0.016, length - 0.1), Vector3(0, 0, -(length + 0.1) / 2), steel, -1, 0.35, 0.7)
+	_add(_sword, _box(0.24, 0.04, 0.05), Vector3(0, 0, -0.08), Color(0.35, 0.25, 0.14), -1, 0.5, 0.6)
+	_add(_sword, _box(0.035, 0.035, 0.24), Vector3(0, 0, 0.06), Color(0.16, 0.11, 0.08))
+
+
+func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, zone: int = -1, roughness: float = 0.85,
+		metallic: float = 0.0) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	part.mesh = mesh
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
+	if zone >= 0:
+		material.set_meta(&"base", color)
+		material.emission_enabled = true
+		material.emission_energy_multiplier = 0.0
+		if not _zone_materials.has(zone):
+			_zone_materials[zone] = []
+		_zone_materials[zone].append(material)
+	return part
+
+
+static func _box(x: float, y: float, z: float) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(x, y, z)
+	return mesh
+
+
+static func _laid_down(mesh: PrimitiveMesh) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.append_from(mesh, 0, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO))
+	return tool.commit()

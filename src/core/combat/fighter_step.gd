@@ -41,6 +41,7 @@ static func parry_length(rules: CombatRules) -> int:
 
 static func _count_down(s: FighterState, rules: CombatRules) -> void:
 	s.combat_ticks = maxi(0, s.combat_ticks - 1)
+	s.pushed_ticks = maxi(0, s.pushed_ticks - 1)
 	s.stagger_grace = maxi(0, s.stagger_grace - 1)
 	s.buffered_ticks = maxi(0, s.buffered_ticks - 1)
 	if s.buffered_ticks == 0:
@@ -200,6 +201,9 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 			acceleration = INF
 		Action.STAGGER, Action.DOWN:
 			acceleration = rules.stagger_friction
+	if s.pushed_ticks > 0 and not is_inf(acceleration):
+		target = Vector2.ZERO
+		acceleration = rules.stagger_friction
 	var flat := Vector2(s.velocity.x, s.velocity.z)
 	flat = target if is_inf(acceleration) else flat.move_toward(target, acceleration * CombatRules.DT)
 	if s.sprinting:

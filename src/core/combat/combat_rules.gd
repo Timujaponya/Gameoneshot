@@ -17,6 +17,7 @@ var acceleration := 0.0
 var air_acceleration := 0.0
 ## Darbeyle savrulan savaşçının yavaşlaması.
 var stagger_friction := 0.0
+var push_ticks := 0
 var gravity := 0.0
 var jump_speed := 0.0
 var turn_rate := 0.0
@@ -91,6 +92,7 @@ static func load_from(balance: Node) -> CombatRules:
 	for key: String in ["walk_speed", "sprint_speed", "block_speed", "backward_factor", "acceleration",
 			"air_acceleration", "stagger_friction", "gravity", "jump_speed", "push_share"]:
 		r.set(key, balance.num("movement." + key))
+	r.push_ticks = ticks.call("movement.push_s")
 	r.turn_rate = deg_to_rad(balance.num("movement.turn_deg_per_s"))
 
 	r.regen_combat = balance.num("stamina.regen_combat_per_s")

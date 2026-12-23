@@ -192,6 +192,7 @@ func _apply_hit(attacker: FighterState, attack: AttackDef, contact: BladeSweep.C
 	away.y = 0.0
 	if not away.is_zero_approx():
 		target.velocity += away.normalized() * push / def.mass
+		target.pushed_ticks = rules.push_ticks
 	_lose_health(target, event.damage, attacker.id, events)
 	if target.is_down():
 		return

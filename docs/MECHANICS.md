@@ -10,24 +10,24 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
-| Hareket, koşma, zıplama | B3 Stamina, 9.4 | 1 | ⬜ |
-| İzometrik ve üçüncü şahıs kamera, serbest geçiş | B2 Kamera | 1 | ⬜ |
-| Karakterin baktığı yönden nişan | 4.1-4, 9.10 | 1 | ⬜ |
-| Stamina havuzu ve yenilenme | B3 Stamina, 9.22 | 1 | ⬜ |
-| Dodge ve dokunulmazlık penceresi | B3 Kaçış, 9.4 | 1 | ⬜ |
-| Block | 9.8, 9.28 | 1 | ⬜ |
-| Parry | 9.8, 9.29 | 1 | ⬜ |
-| Poise ve sendeleme | 9.7 | 1 | ⬜ |
-| Vuruş evreleri: hazırlık, aktif, toparlanma | 9.24 | 1 | ⬜ |
-| Süpürülen alanla isabet, silahların çarpışmaması | 9.11 | 1 | ⬜ |
-| Engelin saldırıyı durdurması | B2 Fiziksel isabet | 1 | ⬜ |
-| Saldırı iptali ve maliyeti | 9.9 | 1 | ⬜ |
-| Sınırlı yön düzeltmesi | 9.10 | 1 | ⬜ |
-| Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | ⬜ |
-| Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ⬜ |
-| Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ⬜ |
-| Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | ⬜ |
-| Karakterlerin iç içe geçmemesi | 9.12 | 1 | ⬜ |
+| Hareket, koşma, zıplama | B3 Stamina, 9.4 | 1 | ✅ |
+| İzometrik ve üçüncü şahıs kamera, serbest geçiş | B2 Kamera | 1 | ✅ |
+| Karakterin baktığı yönden nişan | 4.1-4, 9.10 | 1 | ✅ |
+| Stamina havuzu ve yenilenme | B3 Stamina, 9.22 | 1 | ✅ |
+| Dodge ve dokunulmazlık penceresi | B3 Kaçış, 9.4 | 1 | 🟨 zırh ağırlığı etkili; mermiye karşı Aşama 6'da |
+| Block | 9.8, 9.28 | 1 | 🟨 kılıçla; kalkan Aşama 6'da |
+| Parry | 9.8, 9.29 | 1 | 🟨 yakın dövüşte; mermi savurma Aşama 6'da |
+| Poise ve sendeleme | 9.7 | 1 | ✅ |
+| Vuruş evreleri: hazırlık, aktif, toparlanma | 9.24 | 1 | ✅ |
+| Süpürülen alanla isabet, silahların çarpışmaması | 9.11 | 1 | ✅ |
+| Engelin saldırıyı durdurması | B2 Fiziksel isabet | 1 | ✅ |
+| Saldırı iptali ve maliyeti | 9.9 | 1 | ✅ |
+| Sınırlı yön düzeltmesi | 9.10 | 1 | ✅ |
+| Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | 🟨 kesici ve delici var; ezici, element, öz hasarını veren silah yok |
+| Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ✅ |
+| Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ✅ |
+| Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; sesler ve modeller geçici, his Arda'nın denemesini bekliyor |
+| Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
 | Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ⬜ |
 | Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ⬜ |
 | AoE ve boss telegraph'ı | 9.23 | 3 | ⬜ |
