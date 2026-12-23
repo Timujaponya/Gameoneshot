@@ -368,7 +368,7 @@ func _build_lair(lair: RegionLayout.Lair) -> void:
 			slab.rotation.y = i * 0.8
 	for spot: Vector3 in [Vector3(-10, 2.6, 10), Vector3(12, 2.6, 8), Vector3(8, 2.6, -9), Vector3(-9, 2.6, -8)]:
 		_add(self, _box(Vector3(0.12, 0.5, 0.12)), center + spot, Color(0.55, 0.3, 0.12))
-		_add_light(center + spot + Vector3.UP * 0.5, Color(1.0, 0.58, 0.3) if not lair.is_closed() else Color(0.5, 0.85, 0.65), 2.6, 13.0)
+		_add_light(center + spot + Vector3.UP * 0.5, Color(1.0, 0.58, 0.3) if not lair.is_closed() else Color(0.5, 0.85, 0.65), 4.0, 15.0)
 
 
 func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
