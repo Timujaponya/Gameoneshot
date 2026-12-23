@@ -9,7 +9,7 @@
 | 3. Küçük döngü | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.3, commit `9f43177` |
 | 4. Üretim ve ekonomi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.4, commit `d761de9` |
 | 5. Dünya | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.5, commit `c280190` |
-| 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `KIMLIK` |
+| 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `388f8fa` |
 | 7. Toplum | Başlamadı | |
 
 ## Aşama 0
@@ -140,7 +140,7 @@ Harita çizme ve satma, mevsim ve yağış yok.
 
 ## Aşama 6
 
-**Ölçüt:** her sınıf en az iki yetenekle oynanabiliyor. **Sağlandı.** Sürüm commit'i: `KIMLIK`
+**Ölçüt:** her sınıf en az iki yetenekle oynanabiliyor. **Sağlandı.** Sürüm commit'i: `388f8fa`
 
 - Warrior, Ranger, Mage, Cleric, Rogue, Summoner ve Artificer: ikişer sınıf yeteneği, birer mastery yeteneği. Dört silahın da kendi
   yeteneği var. Dört cast tipi, kesme, öz enerjisi, element etkileşimi, azalan verimli kontrol, kontrol bozma.
