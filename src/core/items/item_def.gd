@@ -41,6 +41,8 @@ var warmth := 0.0
 var pitches := false
 ## Kullanınca kurulan kuşatma aracı (SiegeEngine.KEYS), yoksa boş (9.59).
 var engine := ""
+## Kuşatma aracına işlenen koruma mührü mü (9.62).
+var wards := false
 ## Hangi atışa takılır: "arrow" yaya, "bolt" arbalete (9.32); mermi değilse boş.
 var ammo := ""
 

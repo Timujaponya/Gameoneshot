@@ -3,6 +3,7 @@ extends Node3D
 ## Oyuncu yapıları (B15): parçalar, gözle görülen hasarları (9.55) ve enkaz (9.53). Modeller geçici şekildir (ASSETS_TODO.md).
 
 const COLORS: Array[Color] = [Color(0.27, 0.2, 0.13), Color(0.34, 0.34, 0.35), Color(0.36, 0.38, 0.42)]
+const CHAR := Color(0.07, 0.06, 0.055)
 const CRACK := Color(0.05, 0.045, 0.04)
 const CLOTH := Color(0.42, 0.12, 0.1)
 const CLOTH_ENEMY := Color(0.2, 0.24, 0.34)
@@ -37,7 +38,7 @@ func show_building(id: int, buildings: Buildings) -> void:
 
 
 func _add_piece(root: Node3D, building: Building, piece: Piece) -> void:
-	var color := COLORS[piece.stuff]
+	var color := COLORS[piece.stuff].lerp(CHAR, 0.8 if piece.is_charred() else 0.0)
 	var at := Piece.place_of(piece.slot)
 	var shape := piece.shape()
 	if piece.kind == Piece.Kind.GATE and piece.is_open:
@@ -61,6 +62,10 @@ func _add_piece(root: Node3D, building: Building, piece: Piece) -> void:
 					CLOTH_OLD if building.is_abandoned else (CLOTH if building.is_mine else CLOTH_ENEMY))
 		Piece.Kind.WORKSHOP:
 			_add(root, Vector3(0.5, 0.3, 0.3), at + Vector3.UP * 1.15, COLORS[2])
+	if piece.is_burning and not shape.is_empty():
+		# Merdivenin alevi orta basamaktadır.
+		var part: Array = shape[shape.size() / 2]
+		root.add_child(Blaze.over(part[0], part[1], (piece.slot.x + piece.slot.y + piece.slot.w) % 2 == 0))
 	if piece.band() > 0 and not shape.is_empty():
 		_add_cracks(root, shape[0], piece)
 

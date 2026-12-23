@@ -14,7 +14,8 @@
 | Kalan işler K.3–K.6 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.8, commit `772617a` |
 | Kalan iş K.7 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.9, commit `8748f11` |
 | Kalan iş K.9 | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.10, commit `e1c2a44` |
-| Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, PR 58 |
+| Kalan iş K.10 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.11, commit `4ae3f71` |
+| Kalan iş K.11 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.12, PR sırada |
 
 ## Aşama 0
 
@@ -257,6 +258,23 @@ Windows'ta açılması, bir mevsimin gerçek sürede dönmesi (saat ileri alına
 
 **Bilinen eksik:** yağış çatının içinden de görünür (kural olarak ıslatmaz), ova kışın karla kaplanmaz, hava tahmini yoktur.
 Parçacıklar ve sesler geçicidir.
+
+## Kalan iş K.11 (v0.12)
+
+- Koçbaşı ve kuşatma kulesi (9.59–9.61): parça parça kurulur, itilerek yürür. Koçbaşı önündekine vurur, kuleden duvarın üstüne
+  çıkılır. Lonca kâtibinde tutulan mürettebat aracı oyuncunun bıraktığı ayarla kullanır, oyuncu istediği an devralır (9.60).
+- Büyülü koruma: üretilen mühür araca gelen hasarı emer, sabotaj ve ele geçirmeyi geciktirir (9.62).
+- Yangın (9.52): ahşap ısınıp tutuşur, rüzgâra ve uzaklığa göre yayılır, yağmurda söner, elle söndürülür; yanan parça kömürleşir,
+  zayıfsa çöker. Varsayımlar: V-85, V-86.
+- Eski bir hata düzeldi: oyuncu yapısının merdiveni yürüyerek çıkılamıyordu.
+- Paket sürümü 24, kayıt sürümü 15; eski kayıt açılır. 634 test. Koçbaşı, mürettebat, mühür ve söndürme iki istemciyle 100 ms
+  gecikme, 20 ms dalgalanma ve %2 kayıpta sınandı. Küçük bir kale oyunun içinde yakıldı, kareleri incelendi.
+
+**Denenmedi:** insan eliyle oynama, iki gerçek loncanın kuşatması, büyük yangında gerçek ekran kartında kare hızı, `.exe`'nin
+Windows'ta açılması.
+
+**Bilinen eksik:** ağaç, ot, kamp ve kasaba yanmaz. Kule tek kat yüksekliğindedir. Koçbaşı, kule, tekerlek, mühür, mürettebat ve
+alev geçici şekildir; yangının ve tekerleğin kendi sesi yoktur.
 
 ## Sonraki thread için
 

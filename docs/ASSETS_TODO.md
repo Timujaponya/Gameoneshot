@@ -82,6 +82,15 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 26. Saydam tane dokuları, 128 × 128: `tex_snowflake` (yumuşak kar tanesi), `tex_ash_flake`, `tex_dust_puff`. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
 
+**Kuşatma ve yangın (K.11)** (geçici hâlleri `src/game/engine_views.gd`, `src/game/blaze.gd`)
+
+27. Kuşatma, önü -Z, pivot yerde ve ortada, kesin ölçü `SiegeEngine.SIZES`:
+    - `prop_ram` 1,6 × 1,9 × 3: çatılı gövde kökte, sallanan kütük `Arm` (pivotu (0, 1, 0)), dört tekerlek ayrı düğüm `Wheel_*`
+    - `prop_siege_tower` 2,2 × 3 × 4,2: önde 1,2 m derin sahanlık, arkada 11 basamak (basamaklar çarpışma kutularıyla aynı), `Wheel_*`
+    - Kurulmamış hâlleri: `prop_ram_part`, `prop_tower_part`, en çok 0,9 m yüksek
+28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m; yerdeki rünler için saydam `tex_ward_ring` 512 px.
+29. Alev ve is: saydam `tex_flame_sheet` (4 × 4 kare, 1024 px), `tex_smoke_puff` 256 px, kömürleşmiş ahşap `tex_charred_wood_albedo` 512 px. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
+
 ## Üreten kaydı
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset burada `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince bu tabloya da satır eklenir.

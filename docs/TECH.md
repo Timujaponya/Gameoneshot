@@ -101,9 +101,13 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `Justice` suçu görür (`Law` tanık ve cezayı tutar), `Guards` muhafızları yürütür. Muhafız da savaşçıdır ve kendi rastgelelik
   üretecini kullanır; `world.random` sırasını bozma.
 - `Buildings` 3 m ızgaradaki `Piece`'leri tutar; destek zinciri temelden yayılır, desteksiz kalan düşer. `Engines` kuşatma
-  araçlarıdır. İkisinin dayanıklılığı ve onarımı `Mendable`'dadır.
+  araçlarıdır. İkisinin dayanıklılığı, onarımı ve yangın durumu `Mendable`'dadır.
+- Tekerlekli araç yürürken kutuları `CombatArena.move_box` ile taşınır, üstündekiler birlikte gider. `Crews` tutulan mürettebattır:
+  savaşçıdır (4700–4899), `master` alanı sahibini gösterir, bu yüzden vuruşu ve suçu sahibinindir.
+- `Fires` yangını yürütür. Savaş yalnızca `Scorch` bırakır (`CombatWorld.scorches`); her yapı ve araç saniyede bir, kendi
+  sırasında işlenir. Yeni bir element kaynağı eklerken `Caster._scorch` çağır.
 - Yapı parçaları arenaya kutu olarak eklenir; istemci aynı kutuları paketten kurar, sahibini öğrenmez.
-- Değerler `society.json`, `building.json`, `engines.json`; pano, lonca ve sancak ekranının içeriği `STALL` paketinde gider.
+- Değerler `society.json`, `building.json`, `engines.json`, `fire.json`; pano, lonca ve sancak ekranının içeriği `STALL` paketinde gider.
 
 ## Çevrimiçi (`src/net/`)
 

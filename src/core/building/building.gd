@@ -54,6 +54,11 @@ func center_of(piece: Piece) -> Vector3:
 	return to_world(Piece.place_of(piece.slot) + Vector3.UP * (1.0 if piece.slot.w != Side.BASE else 0.0))
 
 
+## Nokta yapının herhangi bir parçasına bu kadar yakın olabilir mi; kaba ön eleme.
+func is_around(point: Vector3, reach: float) -> bool:
+	return origin.distance_to(point) < (REACH_CELLS + 2) * Piece.CELL * 1.5 + reach
+
+
 ## Taşıyıcısı kalmayan parçalar (9.54). Desteği temelden başlayarak yayar.
 func unsupported() -> Array[Piece]:
 	var held: Dictionary[Vector4i, bool] = {}

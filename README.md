@@ -77,6 +77,10 @@ karakolda öde ya da bekle. Kimsenin görmediği suç bilinmez.
 koyar, **P** söker. Yapı kasabadan uzakta temelle başlar ve bakım ister. Kuşatma aracını çantadan **Önüne kur** ile kurar, **E** ile
 başına geçersin; sol tık atar, **P** aracı söker.
 
+Koçbaşı ve kuşatma kulesini **W** ile itersin; kulenin arkasındaki basamaklardan duvarın üstüne çıkılır. Lonca kâtibinde mürettebat
+tutarsan **R** aracı onlara bırakır, **E** geri alır. Ateş ahşap yapıyı ve aracı tutuşturur, yayılır; dibinde durup **G**'yi basılı
+tutarak söndürürsün.
+
 Dünya ve karakterin bilgisayarında saklanır (`%APPDATA%\Godot\app_userdata\Gameoneshot`); oyunu kapatıp açınca kaldığın yerden
 sürer. Sıfırdan başlamak için o klasördeki `dunyalar` klasörünü sil.
 

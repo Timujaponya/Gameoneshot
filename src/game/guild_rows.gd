@@ -23,6 +23,20 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 		_show_guild()
 	else:
 		_show_founding()
+	_show_crew()
+
+
+## Kuşatma mürettebatı loncasız da tutulur (9.60).
+func _show_crew() -> void:
+	var crew: Dictionary = _view.get("crew", {})
+	if crew.is_empty():
+		return
+	UiKit.label(self, "Kuşatma mürettebatı", UiKit.TITLE)
+	UiKit.row_label(self, "Peşinden gelir. Bir kuşatma aracının başındayken R ile yerini ona bırakırsın; son ayarınla atmayı ya da itmeyi sürdürür. Dövüşmez, ölebilir.", UiKit.DIM)
+	var line := UiKit.row(self)
+	UiKit.row_label(line, "%d para, %d dakika. Yanında %d / %d" % [int(crew.price), int(crew.minutes), int(crew.mine), int(crew.most)])
+	if int(crew.mine) < int(crew.most):
+		UiKit.button(line, "Tut", func() -> void: ask.call(Op.HIRE_CREW, 0, 0, ""))
 
 
 func _show_founding() -> void:

@@ -158,6 +158,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Kullan", Op.USE, _selected)
 	elif item.def.engine:
 		_ask_button(actions, "Önüne kur", Op.USE, _selected, 0)
+	elif item.def.wards:
+		_ask_button(actions, "Yanındaki araca işle", Op.USE, _selected)
 	elif item.def.rig:
 		_ask_button(actions, "Önündeki yüzeye as" if item.def.rig == "rope" else "Önündeki boşluğa kur", Op.USE, _selected)
 	elif item.def.pitches:

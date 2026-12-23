@@ -535,7 +535,11 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT
+	var feet := s.position.y
+	if s.grounded:
+		s.position.y = arena.foothold(s.position, def.radius())
 	s.position = arena.push_out(s.position, def.radius(), def.height())
+	s.position.y = feet
 	var ground := arena.ground_height(s.position)
 	# Yokuş aşağı yürürken ayak yerden kesilmez.
 	var snap := GROUND_SNAP if s.grounded and s.velocity.y <= 0.0 else 0.0

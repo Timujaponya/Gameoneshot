@@ -3,7 +3,7 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -62,7 +62,7 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if station >= 0:
 		return _create(Kind.STATION, station)
 	var engine := scene.engines.near(me.position, reach) if scene.engines else null
-	if engine and engine.crew == 0:
+	if engine and (engine.crew == 0 or Crews.is_crewman(engine.crew) and scene.owns.call(engine)):
 		if not scene.owns.call(engine):
 			return _create(Kind.SEIZE, engine.id)
 		if scene.engines.is_ready(engine):
@@ -119,15 +119,18 @@ static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
 	return _create(Kind.RITUAL, me.id)
 
 
-## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek ya da önündeki hasarlı parçayı onarmak (9.56), yerdeyken
+## Bitirme tuşunun yapacağı iş: ayaktayken yerdekini bitirmek, önündeki yangını söndürmek ya da hasarlı parçayı onarmak (9.52, 9.56), yerdeyken
 ## vazgeçmek (B9 Düşme ve yara).
 static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dictionary[int, FighterDef],
-		reach: float, can_mend: bool = false, engine: SiegeEngine = null, is_mine: bool = false) -> Interaction:
+		reach: float, can_mend: bool = false, engine: SiegeEngine = null, is_mine: bool = false,
+		is_burning: bool = false) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
 		return _create(Kind.GIVE_UP, me.id)
 	var wounded := _nearest_downed(me, fighters, defs, reach)
+	if wounded < 0 and is_burning:
+		return _create(Kind.DOUSE, me.id)
 	if wounded < 0 and engine and not (is_mine and can_mend):
 		return _create(Kind.MEND_ENGINE if is_mine else Kind.SABOTAGE, engine.id)
 	if wounded < 0 and can_mend:
