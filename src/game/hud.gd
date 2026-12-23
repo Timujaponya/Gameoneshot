@@ -9,11 +9,13 @@ Sol tık  hafif saldırı (3'lü zincir)
 R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
+Ctrl  tekme (block'tayken itme)
+N  kap; tutarken sol tık vur, R fırlat
 F  zıpla        V  kamera değiştir
 Tekerlek  yakınlaştır
 1-4  yetenek, X  silkin        Z (basılı)  odaklan
 Tab  silah değiştir
-C  sınıf   M  mastery   N  silah
+C  sınıf   M  mastery   F5  silah
 F1-F4  kukla kipi        T  sıfırla
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -234,6 +236,10 @@ func _show_status(s: FighterState, def: FighterDef, rules: CombatRules) -> void:
 		_channel.visible = ability.cast != AbilityDef.Cast.INSTANT
 		_channel.ghost = 0.0
 		_channel.update(clampf(float(s.action_tick) / (ability.windup + (ability.active if ability.is_channel() else 0)), 0.0, 1.0), 0.0)
+	elif s.action == FighterState.Action.HELD:
+		_channel.visible = true
+		_channel.ghost = 0.0
+		_channel.update(s.struggle, 0.0)
 	elif s.channel_length == 0:
 		_channel.visible = false
 
@@ -335,6 +341,8 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 			_last.text = _foe + " blokladı" if mine else "Blokladın"
 		CombatEvent.Type.PARRIED:
 			_last.text = "Parry! %s sendeledi" % _foe if mine else _foe + " parry etti"
+		CombatEvent.Type.GRABBED:
+			_last.text = "Yakaladın" if mine else "Yakalandın! Space  çırpın"
 		CombatEvent.Type.GUARD_BROKEN:
 			_last.text = _foe_genitive + " savunması kırıldı" if mine else "Savunman kırıldı"
 		CombatEvent.Type.PICKED_UP:

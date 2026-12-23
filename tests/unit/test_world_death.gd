@@ -89,8 +89,9 @@ func test_leaving_while_down_is_death() -> void:
 func test_unarmed_dead_body_does_not_break_rules() -> void:
 	setup("black")
 	_die(B)
-	check(world.combat.defs[B].attacks.is_empty(), "silah kaldı")
+	check_eq(world.combat.defs[B].weapon, "fists", "silah kaldı")
 	run(30, command(), command(Press.LIGHT | Press.HEAVY))
+	run(2)
 	b.start(Action.FREE, 0)
-	run(30, command(), command(Press.HEAVY))
-	check_eq(b.action, Action.FREE, "silahsız saldırı")
+	run(10, command(), command(Press.HEAVY))
+	check_eq(b.action, Action.ATTACK, "yumruk (9.40)")

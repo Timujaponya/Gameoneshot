@@ -16,6 +16,9 @@ Sol tık  hafif saldırı (3'lü zincir)
 R / orta tık  ağır saldırı
 Sağ tık (basılı)  block
 Q  parry        Space  kaçış
+Ctrl  tekme (block'tayken itme)
+N  kap; tutarken sol tık vur, R fırlat
+Tutulunca Space  çırpın, hemen N  tersine çevir
 F  zıpla        V  kamera değiştir
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç

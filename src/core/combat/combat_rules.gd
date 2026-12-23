@@ -143,6 +143,37 @@ var sway_hold := 0.0
 var max_slope := 0.0
 var swap_ticks := 0
 
+## Yakın dövüş ve boğuşma (9.40-9.44).
+var brawl_damage := 0.0
+var brawl_expert := 0
+var brawl_master := 1.0
+var grab_windup_ticks := 0
+var grab_ticks := 0
+var grab_cost := 0.0
+var grab_range := 0.0
+var grab_half_arc := 0.0
+var grab_max_mass := 0.0
+var hold_ticks := 0
+var hold_full_hands := 1.0
+var hold_cost := 0.0
+var hold_move := 0.0
+var hold_turn := 0.0
+var hold_distance := 0.0
+var hold_pull := 0.0
+var struggle_step := 0.0
+var struggle_cost := 0.0
+var struggle_tired := 0.0
+var struggle_craft := 0.0
+var struggle_beast := 0.0
+var reverse_ticks := 0
+var reverse_craft := 0.0
+var escape_stagger_ticks := 0
+var grip_break_poise := 0.0
+var knee_ticks := 0
+var knee: AttackDef
+var toss: AttackDef
+var slam: AttackDef
+
 var armor_half := 0.0
 var square_min_cos := 0.0
 var oblique_min_cos := 0.0
@@ -248,7 +279,23 @@ static func load_from(balance: Node) -> CombatRules:
 	for zone: String in BodyZones.KEYS:
 		r.zone_factor.append(balance.num("damage.zone_" + zone))
 	r._load_abilities(balance)
+	r._load_grapple(balance)
 	return r
+
+
+func _load_grapple(balance: Node) -> void:
+	for key: String in ["brawl_damage", "brawl_master", "grab_cost", "grab_range", "grab_max_mass", "hold_full_hands", "hold_cost",
+			"hold_move", "hold_distance", "hold_pull", "struggle_step", "struggle_cost", "struggle_tired", "struggle_craft",
+			"struggle_beast", "reverse_craft", "grip_break_poise"]:
+		set(key, balance.num("grapple." + key))
+	brawl_expert = int(balance.num("grapple.brawl_expert"))
+	hold_turn = deg_to_rad(balance.num("grapple.hold_turn"))
+	grab_half_arc = deg_to_rad(balance.num("grapple.grab_arc")) * 0.5
+	for key: String in ["grab_windup", "grab", "hold", "reverse", "escape_stagger", "knee"]:
+		set(key + "_ticks", to_ticks(balance.num("grapple.%s_s" % key)))
+	knee = AttackDef.load_blow(balance, "grapple.knee", 1.0)
+	toss = AttackDef.load_blow(balance, "grapple.toss", 1.0)
+	slam = AttackDef.load_blow(balance, "grapple.slam", 1.0)
 
 
 func _load_abilities(balance: Node) -> void:

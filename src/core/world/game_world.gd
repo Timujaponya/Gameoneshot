@@ -853,6 +853,7 @@ func sync_growth(id: int) -> void:
 	s.path = growth.path
 	s.mastery = growth.mastery
 	s.edges = growth.edges(experience.book, combat.rules.book, combat.defs[id].weapon)
+	s.brawl = floori(growth.effective_level(experience.book.by_key("fists"), experience.book))
 	players[id].is_growth_changed = true
 
 

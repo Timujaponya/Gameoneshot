@@ -46,7 +46,7 @@ func _threat_of(s: FighterState, def: FighterDef, rules: CombatRules) -> Threat:
 		return null
 	if s.action == FighterState.Action.ATTACK and s.attack_index >= 0:
 		var attack := def.attacks[s.attack_index]
-		if not attack.is_area() or s.action_tick > attack.windup:
+		if not attack.is_area() or def.is_brawl(s.attack_index) or s.action_tick > attack.windup:
 			return null
 		threat.center = attack.area_center(s)
 		threat.radius = attack.area_radius
