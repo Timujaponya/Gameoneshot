@@ -204,12 +204,13 @@ func _greet(peer: int, hello: Array) -> void:
 		session.token = hello[1] if not hello[1].is_empty() else Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
 		_sessions.append(session)
 		game.add_player(session.fighter_id, account_of(session.token))
-		world.parties[session.fighter_id] = PARTY if _same_party else 0
+		world.fighters[session.fighter_id].party = PARTY if _same_party else 0
 	session.has_chart = false
 	session.last_event = _event_number
 	session.heard_at = _now
 	var player := game.players[session.fighter_id]
 	player.is_changed = true
+	player.is_growth_changed = true
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
@@ -218,7 +219,7 @@ func _greet(peer: int, hello: Array) -> void:
 	welcome.id = session.fighter_id
 	welcome.tick = world.tick
 	welcome.last_event = _event_number
-	welcome.party = world.parties[session.fighter_id]
+	welcome.party = world.fighters[session.fighter_id].party
 	welcome.map = _map
 	welcome.zone = _zone
 	welcome.day = game.climate.day
@@ -279,6 +280,12 @@ func _broadcast() -> void:
 			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
 				message.veins[site] = game.nodes.active[site]
 		message.tents = _near_tents(message.own.position)
+		for shot: Projectile in world.projectiles.values():
+			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(message.own.position) < _view_range:
+				message.shots.append(shot)
+		for field: Field in world.fields.values():
+			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range:
+				message.fields.append(field)
 		_transport.send(session.peer, NetCodec.snapshot(message), false)
 		_send_news(session)
 
@@ -296,6 +303,9 @@ func _send_news(session: Session) -> void:
 		session.has_chart = true
 		player.is_chart_changed = false
 		player.chart.news.clear()
+	if player.is_growth_changed:
+		player.is_growth_changed = false
+		_transport.send(session.peer, NetCodec.growth(player), true)
 	if player.is_stall_changed:
 		player.is_stall_changed = false
 		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)

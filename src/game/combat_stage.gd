@@ -10,6 +10,7 @@ var _views: Dictionary[int, FighterView] = {}
 var _previous: Dictionary[int, Array] = {}
 var _step_travel := 0.0
 var _region: RegionView
+var _magic := MagicViews.new()
 
 @onready var _controls: PlayerControls = $Controls
 @onready var _camera: CameraRig = $CameraRig
@@ -50,6 +51,8 @@ func _release_pressed() -> void:
 
 
 func _set_up_stage(layout: RegionLayout) -> void:
+	if not _magic.is_inside_tree():
+		add_child(_magic)
 	_camera.arena = layout.arena
 	_feedback.views = _views
 	_feedback.camera = _camera
@@ -86,13 +89,17 @@ func _remember(states: Dictionary[int, FighterState]) -> void:
 
 func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterState],
 		defs: Dictionary[int, FighterDef]) -> void:
+	var book := AbilityBook.shared(Balance)
 	for event in events:
 		_hud.show_event(event, player_id)
-		# Olayın taraflarından biri ayrılmış olabilir.
-		if not states.has(event.source) or not _views.has(event.source) \
-				or (event.target >= 0 and not _views.has(event.target)):
-			continue
-		_feedback.show_event(event, states[event.source].attack_index == defs[event.source].heavy_index)
+		_magic.show_event(event, book)
+		# Olayın taraflarından biri ayrılmış olabilir; tuzağın ve merminin sahibi görünmeyebilir.
+		var has_source := states.has(event.source) and defs.has(event.source)
+		if event.type == CombatEvent.Type.CAST and has_source:
+			var ability := book.by_id(event.ability)
+			if ability.shape == AbilityDef.Shape.AREA and not ability.is_channel():
+				_magic.show_area(states[event.source], ability)
+		_feedback.show_event(event, has_source and states[event.source].attack_index == defs[event.source].heavy_index)
 
 
 func _play_footsteps(s: FighterState) -> void:
@@ -114,6 +121,10 @@ func _draw_fighters(states: Dictionary[int, FighterState], defs: Dictionary[int,
 	_camera.follow(body, delta)
 	_facing.global_position = body + Vector3.UP * 0.03
 	_facing.rotation.y = _views[player_id].rotation.y
+	# Yayda ok, işaretin gösterdiği yere gider (9.33).
+	if states[player_id].action == FighterState.Action.DRAW:
+		_facing.rotation.y += Archery.sway(states[player_id], defs[player_id], rules)
+	_facing.scale.z = 3.0 if states[player_id].action == FighterState.Action.DRAW else 1.0
 	_facing.visible = not states[player_id].is_down()
 	_hud.show_fighter(states[player_id], defs[player_id], rules, delta)
 

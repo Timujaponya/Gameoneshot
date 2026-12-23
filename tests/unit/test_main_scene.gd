@@ -82,3 +82,45 @@ func _hold(action: StringName, held: bool) -> void:
 		Input.action_press(action)
 	else:
 		Input.action_release(action)
+
+
+func test_every_class_plays_and_draws_in_training() -> void:
+	# Bütün sınıflar, mastery yetenekleri ve silahlar çizilirken motor hatası çıkmamalı.
+	game.set_physics_process(false)
+	var book := game.rules.book
+	for path in range(1, book.paths.size()):
+		var mastery := book.masteries.find_custom(func(m: AbilityBook.Mastery) -> bool: return m != null and m.path == path and m.ability != null)
+		game._take_weapons(path % TrainingGround.WEAPONS.size())
+		for slot in 4:
+			game.choose(path, mastery)
+			game._reset(PLAYER)
+			game._reset(DUMMY)
+			game.world.fighters[PLAYER].position = Vector3(0, 0, 2)
+			var ability := book.in_slot(game.world.fighters[PLAYER], game.world.defs[PLAYER], slot)
+			var was_cast := false
+			for i in ability.total() + 30:
+				var input := CombatInput.new()
+				input.buttons = CombatInput.SKILLS[slot] if i < 3 else 0
+				var inputs: Dictionary[int, CombatInput] = {PLAYER: input, DUMMY: CombatInput.new()}
+				game.servants.think(inputs)
+				game.advance(inputs)
+				was_cast = was_cast or ability.needs_body > 0.0 or game.world.fighters[PLAYER].cast_id == ability.id
+				if i % 6 == 0:
+					game._process(0.1)
+			check(was_cast, "%s kullanılamadı" % ability.name)
+	await _close()
+
+
+func test_path_panel_shows_every_class() -> void:
+	var panel := game._hud.path
+	panel.visible = true
+	var s := game.world.fighters[PLAYER]
+	var skills := SkillBook.shared(tree.root.get_node("Balance"))
+	var growth := Growth.new(skills)
+	growth.general = 100000.0
+	for path in range(1, game.rules.book.paths.size()):
+		s.path = path
+		growth.xp[path] = 1000000.0
+		panel.show_growth(growth, 0, s)
+		check(panel._column.get_child_count() > 8, "panel boş")
+	await _close()

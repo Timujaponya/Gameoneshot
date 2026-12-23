@@ -48,6 +48,17 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   `ground_height` genişletilir.
 - Vuruş anındaki duraksama yalnızca görünümdedir; kuralların zamanını durdurmaz.
 
+## Yetenek ve gelişim (`src/core/ability/`, `src/core/growth/`)
+
+- `AbilityDef` bir yeteneğin verisidir; biçimi (alan, ışın, mermi, yerde kalan alan, çağrı) ve cast tipi yeterlidir, yetenek
+  başına kod yazılmaz. Yeni yetenek `abilities.json`'a eklenir. `AbilityBook` numara ve yuvaları verir.
+- `FighterStep` yeteneği başlatır, keser ve bekletir (istemci tahmin eder); sonucu `Caster` yalnızca sunucuda üretir.
+- Mermi (`Projectile`) her adımda iki nokta arasını tarar; kurulu alan (`Field`) tuzak, mayın, duman ve kutsal alandır.
+- `Effects` süreli etkiler, `Edges` gelişimin küçük payları. İkisi de `FighterState`'te taşınır.
+- `Servants` çağrı ve tareti yürütür (numaraları 5000-5999); onlar da `CombatInput` üretir.
+- `Experience` savaş olaylarından XP çıkarır, `Growth` oyuncunun kalıcı gelişimidir ve yalnızca sahibine gider.
+- `SkillBrain` deneme oyuncusuna yetenek kullandırır (`--bot --class=mage`).
+
 ## Dünya (`src/core/world/`, `src/core/items/`)
 
 - `GameWorld.step(girdiler)` bölgenin tamamıdır: `CombatWorld`, yaratıklar, yerdeki nesneler, envanter, ölüm, yeniden

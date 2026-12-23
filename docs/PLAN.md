@@ -104,16 +104,16 @@ Sahne:
 
 **Bitti:** her sınıf en az iki yetenekle oynanabiliyor.
 
-- [ ] 6.1 Yetenek altyapısı: dört cast tipi, kesme, öz enerjisi, yuvalar (B3, B4, 9.6, 9.14)
-- [ ] 6.2 Kontrol etkileri, azalan verim, kontrol bozma (9.1–9.3)
-- [ ] 6.3 Yay ve fiziksel mermi (9.30–9.34)
-- [ ] 6.4 Warrior ve Rogue
-- [ ] 6.5 Ranger ve Mage; element etkileşimi (9.5)
-- [ ] 6.6 Cleric ve Summoner
-- [ ] 6.7 Artificer
-- [ ] 6.8 Kullanıma dayalı gelişim, genel seviye, aşım ve zanaat puanları (B8, 9.15)
-- [ ] 6.9 Mastery altyapısı: tek aktif, pasif en çok %8 (B8). Test: üst sınır
-- [ ] 6.10 Dizilim değiştirme kuralları (9.13, 9.16), `v0.6`
+- [x] 6.1 Yetenek altyapısı: dört cast tipi, kesme, öz enerjisi, yuvalar (B3, B4, 9.6, 9.14)
+- [x] 6.2 Kontrol etkileri, azalan verim, kontrol bozma (9.1–9.3)
+- [x] 6.3 Yay ve fiziksel mermi (9.30–9.34)
+- [x] 6.4 Warrior ve Rogue
+- [x] 6.5 Ranger ve Mage; element etkileşimi (9.5)
+- [x] 6.6 Cleric ve Summoner
+- [x] 6.7 Artificer
+- [x] 6.8 Kullanıma dayalı gelişim, genel seviye, aşım ve zanaat puanları (B8, 9.15)
+- [x] 6.9 Mastery altyapısı: tek aktif, pasif en çok %8 (B8). Test: üst sınır
+- [x] 6.10 Dizilim değiştirme kuralları (9.13, 9.16), `v0.6`
 
 ## 7. Toplum
 

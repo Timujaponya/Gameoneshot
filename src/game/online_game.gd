@@ -23,7 +23,9 @@ I  çanta        C  elde üretim
 M  harita       T  takas
 B (basılı)  Inner Domain ritüeli
 Y  yanındakini alanına davet et
-1, 2  can, soluk iksiri
+1-4  yetenek, X  silkin, 5, 6  iksir
+Z (basılı)  odaklan        Tab  silah değiştir
+K  sınıfın ve becerilerin
 Tekerlek  yakınlaştır
 Esc  fareyi bırak, bir daha Esc menü
 H  yardımı gizle"""
@@ -41,10 +43,13 @@ var _has_waited := false
 var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
+## Sınıfı olmayan oyuncuya panel bir kez kendiliğinden açılır.
+var _is_path_offered := false
 var _last_at := Vector3.ZERO
 var _had_panel := false
 var _bot: DummyBrain
 var _explorer: ExplorerBot
+var _skills: SkillBrain
 var _trader: TraderBot
 var _told: Dictionary[String, int] = {}
 var _objects := ObjectViews.new()
@@ -66,7 +71,7 @@ func _ready() -> void:
 	add_child(_veins)
 	add_child(_tents)
 	_reach = Balance.num("world_objects.reach")
-	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked]:
+	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
 			if client:
 				client.request(op, index, amount, target))
@@ -79,6 +84,7 @@ func _ready() -> void:
 			return
 		_options.address = "127.0.0.1"
 	if _options.is_bot:
+		_skills = SkillBrain.new(Balance)
 		_bot = DummyBrain.new(Balance, Vector3.ZERO)
 		_bot.set_mode(DummyBrain.Mode.SWING if _options.is_host else DummyBrain.Mode.FIGHT)
 	_camera.snap_to(Vector3.ZERO, 0.0)
@@ -116,6 +122,7 @@ func _physics_process(delta: float) -> void:
 		_camera.snap_to(me.position, me.yaw)
 	_last_at = me.position
 	_was_down = me.is_down()
+	_offer_path(me)
 	_show_status()
 
 
@@ -123,7 +130,8 @@ func _process(delta: float) -> void:
 	if client and client.shown.has(player_id) and _views.has(player_id):
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
 		_objects.show_objects(client.objects, client.shown, delta)
-		_telegraphs.show_attacks(client.shown, client.world.defs)
+		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
+		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_tents.show_tents(client.tents, delta)
 		if client.layout.arena.is_in_room(client.shown[player_id].position):
@@ -136,6 +144,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if client and client.phase == MatchClient.Phase.PLAYING and (event.is_action_pressed(&"toggle_map")
 			or (_hud.map.visible and event.is_action_pressed(&"release_mouse"))):
 		_hud.toggle_map(client)
+	elif event.is_action_pressed(&"toggle_path") and client and client.shown.has(player_id):
+		_toggle_path(not _hud.path.visible)
 	elif event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
 		_toggle_panels(not _hud.has_open_panel())
 	elif client and client.phase == MatchClient.Phase.PLAYING and client.shown.has(player_id) and _ask_by_key(event):
@@ -175,7 +185,19 @@ func _ask_by_key(event: InputEvent) -> bool:
 	return true
 
 
+func _toggle_path(is_open: bool) -> void:
+	_toggle_panels(false)
+	_hud.path.visible = is_open
+	_show_panels()
+
+
+func _is_friend(id: int) -> bool:
+	return id == player_id or client.shown.has(id) and client.world.fighters.has(player_id) \
+			and Relations.is_friend(client.shown[player_id], client.shown[id])
+
+
 func _toggle_panels(is_open: bool) -> void:
+	_hud.path.visible = false
 	_hud.bag.visible = is_open
 	if not is_open:
 		_hud.stall.is_portable = false
@@ -199,6 +221,8 @@ func _show_panels() -> void:
 		_hud.stall.layout = client.layout
 		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
 		_hud.trade.show_trade(client.trade, client.belongings)
+		if client.shown.has(player_id):
+			_hud.path.show_growth(client.growth, client.chart.xp, client.shown[player_id])
 		if _hud.trade.visible:
 			_hud.stall.visible = false
 		if _hud.trade.visible or _hud.stall.visible:
@@ -251,14 +275,27 @@ func _read_input() -> CombatInput:
 	var me := client.shown.get(player_id, client.world.fighters[player_id]) as FighterState
 	if _trader:
 		return _trader.think(client)
-	if _explorer:
-		return _explorer.think(me, client.shown, client.world.defs, client.objects, client.layout.arena)
-	for other in client.shown:
-		if other != player_id:
-			return _bot.think(me, client.shown[other])
+	var foe := _bot_foe(me)
+	if foe or _explorer:
+		var input := _explorer.think(me, client.shown, client.world.defs, client.objects, client.layout.arena) if _explorer \
+				else _bot.think(me, foe)
+		if foe:
+			_skills.add_to(input, me, client.world.defs[player_id], foe, client.world.rules)
+		return input
 	var idle := CombatInput.new()
 	idle.aim_yaw = me.yaw
 	return idle
+
+
+## Deneme oyuncusunun yeteneklerini kullanacağı en yakın düşman; haritada yalnızca yaratıklar.
+func _bot_foe(me: FighterState) -> FighterState:
+	var best: FighterState = null
+	for s: FighterState in client.shown.values():
+		if s.is_down() or _is_friend(s.id) or (_explorer and s.party >= 0):
+			continue
+		if best == null or s.position.distance_to(me.position) < best.position.distance_to(me.position):
+			best = s
+	return best
 
 
 func _connect() -> void:
@@ -274,7 +311,7 @@ func _connect() -> void:
 	client.joined.connect(_on_joined)
 	client.rejected.connect(_on_rejected)
 	client.disconnected.connect(_retry)
-	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed]:
+	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed, client.growth_changed]:
 		changed.connect(_show_panels)
 	client.chart_changed.connect(func() -> void: _hud.refresh_map(client))
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
@@ -304,6 +341,18 @@ func _on_joined() -> void:
 	_hud.show_notice("")
 	if not _options.is_bot:
 		_grab_mouse()
+
+
+## Yeni oyuncu sınıfını seçer; deneme oyuncusununki seçeneklerden gelir.
+func _offer_path(me: FighterState) -> void:
+	if me.path != 0 or _is_path_offered or me.is_down() or client.belongings.worn[0] == null:
+		return
+	_is_path_offered = true
+	if _options.path:
+		client.request(GameWorld.Op.PATH, -1, 0, client.world.rules.book.paths.find_custom(
+				func(p: AbilityBook.Path) -> bool: return p != null and p.key == _options.path))
+	elif not _options.is_bot:
+		_toggle_path(true)
 
 
 ## Deneme oyuncusu yaratık yuvalarını sırayla gezer.

@@ -66,7 +66,8 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 
 func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> void:
 	for event in events:
-		if event.type != CombatEvent.Type.DIED or event.target < FIRST_ID:
+		if event.type != CombatEvent.Type.DIED or event.target < FIRST_ID \
+				or event.target >= FIRST_ID + spots.size():
 			continue
 		var spot := spots[event.target - FIRST_ID]
 		if spot.is_alive:
@@ -117,4 +118,4 @@ func _give_birth(spot: Spot) -> void:
 	spot.body_until = 0
 	spot.brain = CreatureBrain.new(_balance, spot.creature, spot.home, _random)
 	_combat.add_fighter(spot.id, FighterDef.load_from(_balance, spot.creature), spot.home, _random.randf_range(-PI, PI))
-	_combat.parties[spot.id] = PARTY
+	_combat.fighters[spot.id].party = PARTY

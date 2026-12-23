@@ -9,7 +9,7 @@
 | 3. Küçük döngü | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.3, commit `9f43177` |
 | 4. Üretim ve ekonomi | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.4, commit `d761de9` |
 | 5. Dünya | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.5, commit `c280190` |
-| 6. Karakter | Başlamadı | |
+| 6. Karakter | Bitti (23 Aralık 2026), insan eliyle deneme Arda'da | v0.6, commit `KIMLIK` |
 | 7. Toplum | Başlamadı | |
 
 ## Aşama 0
@@ -135,14 +135,38 @@ Aynı partideki iki istemci, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpla dö
 açılması, gerçek ekran kartında kare hızı (dünya öncekinden çok büyük, yazılımsal çizimde yavaş), 4 saatlik günün ve 30 dakikalık
 kamp ömrünün gerçek zamanda geçmesi (testler süreyi hızlandırır).
 
-**Bilinen sınır:** kamp, kapılar, oda, kuleler ve biyom ağaçları geçici şekil. Keşif XP'si birikir ama Aşama 6'ya kadar harcanmaz.
+**Bilinen sınır:** kamp, kapılar, oda, kuleler ve biyom ağaçları geçici şekil.
 Harita çizme ve satma, mevsim ve yağış yok.
+
+## Aşama 6
+
+**Ölçüt:** her sınıf en az iki yetenekle oynanabiliyor. **Sağlandı.** Sürüm commit'i: `KIMLIK`
+
+- Warrior, Ranger, Mage, Cleric, Rogue, Summoner ve Artificer: ikişer sınıf yeteneği, birer mastery yeteneği. Dört silahın da kendi
+  yeteneği var. Dört cast tipi, kesme, öz enerjisi, element etkileşimi, azalan verimli kontrol, kontrol bozma.
+- Yay, ok malzemesi ve ok toplama, kalkan, yedek silah; hayalet, kaldırılan ölü ve taret.
+- Kullanıma dayalı beceriler, genel seviye, aşım ve zanaatkârlık puanları, Ustalık Yemini. Kayıtta kalır.
+- `test_net_classes.gd`: yedi sınıfın iki yeteneği, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpla iki istemci arasında denendi.
+  Hasar, çağrı ve yer değiştirme hem sunucuda hem karşı ekranda görüldü.
+- Ayrı süreçlerde (`SINIF=... tools/net_try.sh`, aynı hat) yedi sınıfın botları dövüştü; isabet ve düşme sayıları üç tarafta aynıydı.
+  Dünyada Mage ve Summoner 45 sn oynadı: 18 isabet, 5 yetenek, 2 ölüm, üç tarafta aynı.
+- 342 test var; hepsi yerelde geçiyor.
+- Bütün sınıf ve mastery yetenekleri, sınıf ekranı, çanta ve yay sanal ekranda çizilip kareleri incelendi.
+
+**Ölçüm notu:** 180 ms ve %5 kayıplı hatta ekran ile sunucunun uyuşması tek ölçümde 23 saldırının 17-23'ü arasında oynuyor. Bu
+hem eski hem yeni sürümde böyle (8'er hatta 162/184 ve 163/184). Test bu yüzden o hatta üç ölçümün toplamına bakıyor; eşik aynı.
+
+**Denenmedi:** insan eliyle oynanış, sınıflar arası denge, seslerin kulağa gelişi, gelişim hızının saatlerce oynanınca nasıl
+hissettirdiği, iki ayrı bilgisayar ve gerçek internet, `.exe`'nin Windows'ta açılması, gerçek ekran kartında kare hızı.
+
+**Bilinen eksik:** 21 mastery'nin 14'ü henüz açık değil (V-60). Yay, ok, kalkan, taret, büyü görüntüleri ve sesleri geçici.
+Dönüm noktası ödülleri, kayıtlı dizilimler ve karakter yaratımı yok. Antrenman kuklası gelişim vermez.
 
 ## Sonraki thread için
 
 - Önce [CLAUDE.md](../CLAUDE.md) ve [TECH.md](TECH.md) (Savaş çekirdeği bölümü), sonra [PLAN.md](PLAN.md) içindeki sıradaki aşama.
 - Yeni bulut ortamında `tools/install_godot.sh`; ekran görüntüsü için ayrıca `apt-get update && apt-get install -y mesa-vulkan-drivers`.
-- Aşama 6: keşif XP'si `Cartography`'de birikiyor. Yeni kalıcı alan eklenince `SaveFile` sürümü artar; `test_save.gd` gidiş
+- Çağrıların numarası da büyüktür; yaratık mı diye bakarken numaraya değil `party < 0` değerine bak. Yeni kalıcı alan eklenince `SaveFile` sürümü artar; `test_save.gd` gidiş
   dönüşü sınar. Bölge `RiskZones`'tan konumla okunur, sabit bölge varsayma.
 - İş yerini türüyle ararken oda içindekiler (`room >= 0`) sonda gelir; bu sırayı bozma.
 - Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); tek paket yaklaşık 1400 bayttır.

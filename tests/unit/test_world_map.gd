@@ -122,7 +122,8 @@ func test_each_zone_has_its_own_friendly_fire_and_loss() -> void:
 			var game := GameWorld.new(balance, layout, "green", number)
 			var a := game.add_player(1, "ada")
 			var b := game.add_player(2, "bora")
-			game.combat.parties = {1: 1, 2: 1 if number > 0 else 2}
+			a.party = 1
+			b.party = 1 if number > 0 else 2
 			for id: int in [1, 2]:
 				var place := at + Vector3(0, 0, 0.0 if id == 1 else -1.4)
 				place.y = layout.arena.base_height(place.x, place.z)

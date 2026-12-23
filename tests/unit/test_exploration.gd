@@ -70,8 +70,8 @@ func test_lookout_shows_land_but_does_not_count_as_discovery() -> void:
 
 
 func test_only_nearby_party_shares_the_research() -> void:
-	world.combat.parties[A] = 1
-	world.combat.parties[B] = 1
+	world.combat.fighters[A].party = 1
+	world.combat.fighters[B].party = 1
 	place(B, Vector3(-63, 0, -60))
 	research(Vector3(-60, 0, -62))
 	check_eq(chart(B).stages[RUIN], Chart.Stage.RESEARCHED, "yanındaki parti üyesi")

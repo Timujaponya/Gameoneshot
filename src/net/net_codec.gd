@@ -3,18 +3,22 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART }
-enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH }
+enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 8
+const VERSION := 9
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
 const MAX_LISTINGS := 200
-const COMMAND_SIZE := 12
+const COMMAND_SIZE := 14
+const MAX_SHOTS := 60
+const MAX_FIELDS := 40
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
-const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL
+const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
+		| CombatInput.Press.SKILL_1 | CombatInput.Press.SKILL_2 | CombatInput.Press.SKILL_3 | CombatInput.Press.SKILL_4 \
+		| CombatInput.Press.SKILL_5 | CombatInput.Press.SWAP | CombatInput.Press.FOCUS
 
 ## FighterState.FIELDS'in her biri için biçim. Kendi karakteri için hepsi gider.
 const OWN: Dictionary[StringName, As] = {
@@ -24,17 +28,22 @@ const OWN: Dictionary[StringName, As] = {
 	&"dodge_direction": As.VECTOR2, &"dodge_chain": As.U8, &"dodge_chain_ticks": As.U16,
 	&"exhausted": As.U8, &"sprinting": As.U8, &"grounded": As.U8,
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
-	&"stagger_grace": As.U16, &"held_buttons": As.U16, &"buffered_button": As.U16, &"buffered_ticks": As.U16,
+	&"stagger_grace": As.U16, &"held_buttons": As.U32, &"buffered_button": As.U32, &"buffered_ticks": As.U16,
 	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
 	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"chill": As.FLOAT,
+	&"party": As.S16, &"master": As.U16, &"essence": As.FLOAT, &"essence_delay": As.U16, &"focusing": As.U8,
+	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
+	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
+	&"ammo": As.U8, &"ammo_left": As.U16,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
 	&"kind", &"gear", &"blood_ticks", &"drinking",
+	&"party", &"master", &"focusing", &"cast_id", &"effects",
 ]
-const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded"]
+const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded", &"focusing"]
 
 
 ## Okuma sınırını aşınca hata yazmak yerine bozuk işaretler.
@@ -151,7 +160,7 @@ static func input_batch(last_event: int, commands: Array[NetMessages.Command]) -
 		out.put_16(roundi(move.x * 32767.0))
 		out.put_16(roundi(move.y * 32767.0))
 		out.put_u16(_angle_code(command.input.aim_yaw))
-		out.put_u16(command.input.buttons & ALL_BUTTONS)
+		out.put_u32(command.input.buttons & ALL_BUTTONS)
 		out.put_u32(maxi(0, int(command.seen_tick * SEEN_SCALE)))
 	return out.data_array
 
@@ -169,7 +178,7 @@ static func read_input_batch(data: PackedByteArray) -> NetMessages.InputBatch:
 		command.number = number + i
 		command.input.move = Vector2(reader.s16(), reader.s16()) / 32767.0
 		command.input.aim_yaw = _angle(reader.u16())
-		command.input.buttons = reader.u16() & ALL_BUTTONS
+		command.input.buttons = reader.u32() & ALL_BUTTONS
 		command.seen_tick = reader.u32() / SEEN_SCALE
 		batch.commands.append(command)
 	return batch
@@ -201,7 +210,44 @@ static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
 		_put_vector3(out, tent.position)
 		out.put_float(tent.yaw)
 		out.put_u8(int(tent.is_burning()) | int(tent.is_abandoned) << 1 | int(tent.is_forced) << 2)
+	out.put_u8(message.shots.size())
+	for shot in message.shots:
+		out.put_u16(shot.id)
+		out.put_u16(shot.source)
+		out.put_u8(shot.ability)
+		_put_vector3(out, shot.position)
+		_put_vector3(out, shot.velocity)
+		out.put_float(shot.gravity)
+	out.put_u8(message.fields.size())
+	for field in message.fields:
+		out.put_u16(field.id)
+		out.put_u16(field.source)
+		out.put_u8(field.ability.id)
+		_put_vector3(out, field.position)
+		out.put_u16(mini(field.arm_left, 65535))
 	return out.data_array
+
+
+## Sıra SkillBook.all'dur.
+static func growth(player: WorldPlayer) -> PackedByteArray:
+	var out := _start(Kind.GROWTH)
+	out.put_float(player.growth.general)
+	for i in player.growth.xp.size():
+		out.put_float(player.growth.xp[i])
+		out.put_u16(player.growth.surpass[i])
+		out.put_u8(player.growth.craft[i])
+	return out.data_array
+
+
+static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
+	var reader := _reader(data)
+	var message := Growth.new(book)
+	message.general = reader.real()
+	for i in message.xp.size():
+		message.xp[i] = reader.real()
+		message.surpass[i] = reader.u16()
+		message.craft[i] = reader.u8()
+	return message if reader.is_done() else null
 
 
 static func action(message: NetMessages.Action) -> PackedByteArray:
@@ -485,7 +531,7 @@ static func read_chart(data: PackedByteArray, cell_count: int, place_count: int)
 	return message if reader.is_done() else null
 
 
-static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMessages.Snapshot:
+static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: AbilityBook) -> NetMessages.Snapshot:
 	var reader := _reader(data)
 	var message := NetMessages.Snapshot.new()
 	message.tick = reader.u32()
@@ -515,6 +561,25 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog) -> NetMes
 		tent.is_abandoned = flags & 2 != 0
 		tent.is_forced = flags & 4 != 0
 		message.tents.append(tent)
+	for i in reader.u8():
+		var shot := Projectile.new()
+		shot.id = reader.u16()
+		shot.source = reader.u16()
+		shot.ability = reader.u8()
+		shot.position = reader.vector3()
+		shot.velocity = reader.vector3()
+		shot.gravity = reader.real()
+		message.shots.append(shot)
+	for i in reader.u8():
+		var field := Field.new()
+		field.id = reader.u16()
+		field.source = reader.u16()
+		field.ability = book.by_id(reader.u8())
+		field.position = reader.vector3()
+		field.arm_left = reader.u16()
+		if field.ability == null:
+			return null
+		message.fields.append(field)
 	return message if reader.is_done() else null
 
 
@@ -567,6 +632,18 @@ static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) ->
 			As.WOUNDS:
 				for wound: float in value:
 					out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
+			As.TIMERS:
+				# Çoğu sayaç sıfırdır; yalnızca çalışanlar gider.
+				var mask := 0
+				for i: int in value.size():
+					mask |= int(value[i] > 0) << i
+				out.put_u16(mask)
+				for ticks: int in value:
+					if ticks > 0:
+						out.put_u16(mini(ticks, 65535))
+			As.EDGES:
+				for share: float in value:
+					out.put_float(share)
 
 
 static func _read_state(reader: Reader, fields: Array) -> FighterState:
@@ -599,6 +676,15 @@ static func _read_state(reader: Reader, fields: Array) -> FighterState:
 			As.WOUNDS:
 				for zone in s.wounds.size():
 					s.wounds[zone] = reader.u8() / 255.0
+			As.TIMERS:
+				var timers: PackedInt32Array = s.get(field)
+				var mask := reader.u16()
+				for i in timers.size():
+					timers[i] = reader.u16() if mask & 1 << i else 0
+				s.set(field, timers)
+			As.EDGES:
+				for i in s.edges.size():
+					s.edges[i] = reader.real()
 	return s
 
 
@@ -614,6 +700,7 @@ static func _put_event(out: StreamPeerBuffer, numbered: NetMessages.NumberedEven
 	out.put_16(event.zone)
 	out.put_16(event.band)
 	out.put_u8(event.item)
+	out.put_u8(event.ability)
 	out.put_u8(int(event.critical))
 	out.put_float(event.power)
 
@@ -631,6 +718,7 @@ static func _read_event(reader: Reader) -> NetMessages.NumberedEvent:
 	event.zone = reader.s16()
 	event.band = reader.s16()
 	event.item = reader.u8()
+	event.ability = reader.u8()
 	event.critical = reader.u8() != 0
 	event.power = reader.real()
 	numbered.event = event

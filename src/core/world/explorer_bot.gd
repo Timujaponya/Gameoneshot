@@ -76,7 +76,7 @@ func _nearest_foe(me: FighterState, fighters: Dictionary[int, FighterState]) -> 
 	var best: FighterState = null
 	for id in fighters:
 		var s := fighters[id]
-		if id < Creatures.FIRST_ID or s.is_down() or s.position.distance_to(me.position) > 9.0:
+		if s.party >= 0 or s.is_down() or s.position.distance_to(me.position) > 9.0:
 			continue
 		if best == null or s.position.distance_to(me.position) < best.position.distance_to(me.position):
 			best = s
@@ -89,7 +89,7 @@ func _fight(input: CombatInput, me: FighterState, near: FighterState, fighters: 
 	var foe := near
 	for id in fighters:
 		var s := fighters[id]
-		if id >= Creatures.FIRST_ID and s.action == Action.ATTACK and s.position.distance_to(me.position) < 4.5 * defs[id].scale \
+		if s.party < 0 and s.action == Action.ATTACK and s.position.distance_to(me.position) < 4.5 * defs[id].scale \
 				and s.action_tick < defs[id].attacks[s.attack_index].windup + 6:
 			foe = s
 	var foe_def := defs[foe.id]

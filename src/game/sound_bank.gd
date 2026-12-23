@@ -19,6 +19,10 @@ static func build() -> Dictionary[StringName, AudioStreamWAV]:
 		&"dodge": _render(0.28, func(t: float, n: float) -> float: return n * sin(PI * t / 0.28) * 0.45, 0.08),
 		&"step": _render(0.1, func(t: float, n: float) -> float: return n * exp(-t * 55.0) * 0.5, 0.12),
 		&"down": _render(0.6, func(t: float, n: float) -> float: return sin(TAU * 48.0 * t) * exp(-t * 7.0) + n * exp(-t * 12.0) * 0.4, 0.2),
+		&"charge": _render(0.35, func(t: float, n: float) -> float: return (_tone(t, 180.0 + 260.0 * t) * 0.35 + n * 0.12) * sin(PI * t / 0.35), 0.3),
+		&"cast": _render(0.4, func(t: float, n: float) -> float: return (_tone(t, 420.0 - 380.0 * t) * 0.45 + n * 0.45) * exp(-t * 9.0), 0.35),
+		&"shot": _render(0.2, func(t: float, n: float) -> float: return _tone(t, 210.0) * exp(-t * 40.0) * 0.7 + n * exp(-t * 25.0) * 0.35, 0.5),
+		&"heal": _render(0.4, func(t: float, _n: float) -> float: return (_tone(t, 660.0) + _tone(t, 990.0) * 0.5) * sin(PI * t / 0.4) * 0.2, 1.0),
 		&"denied": _render(0.12, func(t: float, _n: float) -> float: return sin(TAU * 140.0 * t) * exp(-t * 25.0) * 0.4, 1.0),
 	}
 

@@ -23,9 +23,29 @@ func _ready() -> void:
 		_players.append(player)
 
 
+## Tarafları görünmeyen olay da duyulur; yalnızca duraksama görünüm ister.
 func show_event(event: CombatEvent, is_heavy: bool) -> void:
 	var at := event.position
 	match event.type:
+		Type.CAST_STARTED:
+			_play(&"charge", at)
+		Type.CAST:
+			_play(&"cast", at)
+		Type.SHOT:
+			_play(&"shot", at)
+		Type.BURST:
+			_play(&"hit_heavy", at)
+			camera.add_shake(0.15)
+			_burst(at + Vector3.UP * 0.2, Color(0.9, 0.5, 0.2), 30, 5.0, 0.06, true)
+		Type.HEALED:
+			_play(&"heal", at)
+		Type.INTERRUPTED, Type.DISPELLED:
+			_play(&"stagger", at)
+		Type.SWAPPED:
+			_play(&"wall", at)
+		Type.AFFLICTED:
+			if event.zone == Effects.Status.ROOT or event.zone == Effects.Status.STUN:
+				_play(&"critical", at)
 		Type.SWING:
 			_play(&"swing_heavy" if is_heavy else &"swing", at)
 		Type.HIT:
@@ -34,8 +54,9 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			if event.critical:
 				_play(&"critical", at)
 			_impact(event, "heavy" if heavy else "light")
-			views[event.target].flash_zone(event.zone)
-			var wooden := views[event.target].is_wooden
+			if views.has(event.target):
+				views[event.target].flash_zone(event.zone)
+			var wooden := views.has(event.target) and views[event.target].is_wooden
 			_burst(at, Color(0.5, 0.36, 0.2) if wooden else Color(0.4, 0.03, 0.03), 34 if heavy else 18, 3.4, 0.055)
 		Type.BLOCKED:
 			_play(&"block", at)
@@ -50,7 +71,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_burst(at, Color(1.0, 0.72, 0.35), 30, 5.0, 0.03, true)
 		Type.HIT_WALL:
 			_play(&"wall", at)
-			views[event.source].freeze(Balance.num("feel.hit_stop_block_s"))
+			if event.ability == 0:
+				_freeze(event.source, Balance.num("feel.hit_stop_block_s"))
 			_burst(at, Color(0.55, 0.55, 0.52), 14, 3.0, 0.035)
 		Type.STAGGERED:
 			_play(&"stagger", at)
@@ -77,10 +99,17 @@ func play_step(at: Vector3) -> void:
 
 func _impact(event: CombatEvent, kind: String) -> void:
 	var stop: float = Balance.num("feel.hit_stop_%s_s" % kind)
-	views[event.source].freeze(stop)
-	views[event.target].freeze(stop)
+	# Uzaktan ve kanalize vuran duraksamaz.
+	if event.ability == 0:
+		_freeze(event.source, stop)
+		_freeze(event.target, stop)
 	if event.source == listener_id or event.target == listener_id:
 		camera.add_shake(Balance.num("feel.shake_" + kind))
+
+
+func _freeze(id: int, seconds: float) -> void:
+	if views.has(id):
+		views[id].freeze(seconds)
 
 
 func _play(sound: StringName, at: Vector3) -> void:

@@ -69,6 +69,7 @@ func _exit_tree() -> void:
 
 static func summary(counts: Dictionary[int, int]) -> String:
 	var parts: PackedStringArray = []
-	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED", "DIED", "REVIVED", "RESPAWNED", "PICKED_UP", "GATHERED"]:
+	for type: String in ["HIT", "BLOCKED", "PARRIED", "STAGGERED", "DOWNED", "DIED", "REVIVED", "RESPAWNED", "PICKED_UP", "GATHERED",
+			"CAST", "INTERRUPTED", "SHOT", "BURST", "HEALED", "AFFLICTED"]:
 		parts.append("%s=%d" % [type, counts.get(CombatEvent.Type[type], 0)])
 	return " ".join(parts)

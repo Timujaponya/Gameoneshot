@@ -12,7 +12,7 @@ static func floor_quality(quality_sum: int, amount: int, practice: int, balance:
 
 
 static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int, random: RandomNumberGenerator,
-		balance: Node) -> Result:
+		balance: Node, luck: float = 0.0) -> Result:
 	var trial := inventory.copy()
 	var is_gear := recipe.output.wears_out()
 	var quality_sum := 0
@@ -32,7 +32,7 @@ static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int
 	if not trial.take(made, false):
 		return Result.NO_ROOM
 	# İyi işçilik ve sınırlı rastlantı (B12): yalnızca yukarı, en çok bir kalite.
-	if is_gear and random.randf() < balance.num("quality.luck"):
+	if is_gear and random.randf() < balance.num("quality.luck") + luck:
 		made.quality = mini(made.quality + 1, int(balance.num("quality.craft_max")))
 	inventory.become(trial)
 	return Result.DONE

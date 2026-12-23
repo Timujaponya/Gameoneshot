@@ -2,10 +2,16 @@ class_name CombatEvent
 extends RefCounted
 ## Bir adımda olan ve görünüm, ses ya da arayüzün bilmesi gereken olay.
 
+const ARROW := 255
+
+## DENIED olayında zone: neyin yetmediği.
+enum Lack { STAMINA, ESSENCE, COOLDOWN, NOTHING_THERE, NO_BODY }
+
 enum Type {
 	ATTACK_STARTED, SWING, HIT, BLOCKED, GUARD_BROKEN, PARRIED, STAGGERED,
 	DODGED, JUMPED, HIT_WALL, DOWNED, DENIED,
 	DIED, REVIVED, RESPAWNED, PICKED_UP, BAG_FULL, TREATED, BOUND, DRANK, GATHERED,
+	CAST_STARTED, CAST, INTERRUPTED, SHOT, HEALED, AFFLICTED, EVADED, BURST, DISPELLED, SWAPPED,
 }
 
 var type: Type
@@ -19,9 +25,13 @@ var zone := -1
 var band := -1
 ## Alınan veya kullanılan eşyanın numarası; yoksa 0.
 var item := 0
+## Yetenek olaylarında ve yetenekle vuruşta AbilityDef.id; okla vuruşta ARROW; silahla vuruşta 0.
+var ability := 0
 var critical := false
 ## Ağır his veren olaylar için 0..1 kuvvet.
 var power := 0.0
+## SHOT: okun çıktığı yön. Ağda gitmez.
+var yaw := 0.0
 
 
 static func create(event_type: Type, from: int, at: Vector3, to: int = -1) -> CombatEvent:

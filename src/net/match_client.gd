@@ -13,6 +13,7 @@ signal belongings_changed
 signal stall_changed
 signal trade_changed
 signal chart_changed
+signal growth_changed
 signal told(message: WorldPlayer.Message)
 
 enum Phase { CONNECTING, PLAYING, CLOSED }
@@ -23,6 +24,7 @@ const MAX_UNANSWERED := 120
 const PREDICTED: Array[CombatEvent.Type] = [
 	CombatEvent.Type.ATTACK_STARTED, CombatEvent.Type.SWING, CombatEvent.Type.DODGED,
 	CombatEvent.Type.JUMPED, CombatEvent.Type.HIT_WALL, CombatEvent.Type.DENIED,
+	CombatEvent.Type.CAST_STARTED, CombatEvent.Type.CAST, CombatEvent.Type.SHOT, CombatEvent.Type.SWAPPED,
 ]
 
 class Pending:
@@ -49,6 +51,10 @@ var belongings := NetMessages.Belongings.new()
 var objects: Dictionary[int, WorldObject] = {}
 var veins: Dictionary[int, ResourceNodes.Vein] = {}
 var tents: Dictionary[int, Campsites.Tent] = {}
+## Uçan mermiler view_tick anındaki yerleriyle, kurulu alanlar son bilinen hâlleriyle.
+var shots: Dictionary[int, Projectile] = {}
+var fields: Dictionary[int, Field] = {}
+var growth: Growth
 var stall := NetMessages.Stall.new()
 var trade := NetMessages.TradeView.new()
 var shown: Dictionary[int, FighterState] = {}
@@ -62,6 +68,9 @@ var view_tick := 0.0
 var _transport: NetTransport
 var _balance: Node
 var _catalog: ItemCatalog
+var _book: AbilityBook
+var _seen_shots: Array[Projectile] = []
+var _shots_tick := 0
 var _history := CombatHistory.new(120)
 var _others: PackedInt32Array = []
 var _pending: Array[Pending] = []
@@ -91,6 +100,8 @@ func _init(transport: NetTransport, balance: Node, resume_token: PackedByteArray
 	token = resume_token
 	_balance = balance
 	_catalog = ItemCatalog.shared(balance)
+	_book = AbilityBook.shared(balance)
+	growth = Growth.new(SkillBook.shared(balance))
 	belongings.worn.resize(Inventory.SLOTS)
 	_interpolation_min = balance.num("net.interpolation_min_ticks")
 	_interpolation_max = balance.num("net.interpolation_max_ticks")
@@ -133,7 +144,11 @@ func advance(input: CombatInput, now: float) -> Array[CombatEvent]:
 		_pending.pop_front()
 	_transport.send(NetTransport.SERVER, NetCodec.input_batch(_last_event, _unanswered_commands()), false)
 
-	events.append_array(world.predict(id, pending.command.input, others))
+	_move_shots()
+	for event in world.predict(id, pending.command.input, others):
+		# Kesilmeyi sunucu bildirir; kestiren çoğunlukla başkasının darbesidir.
+		if event.type != CombatEvent.Type.INTERRUPTED:
+			events.append(event)
 	correction *= exp(-_correction_decay * CombatRules.DT)
 	var own := world.fighters[id].copy()
 	own.position += correction
@@ -207,7 +222,7 @@ func _handle(data: PackedByteArray) -> void:
 				phase = Phase.CLOSED
 				rejected.emit(data[1])
 		NetCodec.Kind.SNAPSHOT:
-			var message := NetCodec.read_snapshot(data, _catalog)
+			var message := NetCodec.read_snapshot(data, _catalog, _book)
 			if message and phase == Phase.PLAYING:
 				_accept(message)
 		NetCodec.Kind.BELONGINGS:
@@ -229,6 +244,11 @@ func _handle(data: PackedByteArray) -> void:
 			var message := NetCodec.read_chart(data, chart.cells.size(), layout.places.size()) if layout else null
 			if message:
 				_take_chart(message)
+		NetCodec.Kind.GROWTH:
+			var message := NetCodec.read_growth(data, SkillBook.shared(_balance))
+			if message:
+				growth = message
+				growth_changed.emit()
 		NetCodec.Kind.NOTES:
 			for message in NetCodec.read_notes(data):
 				told.emit(message)
@@ -261,6 +281,11 @@ func _accept(message: NetMessages.Snapshot) -> void:
 	tents.clear()
 	for tent in message.tents:
 		tents[tent.id] = tent
+	_seen_shots = message.shots
+	_shots_tick = message.tick
+	fields.clear()
+	for field in message.fields:
+		fields[field.id] = field
 	objects.clear()
 	for object in message.objects:
 		objects[object.id] = object
@@ -310,6 +335,21 @@ func _move_view() -> void:
 		view_tick += 1.0 + clampf(error * 0.05, -0.2, 0.2)
 
 
+## Mermi yolu bellidir: iki kayıt arası hesapla doldurulur.
+func _move_shots() -> void:
+	shots.clear()
+	var ahead := clampf(view_tick - _shots_tick, -12.0, 12.0) * CombatRules.DT
+	for seen in _seen_shots:
+		var shot := Projectile.new()
+		shot.id = seen.id
+		shot.source = seen.source
+		shot.ability = seen.ability
+		shot.gravity = seen.gravity
+		shot.velocity = seen.velocity + Vector3.DOWN * seen.gravity * ahead
+		shot.position = seen.position + (seen.velocity + shot.velocity) * 0.5 * ahead
+		shots[shot.id] = shot
+
+
 func _show_others() -> Array[FighterState]:
 	var others: Array[FighterState] = []
 	for other in shown.keys():
@@ -332,7 +372,8 @@ func _due_events() -> Array[CombatEvent]:
 	var later: Array[NetMessages.NumberedEvent] = []
 	for numbered in _waiting_events:
 		var is_mine := numbered.event.source == id
-		if is_mine and PREDICTED.has(numbered.event.type):
+		if is_mine and PREDICTED.has(numbered.event.type) \
+				and not (numbered.event.type == CombatEvent.Type.DENIED and numbered.event.zone == CombatEvent.Lack.NO_BODY):
 			continue
 		if is_mine or numbered.tick <= view_tick:
 			due.append(numbered.event)

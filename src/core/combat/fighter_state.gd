@@ -3,7 +3,7 @@ extends RefCounted
 ## Bir savaşçının değişen bütün durumu. Kural nesnesi veya düğüm tutmaz;
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
-enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN }
+enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP }
 
 const FIELDS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"stamina", &"poise_taken",
@@ -13,6 +13,8 @@ const FIELDS: Array[StringName] = [
 	&"held_buttons", &"buffered_button", &"buffered_ticks",
 	&"kind", &"gear", &"blood_ticks", &"wounds", &"fatigue_ticks", &"channel_tick", &"channel_length",
 	&"load", &"drinking", &"chill",
+	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
+	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
 ]
 
 var id := 0
@@ -47,7 +49,7 @@ var buffered_button := 0
 var buffered_ticks := 0
 ## FighterDef.KINDS içindeki yeri ve kuşandığı eşyaların Item.code değerleri: görünüm ve FighterDef bunlardan çıkar.
 var kind := 0
-var gear: PackedInt32Array = [0, 0, 0, 0, 0]
+var gear: PackedInt32Array = [0, 0, 0, 0, 0, 0]
 ## Yerdeyken kalan kan; 0 ise ölüdür (B9 Düşme ve yara).
 var blood_ticks := 0
 ## BodyZones.Zone sırasıyla bölgesel yaralar, 0..1.
@@ -63,6 +65,35 @@ var load := 0.0
 var drinking := 0
 ## Üşüme, 0..1 (B17 Sıcaklık): stamina ve can yenilenmesini düşürür.
 var chill := 0.0
+## 0 partisiz, eksi sayılar birbirine hiç vurmayan yaratık türleri. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
+var party := 0
+## Çağrının ya da taretin sahibi; yoksa 0.
+var master := 0
+## Büyünün harcadığı öz enerjisi (B4).
+var essence := 0.0
+var essence_delay := 0
+## Odaklanıyor: çabuk toparlanır ama savunmasızdır (9.22).
+var focusing := false
+## Kullanılan AbilityDef.id; eylem CAST değilse 0.
+var cast_id := 0
+## Darbeyle uzayan kanalizede eylemin duracağı adım; cast_held şimdiye dek uzayan toplam.
+var cast_hold := 0
+var cast_held := 0
+## AbilityBook.Slot sırasıyla kalan bekleme; sonuncusu kuşanılmayan silahın yeteneği.
+var cooldowns: PackedInt32Array = [0, 0, 0, 0, 0, 0]
+## Effects.Status sırasıyla kalan süre.
+var effects := Effects.none()
+## Sert kontrolde azalan verim (9.1, 9.2).
+var control_step := 0
+var control_ticks := 0
+## AbilityBook.paths ve masteries sırası; 0 yok.
+var path := 0
+var mastery := 0
+## Gelişimin savaşa etkisi, Edges.Kind sırasıyla.
+var edges := Edges.none()
+## Yaydaki okun eşya numarası (0 ücretsiz kaba ok) ve çantadaki sayısı.
+var ammo := 0
+var ammo_left := 0
 
 
 func to_array() -> Array:
@@ -89,6 +120,9 @@ func start(new_action: Action, length: int) -> void:
 	action_length = length
 	attack_index = -1
 	hit_ids.clear()
+	cast_id = 0
+	cast_hold = 0
+	cast_held = 0
 
 
 func in_combat() -> bool:

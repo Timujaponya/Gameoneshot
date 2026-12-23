@@ -14,13 +14,15 @@ enum Note {
 	CAMP_PITCHED, CAMP_BAD_GROUND, CAMP_LIMIT, CAMP_ALARM, CAMP_FORCED, CAMP_NOT_EMPTY, CHEST_FULL, CHEST_LOCKED, NO_FUEL, FIRE_FULL,
 	PLACE_REACHED, PLACE_RESEARCHED, SECRET_FOUND, FIRST_FOUND,
 	DOMAIN_INVITED, DOMAIN_INVITE_SENT, DOMAIN_INVITE_ENDED, DOMAIN_ENTERED, DOMAIN_LEFT, DOMAIN_NONE_FREE, DOMAIN_KEEP,
+	LEVEL_UP, SKILL_UP, MASTERY_OPEN, PATH_SET, MASTERY_SET, MASTERY_CLOSED, PREPARING, PREPARE_STOPPED,
+	NEEDS_CAP, NO_POINTS, NO_OFFERING, NEEDS_STONE, POINTS_FREED,
 }
 
 class Message:
 	var note: Note
 	var item := 0
 	var amount := 0
-	## Keşif haberlerinde RegionLayout.places sırası.
+	## Keşif haberlerinde RegionLayout.places, SKILL_UP'ta SkillBook.all sırası.
 	var place := 0
 
 
@@ -42,6 +44,7 @@ var money := 0
 var fund := 0
 var parcels: Array[Parcel] = []
 var chart: Chart
+var growth: Growth
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
 var vault: Inventory
 var depots: Dictionary[String, Inventory] = {}
@@ -77,6 +80,9 @@ var is_changed := true
 var is_stall_changed := false
 var is_trade_changed := false
 var is_chart_changed := false
+var is_growth_changed := true
+## Açık arazide hazırlanan dizilim (9.16): (sınıf, mastery); yoksa x -1.
+var preparing := Vector2i(-1, 0)
 var messages: Array[Message] = []
 
 

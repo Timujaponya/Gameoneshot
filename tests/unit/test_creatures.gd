@@ -59,9 +59,9 @@ func test_ghoul_walks_around_a_wall() -> void:
 
 func test_creatures_do_not_hurt_each_other_but_strangers_do() -> void:
 	_meet("ghoul", 9.0)
-	world.combat.parties[A] = Creatures.PARTY
+	world.combat.fighters[A].party = Creatures.PARTY
 	check_near(world.combat.damage_share(FOE, A), 0.0, "aynı tür")
-	world.combat.parties[A] = 0
+	world.combat.fighters[A].party = 0
 	check_near(world.combat.damage_share(FOE, A), 1.0, "oyuncuya")
 
 

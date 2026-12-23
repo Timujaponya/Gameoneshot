@@ -192,6 +192,6 @@ func test_camp_reaches_the_client() -> void:
 	snapshot.own = a
 	a.chill = 0.5
 	snapshot.tents = [tent]
-	var read := NetCodec.read_snapshot(NetCodec.snapshot(snapshot), ItemCatalog.shared(balance))
+	var read := NetCodec.read_snapshot(NetCodec.snapshot(snapshot), ItemCatalog.shared(balance), AbilityBook.shared(balance))
 	check(read != null and read.tents[0].is_burning() and read.tents[0].owner_id == A, "kamp görünmüyor")
 	check_near(read.own.chill, 0.5, "üşüme ağdan geçmedi")

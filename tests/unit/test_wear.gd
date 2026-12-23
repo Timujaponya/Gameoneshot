@@ -27,8 +27,8 @@ func test_three_states_change_performance() -> void:
 
 
 func test_quality_strengthens() -> void:
-	var plain := FighterDef.for_gear(balance, 0, [item_of("steel_sword").code(0.4), 0, 0, 0, 0])
-	var fine := FighterDef.for_gear(balance, 0, [item_of("steel_sword", 1, 2).code(0.4), 0, 0, 0, 0])
+	var plain := FighterDef.for_gear(balance, 0, [item_of("steel_sword").code(0.4), 0, 0, 0, 0, 0])
+	var fine := FighterDef.for_gear(balance, 0, [item_of("steel_sword", 1, 2).code(0.4), 0, 0, 0, 0, 0])
 	check_near(fine.attacks[0].damage / plain.attacks[0].damage, 1.0 + 2.0 * balance.num("quality.power"), "kalite payı")
 
 

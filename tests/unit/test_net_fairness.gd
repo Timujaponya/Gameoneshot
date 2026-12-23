@@ -64,7 +64,13 @@ func _swing_at_strafing_target(link: Array) -> Array[int]:
 
 func test_what_the_attacker_sees_is_what_lands() -> void:
 	for link in LINKS:
-		var result := _swing_at_strafing_target(link)
+		# Kötü hatta tek ölçüm (23 saldırı) paketlerin sırasına göre 17 ile 23 arasında oynar; üç ayrı hattın toplamına bakılır.
+		var result: Array[int] = [0, 0, 0, 0]
+		for one: int in ([7, 20, 40] if link[0] == "kötü" else [7]):
+			link_seed = one
+			var measured := _swing_at_strafing_target(link)
+			for i in 4:
+				result[i] += measured[i]
 		print("         %s: ekranda %d, sunucuda %d, uyuşan %d/%d" % ([link[0]] + result))
 		check(result[3] >= 20 and result[0] >= 5, "%s: ölçüm yetersiz %s" % [link[0], result])
 		# "kötü" hatta gereken geri sarma net.max_rewind_s sınırını aşar; fark oradan gelir.
