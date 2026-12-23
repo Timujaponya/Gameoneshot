@@ -301,7 +301,7 @@ karakterin üstünde görünmez (12.6 gereği).
 - NPC işçi: demirci, derici, iksirci; yerleşimde ya da lonca atölyesinde. Stok, ücret, vardiya, sandık ve güvenlikle sınırlı, sahibi
   bağlı değilken de çalışır; kalitesi oyuncu ustalarının altında kalır (B12 NPC emeği).
 - Inner Domain'de ekim yatağı: kanotu ve arpa, yalnızca sahibine; güvenli ama açık dünyada toplamaktan çok yavaş (B7).
-- Varsayımlar: V-89, V-90, V-91, V-92. Paket sürümü 28, kayıt sürümü 19; eski kayıt açılır. TESTSAYISI test. Sipariş ve işçi iki istemciyle,
+- Varsayımlar: V-89, V-90, V-91, V-92. Paket sürümü 28, kayıt sürümü 19; eski kayıt açılır. 704 test. Sipariş ve işçi iki istemciyle,
   ekim yatağı bir istemciyle, 100 ms gecikme, 20 ms dalgalanma ve %2 kayıpta, ekranın kendi düğmeleriyle sınandı.
 - Yeni ekranların ve ekim yatağının görüntüsü incelendi. Yatağın ve işçinin modeli geçicidir (ASSETS_TODO).
 
