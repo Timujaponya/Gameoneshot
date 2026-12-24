@@ -96,6 +96,20 @@ func move_box(box: Box, center: Vector3, yaw: float) -> void:
 	_enter_cells(box)
 
 
+## Pencereye değebilecek engeller, boxes sırasıyla değil.
+func boxes_in(window: Rect2) -> Array[Box]:
+	if window.size.x >= half_extent * 2.0:
+		return boxes
+	var found: Dictionary[Box, bool] = {}
+	var low := _cell(Vector3(window.position.x, 0, window.position.y))
+	var high := _cell(Vector3(window.end.x, 0, window.end.y))
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			for box: Box in _cells.get(Vector2i(x, z), []):
+				found[box] = true
+	return found.keys()
+
+
 ## Bu kutu, sahibi except olmayan bir engelle kesişiyor ya da alanın dışına taşıyor mu.
 func is_taken(center: Vector3, size: Vector3, yaw: float, except: RefCounted) -> bool:
 	var reach := Vector2(size.x, size.z).length() * 0.5
