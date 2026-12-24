@@ -1,6 +1,7 @@
 class_name UiKit
 extends RefCounted
 ## Panellerin ortak görünümü: ince bronz çerçeve, koyu yarı saydam zemin (B19 Arayüz dili).
+## Yazılardaki [iş] yerine oyuncunun o işteki tuşu geçer (Keybinds.fill).
 
 const TITLE := Color(0.75, 0.66, 0.48)
 const TEXT := Color(0.82, 0.8, 0.74)
@@ -24,7 +25,7 @@ static func panel_style() -> StyleBoxFlat:
 
 static func label(parent: Node, text: String, color: Color = TEXT, size: int = 14) -> Label:
 	var made := Label.new()
-	made.text = text
+	made.text = Keybinds.fill(text)
 	made.add_theme_font_size_override("font_size", size)
 	made.add_theme_color_override("font_color", color)
 	parent.add_child(made)
@@ -47,6 +48,14 @@ static func button(parent: Node, text: String, action: Callable, enabled: bool =
 	made.add_theme_font_size_override("font_size", 13)
 	made.pressed.connect(action)
 	parent.add_child(made)
+	return made
+
+
+## Onay kutusu; motorun kendi kutusu koyu zeminde seçilmez.
+static func check_box() -> CheckBox:
+	var made := CheckBox.new()
+	made.add_theme_icon_override("checked", _icon("ui_check_on"))
+	made.add_theme_icon_override("unchecked", _icon("ui_check_off"))
 	return made
 
 

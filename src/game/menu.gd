@@ -7,9 +7,10 @@ static var _started := false
 
 var _address := LineEdit.new()
 var _password := LineEdit.new()
-var _party := CheckBox.new()
+var _party := UiKit.check_box()
 var _notice := Label.new()
 var _who := OptionButton.new()
+var _settings := SettingsPanel.new()
 
 
 func _ready() -> void:
@@ -19,6 +20,9 @@ func _ready() -> void:
 		_started = true
 		LaunchOptions.current = LaunchOptions.parse(OS.get_cmdline_user_args(), default_port)
 		var options := LaunchOptions.current
+		if not options.is_server:
+			Settings.current = Settings.load_from()
+			Settings.current.apply(get_window())
 		if options.is_server:
 			_open(LaunchOptions.SERVER_SCENE)
 		elif options.is_host or options.address:
@@ -113,11 +117,17 @@ func _build() -> void:
 	column.add_child(_address)
 	_add_button(column, "Bağlan", join)
 	column.add_child(HSeparator.new())
+	_add_button(column, "Ayarlar", func() -> void:
+		column.visible = false
+		_settings.open())
 	_add_button(column, "Çıkış", func() -> void: get_tree().quit())
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice.add_theme_color_override("font_color", Color(0.9, 0.7, 0.45))
 	column.add_child(_notice)
+	_settings.visible = false
+	_settings.closed.connect(func() -> void: column.visible = true)
+	center.add_child(_settings)
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> Button:

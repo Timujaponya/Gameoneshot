@@ -24,6 +24,10 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom="res://scenes/ui_theme.tres"
+
 [physics]
 
 common/physics_ticks_per_second=60

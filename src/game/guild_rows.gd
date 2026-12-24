@@ -102,7 +102,7 @@ func _show_guild() -> void:
 	for row: Array in _view.places:
 		UiKit.row_label(self, "%s, %d parça, bakımı %.1f gün yeter" % [row[0], int(row[1]), row[2]], UiKit.WARN if row[2] < 1.0 else UiKit.TEXT)
 	if _view.places.is_empty():
-		UiKit.row_label(self, "Yok. Yerleşimlerden uzakta O tuşuyla inşa edilir.", UiKit.DIM)
+		UiKit.row_label(self, "Yok. Yerleşimlerden uzakta [toggle_build] tuşuyla inşa edilir.", UiKit.DIM)
 	UiKit.button(self, "Loncadan ayrıl", func() -> void: ask.call(Op.LEAVE_GUILD, 0, 0, ""))
 
 

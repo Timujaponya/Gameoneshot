@@ -45,7 +45,7 @@ func text(buildings: Buildings, belongings: NetMessages.Belongings) -> String:
 	var have := 0
 	for item in belongings.bag:
 		have += item.count if item.def == material else 0
-	return "İnşa: %s, %s %d/%d\nSol tık: koy   Tekerlek: parça   L: malzeme   P: önündekini sök   O: bitir" % [
+	return "İnşa: %s, %s %d/%d\n[attack_light]: koy   [zoom_in], [zoom_out]: parça   [build_stuff]: malzeme   [dismantle]: önündekini sök   [toggle_build]: bitir" % [
 			Piece.NAMES[_piece.kind], material.name.to_lower(), have, buildings.cost_of(_piece.kind)]
 
 

@@ -78,8 +78,9 @@ func handle_mouse(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		if mode == Mode.THIRD_PERSON:
-			aim_yaw = wrapf(aim_yaw - motion.screen_relative.x * _sensitivity, -PI, PI)
-			_pitch = clampf(_pitch - motion.screen_relative.y * _sensitivity, _pitch_range.x, _pitch_range.y)
+			var turn := motion.screen_relative * _sensitivity * Settings.current.mouse_speed
+			aim_yaw = wrapf(aim_yaw - turn.x, -PI, PI)
+			_pitch = clampf(_pitch - turn.y * (-1.0 if Settings.current.is_look_flipped else 1.0), _pitch_range.x, _pitch_range.y)
 		elif motion.relative.length() > 1.5:
 			_cursor_moved = true
 	elif event.is_action_pressed(&"zoom_in") and can_zoom:
@@ -100,7 +101,7 @@ func follow(body: Vector3, delta: float) -> void:
 	_shake = maxf(0.0, _shake - _shake_decay * delta * maxf(_shake, 0.2))
 	_shake_time += delta * 34.0
 	# Kayma nişan ışınından sonra eklenir; sarsıntı nişanı oynatmaz.
-	var strength := _shake * _shake * _shake_offset
+	var strength := _shake * _shake * _shake_offset * Settings.current.shake
 	_camera.h_offset = sin(_shake_time) * strength
 	_camera.v_offset = sin(_shake_time * 1.37 + 1.0) * strength
 
