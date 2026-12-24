@@ -54,6 +54,8 @@ var trade := TradePanel.new()
 var map := MapPanel.new()
 var path := PathPanel.new()
 var menu := GameMenu.new()
+var first_steps := FirstStepsPanel.new()
+var fall := FallCard.new()
 ## Yalnızca test dünyasında açılır.
 var admin := AdminPanel.new()
 var mini_map := MapView.new(false)
@@ -122,6 +124,8 @@ func _ready() -> void:
 	_place(_help, Control.PRESET_TOP_LEFT, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
 	_help.add_theme_stylebox_override("normal", UiKit.panel_style())
 	_help.add_theme_font_size_override("font_size", 13)
+	add_child(first_steps)
+	first_steps.position = Vector2(20, 16)
 	_place(_training, Control.PRESET_TOP_RIGHT, Vector2(-340, 16), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_last, Control.PRESET_TOP_RIGHT, Vector2(-340, 42), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_center, Control.PRESET_CENTER, Vector2(-160, -130), HORIZONTAL_ALIGNMENT_CENTER)
@@ -154,6 +158,7 @@ func _ready() -> void:
 	add_child(middle)
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	middle.add_child(map)
+	middle.add_child(fall)
 	add_child(mini_map)
 	mini_map.visible = false
 	mini_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -197,7 +202,7 @@ func has_open_panel() -> bool:
 
 ## Menü ve test paneli dışındaki, oyunun kendi panelleri.
 func has_world_panel() -> bool:
-	return bag.visible or stall.visible or trade.visible or path.visible or map.visible
+	return bag.visible or stall.visible or trade.visible or path.visible or map.visible or fall.visible
 
 
 ## Harita yalnızca arazisi olan bölgede vardır.
@@ -257,6 +262,7 @@ func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: f
 	_show_status(s, def, rules)
 	_hurt.color.a = maxf(0.0, _hurt.color.a - delta * 0.8)
 	_message_left -= delta
+	_center.visible = not fall.visible
 	if _message_left <= 0.0:
 		_center.text = _notice
 	if s.channel_length > 0:
@@ -379,7 +385,16 @@ func show_help(is_wanted: bool) -> void:
 func refresh_help() -> void:
 	_help.text = Keybinds.fill(_help_text)
 	_help.visible = _is_help_wanted and not has_open_panel()
+	first_steps.forget()
+	first_steps.visible = first_steps.visible and not _help.visible and not has_open_panel()
 	mini_map.visible = _has_map and not has_open_panel()
+
+
+## İlk otuz dakikanın sıradaki işi; NONE ise kalkar. Tuş listesiyle aynı yerdedir, ikisi birden durmaz.
+func show_first_step(step: int, way: String) -> void:
+	first_steps.visible = step != FirstSteps.NONE and not _help.visible and not has_open_panel()
+	if first_steps.visible:
+		first_steps.show_step(step, way)
 
 
 func show_event(event: CombatEvent, player_id: int) -> void:

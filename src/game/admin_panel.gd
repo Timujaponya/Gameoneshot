@@ -136,6 +136,8 @@ func _fill_self(page: VBoxContainer) -> void:
 			_list_masteries())
 	_masteries = _flow(page)
 	_list_masteries()
+	line = _section(page, "Yeni oyuncu")
+	_ask(line, "İlk adımları baştan göster", Order.FIRST_STEPS)
 	line = _section(page, "Binek")
 	for kind in Mounts.NAMES.size():
 		_ask(line, Mounts.NAMES[kind], Order.MOUNT, 0, kind)

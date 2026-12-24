@@ -92,6 +92,8 @@ var _prints_tick := -1
 var shots: Dictionary[int, Projectile] = {}
 var fields: Dictionary[int, Field] = {}
 var growth: Growth
+## Yaptığı ilk adımlar; ilk haber gelene dek hepsi yapılmış sayılır.
+var steps := FirstSteps.ALL
 var stall := NetMessages.Stall.new()
 var trade := NetMessages.TradeView.new()
 var shown: Dictionary[int, FighterState] = {}
@@ -390,8 +392,9 @@ func _handle(data: PackedByteArray) -> void:
 				ink_changed.emit()
 		NetCodec.Kind.GROWTH:
 			var message := NetCodec.read_growth(data, SkillBook.shared(_balance))
-			if message:
-				growth = message
+			if not message.is_empty():
+				growth = message[0]
+				steps = message[1]
 				growth_changed.emit()
 		NetCodec.Kind.ADMIN_VIEW:
 			var view := NetCodec.read_admin_view(data)

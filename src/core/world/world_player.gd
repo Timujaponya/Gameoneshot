@@ -59,6 +59,8 @@ enum Note {
 	## amount: rün ya da öz numarası (Imbuement).
 	RUNE_CARVED, IMBUE_REFUSED, LEGEND_FOUND, LEGEND_BOUND, LEGEND_MATERIAL_LOST, LEGEND_HURT, LEGEND_GONE, LEGEND_GREW, LEGEND_NOT_SOLD,
 	MASTER_REFUSES, MASTER_BUSY, MASTER_TOOK, MASTER_READY,
+	## Ölünce cesette kalan her eşya için bir tane; amount: adet.
+	LOST_ITEM,
 }
 
 ## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.
@@ -97,6 +99,8 @@ var chart: Chart
 ## Haritaya elle koydukları ve dünyanın gördüğü son hâli (10.5, 10.6). Keşif gibi karaktere bağlıdır, ölümle silinmez.
 var ink := MapInk.new()
 var growth: Growth
+## Yaptığı ilk adımlar (FirstSteps.Step bitleri).
+var steps := 0
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
 var vault: Inventory
 var depots: Dictionary[String, Inventory] = {}

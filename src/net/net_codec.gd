@@ -79,6 +79,9 @@ class Reader:
 	func s16() -> int:
 		return buffer.get_16() if has(2) else 0
 
+	func s32() -> int:
+		return buffer.get_32() if has(4) else 0
+
 	func u32() -> int:
 		return buffer.get_u32() if has(4) else 0
 
@@ -446,6 +449,7 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 	var out := _start(Kind.GROWTH)
 	out.put_float(player.growth.general)
 	out.put_float(player.growth.companion)
+	out.put_u16(player.steps)
 	for i in player.growth.xp.size():
 		out.put_float(player.growth.xp[i])
 		out.put_u16(player.growth.surpass[i])
@@ -457,11 +461,13 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 	return out.data_array
 
 
-static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
+## [Growth, FirstSteps bitleri]; bozuksa boş.
+static func read_growth(data: PackedByteArray, book: SkillBook) -> Array:
 	var reader := _reader(data)
 	var message := Growth.new(book)
 	message.general = reader.real()
 	message.companion = reader.real()
+	var steps := reader.u16()
 	for i in message.xp.size():
 		message.xp[i] = reader.real()
 		message.surpass[i] = reader.u16()
@@ -472,14 +478,15 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
 		one.mastery = reader.u8()
 		one.weapon = reader.u8()
 		one.spare = reader.u8()
-	return message if reader.is_done() else null
+	return [message, steps] if reader.is_done() else []
 
 
 ## Test dünyasının paneli (Admin). Yetkiyi sunucu her emirde denetler.
 static func admin(order: Admin.Order, amount: int, target: int, text: String) -> PackedByteArray:
 	var out := _start(Kind.ADMIN)
 	out.put_u8(order)
-	out.put_u32(maxi(0, amount))
+	# Para eksilebilir.
+	out.put_32(amount)
 	out.put_u32(maxi(0, target))
 	out.put_data(text.to_utf8_buffer().slice(0, MAX_TEXT_BYTES))
 	return out.data_array
@@ -488,7 +495,7 @@ static func admin(order: Admin.Order, amount: int, target: int, text: String) ->
 ## [emir, amount, target, text]; bozuksa boş.
 static func read_admin(data: PackedByteArray) -> Array:
 	var reader := _reader(data)
-	var message := [reader.u8(), reader.u32(), reader.u32()]
+	var message := [reader.u8(), reader.s32(), reader.u32()]
 	if reader.broken or message[0] >= Admin.Order.size():
 		return []
 	var written := data.slice(reader.buffer.get_position())

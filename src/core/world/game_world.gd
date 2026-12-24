@@ -63,6 +63,8 @@ enum Op {
 	CARVE, BIND_LEGEND,
 	## Efsanevi ustada; target: tarif; çantadaki öz ve target'taki eşya; - (Grandmaster).
 	MASTER_GEAR, MASTER_BIND, MASTER_FETCH,
+	## Kamerayı değiştirdi; kamera istemcidedir, yalnızca ilk adım işaretlenir (FirstSteps).
+	SAW_CAMERA,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -113,6 +115,7 @@ var danger: Danger
 var rigs: Rigs
 var parties: Parties
 var guides: Guides
+var first_steps: FirstSteps
 var domains: Domains
 var dungeons: Dungeons
 var garden: Garden
@@ -200,6 +203,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	_scene.rigs = rigs
 	parties = Parties.new(balance)
 	guides = Guides.new(balance, region)
+	first_steps = FirstSteps.new(balance, region)
 	domains = Domains.new(balance, region)
 	garden = Garden.new(balance)
 	society = Society.new(balance, region, random_seed)
@@ -446,6 +450,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	legends.step(self, events)
 	grandmaster.step(self)
 	parties.step(self)
+	first_steps.step(self, events)
 	rigs.step()
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
@@ -534,6 +539,9 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return legends.act(self, id, op, bag_index, amount, target)
 		Op.MASTER_GEAR, Op.MASTER_BIND, Op.MASTER_FETCH:
 			return grandmaster.act(self, id, op, bag_index, target)
+		Op.SAW_CAMERA:
+			first_steps.mark(player, FirstSteps.Step.CAMERA)
+			return true
 		Op.SOW, Op.REAP:
 			return garden.act(self, id, op, amount, target)
 		Op.INVITE:
@@ -990,6 +998,8 @@ func _rest(id: int) -> void:
 func _die(id: int) -> void:
 	var s := combat.fighters[id]
 	var lost := DeathRules.take_losses(players[id].inventory, risk.loss_at(s.position), random, economy.cover.bind(players[id]))
+	for item in lost:
+		players[id].tell(WorldPlayer.Note.LOST_ITEM, item.def, item.count)
 	objects.leave_corpse(lost, s.position, s.yaw, id, combat.tick)
 	players[id].respawn_ticks = _respawn_ticks
 	economy.warn_if_short(players[id])

@@ -37,8 +37,8 @@ enum Order {
 	## text: yaratık, DUMMY ya da RIVAL, amount: adet; -; -; -; -.
 	SPAWN, CLEAR_FOES, STILL, WAKE_NESTS, FILL_DUNGEONS,
 	GUILD, FORT, WANTED, PARDON,
-	## target: oyuncu.
-	TRUST,
+	## target: oyuncu; -.
+	TRUST, FIRST_STEPS,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -206,6 +206,9 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			if target == id or not world.players.has(target) or world.players[target].account.is_empty():
 				return Answer.NOT_NOW
 			_toggle(trusted, world.players[target].account)
+		Order.FIRST_STEPS:
+			player.steps = 0
+			player.is_growth_changed = true
 		_:
 			return Answer.NOT_NOW
 	return Answer.DONE
@@ -238,6 +241,8 @@ func _prepare(world: GameWorld, id: int) -> void:
 	if player.growth.path != 0 or player.growth.general > 0.0:
 		return
 	player.money = int(_balance.num("admin.money"))
+	# Hazır hesap yeni gelen değildir; ilk adımlar panelden baştan başlatılır.
+	player.steps = FirstSteps.ALL
 	_set_level(world, id, int(_balance.num("admin.level")))
 	_give_kit(world, id, "ready")
 

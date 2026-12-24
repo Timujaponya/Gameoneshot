@@ -130,7 +130,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var guide := in_town(_layout.stations[player.open_station].town)
 	var mine := guide.state == State.LEADING and guide.client == player.number
 	return {"state": guide.state, "mine": mine, "news": _news_price, "places": Array(heard_of(world, guide.town)).map(func(i: int) -> Dictionary:
-		return {"id": i, "price": price(world, guide, i), "known": knowledge(world, guide, i) == 2,
+		return {"id": i, "price": 0 if world.first_steps.is_free_trip(player, i) else price(world, guide, i), "known": knowledge(world, guide, i) == 2,
 				"zone": world.risk.at(_layout.places[i].position)})}
 
 
@@ -159,7 +159,7 @@ func act(world: GameWorld, id: int, op: GameWorld.Op, target: int) -> bool:
 
 func _hire(world: GameWorld, guide: Guide, id: int, place: int) -> bool:
 	var player := world.players[id]
-	var cost := price(world, guide, place)
+	var cost := 0 if world.first_steps.is_free_trip(player, place) else price(world, guide, place)
 	if player.money < cost:
 		player.tell(Note.TOO_POOR, null, cost)
 		return false

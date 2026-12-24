@@ -38,6 +38,14 @@
     "absent_s": 600.0,
     "biomes": { "steppe": 1.2, "volcanic": 0.9, "forest": 0.7, "swamp": 0.75, "mountain": 0.6 }
   },
+  "first_steps": {
+    "_kural": "B19 İlk otuz dakika (ÖNERİ, V-105). walk: ruh taşından bu kadar uzaklaşınca yürümüş sayılır; border: sınıra bu kadar yaklaşınca sınırı görmüş sayılır, m. fight, fall, stone: ilk dövüşün, ilk ölümün ve sınır gezisinin yeri; bu adları taşımayan haritada akış yoktur",
+    "walk": 9.0,
+    "border": 12.0,
+    "fight": "Kuru Dere",
+    "fall": "Unutulmuş Mezarlık",
+    "stone": "Söğüt Taşı"
+  },
   "guides": {
     "_kural": "10.16 NPC rehber (ÖNERİ, V-81). near: yolu iyi bildiği uzaklık, far: yalnızca duyduğu; error: duyduğu yerde yanılması, m. price + per_meter * uzaklık, zones: bölge çarpanı (0: götürmez). wait_range: tutan bu kadar geride kalınca bekler, wait_s sonra döner. fear: kovalayan yaratıktan korktuğu uzaklık; nest_gap: yuvaya yaklaşmadığı uzaklık; seen_range: kimse görmüyorsa dönüş yolu atlanır",
     "near": 120.0,

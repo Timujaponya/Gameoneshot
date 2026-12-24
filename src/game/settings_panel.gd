@@ -134,6 +134,7 @@ func _fill() -> void:
 	_slider(page, "Fare hızı (üçüncü şahıs)", &"mouse_speed", 0.05, _percent)
 	_check(page, "Dikey bakışı ters çevir", &"is_look_flipped")
 	_slider(page, "Ekran sarsıntısı", &"shake", 0.1, _percent)
+	_check(page, "İlk adımları göster (yeni karakterde)", &"is_guided")
 	page = _page("Tuşlar")
 	page.add_child(_keys)
 	_keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
