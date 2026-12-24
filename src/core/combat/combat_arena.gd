@@ -6,8 +6,9 @@ extends RefCounted
 const STEP_HEIGHT := 0.3
 const ROOM_HALF := 8.0
 const HALL_HALF := 17.0
-## Odalar sınırdan en az bu kadar uzaktadır.
-const ROOM_GAP := 200.0
+## İlk odanın yeri ve odaların başladığı çizgi. Dünyanın büyüklüğünden bağımsızdır: harita büyüyünce kayıtlı yerler kaymaz.
+const ROOMS_AT := 4000.0
+const ROOMS_FROM := 3800.0
 
 class Box:
 	var center: Vector3
@@ -171,7 +172,7 @@ func base_height(x: float, z: float) -> float:
 
 
 func is_in_room(point: Vector3) -> bool:
-	return not rooms.is_empty() and point.x > half_extent + ROOM_GAP
+	return not rooms.is_empty() and point.x > ROOMS_FROM
 
 
 ## Inner Domain'de mi: tek tam güvenli alan (B7).
