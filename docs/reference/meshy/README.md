@@ -24,4 +24,5 @@
 - Meshy CLI 0.4.0, `--data '{"ai_model":"meshy-6-lite"}'`; şekil 5, kaplama 10 kredi. Ücretsiz planda aynı anda 1 görev.
 - Kaplamada CLI'nin varsayılan `remove_lighting` alanı Lite'ta 400 verir; CLI'nin geçici bir kopyasında o satır kapatıldı.
 - Bu planda API model dosyası vermiyor (`model_urls` boş). GLB'ler meshy.ai sitesinden elle indirilir ve buraya `<kimlik>.glb` adıyla konur.
-- GLB'ler gelince oyun içi ışıkta karşılaştırma: `xvfb-run -a godot --path . -s res://tools/meshy_compare.gd` → `out/meshy/`.
+- 6 GLB eklendi (zindan, tezgâh, kılıç, keçi, han, hortlak; 2,2–4,1 MB, her biri 30.000 üçgen: ART_GUIDE sınırlarının çok üstünde). Ev ve boss'un kaplamalı GLB'si henüz yok. Meshy'nin masaüstü uygulaması dosyaları `Documents\\Meshy\\Library\\meshy\\<görev kimliği>\\model.glb` olarak indirir.
+- Aynı ışıkta karşılaştırma: `xvfb-run -a godot --path . -s res://tools/meshy_compare.gd` → `out/meshy/`.
