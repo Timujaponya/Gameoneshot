@@ -39,7 +39,7 @@ func step(world: GameWorld) -> void:
 	var tick := world.combat.tick
 	if tick % SECOND == 0:
 		for id in world.players:
-			_weigh_down(world, id)
+			weigh_down(world, id)
 			_wear(world, id)
 		for id: int in _weathered.keys():
 			if not world.players.has(id):
@@ -71,13 +71,17 @@ func _chill(world: GameWorld, id: int) -> void:
 	world.climate.apply(s, goal)
 
 
-## Çamur ve taze kar yolcuyu yavaşlatır; taş, köprü ve yerleşim yolu kuru sayılır.
-func _weigh_down(world: GameWorld, id: int) -> void:
+## Çamur ve taze kar yolcuyu yavaşlatır; taş, köprü ve yerleşim yolu kuru sayılır. Binicininkini Mounts hesaplar.
+func weigh_down(world: GameWorld, id: int) -> void:
 	var s := world.combat.fighters[id]
-	var mud := world.climate.sky_at(world.layout, s.position).mud
-	s.footing = 1.0
-	if mud > 0.0 and world.tracks.is_soft(world, s):
-		s.footing -= mud * _balance.num("exposure.mud." + world.layout.biome_at(s.position))
+	if s.mount == 0:
+		s.footing = 1.0 - (mud_at(world, s.position) if world.tracks.is_soft(world, s) else 0.0)
+
+
+## Çamurun burada yürüyüşten götürdüğü pay.
+func mud_at(world: GameWorld, at: Vector3) -> float:
+	var mud := world.climate.sky_at(world.layout, at).mud
+	return mud * _balance.num("exposure.mud." + world.layout.biome_at(at)) if mud > 0.0 else 0.0
 
 
 func _wear(world: GameWorld, id: int) -> void:

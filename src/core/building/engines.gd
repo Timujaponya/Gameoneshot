@@ -123,11 +123,14 @@ func place(world: GameWorld, id: int, kind: Kind) -> Note:
 	var size := SiegeEngine.SIZES[kind]
 	var at := s.position + s.forward() * maxf(2.2, size.z * 0.5 + 0.9)
 	at.y = _arena.base_height(at.x, at.z)
-	if not _is_flat(at, maxf(size.x, size.z) * 0.5) or world.layout.station_near(at, num("town_distance")) >= 0 \
+	if not _is_flat(at, maxf(size.x, size.z) * 0.5) or (kind != Kind.WAGON and world.layout.station_near(at, num("town_distance")) >= 0) \
 			or near(at, 1.5) or _arena.is_in_room(at) or _arena.first_hit(s.position + Vector3.UP, at + Vector3.UP) != null:
 		return Note.ENGINE_BAD_GROUND
 	var account := world.players[id].account
-	if all.values().filter(func(one: SiegeEngine) -> bool: return one.account == account).size() >= int(num("max_per_player")):
+	if kind == Kind.WAGON:
+		if world.wagons.count_of(world, account) >= int(world.wagons.num("stable_max")):
+			return Note.ENGINE_LIMIT
+	elif all.values().filter(func(one: SiegeEngine) -> bool: return one.account == account and one.kind != Kind.WAGON).size() >= int(num("max_per_player")):
 		return Note.ENGINE_LIMIT
 	var engine := SiegeEngine.new()
 	engine.kind = kind
@@ -139,6 +142,8 @@ func place(world: GameWorld, id: int, kind: Kind) -> Note:
 	engine.pitch = spec.pitches.x
 	engine.reload_ticks = spec.reload
 	engine.id = _next_id
+	if kind == Kind.WAGON:
+		engine.bed = world.wagons.new_bed()
 	add(engine)
 	return Note.ENGINE_READY if is_ready(engine) else Note.ENGINE_PART
 
@@ -148,6 +153,13 @@ func add(engine: SiegeEngine) -> void:
 	engine.is_whole = is_ready(engine)
 	engine.raise(_arena)
 	all[engine.id] = engine
+
+
+## Araba bu yere, bu yönde sığar mı.
+func has_room(at: Vector3, yaw: float, kind: Kind) -> bool:
+	var size := SiegeEngine.SIZES[kind]
+	return _is_flat(at, maxf(size.x, size.z) * 0.5 + 0.3) and near(at, size.z) == null \
+			and not _arena.is_taken(at + Vector3.UP * (size.y * 0.5 + 0.3), size, yaw, null)
 
 
 func remove(engine: SiegeEngine) -> void:
@@ -211,7 +223,7 @@ func _work(world: GameWorld, engine: SiegeEngine, input: CombatInput, events: Ar
 	var buttons := input.buttons if input else 0
 	var pressed := buttons & ~engine.held_buttons
 	engine.held_buttons = buttons
-	if pressed & Press.HEAVY and world.players.has(engine.crew) and world.crews.relieve(world, engine, engine.crew):
+	if pressed & Press.HEAVY and engine.kind != Kind.WAGON and world.players.has(engine.crew) and world.crews.relieve(world, engine, engine.crew):
 		return
 	# Yanındaki her yardımcı doldurmayı ve itmeyi hızlandırır (9.60).
 	var helpers := mini(int(num("max_helpers")), (world.players.keys() + world.crews.all.keys()).filter(func(id: int) -> bool:
@@ -256,12 +268,14 @@ func load_stock(world: GameWorld, engine: SiegeEngine, id: int) -> void:
 		world.sync_gear(id)
 
 
-## Araçta kalan mühimmat yere düşer; hiçbir şey kaybolmaz.
+## Araçta kalan mühimmat ve kasadaki yük yere düşer; hiçbir şey kaybolmaz.
 func _spill(world: GameWorld, engine: SiegeEngine) -> void:
 	if engine.stock > 0:
 		var at := engine.position + engine.forward() * -0.5
 		world.objects.drop_item(Item.create(spec_of(engine).ammo, 1.0, engine.stock), at, world.combat.tick)
 		engine.stock = 0
+	if engine.bed:
+		Mounts.spill(world, engine.bed, engine.position)
 
 
 ## Tekerlekli araç yerinden kıpırdayamıyor mu.
@@ -300,10 +314,18 @@ func _roll(world: GameWorld, engine: SiegeEngine, s: FighterState, input: Combat
 		return
 	var spec := spec_of(engine)
 	var push := input.move.dot(Vector2(engine.forward().x, engine.forward().z))
+	var heading := _wanted_yaw(engine, s)
+	var steer := world.wagons.steer(world, engine, input)
+	if not is_nan(steer.y):
+		heading = steer.x
+		push = steer.y
 	var pace := 0.0
 	if absf(push) > 0.3:
 		pace = spec.pace * (1.0 + num("helper_push") * helpers) * s.footing * (1.0 if push > 0.0 else -0.5) * CombatRules.DT
-	var turn := clampf(angle_difference(engine.yaw, _wanted_yaw(engine, s)), -spec.turn, spec.turn)
+		if engine.bed:
+			pace *= world.wagons.pace_of(engine)
+	var turn := clampf(angle_difference(engine.yaw, heading), -spec.turn, spec.turn)
+	var has_moved := false
 	for step: Vector2 in [Vector2(turn, pace), Vector2(0, pace), Vector2(turn, 0)]:
 		if absf(step.x) < 0.0001 and step.y == 0.0:
 			continue
@@ -313,7 +335,10 @@ func _roll(world: GameWorld, engine: SiegeEngine, s: FighterState, input: Combat
 		if _may_roll(world, engine, at, facing):
 			_carry(world, engine, at, facing)
 			engine.durability = maxf(0.001, engine.durability - spec.move_wear * absf(step.y))
+			has_moved = true
 			break
+	if not engine.route.is_empty():
+		world.wagons.watch(world, engine, has_moved)
 	s.position = engine.post()
 	s.position.y = _arena.ground_height(s.position + Vector3.UP * 0.5)
 	s.velocity = Vector3.ZERO
@@ -338,7 +363,7 @@ func _may_roll(world: GameWorld, engine: SiegeEngine, at: Vector3, facing: float
 	post.y = _arena.base_height(post.x, post.z)
 	if _arena.is_taken(at + lift + Vector3.UP * body.y * 0.5, body, facing, engine) \
 			or _arena.is_taken(post + lift + Vector3.UP * 0.6, Vector3(0.6, 1.2, 0.6), facing, engine) \
-			or world.layout.station_near(at, num("town_distance")) >= 0:
+			or (engine.kind != Kind.WAGON and world.layout.station_near(at, num("town_distance")) >= 0):
 		return false
 	for other: FighterState in world.combat.fighters.values():
 		if other.id == engine.crew or other.is_down() or engine.is_over_base(other.position) or absf(other.position.y - at.y) > size.y:
@@ -489,6 +514,9 @@ func pack(world: GameWorld, id: int) -> bool:
 	var engine := near(s.position, 2.0, func(one: SiegeEngine) -> bool: return is_owner(world, one, id))
 	if engine == null or engine.crew != 0 or engine.is_burning or s.in_combat():
 		return false
+	if engine.bed and not engine.bed.bag.is_empty():
+		world.players[id].tell(Note.WAGON_NOT_EMPTY)
+		return false
 	if engine.is_sabotaged or engine.durability < num("pack_from"):
 		world.players[id].tell(Note.ENGINE_TOO_WORN)
 		return false
@@ -514,16 +542,17 @@ func _is_flat(at: Vector3, half: float) -> bool:
 	return high - low < num("slope")
 
 
-func to_data() -> Array:
-	return all.values().map(func(one: SiegeEngine) -> Dictionary:
+func to_data(stabled: Array[SiegeEngine]) -> Array:
+	return (all.values() + stabled).map(func(one: SiegeEngine) -> Dictionary:
 		return {"id": one.id, "kind": SiegeEngine.KEYS[one.kind], "account": one.account, "guild": one.guild,
 				"at": [one.position.x, one.position.y, one.position.z], "yaw": one.base_yaw, "pitch": one.pitch, "parts": one.parts,
 				"sabotaged": one.is_sabotaged, "durability": one.durability, "ceiling": one.ceiling, "patches": one.patches,
 				"reload": one.reload_ticks, "aim": one.yaw, "stock": one.stock, "ward": one.ward,
-				"fuel": one.fuel, "burning": one.is_burning})
+				"fuel": one.fuel, "burning": one.is_burning, "stable": one.stable,
+				"bed": ItemData.write_all(one.bed.bag) if one.bed else []})
 
 
-func apply_data(rows: Array) -> void:
+func apply_data(rows: Array, wagons: Wagons) -> void:
 	for row: Dictionary in rows:
 		var one := SiegeEngine.new()
 		one.id = int(row.id)
@@ -548,7 +577,16 @@ func apply_data(rows: Array) -> void:
 		one.fuel = row.get("fuel", 1.0)
 		one.is_burning = row.get("burning", false)
 		one.heat = float(one.is_burning)
-		add(one)
+		one.stable = row.get("stable", "")
+		if one.kind == Kind.WAGON:
+			one.bed = wagons.new_bed()
+			Mounts.refill(one.bed, row.get("bed", []), _balance)
+		if one.stable:
+			_next_id = maxi(_next_id, one.id + 1)
+			one.is_whole = is_ready(one)
+			wagons.stabled.append(one)
+		else:
+			add(one)
 
 
 ## İstemci: son yayındaki araçlar. Engeli gelince, gidince, parça eklenince ve yürüyünce değişir.

@@ -32,6 +32,8 @@ var climb_reach := 0.0
 var climb_least := 0.0
 ## İz gizlerken yürüyüş hızı çarpanı.
 var gait_speed := 1.0
+## Dörtnalın binicinin soluğundan yediği pay (B17 Binekler).
+var gallop_cost := 1.0
 var turn_rate := 0.0
 ## 1 m/sn rüzgârın atışa verdiği ivme ve okta sürüklenmenin başladığı yol (9.30).
 var siege_windage := 0.0
@@ -230,6 +232,7 @@ static func load_from(balance: Node) -> CombatRules:
 	for key: String in ["speed", "cost", "hang", "rope", "free", "reach", "least"]:
 		r.set("climb_" + key, balance.num("climbing." + key))
 	r.gait_speed = balance.num("tracks.gait_speed")
+	r.gallop_cost = balance.num("mounts.gallop_cost")
 	r.siege_windage = balance.num("windage.siege")
 	r.shot_windage = balance.num("windage.shot")
 	r.shot_windage_from = balance.num("windage.shot_from")

@@ -1,14 +1,14 @@
 class_name SiegeEngine
 extends Mendable
 ## Yere kurulmuş kuşatma aracı (9.59–9.64). Balista ve mancınık kurulduğu yönün çevresinde dar bir yaya döner; koçbaşı ve
-## kule tekerleklidir, başındaki iter.
+## kule tekerleklidir, başındaki iter. Yük arabası da aynı kurallarla yürür (Wagons, B17).
 
-enum Kind { BALLISTA, CATAPULT, RAM, TOWER }
+enum Kind { BALLISTA, CATAPULT, RAM, TOWER, WAGON }
 
-const KEYS: Array[String] = ["ballista", "catapult", "ram", "tower"]
-const NAMES: Array[String] = ["Balista", "Mancınık", "Koçbaşı", "Kuşatma kulesi"]
+const KEYS: Array[String] = ["ballista", "catapult", "ram", "tower", "wagon"]
+const NAMES: Array[String] = ["Balista", "Mancınık", "Koçbaşı", "Kuşatma kulesi", "Yük arabası"]
 ## Duranların tabanı karedir: namlu dönse de engel dönmez.
-const SIZES: Array[Vector3] = [Vector3(1.3, 1.1, 1.3), Vector3(2.0, 1.5, 2.0), Vector3(1.6, 1.9, 3.0), Vector3(2.2, 3.0, 4.2)]
+const SIZES: Array[Vector3] = [Vector3(1.3, 1.1, 1.3), Vector3(2.0, 1.5, 2.0), Vector3(1.6, 1.9, 3.0), Vector3(2.2, 3.0, 4.2), Vector3(1.7, 1.5, 4.4)]
 ## Kulenin arkasındaki basamaklar ve önündeki sahanlık. Sahanlık bir kat döşemesinin biraz üstündedir.
 const TOWER_STEPS := 11
 const TOWER_DECK := 1.2
@@ -40,12 +40,20 @@ var aim := 0.0
 var ward := 0.0
 var held_buttons := 0
 var boxes: Array[CombatArena.Box] = []
+## Yük arabasının kasası; ötekilerde null (B17).
+var bed: Inventory
+## Kendi izlediği yol, sıradaki nokta ve önünün kapalı kaldığı süre (Wagons).
+var route: PackedVector2Array = []
+var next_point := 0
+var blocked := 0
+## Durduğu ahırın yerleşimi; dünyadayken boş.
+var stable := ""
 ## Yalnızca istemcide.
 var is_mine := false
 
 
 func is_wheeled() -> bool:
-	return kind == Kind.RAM or kind == Kind.TOWER
+	return kind >= Kind.RAM
 
 
 func forward() -> Vector3:
@@ -56,12 +64,14 @@ func to_local(point: Vector3) -> Vector3:
 	return (point - position).rotated(Vector3.UP, -base_yaw)
 
 
-## Başındakinin yeri: arkası; kulede basamaklar arkada olduğundan yanı.
+## Başındakinin yeri: arkası; kulede basamaklar arkada olduğundan yanı; arabada koşum hayvanının yanı.
 func post() -> Vector3:
 	return post_at(position, base_yaw)
 
 
 func post_at(at: Vector3, facing: float) -> Vector3:
+	if kind == Kind.WAGON:
+		return at + Vector3(SIZES[kind].x * 0.5 + 0.6, 0, -1.2).rotated(Vector3.UP, facing)
 	var spot := Vector3(0, 0, SIZES[kind].z * 0.5 + 0.7) if kind != Kind.TOWER else Vector3(SIZES[kind].x * 0.5 + 0.6, 0, 0.6)
 	return at + spot.rotated(Vector3.UP, facing)
 

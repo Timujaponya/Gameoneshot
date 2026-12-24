@@ -11,6 +11,8 @@ const SPARE := 5
 var worn: Array[Item] = []
 var bag: Array[Item] = []
 var grid := Vector2i.ZERO
+## Heybe ve araba kasasının taşıyabildiği; 0 sınırsız (B17).
+var limit_kg := 0.0
 
 
 func _init(bag_grid: Vector2i) -> void:

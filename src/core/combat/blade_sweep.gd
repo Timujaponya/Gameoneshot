@@ -72,8 +72,8 @@ static func _test_target(target: FighterState, blade: PackedVector3Array, previo
 		entry_cos: Dictionary[Vector2i, float], found: Dictionary[int, Contact]) -> void:
 	for index in BodyZones.CAPSULES.size():
 		var capsule := BodyZones.CAPSULES[index]
-		var bottom := target.to_world(capsule[1] * scale)
-		var top := target.to_world(capsule[2] * scale)
+		var bottom := target.to_world(capsule[1] * scale) + target.perch()
+		var top := target.to_world(capsule[2] * scale) + target.perch()
 		var near := Geometry3D.get_closest_points_between_segments(blade[0], blade[1], bottom, top)
 		var depth: float = capsule[3] * scale + blade_radius - near[0].distance_to(near[1])
 		if depth <= 0.0:

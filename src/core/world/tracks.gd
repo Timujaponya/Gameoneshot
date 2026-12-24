@@ -12,7 +12,7 @@ enum Trait { RUNNING = 1, HEAVY = 2, HURT = 4 }
 ## İzi okuyanın öğrendikleri (Print.reading bitleri); üst bitlerde tür, yön ve yaş durur.
 enum Known { AGE = 1, STATE = 2, TRICK = 4, SWEPT = 8, REVERSED = 16 }
 
-const PEOPLE: Array[String] = ["player", "guard", "holy_guard", "guide", "crewman", "laborer", "townsman", "raider", "raid_chief"]
+const PEOPLE: Array[String] = ["player", "guard", "holy_guard", "guide", "crewman", "laborer", "townsman", "raider", "raid_chief", "escort"]
 const CELL := 16.0
 const SEND_EVERY := 30
 const SWEEP_EVERY := 120
