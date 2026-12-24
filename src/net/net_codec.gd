@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 31
+const VERSION := 32
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -19,7 +19,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -1134,7 +1134,7 @@ static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) ->
 					out.put_u16(id)
 			As.GEAR:
 				for code: int in value:
-					out.put_u16(code)
+					out.put_u32(code)
 			As.WOUNDS:
 				for wound: float in value:
 					out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
@@ -1178,7 +1178,7 @@ static func _read_state(reader: Reader, fields: Array) -> FighterState:
 				s.set(field, ids)
 			As.GEAR:
 				for slot in s.gear.size():
-					s.gear[slot] = reader.u16()
+					s.gear[slot] = reader.u32()
 			As.WOUNDS:
 				for zone in s.wounds.size():
 					s.wounds[zone] = reader.u8() / 255.0
@@ -1241,6 +1241,10 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(ceili(item.ceiling * 255.0))
 	out.put_u8(item.quality | int(item.is_starter) << 2 | int(item.is_insured) << 3 | mini(item.patches, 15) << 4)
 	out.put_u8(cell_code(item))
+	if item.def.wears_out() or item.def.is_legend:
+		out.put_u8(item.rune | int(item.legend != null) << 4)
+		if item.legend:
+			_put_legend(out, item.legend)
 	if item.def.wears_out():
 		out.put_u16(item.mark.maker if item.mark else 0)
 		if item.mark:
@@ -1253,6 +1257,29 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 		out.put_u16(mini(sheet.day, 65535))
 		out.put_u8(sheet.share)
 		_put_text(out, sheet.title)
+
+
+static func _put_legend(out: StreamPeerBuffer, mark: LegendMark) -> void:
+	out.put_u8(mark.kind | mark.stage << 4)
+	out.put_u16(mini(mark.serial, 65535))
+	out.put_u8(mark.lines.size())
+	for line in mark.lines:
+		out.put_u16(mini(line[0], 65535))
+		out.put_u8(line[1])
+		_put_text(out, line[2])
+
+
+static func _read_legend(reader: Reader) -> LegendMark:
+	var mark := LegendMark.new()
+	var both := reader.u8()
+	mark.kind = both & 15
+	mark.stage = both >> 4 & 3
+	mark.serial = reader.u16()
+	for i in reader.u8():
+		if reader.broken:
+			break
+		mark.lines.append([reader.u16(), mini(reader.u8(), LegendMark.Deed.size() - 1), _read_text(reader)])
+	return mark
 
 
 static func _put_items(out: StreamPeerBuffer, items: Array[Item]) -> void:
@@ -1289,6 +1316,11 @@ static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
 	item.patches = flags >> 4
 	var cell := reader.u8()
 	item.cell = Vector2i(cell & 15, cell >> 4)
+	if def.wears_out() or def.is_legend:
+		var imbued := reader.u8()
+		item.rune = imbued & 15
+		if imbued & 16:
+			item.legend = _read_legend(reader)
 	if def.wears_out():
 		var maker := reader.u16()
 		if maker != 0:

@@ -7,7 +7,8 @@ const Kind := WorldEvents.Kind
 const TITLES: Array[String] = ["Ejder", "Yağmacı akını", "Kıtlık", "Ortak yapı: gözcü kulesi"]
 const TALES: Array[String] = ["{who} ve yanındakiler {place} ejderini öldürdü", "{place} ejderi yenilmeden gitti", "{place} yağmacıları püskürttü. En çok {who} emek verdi",
 	"{place} yağmalandı", "{place} kıtlığı atlattı. En çok {who} emek verdi", "{place} kıtlıkta bir sakinini yitirdi", "{place} gözcü kulesini dikti. En çok {who} emek verdi",
-	"{place} gözcü kulesi yarım kaldı", "{place} sakini {who} öldü"]
+	"{place} gözcü kulesi yarım kaldı", "{place} sakini {who} öldü",
+	"{who}, {place} adlı efsanevi özü buldu", "{place} adlı efsanevi öz {who} eline geçti", "{place} adlı efsanevi öz doğaya döndü"]
 const SHOWN := 8
 
 

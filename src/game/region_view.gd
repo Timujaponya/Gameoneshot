@@ -203,6 +203,13 @@ func _build_box(box: CombatArena.Box) -> void:
 				var plank := _add(holder, _box(Vector3(1.0, 0.22, 0.06)), Vector3(0.25 * (1 - i % 2 * 2), ground + 2.3 - i * 0.36, 0.08), COLORS["bench"])
 				plank.rotation.y = 0.5 * (i - 1)
 			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.2, 6.0)
+		"grandmaster":
+			# Geçici: kütük üstünde büyük örs, arkasında usta (ASSETS_TODO).
+			_add(holder, _box(Vector3(0.7, 0.55, 0.6)), Vector3(0, ground + 0.27, 0), COLORS["wood"])
+			_add(holder, _box(Vector3(0.45, 0.25, 0.35)), Vector3(0, ground + 0.66, 0), Color(0.16, 0.17, 0.2))
+			_add(holder, _box(Vector3(1.5, 0.22, 0.48)), Vector3(0, ground + 0.88, 0), Color(0.22, 0.23, 0.27))
+			_add_merchant(holder, ground)
+			_add_light(box.center + Vector3(0, 0.9, -0.3), Color(1.0, 0.5, 0.25), 2.4, 8.0)
 		"stable":
 			# Geçici: üç bölmeli, önü açık ahır (ASSETS_TODO).
 			_add(holder, _box(Vector3(box.size.x, box.size.y - 0.4, 0.12)), Vector3(0, ground + 1.2, -box.size.z * 0.5 + 0.06), COLORS["wood"])

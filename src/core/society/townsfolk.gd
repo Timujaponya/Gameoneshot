@@ -546,7 +546,7 @@ func act(world: GameWorld, id: int, op: Op, bag_index: int) -> bool:
 	match op:
 		Op.FOLK_GIFT:
 			var item := player.inventory.in_bag(bag_index)
-			if item == null or item.is_starter or item.def.value <= 0 or world.combat.tick < one.warm_at.get(player.account, 0):
+			if item == null or item.is_starter or item.def.value <= 0 or item.has_legend() or world.combat.tick < one.warm_at.get(player.account, 0):
 				player.tell(Note.FOLK_ENOUGH, null, one.id)
 				return false
 			player.inventory.remove_from_bag(bag_index, 1)

@@ -76,6 +76,8 @@ static func item_name(item: Item) -> String:
 	if item.quality > 0:
 		parts.append(Balance.list("quality.names")[item.quality])
 	parts.append(item.def.name.to_lower() if item.quality > 0 else item.def.name)
+	if item.has_legend():
+		parts.append("· " + Imbuement.legend(Balance, item.legend.kind).name)
 	if item.count > 1:
 		parts.append("x%d" % item.count)
 	if item.sheet:
@@ -93,7 +95,49 @@ static func mark_text(item: Item) -> String:
 
 ## Alıcının bilmesi gerekenler: durum ve imza.
 static func facts_of(item: Item) -> Array:
-	return [condition_text(item), mark_text(item)].filter(func(one: String) -> bool: return one != "")
+	return [condition_text(item), rune_text(item), legend_text(item), mark_text(item)].filter(func(one: String) -> bool: return one != "")
+
+
+## Rünün ya da özün verdiği, basamağın payıyla.
+static func effect_text(one: Imbuement, share: float = 1.0) -> String:
+	const WORDS: Dictionary[StringName, String] = {&"damage": "hasar", &"poise_damage": "denge kırma", &"stamina_cost": "savuruş yorgunluğu",
+			&"armor": "zırh", &"weight": "ağırlık cezası"}
+	const FLAT: Dictionary[StringName, String] = {&"poise": "denge", &"stamina": "stamina", &"warmth": "sıcaklık"}
+	var parts: PackedStringArray = []
+	for field in WORDS:
+		if one.get(field) != 0.0:
+			parts.append("%s %s%%%d" % [WORDS[field], "+" if one.get(field) > 0.0 else "-", roundi(absf(one.get(field)) * share * 100.0)])
+	for field in FLAT:
+		if one.get(field) != 0.0:
+			parts.append("%s %+d" % [FLAT[field], roundi(one.get(field) * share)])
+	return ", ".join(parts)
+
+
+static func rune_text(item: Item) -> String:
+	var rune := Imbuement.rune(Balance, item.rune)
+	return "%s rünü (%s)" % [rune.name, effect_text(rune)] if rune else ""
+
+
+## Özün gücü; özü gitmiş eşya kalıntıdır (B10).
+static func legend_text(item: Item) -> String:
+	if item.legend == null:
+		return ""
+	var legend := Imbuement.legend(Balance, item.legend.kind)
+	if not item.has_legend():
+		return "%s özünden kalıntı" % legend.name
+	var stages: Array = Balance.list("legends.stages")
+	var head := "%s (%s)" % [legend.name, effect_text(legend, stages[item.legend.stage - 1])]
+	return head if item.def.is_legend else head + ", uyum basamağı %d/%d" % [item.legend.stage, stages.size()]
+
+
+## Eşyanın özle geçen tarihi, en yeni önce.
+static func story_of(item: Item) -> String:
+	const DEEDS: Array[String] = ["{who} buldu", "{who} eşyaya bağladı", "{who} eline geçirdi", "atıl kaldı, öz doğaya döndü", "eşya kırıldı, öz doğaya döndü",
+			"bağlanırken öz doğaya döndü"]
+	var lines: PackedStringArray = []
+	for line in item.legend.lines:
+		lines.append("%d. gün: %s" % [line[0] + 1, DEEDS[line[1]].format({"who": line[2] if line[2] else "biri"})])
+	return "\n".join(lines)
 
 
 static func condition_text(item: Item) -> String:

@@ -243,7 +243,7 @@ func deliver(world: GameWorld, id: int, bag_index: int, target: int) -> bool:
 
 ## İstemci de teslim düğmesini bununla gösterir.
 static func fits_order(item: Item, key: String, quality: int) -> bool:
-	return item.def.key == key and item.quality >= quality and not item.is_starter \
+	return item.def.key == key and item.quality >= quality and not item.is_starter and not item.has_legend() \
 			and (not item.def.wears_out() or item.durability >= 1.0 and item.ceiling >= 1.0)
 
 

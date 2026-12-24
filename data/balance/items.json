@@ -60,7 +60,8 @@
     "barley": { "name": "Arpa", "kg": 0.2, "grid": [1, 1], "stack": 20, "value": 3 },
     "barley_soup": { "name": "Arpa çorbası", "potion": "barley_soup", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 5 },
     "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 },
-    "dungeon_essence": { "name": "Zindan özü", "opens_dungeon": true, "kg": 1.5, "grid": [2, 2], "value": 320 }
+    "dungeon_essence": { "name": "Zindan özü", "opens_dungeon": true, "kg": 1.5, "grid": [2, 2], "value": 320 },
+    "legend_essence": { "name": "Efsanevi öz", "is_legend": true, "kg": 0.5, "grid": [1, 1], "value": 1200 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",

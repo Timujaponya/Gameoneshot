@@ -67,7 +67,7 @@ func _chill(world: GameWorld, id: int) -> void:
 	var goal := 0.0
 	if not world.is_in_town(s.position) and not world.camps.is_warm(s.position):
 		var degrees := world.climate.temperature(world.layout, s.position) - (_wet_cold if s.effects[Status.WET] > 0 else 0.0)
-		goal = world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn))
+		goal = world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn, _balance))
 	world.climate.apply(s, goal)
 
 

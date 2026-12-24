@@ -1,0 +1,55 @@
+{
+  "runes": {
+    "_kural": "B10 Onarım ve geliştirme (ÖNERİ, V-98): rün kısıtlıdır, değiştirmek mümkün ama masraflıdır. kinds sırası numaradır, değişmez; en çok 15. fits: weapon, melee (atış silahına olmaz) ya da armor. Etkiler paydır; poise, stamina ve warmth düz eklenir. weight parçanın kendi ağırlığından düşer. min_quality: rün tutan en düşük kalite. swap_factor: dolu eşyada bedelin katı",
+    "kinds": [
+      { "name": "Keskinlik", "fits": "weapon", "damage": 0.05 },
+      { "name": "Ağırlık", "fits": "weapon", "poise_damage": 0.12 },
+      { "name": "Soluk", "fits": "melee", "stamina_cost": -0.1 },
+      { "name": "Kök", "fits": "armor", "poise": 4 },
+      { "name": "Tüy", "fits": "armor", "weight": -0.3 },
+      { "name": "Köz", "fits": "armor", "warmth": 4 }
+    ],
+    "min_quality": 1,
+    "shards": 4,
+    "price": 40,
+    "swap_factor": 3
+  },
+  "legends": {
+    "_kural": "B7, B10 Efsanevi öz (ÖNERİ, V-99). kinds sırası numaradır, değişmez; her birinden dünyada bir tane vardır. stages: gelişim ve uyumla açılan güç payı. found_chance: bosses listesindeki bir boss ölünce doğadaki bir özün ortaya çıkma olasılığı, katılana göre değişmez. return_s: doğaya dönen özün yeniden bulunabileceği süre. idle_s: kullanılmayan özün bağının bittiği süre. *_per_use: amacına uygun her vuruşta ya da alınan darbede kazanılan. min_quality: özü taşıyabilen en düşük kalite. odds: [başarı, malzeme kaybı, eşya hasarı, özün doğaya dönmesi]; quality_odds: en düşüğün üstündeki her kalitenin başarıya kattığı. hurt: hasarlı eşyada kalan [dayanıklılık, tavan] payı",
+    "kinds": [
+      { "name": "Kor Yüreği", "fits": "weapon", "damage": 0.12, "poise_damage": 0.1 },
+      { "name": "Kışın Dişi", "fits": "melee", "damage": 0.06, "stamina_cost": -0.18 },
+      { "name": "Eski Yemin", "fits": "armor", "armor": 0.15, "poise": 10 },
+      { "name": "Solgun Ay", "fits": "armor", "armor": 0.06, "weight": -0.6 },
+      { "name": "Kurt Soluğu", "fits": "armor", "stamina": 12, "warmth": 8 }
+    ],
+    "stages": [0.4, 0.7, 1.0],
+    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake"],
+    "found_chance": 0.12,
+    "return_s": 43200,
+    "idle_s": 72000,
+    "bond_per_use": 0.02,
+    "growth_per_use": 0.0025,
+    "attune_per_use": 0.005,
+    "min_quality": 2,
+    "shards": 8,
+    "ingots": 4,
+    "price": 200,
+    "odds": { "player": [0.65, 0.17, 0.12, 0.06], "master": [0.88, 0.07, 0.04, 0.01] },
+    "quality_odds": 0.06,
+    "hurt": [0.5, 0.8],
+    "lines_max": 8
+  },
+  "grandmaster": {
+    "_kural": "B12 Efsanevi ustalar (ÖNERİ, V-100): işe alınamaz, yalnızca özel sipariş alır. vouch_towns: kefil olması gereken demirci sayısı; vouch_bond: kefaletin ilişki eşiği. capacity: bütün oyuncuların paylaştığı sipariş sayısı, kişi başına bir. work_s: siparişin süresi. quality: yaptığı takımın kalitesi. materials_factor: tarif malzemesinin katı; price_factor: eşyanın değerinin kaç katını alır; bind_price: öz bağlama ücreti. keep_s: hazır siparişi bekletme süresi",
+    "vouch_towns": 2,
+    "vouch_bond": 45,
+    "capacity": 3,
+    "work_s": 2700,
+    "keep_s": 172800,
+    "quality": 3,
+    "materials_factor": 3,
+    "price_factor": 4,
+    "bind_price": 400
+  }
+}

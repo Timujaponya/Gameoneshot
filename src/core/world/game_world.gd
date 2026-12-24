@@ -59,6 +59,10 @@ enum Op {
 	RIDE, STABLE_BUY, STABLE_TAKE, STABLE_LEAVE, STABLE_CARE,
 	## Ahırda target: araç; açık kasada target: varılacak ahır (Wagons). - (Escorts).
 	WAGON_IN, WAGON_OUT, SEND_WAGON, HIRE_ESCORT,
+	## target: eşyanın yeri (item_at), amount: rün; çantadaki özü target'taki eşyaya bağla (Legends).
+	CARVE, BIND_LEGEND,
+	## Efsanevi ustada; target: tarif; çantadaki öz ve target'taki eşya; - (Grandmaster).
+	MASTER_GEAR, MASTER_BIND, MASTER_FETCH,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -123,6 +127,8 @@ var world_events: WorldEvents
 var mounts: Mounts
 var wagons: Wagons
 var escorts: Escorts
+var legends: Legends
+var grandmaster: Grandmaster
 var fires: Fires
 var flying: FlyingWeapons
 var scatter: Scatter
@@ -208,6 +214,8 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	mounts = Mounts.new(balance)
 	wagons = Wagons.new(balance)
 	escorts = Escorts.new(balance, random_seed)
+	legends = Legends.new(balance, random_seed)
+	grandmaster = Grandmaster.new(balance)
 	fires = Fires.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
@@ -431,6 +439,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	world_events.step(self, events)
 	mounts.after_step(self, events)
 	escorts.after_step(self, events)
+	legends.step(self, events)
+	grandmaster.step(self)
 	parties.step(self)
 	rigs.step()
 	camps.step(combat.fighters)
@@ -514,6 +524,10 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return wagons.act(self, id, op, target)
 		Op.HIRE_ESCORT:
 			return escorts.hire(self, id)
+		Op.CARVE, Op.BIND_LEGEND:
+			return legends.act(self, id, op, bag_index, amount, target)
+		Op.MASTER_GEAR, Op.MASTER_BIND, Op.MASTER_FETCH:
+			return grandmaster.act(self, id, op, bag_index, target)
 		Op.SOW, Op.REAP:
 			return garden.act(self, id, op, amount, target)
 		Op.INVITE:
