@@ -41,13 +41,8 @@ func _open(port: int) -> int:
 	return pid
 
 
-## Oyunun nereden açıldığı: editörle proje klasörü, verildiyse paket, yoksa çalıştırılabilir dosyanın kendisi.
+## Editör ikilisine proje klasörü söylenir; dışa aktarılmış oyun paketini kendi içinde taşır.
 static func _engine_arguments() -> PackedStringArray:
-	var found: PackedStringArray = ["--headless"]
-	var given := OS.get_cmdline_args()
-	var pack := given.find("--main-pack")
-	if pack >= 0 and pack + 1 < given.size():
-		found.append_array(["--main-pack", given[pack + 1]])
-	elif OS.has_feature("editor"):
-		found.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	return found
+	if OS.has_feature("editor"):
+		return ["--headless", "--path", ProjectSettings.globalize_path("res://")]
+	return ["--headless"]
