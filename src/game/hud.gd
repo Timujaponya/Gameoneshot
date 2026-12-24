@@ -360,11 +360,12 @@ func add_news(text: String) -> void:
 	_news.add_child(card)
 	UiKit.label(card, text)
 	_news_lines.append([card, 5.0])
-	while _news_lines.size() > (2 if has_open_panel() else 4):
-		_news_lines.pop_front()[0].queue_free()
 
 
 func _process(delta: float) -> void:
+	# Pencere açıkken haberlere iki satır yer kalır.
+	while _news_lines.size() > (2 if has_open_panel() or _help.visible else 4):
+		_news_lines.pop_front()[0].queue_free()
 	for line: Array in _news_lines.duplicate():
 		line[1] -= delta
 		if line[1] <= 0.0:
