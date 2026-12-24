@@ -64,7 +64,7 @@ func leave(id: int, world: GameWorld) -> void:
 	if player.room < 0:
 		return
 	var room := player.room
-	_place(world, id, player.outside, player.outside_yaw)
+	place(world, id, player.outside, player.outside_yaw)
 	player.room = -1
 	if room < owners.size() and owners[room] == id:
 		for guest in people_in(room, world.players):
@@ -83,7 +83,7 @@ func move_in(id: int, room: int, at: Vector3, world: GameWorld) -> void:
 	player.outside = s.position
 	player.outside_yaw = s.yaw
 	player.room = room
-	_place(world, id, at, 0.0)
+	place(world, id, at, 0.0)
 
 
 static func may_travel(s: FighterState) -> bool:
@@ -91,7 +91,7 @@ static func may_travel(s: FighterState) -> bool:
 
 
 ## Yer değiştiren oyuncunun canı, yarası ve üşümesi aynı kalır.
-static func _place(world: GameWorld, id: int, at: Vector3, yaw: float) -> void:
+static func place(world: GameWorld, id: int, at: Vector3, yaw: float) -> void:
 	var s := world.combat.fighters[id]
 	s.position = world.layout.arena.push_out(at, BodyZones.RADIUS, BodyZones.HEIGHT)
 	s.velocity = Vector3.ZERO

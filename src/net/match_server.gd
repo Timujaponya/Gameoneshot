@@ -226,6 +226,14 @@ func _receive(packet: NetTransport.Packet) -> void:
 			if request and _is_current(session.fighter_id, request):
 				game.act(session.fighter_id, request.op, request.bag_index, request.item_id, request.amount, request.target,
 						request.text)
+		NetCodec.Kind.ADMIN:
+			if session == null or game.admin == null or session.packets >= PACKETS_PER_TICK:
+				return
+			session.packets += 1
+			var order := NetCodec.read_admin(packet.data)
+			if not order.is_empty():
+				var answer := game.admin.act(game, session.fighter_id, order[0], order[1], order[2], order[3])
+				_transport.send(session.peer, NetCodec.admin_view(game.admin.view(game, session.fighter_id, answer)), true)
 
 
 ## Eşya isteğinde o sıradaki eşya hâlâ istemcinin gördüğü karedeyse; aynı türden başka bir eşya satılmasın.
@@ -487,6 +495,8 @@ func _log(event: CombatEvent) -> void:
 
 func _broadcast() -> void:
 	var written: Dictionary[RefCounted, PackedByteArray] = {}
+	if game.admin:
+		_send_admin()
 	for session in _sessions:
 		if session.peer == 0:
 			continue
@@ -532,6 +542,21 @@ func _broadcast() -> void:
 			_send_tracks(session)
 			_send_party(session)
 			_send_mates(session)
+
+
+## Test dünyasında: panelden değişen gökyüzü herkese, panelin durumu saniyede bir yetkililere gider.
+func _send_admin() -> void:
+	var is_due := world.tick % CombatRules.TICK_RATE < _snapshot_every
+	for session in _sessions:
+		if session.peer == 0:
+			continue
+		if game.admin.is_sky_changed:
+			_transport.send(session.peer, NetCodec.sky(game.climate, world.tick), true)
+		if game.admin.charted.erase(session.fighter_id):
+			session.has_chart = false
+		if is_due and game.admin.is_trusted(game, session.fighter_id):
+			_transport.send(session.peer, NetCodec.admin_view(game.admin.view(game, session.fighter_id)), true)
+	game.admin.is_sky_changed = false
 
 
 ## Grup bitince bir kez boş liste gider; o paket kaybolsa da istemci grubu olmadığını durumundan bilir.

@@ -22,6 +22,7 @@
 | Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `6b3bfce` |
 | Kalan iş K.8 | Bitti (24 Aralık 2026), sesler ve görünüm Arda'da | v0.17, commit `88a1bb9` |
 | S.1 Rahat oynanabilirlik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.18, commit `03685eb` |
+| Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
 
 ## Aşama 0
 

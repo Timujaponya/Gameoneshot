@@ -27,6 +27,8 @@ signal ink_changed
 signal party_changed
 signal growth_changed
 signal building_changed(id: int)
+## Test dünyasının paneli (Admin.view); sıradan dünyada hiç gelmez.
+signal admin_changed(view: Dictionary)
 signal told(message: WorldPlayer.Message)
 
 enum Phase { CONNECTING, CREATING, PLAYING, CLOSED }
@@ -233,6 +235,11 @@ func request(op: GameWorld.Op, bag_index: int = -1, amount: int = 0, target: int
 	_transport.send(NetTransport.SERVER, NetCodec.action(message), true)
 
 
+## Test dünyasındaki emir; yetkisizse sunucu reddeder.
+func command(order: Admin.Order, amount: int = 0, target: int = 0, text: String = "") -> void:
+	_transport.send(NetTransport.SERVER, NetCodec.admin(order, amount, target, text), true)
+
+
 ## Hesabı değiştirip yeniden selam verir; karakteri olmayan istemci başka bir hesap koduyla girer (V-41).
 func log_in(new_token: PackedByteArray) -> void:
 	if phase == Phase.CREATING:
@@ -389,6 +396,17 @@ func _handle(data: PackedByteArray) -> void:
 				growth = message[0]
 				steps = message[1]
 				growth_changed.emit()
+		NetCodec.Kind.ADMIN_VIEW:
+			var view := NetCodec.read_admin_view(data)
+			if not view.is_empty():
+				admin_changed.emit(view)
+		NetCodec.Kind.SKY:
+			var message := NetCodec.read_sky(data)
+			if not message.is_empty() and climate:
+				climate.day = message[1]
+				climate.days = message[2]
+				climate.hold(message[3])
+				_climate_tick = message[0]
 		NetCodec.Kind.NOTES:
 			for message in NetCodec.read_notes(data):
 				if message.note == WorldPlayer.Note.WORK_STANDS and message.amount < layout.works.size():

@@ -44,6 +44,14 @@ func _init(file_path: String) -> void:
 	path = file_path
 
 
+## Kaydın bütün dosyalarını siler. Biri silinemezse false.
+static func erase(file_path: String) -> bool:
+	for ending: String in ["", ".yeni", ".yedek"]:
+		if FileAccess.file_exists(file_path + ending) and DirAccess.remove_absolute(file_path + ending) != OK:
+			return false
+	return true
+
+
 ## Ana dosya yoksa sırayla yan dosya, yedek ve eski JSON kaydı denenir. OK ve NEW dışındaki sonuçta üstüne yazılmamalıdır.
 func read() -> Load:
 	finish()

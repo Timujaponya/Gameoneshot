@@ -20,6 +20,12 @@ Açılış ekranında **Antrenman** kuklayla dövüştürür. Tuşlar ekranda ya
 WASD yürü, Shift koş, fare bakış yönü, sol tık hafif, R ağır saldırı, sağ tık block, Q parry, Space kaçış, F zıpla,
 V kamera, 1-4 yetenek, C sınıf, M mastery, F5 silah, Ctrl tekme, N kap, 7 silahı fırlat, Tab yedek silah, F1-F4 kukla kipi, T sıfırla, Esc fareyi bırakır, bir daha Esc menüye döner.
 
+### Test dünyası
+
+Açılış ekranındaki **Test dünyası** oyundaki her şeyi denemek için ayrı bir dünya kurar: seviyesi, sınıfı ve takımı hazır bir hesapla
+girersin, öteki dünyalarına dokunmaz. **F10** paneli açar: eşya, seviye, sınıf, ışınlanma, saat, hava, dünya olayları, düşman, lonca
+ve kale. **Baştan kur** bu dünyayı silip yenisini açar. Panel öteki dünyalarda yoktur.
+
 ### Dünya
 
 **Sunucu kur ve oyna** seni yeşil bölgedeki Akçapınar'a koyar; tek başına da oynanır. Haritanın güneybatısı yeşil, güneydoğusu

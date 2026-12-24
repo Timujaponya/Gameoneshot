@@ -46,6 +46,8 @@ var client: MatchClient
 var _options := LaunchOptions.current
 var _token: PackedByteArray
 var _pin: ServerPin
+## Test dünyasını bu pencere kurduysa panelin anahtarı.
+var _admin_key := ""
 var _waits := 0
 var _creator: CharacterPanel
 ## Yaratım ekranında yazılan hesap kodu deneniyor.
@@ -124,6 +126,9 @@ func _ready() -> void:
 	_hud.path.account.renewal_asked.connect(func() -> void:
 		if client:
 			client.renew_code())
+	_hud.admin.asked.connect(func(order: Admin.Order, amount: int, target: int, text: String) -> void:
+		if client:
+			client.command(order, amount, target, text))
 	_hud.bag.map_opened.connect(func(index: int) -> void:
 		_toggle_map(true)
 		_hud.map.open_sheet(index))
@@ -137,6 +142,7 @@ func _ready() -> void:
 			return
 		_options.address = "127.0.0.1"
 		_pin = ServerPin.new(host.certificate_text)
+		_admin_key = host.admin_key
 		_hud.path.account.server_code = host.code
 	else:
 		_pin = ServerPin.new(Identity.known_server(_options), _options.server_code)
@@ -221,6 +227,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and event.is_action_pressed(&"toggle_map"):
 		_toggle_map(not _hud.map.visible)
+	elif event.is_action_pressed(&"toggle_admin") and _hud.admin.view.get("trusted", false):
+		_toggle_admin(not _hud.admin.visible)
 	elif event.is_action_pressed(&"toggle_path") and client and client.shown.has(player_id):
 		_toggle_path(not _hud.path.visible)
 	elif event.is_action_pressed(&"toggle_bag") or (_hud.has_open_panel() and event.is_action_pressed(&"release_mouse")):
@@ -335,6 +343,19 @@ func _toggle_path(is_open: bool) -> void:
 	_show_panels()
 
 
+func _toggle_admin(is_open: bool) -> void:
+	_toggle_panels(false)
+	_hud.admin.visible = is_open
+	_show_panels()
+
+
+## Yetki sunucudan gelir; geri alınınca panel kapanır.
+func _on_admin_changed(view: Dictionary) -> void:
+	_hud.admin.show_view(view)
+	if _hud.admin.visible and not view.trusted:
+		_toggle_admin(false)
+
+
 func _toggle_map(is_open: bool) -> void:
 	_toggle_panels(false)
 	_hud.map.visible = is_open and _hud.has_map()
@@ -349,6 +370,7 @@ func _is_friend(id: int) -> bool:
 func _toggle_panels(is_open: bool) -> void:
 	_hud.path.visible = false
 	_hud.map.visible = false
+	_hud.admin.visible = false
 	_hud.fall.visible = false
 	_hud.bag.visible = is_open
 	if not is_open:
@@ -387,6 +409,7 @@ func _show_panels() -> void:
 		if _hud.trade.visible or _hud.stall.visible:
 			_hud.bag.visible = true
 			_hud.map.visible = false
+			_hud.admin.visible = false
 	_hud.refresh_help()
 	if _options.is_bot:
 		return
@@ -509,6 +532,7 @@ func _connect() -> void:
 	client.party_changed.connect(func() -> void:
 		if _hud.map.visible:
 			_hud.map.show_party())
+	client.admin_changed.connect(_on_admin_changed)
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
@@ -545,6 +569,10 @@ func _on_joined() -> void:
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_hud.set_up_map(client, _region)
+	_hud.admin.view = {}
+	_hud.admin.set_up(client.layout, client.id)
+	if _admin_key:
+		client.command(Admin.Order.UNLOCK, 0, 0, _admin_key)
 	_first_steps = FirstSteps.new(Balance, client.layout)
 	_seen_steps = -1
 	_buildings.clear()
@@ -573,7 +601,14 @@ func _offer_path(me: FighterState) -> void:
 	if me.path != 0 or _is_path_offered or me.is_down() or client.belongings.worn[0] == null:
 		return
 	_is_path_offered = true
-	if _options.path:
+	if _options.is_test:
+		# Hazır hesap: sınıfı da seçili gelir, panel kendini gösterir.
+		var key := _options.path if _options.path else Balance.text("admin.class")
+		client.command(Admin.Order.PATH, 0, client.world.rules.book.paths.find_custom(
+				func(p: AbilityBook.Path) -> bool: return p != null and p.key == key))
+		if not _options.is_bot:
+			_toggle_admin(true)
+	elif _options.path:
 		client.request(GameWorld.Op.PATH, -1, 0, client.world.rules.book.paths.find_custom(
 				func(p: AbilityBook.Path) -> bool: return p != null and p.key == _options.path))
 	elif not _options.is_bot:
@@ -638,6 +673,9 @@ func _create_unasked(problem: CharacterSheet.Refusal) -> void:
 	var sheet := CharacterSheet.random(Balance, dice)
 	if _options.character_name and problem == CharacterSheet.Refusal.NONE:
 		sheet.name = _options.character_name
+	elif _options.is_test:
+		# Hesap kaydı silinmiş ama test dünyası duruyor: yanına yenisi açılır.
+		sheet.name = "%s %s" % [LaunchOptions.TEST_NAME, char(dice.randi_range(97, 122)) + char(dice.randi_range(97, 122))]
 	elif not _options.is_bot:
 		_leave("Bu ad alınmış ya da kurala uymuyor: %s" % _options.character_name)
 		return
@@ -758,7 +796,8 @@ func _show_status() -> void:
 			if one.number != player_id:
 				party += "\n" + _companion_text(one)
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
-	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
+	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0),
+			("   [toggle_admin]: panel" if _hud.admin.view.get("trusted", false) else "") + party])
 	var me := client.shown[player_id]
 	if me.is_down() and _hud.has_world_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
@@ -780,6 +819,9 @@ func _show_status() -> void:
 ## İlk otuz dakikanın sıradaki işi ve biten işin haberi (B19).
 func _show_first_steps(me: FighterState) -> void:
 	var is_wanted := Settings.current.is_guided and _first_steps.is_on
+	if _seen_steps >= 0 and client.steps & ~_seen_steps == FirstSteps.ALL:
+		# Hepsi bir anda: test dünyasının hazır hesabı. Yapılmış iş yoktur ki haberi olsun.
+		_seen_steps = client.steps
 	if is_wanted and _seen_steps >= 0 and _seen_steps != client.steps:
 		for step in FirstSteps.Step.size():
 			if client.steps & ~_seen_steps & 1 << step:

@@ -68,6 +68,8 @@ var _evaded: Dictionary[int, int] = {}
 ## Muhafız -> vurabileceği savaşçılar; nezarettekiler. Society doldurur.
 var sworn: Dictionary[int, Dictionary] = {}
 var held: Dictionary[int, bool] = {}
+## Darbe alır ama canı eksilmez; yalnızca test dünyasında (Admin).
+var undying: Dictionary[int, bool] = {}
 
 
 func _init(combat_rules: CombatRules, combat_arena: CombatArena) -> void:
@@ -87,6 +89,7 @@ func remove_fighter(id: int) -> void:
 	defs.erase(id)
 	sworn.erase(id)
 	held.erase(id)
+	undying.erase(id)
 	zone_damage.erase(id)
 	_burners.erase(id)
 	_poisoners.erase(id)
@@ -784,6 +787,8 @@ func _stagger(s: FighterState, ticks: int, source: int, events: Array[CombatEven
 
 
 func _lose_health(s: FighterState, amount: float, source: int, events: Array[CombatEvent]) -> void:
+	if undying.has(s.id):
+		return
 	s.health = maxf(0.0, s.health - amount)
 	if s.health <= 0.0:
 		s.start(Action.DOWN, 0)

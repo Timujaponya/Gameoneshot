@@ -3,6 +3,9 @@ extends Control
 ## Giriş ekranı: antrenman, sunucu kurma, sunucuya bağlanma. Komut satırı seçeneği varsa
 ## ekran atlanır (LaunchOptions).
 
+## Silmeden önce ikinci basış istenir.
+const SURE := "Silinsin mi?"
+
 static var _started := false
 
 var _address := LineEdit.new()
@@ -37,6 +40,14 @@ func host() -> void:
 	options.is_host = true
 	options.world = LaunchOptions.DEFAULT_WORLD
 	options.same_party = _party.button_pressed
+	_open(LaunchOptions.ONLINE_SCENE)
+
+
+## Her şeyin denenebildiği ayrı dünya; öteki dünyaların kaydına dokunmaz (V-106).
+func open_test(is_fresh: bool) -> void:
+	var options := _fresh_options()
+	options.be_test()
+	options.is_reset = is_fresh
 	_open(LaunchOptions.ONLINE_SCENE)
 
 
@@ -93,6 +104,17 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 40)
 	column.add_child(title)
 	_add_button(column, "Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE)).grab_focus.call_deferred()
+	var tests := HBoxContainer.new()
+	column.add_child(tests)
+	var test := _add_button(tests, "Test dünyası", open_test.bind(false))
+	test.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	test.tooltip_text = Keybinds.fill("Hazır hesap ve [toggle_admin] ile açılan panel: eşya, seviye, yer, hava, düşman, olay. Öteki dünyalara dokunmaz")
+	var fresh := _add_button(tests, "Baştan kur", func() -> void: pass)
+	fresh.tooltip_text = "Eski test dünyasını siler, yenisini açar"
+	fresh.pressed.connect(func() -> void:
+		if fresh.text == SURE:
+			open_test(true)
+		fresh.text = SURE)
 	column.add_child(HSeparator.new())
 	var line := HBoxContainer.new()
 	column.add_child(line)

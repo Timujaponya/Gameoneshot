@@ -153,6 +153,13 @@ func _buy(world: GameWorld, id: int, kind: int, with_goods: bool, town: String) 
 	elif not player.pay(int(_balance.num(path + "price"))):
 		player.tell(Note.TOO_POOR, null, int(_balance.num(path + "price")))
 		return false
+	_own(player, kind, town)
+	player.tell(Note.MOUNT_BOUGHT, null, kind)
+	world.economy.refresh_stalls(world, "stable")
+	return true
+
+
+func _own(player: WorldPlayer, kind: int, town: String) -> Beast:
 	var beast := Beast.new()
 	beast.id = _next_id
 	_next_id += 1
@@ -161,8 +168,16 @@ func _buy(world: GameWorld, id: int, kind: int, with_goods: bool, town: String) 
 	beast.town = town
 	beast.bags = new_bags(kind)
 	all[beast.id] = beast
-	player.tell(Note.MOUNT_BOUGHT, null, kind)
-	world.economy.refresh_stalls(world, "stable")
+	return beast
+
+
+## Bedelsiz binek, sahibinin yanında durur (Admin). Kişi başına sınır burada da geçerlidir.
+func grant(world: GameWorld, id: int, kind: int) -> bool:
+	var player := world.players[id]
+	if kind < 0 or kind >= KEYS.size() or player.account.is_empty() or player.room >= 0 or of(player.account).size() >= int(num("per_player")):
+		return false
+	var beast := _own(player, kind, world.layout.first_town())
+	_stand(world, beast, _spot_by(world, id), world.combat.fighters[id].yaw)
 	return true
 
 

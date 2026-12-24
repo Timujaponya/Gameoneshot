@@ -163,7 +163,7 @@ func start(world: GameWorld, kind: Kind, town: String = "") -> bool:
 	match kind:
 		Kind.DRAKE:
 			one.at = _wild_place(world)
-			one.town = _nearest_town(one.at)
+			one.town = nearest_town(one.at)
 			_spawn(world, "drake", one.at)
 			for id in world.players:
 				world.players[id].tell_place(Note.EVENT_DRAKE, _place_near(one.at), 0)
@@ -209,12 +209,12 @@ func _watch(world: GameWorld) -> void:
 	match now.kind:
 		Kind.DRAKE:
 			if now.foes_left == 0:
-				_finish(world, true)
+				finish(world, true)
 			elif is_over:
-				_finish(world, false)
+				finish(world, false)
 		Kind.RAID:
 			if now.foes_left == 0:
-				_finish(world, true)
+				finish(world, true)
 			elif now.phase == Phase.RUMOR:
 				if is_over:
 					now.phase = Phase.ACTIVE
@@ -224,12 +224,12 @@ func _watch(world: GameWorld) -> void:
 			else:
 				_march(world)
 				if now.loss >= 1.0 or is_over:
-					_finish(world, now.loss < 1.0)
+					finish(world, now.loss < 1.0)
 		_:
 			if now.done >= now.needed:
-				_finish(world, true)
+				finish(world, true)
 			elif is_over:
-				_finish(world, false)
+				finish(world, false)
 
 
 ## Çetenin yolu doğudaki açıklıktan meydana çıkar. Meydandaki her yağmacı zarar verir; toplanan erzak zararı azaltır.
@@ -247,7 +247,27 @@ func _march(world: GameWorld) -> void:
 	now.loss += inside / num("raid.sack_s") * (1.0 - 0.5 * minf(1.0, float(now.done) / now.needed))
 
 
-func _finish(world: GameWorld, is_won: bool) -> void:
+## Akın beklemeden yola çıkar; başka olayda ya da yoldayken false (Admin).
+func hurry() -> bool:
+	if now == null or now.kind != Kind.RAID or now.phase != Phase.RUMOR:
+		return false
+	now.ends_tick = 0
+	return true
+
+
+## Olay hiç olmamış gibi kalkar; ödül ve ceza yoktur (Admin).
+func cancel(world: GameWorld) -> bool:
+	if now == null:
+		return false
+	now = null
+	next_tick = world.combat.tick + _gap()
+	for foe: Foe in foes.values():
+		_remove_foe(world, foe)
+	world.economy.refresh_stalls(world, "board")
+	return true
+
+
+func finish(world: GameWorld, is_won: bool) -> void:
 	var one := now
 	now = null
 	next_tick = world.combat.tick + _gap()
@@ -439,7 +459,7 @@ func _remove_foe(world: GameWorld, foe: Foe) -> void:
 
 # ---- Yerler
 
-func _nearest_town(at: Vector3) -> String:
+func nearest_town(at: Vector3) -> String:
 	var best := ""
 	for town in _towns:
 		if best.is_empty() or _towns[town].distance_to(at) < _towns[best].distance_to(at):

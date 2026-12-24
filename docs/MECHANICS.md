@@ -135,6 +135,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
 | Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
 | Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | ✅ balista, mancınık, koçbaşı, kule; tutulan mürettebat, mühür (V-71, V-85) |
+| Test dünyası ve admin paneli | belgede yok | v0.19 | ✅ yalnızca ayrı test dünyasında (V-106) |
 | Savaş tanıma, bölgesel otoriteler, resmî ittifak | 12.1–12.4, B15 | K.12 | ✅ V-87 |
 | Sözleşme, sözleşmeli asker, dava ve borç | 12.4, 12.5 | K.12 | ✅ V-88 |
 | Yangın ve element yayılımı | 9.52 | K.11 | ✅ yalnızca yapı parçaları ve kuşatma araçları (V-86) |
