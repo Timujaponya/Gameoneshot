@@ -19,7 +19,7 @@
 | Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13, commit `27e5d16` |
 | Kalan iş K.13 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.14, commit `05bffa7` |
 | Kalan iş K.14 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.15, commit `5989c52` |
-| Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `BURAYA` |
+| Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `6b3bfce` |
 
 ## Aşama 0
 
