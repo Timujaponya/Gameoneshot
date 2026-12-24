@@ -214,6 +214,14 @@ func _shoot_crafts() -> void:
 	Input.action_release("interact")
 	await _wait(0.6)
 	await _shoot("balik-tutuldu")
+	# Panel hayvanı kadrajın dışına koyar; burada yan yana görülsünler.
+	var host: ServerHost = _game.get_children().filter(func(one: Node) -> bool: return one is ServerHost)[0]
+	var world := host.server.game
+	var kinds := Wildlife.kinds(Balance)
+	for i in kinds.size():
+		world.wildlife.place(world, kinds[i], world.combat.fighters[_game.player_id].position + Vector3(2.5 * i - 4.0, 0, -3.5))
+	await _wait(0.35)
+	await _shoot("av-hayvanlari")
 	_game._toggle_admin(true)
 	_game._hud.admin._tabs.current_tab = 4
 	await _shoot("test-paneli-av")

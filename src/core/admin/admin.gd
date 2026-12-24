@@ -403,11 +403,22 @@ func _go(world: GameWorld, id: int, spot: int, index: int) -> Answer:
 				return _move(world, id, world.world_events.now.at + Vector3.BACK * 14.0)
 		Spot.POND:
 			if index < layout.ponds.size():
-				return _move(world, id, layout.ponds[index].position + Vector3.BACK * layout.ponds[index].radius)
+				return _move(world, id, _fishing_shore(world, layout.ponds[index]))
 		Spot.PLAYER:
 			if index != id and world.players.has(index):
 				return _move(world, id, world.combat.fighters[index].position + Vector3.BACK * 2.0)
 	return Answer.NOT_NOW
+
+
+## Olta atılabilen bir kıyı; göletin balığı tükendiyse güney kıyısı.
+func _fishing_shore(world: GameWorld, pond: RegionLayout.Pond) -> Vector3:
+	var out := Vector3.BACK
+	for site in world.nodes.active:
+		var spot := world.layout.sites[site]
+		if spot.kind == ResourceNodes.FISH and spot.position.distance_to(pond.position) < pond.radius:
+			out = pond.position.direction_to(spot.position)
+			break
+	return pond.position + out * (pond.radius - 0.6)
 
 
 ## Odadaki oyuncu önce odadan çıkar; nezarettekini yerleşim bırakmaz.
