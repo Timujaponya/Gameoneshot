@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 38
+const VERSION := 39
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -862,7 +862,7 @@ static func chart(player: WorldPlayer, maps: Cartography, is_whole: bool) -> Pac
 	else:
 		out.put_u16(player.chart.news.size())
 		for cell in player.chart.news:
-			out.put_u16(cell << 2 | player.chart.cells[cell])
+			out.put_u32(cell << 2 | player.chart.cells[cell])
 	out.put_u32(player.chart.xp)
 	for place in player.chart.stages.size():
 		var first: Cartography.First = maps.firsts.get(place)
@@ -883,7 +883,7 @@ static func read_chart(data: PackedByteArray, cell_count: int, place_count: int)
 		message.cells = reader.buffer.get_data(cell_count)[1]
 	else:
 		for i in reader.u16():
-			var code := reader.u16()
+			var code := reader.u32()
 			if reader.broken or code >> 2 >= cell_count:
 				return null
 			message.changes.append_array([code >> 2, code & 3])

@@ -138,7 +138,7 @@ func _choose_kind(world: GameWorld) -> Kind:
 		chances[Kind.RAID] = 0.0
 	if not _layout.works.any(func(work: RegionLayout.Work) -> bool: return not work.is_raised):
 		chances[Kind.TOWER] = 0.0
-	if _layout.slices.size() < 4:
+	if not _layout.has_every_zone():
 		chances[Kind.DRAKE] = 0.0
 	return _random.rand_weighted(PackedFloat32Array(chances)) as Kind
 

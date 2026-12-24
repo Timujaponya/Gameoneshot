@@ -2,7 +2,7 @@ class_name RegionLayouts
 extends RefCounted
 ## Hazır bölgeler. Sunucu sahne açmadan, istemci sunucunun söylediği numarayla aynı bölgeyi kurar.
 
-enum Map { TRAINING, VALE, WORLD }
+enum Map { TRAINING, VALE, WORLD, ATLAS }
 
 const PEAK := Vector3(-135, 0, -150)
 const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
@@ -63,6 +63,8 @@ static func build(map: Map) -> RegionLayout:
 			return vale()
 		Map.WORLD:
 			return world()
+		Map.ATLAS:
+			return AtlasLayout.build()
 	return null
 
 

@@ -2,7 +2,8 @@ class_name LookLab
 extends CombatStage
 ## Görünüm denemesi: oyunun dünyası, sunucusuz. Yer, saat, hava, mevsim ve kalite tuşla değişir; "--shots=klasör" ile
 ## aynı kareleri çekip ekran kartındaki süreyi yazar. "look" özelliğiyle dışa aktarılan paket buradan başlar.
-##   --shots=klasör [--only=ad,ad] [--quality=0,3]
+##   --shots=klasör [--only=ad,ad] [--quality=0,3] [--map=atlas]
+## --map=atlas yeni haritanın zeminini açar; yerler atlastan gelir, kareler ATLAS_SHOTS'taki yerlerdir.
 
 const PLAYER := 1
 ## Saat adı ve Climate.day değeri.
@@ -30,6 +31,16 @@ const SHOTS: Array[Array] = [
 	["zindan", Vector3.INF, 0.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["kasaba-gece", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 ]
+## Atlasta çekilen kareler: yerin adı, ona uzaklık (yarıçapın dışına), oradan bakış yönü (derece), saat, hava, mevsim.
+const ATLAS_SHOTS: Array[Array] = [
+	["Akçapınar", 6.0, 90.0, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
+	["Ulu Göl", 4.0, 200.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["Dörtyol Kulesi", 4.0, 0.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["Demirkapı", 6.0, 30.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
+	["Ak Baş Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
+	["Kızılkum", 6.0, -40.0, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["Uyuyan Ocak", 2.0, 60.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+]
 const QUALITIES: Array[String] = ["sade", "orta", "yüksek", "en yüksek"]
 const HELP := """
 # Görünüm denemesi
@@ -50,7 +61,8 @@ F6 | mevsim
 var rules: CombatRules
 var world: CombatWorld
 
-var _layout := RegionLayouts.world()
+var _layout: RegionLayout
+var _shots := SHOTS
 var _climate := Climate.new(Balance)
 var _weather := WeatherView.new()
 var _hour := 0
@@ -64,16 +76,21 @@ func _ready() -> void:
 	super()
 	player_id = PLAYER
 	rules = CombatRules.load_from(Balance)
+	var from := Time.get_ticks_msec()
+	if "--map=atlas" in OS.get_cmdline_user_args():
+		_layout = AtlasLayout.build()
+		_shots = _atlas_shots()
+	else:
+		_layout = RegionLayouts.world()
 	world = CombatWorld.new(rules, _layout.arena)
 	add_child(_weather)
-	var from := Time.get_ticks_msec()
 	_set_up_stage(_layout)
 	print("Dünya %d ms'de kuruldu" % (Time.get_ticks_msec() - from))
 	_add_fighter(PLAYER, "player")
 	for i in CROWD.size():
 		_add_fighter(PLAYER + 1 + i, CROWD[i][0])
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
-	_pose(SHOTS[0])
+	_pose(_shots[0])
 	var folder := ""
 	var only: PackedStringArray = []
 	var wanted: PackedStringArray = ["0", "1", "2", "3"]
@@ -104,8 +121,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F3:
 				_hud.visible = not _hud.visible
 			KEY_F4:
-				_place = (_place + 1) % SHOTS.size()
-				_pose(SHOTS[_place])
+				_place = (_place + 1) % _shots.size()
+				_pose(_shots[_place])
 			KEY_F5:
 				_climate.hold(WEATHERS[(WEATHERS.find(_climate.held) + 1) % WEATHERS.size()])
 			KEY_F6:
@@ -138,6 +155,22 @@ func _process(delta: float) -> void:
 		_light_world(_climate, _weather.sky, at, is_snow, delta)
 	_hud.show_mode("Kalite: %s\n%s, %s, %s\n%d kare/sn" % [QUALITIES[_look.quality], HOURS[_hour][0], Climate.SEASON_NAMES[_climate.season()],
 			_climate.sky_text(_layout, at), Engine.get_frames_per_second()])
+
+
+## Atlasın karelerini SHOTS biçimine çevirir: yerin güneyinden bakılır, hepsi hem arkadan hem üstten.
+func _atlas_shots() -> Array[Array]:
+	var shots: Array[Array] = []
+	for entry in ATLAS_SHOTS:
+		var found := _layout.places.find_custom(func(one: RegionLayout.Place) -> bool: return one.name == entry[0])
+		if found < 0:
+			continue
+		var place := _layout.places[found]
+		var yaw := deg_to_rad(entry[2])
+		var at := place.position + Vector3.BACK.rotated(Vector3.UP, yaw) * (place.radius + float(entry[1]) if entry[1] > 0.0 else 0.0)
+		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
+			var name := "%02d-%s" % [shots.size(), "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"]
+			shots.append([name, at, entry[2], mode, entry[3], entry[4], entry[5]])
+	return shots
 
 
 func _choose(quality: int) -> void:
@@ -188,7 +221,7 @@ func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringAr
 	RenderingServer.viewport_set_measure_render_time(screen, true)
 	var is_software := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU
 	var lines: PackedStringArray = ["%s, %s" % [RenderingServer.get_video_adapter_name(), get_window().size]]
-	for shot in SHOTS:
+	for shot in _shots:
 		if not only.is_empty() and not shot[0] in only:
 			continue
 		_pose(shot)

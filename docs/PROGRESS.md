@@ -74,3 +74,17 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 - Bilinen eksik: 1920×1080'de yüksek ve en yüksekte ekranın sağ kenarında 1 piksellik koyu çizgi var (motorun SSAO'su;
   tam çözünürlüklü SSAO da düzeltmedi). Kapanışta Godot sızıntı satırları yazar, oyunu etkilemez.
 - Denenmedi: RTX 5070 dışında ekran kartı; hareket hâlinde titreme.
+
+## Büyük haritanın zemini (S.4, D.1)
+
+- 2,5 km'lik haritanın zemini oyunda, eskisinin yanında: `godot --path . -- --host --map=atlas` (B17). Yalnızca arazi, yollar, çay ve
+  göl, ağaç, kaya, ruh taşları ve yer adları var; yapı, yaratık, iş yeri ve kaynak yok.
+- Yükseklik, biyom karışımı ve risk bölgesi `data/world/ground.bin`'den okunur; yerleşim değişince `python3 tools/atlas/build.py`
+  yeter, kod değişmez (V-118, TECH.md Pişmiş zemin).
+- Ölçüm (bulut, ekransız, sunucu ve oyuncu aynı pencerede): 2,5 km ACILIS sn'de açılıyor (hedef 5), en uzun donma KARE sn. Sunucu
+  adımı iki botla 1,9 ms.
+- Paket sürümü 39: keşif karesinin numarası 16 bite sığmıyordu.
+
+**D.2'ye kalanlar:** keşif haritası girişte tek parça 62 KB gider ve kötü hatta paket düşürür; iz paketi 1.024 m'den ötede taşar;
+`Roads.path` büyük haritada saniyeler sürer; odalar sınırla birlikte kayar. **D.4 için:** `AtlasLayout` yapı, iş yeri ve yuvaları
+`plans` ile `foes` alanlarından eklemeli; ilk açılış `AtlasLayout.build(1)`'dir; `ground.bin` değişen her sürümde `NetCodec.VERSION` artmalıdır.

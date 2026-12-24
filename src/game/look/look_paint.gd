@@ -25,6 +25,8 @@ const GLOW := 2.0
 static var is_rich := false
 
 static var _materials: Dictionary[Array, Material] = {}
+## Kalabalıkların ortak ağları (RegionView._crowd_mesh) ve giyinmiş eşleri.
+static var _dressed: Dictionary[Mesh, Mesh] = {}
 static var _paint: ImageTexture
 static var _paint_soft: ImageTexture
 
@@ -113,9 +115,12 @@ static func _take_off(part: GeometryInstance3D) -> void:
 
 
 static func dressed(mesh: Mesh) -> Mesh:
+	if _dressed.has(mesh):
+		return _dressed[mesh]
 	var made: ArrayMesh = ModelIslands.marked(mesh).duplicate()
 	for i in made.get_surface_count():
 		made.surface_set_material(i, surface(mesh.surface_get_material(i), ""))
+	_dressed[mesh] = made
 	return made
 
 

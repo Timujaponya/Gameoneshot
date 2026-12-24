@@ -10,7 +10,8 @@ extends RefCounted
 ##                        numaralar. Hepsi aynı dünyaya açılır; güvenlik duvarında hepsi açık olmalıdır
 ##   --max-players=32     bu sunucunun oyuncu sınırı; --per-address=8 aynı ağ adresinden en çok bağlantı
 ##   --port=24555  --party (herkes aynı partide)
-##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı
+##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı; atlas: 2,5 km'lik yeni
+##                        haritanın zemini (yapı ve yaratık yok, adı verilmedikçe kaydedilmez)
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
 ##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
 ##   --repair             ortası bozulmuş dünya kaydını, bozulmadan önceki son sağlam hâliyle açar
@@ -35,6 +36,7 @@ const SERVER_SCENE := "res://scenes/server.tscn"
 
 const MAPS: Dictionary[String, RegionLayouts.Map] = {
 	"world": RegionLayouts.Map.WORLD, "vale": RegionLayouts.Map.VALE, "training": RegionLayouts.Map.TRAINING,
+	"atlas": RegionLayouts.Map.ATLAS,
 }
 const DEFAULT_WORLD := "kul-vadisi"
 const TEST_WORLD := "test-dunyasi"
@@ -175,7 +177,7 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.path = value
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
-	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map != RegionLayouts.Map.TRAINING else "")
+	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map in [RegionLayouts.Map.WORLD, RegionLayouts.Map.VALE] else "")
 	if options.is_test:
 		options.be_test(options.world.is_empty())
 	return options

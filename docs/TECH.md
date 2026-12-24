@@ -88,6 +88,16 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı
   bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir. Zeminin hesabı
   arka planda sürer, oyun ağı işlemeye devam eder; tek karede kurulursa yavaş bilgisayarda bağlantı `net.timeout_s` ile kopar.
+- **Pişmiş zemin** (`Map.ATLAS`, `--map=atlas`): `tools/atlas/ground.py`, atlasın `height`, `biome_share` ve `zone_index` işlevlerini
+  2 m ızgarada çağırıp yolları ve su yatağını zemine işler, `data/world/ground.bin`'i yazar (LFS, 3,5 MB). `GroundGrid` onu okur;
+  `Terrain.height`, `RegionLayout.biome_at` ve `RiskZones.at` ızgara varsa yalnızca ona bakar. Biyom ve bölge her biçimde ve birkaç
+  parça olabilir; koda biçim, dilim ya da yer yazılmaz. `Terrain.flatten`, `raise` ve `dig` burada çalışmaz: düzlük atlasta açılır.
+  Dosya iki tarafta aynı olmalıdır; içindeki mühür (`seal`) testte her işletim sisteminde yeniden hesaplanır. `AtlasLayout.build(açılış)`
+  yerleri `atlas.json`'dan kurar; açılış 1, 2, 3 yalnızca sınırı değiştirir, ağaçlar ve koordinatlar yerinde kalır.
+- Zemin `GroundView`'dadır: bütün dünya 8 m aralıklı seyrek ağla hep çizilir, oyuncunun 180 m çevresi 2 m aralıkla arka planda
+  kurulur. Kurallar ve sık ağ aynı üçgenleri kullanır, ayak çizilen zemine tam basar. Ağaç, kaya ve taşlar `Patches` ile yalnızca
+  çevrede kurulur. Uzaklıklar kaliteye bağlı değildir. Yapılar ve ışıklar hâlâ topluca kurulur; sayıları artınca onlar da
+  `Patches`'e alınmalıdır.
 - Orta ve üstü kalitede `CombatStage`, `RichLook`'u kurar: `LookAir` göğü, güneşi ve sisi, `LookLand` arazi haritalarını (biyom,
   yükseklik, basılmış yer) genel gölgelendirici değişkenlerine yazar; zemin, ot ve malzeme gölgelendiricileri oradan okur. Çevre
   arka planda serpilir, `is_ready()` beklenir. Kalite oyun sürerken değişir, sade kalite eski görünümü geri koyar (V-114).
