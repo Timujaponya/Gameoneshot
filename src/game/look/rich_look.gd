@@ -17,6 +17,8 @@ var air := LookAir.new()
 var _layout: RegionLayout
 var _region: RegionView
 var _land: LookLand
+## Arka planda kurulan; iş bitince _land olur. Bu sürerken kalite değişebilir.
+var _planned: LookLand
 var _grass := LookGrass.new()
 var _haze := FogVolume.new()
 var _haze_paint := ShaderMaterial.new()
@@ -126,6 +128,7 @@ func _drop() -> void:
 		_is_abandoned = true
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+		_planned = null
 		_is_abandoned = false
 	if _land:
 		_land.fold()
@@ -150,7 +153,7 @@ func _start() -> void:
 
 ## Arka planda çalışır; sahneye dokunmaz.
 func _scatter(layout: RegionLayout) -> void:
-	_land = LookLand.plan(layout)
+	_planned = LookLand.plan(layout)
 	var arena := layout.arena
 	var half := arena.half_extent
 	var rim := half + RegionView.RIM - 2.0
@@ -183,6 +186,8 @@ func _scatter(layout: RegionLayout) -> void:
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
+	_land = _planned
+	_planned = null
 	_land.spread(_region)
 	_extras = Node3D.new()
 	add_child(_extras)

@@ -25,7 +25,7 @@
 | Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
 | Arayüz ana revizyonu | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.20, PR 90 |
 | S.3 Üretim derinliği | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.21, PR 93 |
-| Yeni görünüm | Bitti (24 Aralık 2026), beğeni Arda'da | v0.22 |
+| Yeni görünüm | Bitti (24 Aralık 2026), beğeni Arda'da | v0.22, PR 96 |
 
 ## Eski sürümler
 
@@ -69,6 +69,8 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 - Pencere açıkken bölge duyurusu üstüne yazılmıyor; duyuru pencere kapanınca görünür.
 - Ölçüm (RTX 5070 dizüstü, son rötuşlardan önceki sürüm, en ağır yer kasaba): 1080p'de sade 458, orta 249, yüksek 149, en
   yüksek 96 kare/sn; 1440p'de 362, 170, 105, 63.
+- Yağmur ve tipide savaşçıların zeminden ayrılması sade ve yüksek kalitede karşılaştırıldı; yağmurda uzaktaki iskelet
+  yüksekte hâlâ daha soluk, koyu renkliler daha belirgin.
 - Bilinen eksik: 1920×1080'de yüksek ve en yüksekte ekranın sağ kenarında 1 piksellik koyu çizgi var (motorun SSAO'su;
   tam çözünürlüklü SSAO da düzeltmedi). Kapanışta Godot sızıntı satırları yazar, oyunu etkilemez.
 - Denenmedi: RTX 5070 dışında ekran kartı; hareket hâlinde titreme.
