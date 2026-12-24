@@ -1,8 +1,7 @@
 class_name RegionView
 extends Node3D
-## Bölgenin görünümü: arazi, ağaç, kaya, yapı, ruh taşı. Yer ve ölçü kurallardan gelir.
+## Bölgenin görünümü: zemin (GroundView), ağaç, kaya, yapı, ruh taşı. Yer ve ölçü kurallardan gelir.
 
-const STEP := 2.0
 ## Sınırın dışında görünen yamacın eni.
 const RIM := 24.0
 const ROCK := preload("res://assets/models/prop_rock.glb")
@@ -24,26 +23,6 @@ const GROUNDS: Dictionary[String, Array] = {
 	"mountain": [preload("res://assets/textures/tex_ground_snow_albedo.png"), Color(0.374, 0.403, 0.422)],
 	"volcanic": [preload("res://assets/textures/tex_ground_volcanic_albedo.png"), Color(0.229, 0.206, 0.202)],
 }
-const GROUND_SHADER := """shader_type spatial;
-render_mode specular_disabled;
-uniform sampler2D maps[5] : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tones[5] : source_color;
-varying vec4 share;
-void vertex() { share = CUSTOM0; }
-void fragment() {
-	float parts[5] = float[](max(0.0, 1.0 - dot(share, vec4(1.0))), share.r, share.g, share.b, share.a);
-	vec2 dx = dFdx(UV);
-	vec2 dy = dFdy(UV);
-	vec3 grain = vec3(0.0);
-	for (int i = 0; i < 5; i++) {
-		if (parts[i] > 0.004) { grain += parts[i] * textureGrad(maps[i], UV, dx, dy).rgb / tones[i]; }
-	}
-	vec3 dark = COLOR.rgb;
-	ALBEDO = mix(dark / 12.92, pow((dark + 0.055) / 1.055, vec3(2.4)), step(0.04045, dark)) * grain;
-	ROUGHNESS = 0.95;
-}"""
-const BLEND: Array[Vector2] = [Vector2(-7, -7), Vector2(7, -7), Vector2(-7, 7), Vector2(7, 7)]
-const GROUND_SIZE := 4.0
 ## Pivotu çarpışma kutusunun merkezinde olan modeller ve hangi kutu ölçüsü için yapıldıkları.
 const MODELS: Dictionary[String, Array] = {
 	"house": [preload("res://assets/models/prop_house_vale.glb"), Vector3(5, 3.4, 4)],
@@ -111,7 +90,7 @@ const LIGHTS: Dictionary[String, Array] = {
 
 const COLORS: Dictionary[String, Color] = {"stone": Color(0.25, 0.26, 0.26), "wood": Color(0.2, 0.15, 0.11)}
 
-## Ağaç ve kayalar bu genişlikte parçalar hâlinde topluca çizilir; uzak parça hiç çizilmez.
+## Ağaç ve kayalar bu genişlikte kareler hâlinde topluca çizilir; yalnızca oyuncunun çevresindeki kareler kurulur.
 const CHUNK := 48.0
 const FAR := 130.0
 ## Biyomun zemin, ağaç gövdesi, taç ve kaya rengi (B20 Palet: soğuk gölge, yosun, kömür, pas; kar yalnız dağda).
@@ -124,24 +103,27 @@ const BIOMES: Dictionary[String, Array] = {
 }
 const ZONE_COLORS := Hud.RISK_COLORS
 
-## Arazinin kuşbakışı resmi, nokta başına STEP metre; kenarı map_across metredir.
-var map_image: Image
-var map_across := 0.0
-## Zengin görünümün arazi haritaları (LookLand): zemin payları ve ağın yükseklikleri, nokta başına STEP metre.
-var share_image: Image
-var height_image: Image
+## Arazinin kuşbakışı resmi; kenarı map_across metredir.
+var map_image: Image:
+	get:
+		return _ground.picture if _ground else null
+var map_across: float:
+	get:
+		return _ground.picture_across if _ground else 0.0
 
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _layout: RegionLayout
 var _drawn_works: Dictionary[int, bool] = {}
 ## Oda sırası -> yatağındaki bitkilerin kökü.
 var _beds: Dictionary[int, Node3D] = {}
-## [parça karesi, "rock" ya da "tree", biyom] -> dönüşümler.
-var _crowds: Dictionary[Array, Array] = {}
-## Zeminin hesabı; bitip ağa dökülünce -1.
-var _ground_task := -1
-var _ground_tool: SurfaceTool
-var _is_abandoned := false
+## Kare -> {[ "rock" ya da "tree", biyom]: dönüşümler}.
+var _crowds: Dictionary[Vector2i, Dictionary] = {}
+var _woods: Patches
+var _ground: GroundView
+var _is_laid := true
+var _is_followed := false
+
+static var _crowd_meshes: Dictionary[Array, Mesh] = {}
 
 
 ## is_waiting false ise zemin arka planda hesaplanır; is_ready() doğru dönene dek görünüm gizlidir.
@@ -149,9 +131,10 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	_layout = layout
 	if layout.arena.terrain:
 		visible = false
-		_ground_task = WorkerThreadPool.add_task(_shape_terrain.bind(layout), true, "zemin")
-		if is_waiting:
-			_lay_terrain()
+		_is_laid = false
+		_ground = GroundView.new()
+		add_child(_ground)
+		_ground.start(layout)
 	for box in layout.arena.boxes:
 		if box.look == "watchtower":
 			continue
@@ -159,13 +142,14 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_add_to_crowd(box)
 		else:
 			_build_box(box)
-	_plant_crowds()
+	_woods = Patches.new(CHUNK, FAR + 24.0, _plant_crowd)
+	add_child(_woods)
 	for room in layout.rooms:
 		_build_room(room)
 	for lair in layout.lairs:
 		_build_lair(lair)
 	var water := WaterViews.new()
-	water.build(layout.ponds)
+	water.build(layout.ponds, layout.streams)
 	add_child(water)
 	show_works()
 	for station in layout.stations:
@@ -180,20 +164,36 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 		else:
 			_add_light(camp.spots[0] + Vector3.UP * 4.0, Color(0.75, 0.25, 0.16), 2.4, 16.0)
 	LookPaint.dress(self, true)
+	if _ground and is_waiting:
+		_ground.finish()
+		is_ready()
 
 
 ## Arka plandaki hesap bittiyse zemini yerine koyar. Kurulum sürüyorsa false.
 func is_ready() -> bool:
-	if _ground_task >= 0 and WorkerThreadPool.is_task_completed(_ground_task):
-		_lay_terrain()
-	return _ground_task < 0
+	if not _is_laid and _ground.is_ready():
+		_is_laid = true
+		visible = true
+	return _is_laid
 
 
-func _exit_tree() -> void:
-	if _ground_task >= 0:
-		_is_abandoned = true
-		WorkerThreadPool.wait_for_task_completion(_ground_task)
-		_ground_task = -1
+## Oyuncunun çevresini kurar; her karede çağrılır. İlk çağrıda (dünyaya giriş) çevrenin tamamı beklenir.
+func follow(at: Vector3) -> void:
+	if not _is_laid or _layout.arena.is_in_room(at):
+		return
+	var is_whole := not _is_followed
+	_is_followed = true
+	if _ground:
+		_ground.follow(at, is_whole)
+	_woods.follow(at, is_whole)
+
+
+func share_image() -> Image:
+	return _ground.share_image()
+
+
+func height_image() -> Image:
+	return _ground.height_image()
 
 
 ## Dünya olayıyla yükselen ortak yapılar; her biri bir kez çizilir.
@@ -332,36 +332,42 @@ func _add_merchant(holder: Node3D, ground: float, is_master: bool) -> void:
 func _add_to_crowd(box: CombatArena.Box) -> void:
 	var at := Transform3D(Basis(Vector3.UP, box.yaw), box.center)
 	var size := box.size if box.look == "rock" else Vector3.ONE * box.size.y / TREE_HEIGHT
-	var chunk := Vector2i(floori(box.center.x / CHUNK), floori(box.center.z / CHUNK))
-	_crowds.get_or_add([chunk, box.look, _layout.biome_at(box.center)], []).append(at.scaled_local(size))
+	var cell: Dictionary = _crowds.get_or_add(Patches.cell_of(box.center, CHUNK), {})
+	cell.get_or_add([box.look, _layout.biome_at(box.center)], []).append(at.scaled_local(size))
 
 
-func _plant_crowds() -> void:
-	var meshes: Dictionary[Array, Mesh] = {}
-	for key: Array in _crowds:
-		var kind := [key[1], key[2]]
-		if not meshes.has(kind):
-			meshes[kind] = _crowd_mesh(key[1], key[2])
-		var places: Array = _crowds[key]
+func _plant_crowd(cell: Vector2i) -> Node3D:
+	return crowd_of(_crowds.get(cell, {}), CHUNK, cell, FAR, true)
+
+
+## Karedeki kalabalıklar; kinds: {[ne, biyom]: dönüşümler}. far metreden uzağı çizilmez. Boşsa null.
+static func crowd_of(kinds: Dictionary, size: float, cell: Vector2i, far: float, has_shadow: bool) -> Node3D:
+	if kinds.is_empty():
+		return null
+	var root := Node3D.new()
+	root.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5) * size
+	for kind: Array in kinds:
+		var places: Array = kinds[kind]
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = meshes[kind]
+		many.mesh = _crowd_mesh(kind[0], kind[1])
 		many.instance_count = places.size()
-		var center := Vector3((key[0].x + 0.5) * CHUNK, 0, (key[0].y + 0.5) * CHUNK)
 		for i in places.size():
-			var place: Transform3D = places[i]
-			place.origin -= center
-			many.set_instance_transform(i, place)
+			many.set_instance_transform(i, (places[i] as Transform3D).translated(-root.position))
 		var view := MultiMeshInstance3D.new()
 		view.multimesh = many
-		view.position = center
-		view.visibility_range_end = FAR
-		add_child(view)
-	_crowds.clear()
+		view.visibility_range_end = far
+		if not has_shadow:
+			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(view)
+	LookPaint.dress(root)
+	return root
 
 
 ## Modelin biyom renklerindeki kopyası.
 static func _crowd_mesh(look: String, biome: String) -> Mesh:
+	if _crowd_meshes.has([look, biome]):
+		return _crowd_meshes[[look, biome]]
 	var colors := BIOMES[biome]
 	var model: Node3D = (ROCK if look == "rock" else TREES[biome]).instantiate()
 	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
@@ -377,6 +383,7 @@ static func _crowd_mesh(look: String, biome: String) -> Mesh:
 		elif shared.resource_name == "mat_bark":
 			color = colors[1]
 		mesh.surface_set_material(i, ModelPaint.painted(shared, color))
+	_crowd_meshes[[look, biome]] = mesh
 	return mesh
 
 
@@ -407,94 +414,13 @@ func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:
 	_add_light(center + Vector3.UP * 1.6, Color(0.5, 0.65, 0.3), 1.2, 8.0)
 
 
-## Dünyanın zemini saniyeler sürer; bu yüzden ayrı iş parçacığında çalışır ve sahneye dokunmaz.
-func _shape_terrain(layout: RegionLayout) -> void:
-	var terrain := layout.arena.terrain
-	var edge := layout.arena.half_extent + RIM
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA8_UNORM)
-	var count := int(edge * 2.0 / STEP) + 1
-	var picture := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
-	var shares := Image.create_empty(count, count, false, Image.FORMAT_RGBA8)
-	var heights := Image.create_empty(count, count, false, Image.FORMAT_RF)
-	for iz in count:
-		if _is_abandoned:
-			return
-		for ix in count:
-			var x := -edge + ix * STEP
-			var z := -edge + iz * STEP
-			var outside := maxf(absf(x), absf(z)) - layout.arena.half_extent
-			var y := shown_height(layout.arena, x, z)
-			var tint := _ground_color(x, z).lerp(Color(0.23, 0.21, 0.18), 0.35 * clampf(y * 0.18 + 0.4, 0.0, 1.0))
-			if outside > 0.0:
-				tint = Color(0.16, 0.17, 0.17)
-			for place in layout.places:
-				if absf(x - place.position.x) > place.radius or absf(z - place.position.z) > place.radius:
-					continue
-				var distance := Vector2(x - place.position.x, z - place.position.z).length()
-				tint = tint.lerp(Color(0.25, 0.22, 0.18), 0.6 * (1.0 - smoothstep(place.radius * 0.5, place.radius, distance)))
-			# Yamacın kuzeybatıya bakan yüzü açık, ötekisi koyudur.
-			var slope := y - terrain.height(x - STEP, z - STEP)
-			picture.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
-			tool.set_color(tint)
-			var share := _ground_share(x, z)
-			shares.set_pixel(ix, iz, share)
-			heights.set_pixel(ix, iz, Color(y, 0, 0))
-			tool.set_custom(0, share)
-			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
-			tool.add_vertex(Vector3(x, y, z))
-	for iz in count - 1:
-		for ix in count - 1:
-			var corner := iz * count + ix
-			for index: int in [corner, corner + 1, corner + count, corner + 1, corner + count + 1, corner + count]:
-				tool.add_index(index)
-	tool.generate_normals()
-	map_image = picture
-	share_image = shares
-	height_image = heights
-	map_across = count * STEP
-	_ground_tool = tool
-
-
-func _lay_terrain() -> void:
-	WorkerThreadPool.wait_for_task_completion(_ground_task)
-	_ground_task = -1
-	var ground := MeshInstance3D.new()
-	ground.mesh = _ground_tool.commit()
-	_ground_tool = null
-	var material := ShaderMaterial.new()
-	material.shader = Shader.new()
-	material.shader.code = GROUND_SHADER
-	material.set_shader_parameter("maps", GROUNDS.values().map(func(one: Array) -> Texture2D: return one[0]))
-	material.set_shader_parameter("tones", PackedColorArray(GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
-	ground.material_override = material
-	add_child(ground)
-	LookPaint.dress_ground(ground)
-	visible = true
-
-
 ## Görünen zeminin yüksekliği: yürünemeyen sınır, dünyayı çeviren yamaç olarak görünür.
 static func shown_height(arena: CombatArena, x: float, z: float) -> float:
-	return arena.terrain.height(x, z) + maxf(0.0, maxf(absf(x), absf(z)) - arena.half_extent) * 1.1
+	return arena.terrain.height(x, z) + rim_rise(arena, x, z)
 
 
-## Zemin dokularının köşedeki payı; GROUNDS'un ilki kalan paydır.
-func _ground_share(x: float, z: float) -> Color:
-	var share := Color(0, 0, 0, 0)
-	for offset: Vector2 in BLEND:
-		var kind := GROUNDS.keys().find(_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y)))
-		if kind > 0:
-			share[kind - 1] += 0.25
-	return share
-
-
-## Biyom sınırında renk yumuşak geçer.
-func _ground_color(x: float, z: float) -> Color:
-	var color := Color(0, 0, 0)
-	for offset: Vector2 in BLEND:
-		color += BIOMES[_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y))][0] * 0.25
-	return color
+static func rim_rise(arena: CombatArena, x: float, z: float) -> float:
+	return maxf(0.0, maxf(absf(x), absf(z)) - arena.half_extent) * 1.1
 
 
 ## Inner Domain odası: boşlukta yüzen taş bir ada (B7).

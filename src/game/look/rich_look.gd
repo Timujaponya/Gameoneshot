@@ -9,6 +9,7 @@ const CROWD_CHUNK := 28.0
 ## Alandan çıkılamayan yamaçta duran ağaçlar: dünya boşluğa değil ormana bakar. Metrekareye düşen sayı.
 const BACKDROP := 0.035
 const PEBBLES := 0.1
+const PEBBLE_FAR := 34.0
 const LAMP_GROUP := &"look_lamp"
 
 var quality := 0
@@ -29,8 +30,10 @@ var _fires: Dictionary[OmniLight3D, float] = {}
 var _time := 0.0
 var _drift := Vector3.ZERO
 var _task := -1
-## [ağaç ya da taş, biyom] -> dönüşümler; arka planda dolar.
-var _places: Dictionary[Array, Array] = {}
+## Sınırın dışındaki ağaçlar, kare -> {["tree", biyom]: dönüşümler}; arka planda dolar.
+var _rim_trees: Dictionary[Vector2i, Dictionary] = {}
+var _backdrop: Patches
+var _pebbles: Patches
 var _is_abandoned := false
 
 
@@ -93,6 +96,9 @@ func follow(at: Vector3, wind: Vector2, is_inside: bool, delta: float) -> void:
 	if is_inside:
 		return
 	_grass.follow(at)
+	if _land and _pebbles:
+		_pebbles.follow(at)
+		_backdrop.follow(at)
 	_haze.position = at + Vector3.UP * 5.0
 	_drift += Vector3(wind.x, 0, wind.y) * delta * 0.25
 	_haze_paint.set_shader_parameter("drift", _drift)
@@ -105,7 +111,6 @@ func clear_under(building: Building) -> void:
 	for slot in building.pieces:
 		if slot.z == 0:
 			_land.tread(building.origin + Piece.place_of(slot).rotated(Vector3.UP, building.yaw), 2.0)
-	_land.refresh()
 
 
 func _exit_tree() -> void:
@@ -117,6 +122,8 @@ func _process(delta: float) -> void:
 		return
 	if _task >= 0:
 		is_ready()
+	if _land:
+		_land.refresh()
 	_time += delta
 	for lamp in _fires:
 		var seed := lamp.position.x * 3.7
@@ -137,7 +144,9 @@ func _drop() -> void:
 		_extras.queue_free()
 		_extras = null
 	_fires.clear()
-	_places.clear()
+	_backdrop = null
+	_pebbles = null
+	_rim_trees.clear()
 	_region = null
 
 
@@ -172,15 +181,25 @@ func _scatter(layout: RegionLayout) -> void:
 		var biome := layout.biome_at(at)
 		# Bozkırın kenarı seyrektir.
 		if biome != "steppe" or i % 3 == 0:
-			_places.get_or_add(["tree", biome], []).append(place)
-	for i in int(half * half * 4.0 * PEBBLES):
-		if _is_abandoned:
-			return
-		var at := Vector3(dice.randf_range(-half, half), 0, dice.randf_range(-half, half))
-		at.y = arena.base_height(at.x, at.z)
+			_rim_trees.get_or_add(Patches.cell_of(at, CROWD_CHUNK), {}).get_or_add(["tree", biome], []).append(place)
+
+
+## Karedeki taşlar; tohumu karenin yerindendir, geri dönünce aynı yerdedirler.
+func _strew(cell: Vector2i) -> Node3D:
+	var half := _layout.arena.half_extent
+	var kinds := {}
+	var dice := RandomNumberGenerator.new()
+	dice.seed = (cell.x + 512) * 1024 + cell.y + 512
+	for i in int(CROWD_CHUNK * CROWD_CHUNK * PEBBLES):
+		var at := Vector3(cell.x + dice.randf(), 0, cell.y + dice.randf()) * CROWD_CHUNK
 		var size := 0.05 + 0.17 * dice.randf() ** 3.0
-		_places.get_or_add(["rock", layout.biome_at(at)], []).append(
-				Transform3D(Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(size, size * 0.6, size * 0.8)), at))
+		var turn := dice.randf() * TAU
+		if maxf(absf(at.x), absf(at.z)) > half:
+			continue
+		at.y = _layout.arena.base_height(at.x, at.z)
+		kinds.get_or_add(["rock", _layout.biome_at(at)], []).append(
+				Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, size * 0.6, size * 0.8)), at))
+	return RegionView.crowd_of(kinds, CROWD_CHUNK, cell, PEBBLE_FAR, false)
 
 
 func _finish() -> void:
@@ -191,9 +210,11 @@ func _finish() -> void:
 	_land.spread(_region)
 	_extras = Node3D.new()
 	add_child(_extras)
-	for key: Array in _places:
-		_add_crowd(LookPaint.dressed(RegionView._crowd_mesh(key[0], key[1])), _places[key], 34.0 if key[0] == "rock" else RegionView.FAR + 30.0)
-	_places.clear()
+	_backdrop = Patches.new(CROWD_CHUNK, RegionView.FAR + 50.0, func(cell: Vector2i) -> Node3D:
+		return RegionView.crowd_of(_rim_trees.get(cell, {}), CROWD_CHUNK, cell, RegionView.FAR + 30.0, false))
+	_pebbles = Patches.new(CROWD_CHUNK, PEBBLE_FAR + 20.0, _strew)
+	_extras.add_child(_backdrop)
+	_extras.add_child(_pebbles)
 	_light_works()
 	for point in _layout.bind_points:
 		if _layout.stations.any(func(one: RegionLayout.Station) -> bool: return one.kind == "terminal" and one.town == point.name):
@@ -349,24 +370,3 @@ static func _curve(from: float, to: float) -> CurveTexture:
 	var texture := CurveTexture.new()
 	texture.curve = curve
 	return texture
-
-
-## Parça parça kurulur ki kameranın arkasında kalan ve far metreden uzağı çizilmesin; bunlar gölge düşürmez.
-func _add_crowd(mesh: Mesh, places: Array, far: float) -> void:
-	var cells: Dictionary[Vector2i, Array] = {}
-	for place in places:
-		cells.get_or_add(Vector2i(floori(place.origin.x / CROWD_CHUNK), floori(place.origin.z / CROWD_CHUNK)), []).append(place)
-	for cell in cells:
-		var center := Vector3(cell.x + 0.5, 0, cell.y + 0.5) * CROWD_CHUNK
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = mesh
-		many.instance_count = cells[cell].size()
-		for i in many.instance_count:
-			many.set_instance_transform(i, (cells[cell][i] as Transform3D).translated(-center))
-		var view := MultiMeshInstance3D.new()
-		view.multimesh = many
-		view.position = center
-		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		view.visibility_range_end = far
-		_extras.add_child(view)

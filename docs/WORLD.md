@@ -1,6 +1,6 @@
 # Dünya atlası
 
-Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti, oyunda henüz yok:** oyun bugün
+Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda yalnızca zemini var (`--map=atlas`, D.1):** oyun bugün
 `RegionLayouts.world()` içindeki 480 m'lik haritayı kullanır.
 
 ![Dünya haritası](world/map.jpg)
@@ -12,6 +12,7 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasa
 | `tools/atlas/carve.py` | Salon ve geçitten serbest biçimli zindan zemini ve duvarı çıkarır |
 | `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
 | `data/world/atlas.json` | Oyunun okuyacağı sonuç: yer, yol kesiti, yapı kutuları. Elle değiştirilmez |
+| `data/world/ground.bin` | Aynı koşuda pişen zemin (`tools/atlas/ground.py`): yükseklik, biyom payı, risk bölgesi, su, yol. Atlas değişince yeniden kurulur; ayrıntı [TECH.md](TECH.md) Pişmiş zemin |
 
 `+X` doğu, `+Z` güney, birim metre; planlardaki `rot`, `CombatArena.Box.yaw` ile aynı yöndedir (derece).
 
@@ -86,7 +87,7 @@ yinelenir, büyük haritada çizgi çizgi görünür. Kapalı odaların yeri `ha
 Her satır ayrı dal ve PR'dır; sıra değişmez, çünkü her biri öncekine dayanır. Sunucu 32 oyuncu taşıdığı için dünya bir anda değil
 ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atlasın koordinatları açılışlar arasında değişmez.
 
-- [ ] **D.1 Zemin.** `build.py` 2 m ızgarada yükseklik (16 bit), biyom payı ve yol/su izini pişirir; sunucu ve istemci aynı dosyayı
+- [x] **D.1 Zemin.** `build.py` 2 m ızgarada yükseklik (16 bit), biyom payı ve yol/su izini pişirir; sunucu ve istemci aynı dosyayı
   okur, `Terrain.height` ızgaradan ara değer alır. Yol kesiti ve yerleşim düzlükleri zemine işlenir. `RiskZones` bölgeyi açıdan
   değil pişmiş ızgaradan okur. `RegionView` ve `LookLand` parça parça kurulur; görüş uzaklığı her kalitede aynı kalır. Harita `Map.ATLAS` adıyla eskisinin
   yanında durur, `--map` ile denenir. Bitti: iki taraf 10.000 noktada aynı yüksekliği bulur, 2,5 km açılışı 5 saniyeyi geçmez.

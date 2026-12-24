@@ -69,6 +69,12 @@ class Pond:
 	var level := 0.0
 
 
+class Stream:
+	## Akarsu; points su yüzünün orta çizgisidir. Sığdır, her yerinden yürünür.
+	var points: PackedVector3Array = []
+	var width := 0.0
+
+
 class Station:
 	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı),
 	## "rift" (B18 kapalı zindanın kapısı).
@@ -120,6 +126,8 @@ var name := ""
 var arena: CombatArena
 ## RiskZones.slices; boşsa bölgeyi sunucu seçer.
 var slices: PackedInt32Array = []
+## Pişmiş zemin; doluysa biyom ve risk bölgesi ondan okunur, slices ve biomes boştur.
+var ground: GroundGrid
 ## Biyomların tohum noktaları: her yer en yakın noktanın biyomundadır (B17 Biyomlar).
 var biomes: Array[Biome] = []
 ## İlki yerleşimdir; yeni oyuncu ona bağlı başlar.
@@ -129,6 +137,7 @@ var camps: Array[Camp] = []
 var places: Array[Place] = []
 var sites: Array[Site] = []
 var ponds: Array[Pond] = []
+var streams: Array[Stream] = []
 var stations: Array[Station] = []
 var posts: Array[Post] = []
 var lairs: Array[Lair] = []
@@ -142,6 +151,11 @@ func slices_or(zone: String) -> PackedInt32Array:
 	return slices if not slices.is_empty() else PackedInt32Array([RiskZones.KEYS.find(zone)])
 
 
+## Dört risk bölgesinin dördü de var mı.
+func has_every_zone() -> bool:
+	return ground != null or slices.size() >= 4
+
+
 func add_biome(kind: String, x: float, z: float) -> void:
 	var biome := Biome.new()
 	biome.kind = kind
@@ -150,6 +164,8 @@ func add_biome(kind: String, x: float, z: float) -> void:
 
 
 func biome_at(at: Vector3) -> String:
+	if ground:
+		return ground.biome_at(at)
 	var best := "forest"
 	var best_distance := INF
 	for biome in biomes:

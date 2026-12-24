@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Dünya atlasını kurar: yolları bulur, kuralları denetler, data/world/atlas.json ile docs/world/ çizimlerini yazar.
+"""Dünya atlasını kurar: yolları bulur, kuralları denetler, data/world/ içine
+atlas.json ile ground.bin'i (zemin, ground.py) ve out/atlas.html'i yazar.
 Kullanım: python3 tools/atlas/build.py [--check]   (numpy ve Pillow ister)"""
 import heapq, json, math, sys
 from pathlib import Path
@@ -136,7 +137,7 @@ SEAT = {k: float(land(s["x"], s["z"])) for k, s in S.items()}     # yerin ortas�
 def height(x, z):
     h = land(x, z)
     for s in S.values():
-        if s["kind"] not in ("nature", "lookout", "lake", "camp"):
+        if s["kind"] not in ("nature", "lookout", "camp"):
             far = np.hypot(x - s["x"], z - s["z"]) - s["r"]
             h = np.where(far < 24, SEAT[s["id"]] + (h - SEAT[s["id"]]) * smooth(0, 24, far), h)
         if s["kind"] == "lake":
@@ -194,16 +195,10 @@ def lay_roads():
         for _ in range(3):
             line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
         length = float(np.hypot(*np.diff(line, axis=0).T).sum())
-        # Yol zemini tesviye edilir: eğimi sınırı geçmeyen, araziye en yakın kesit. cut: en derin yarma ya da dolgu.
-        hs = height(line[:, 0], line[:, 1])
-        along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-        reach = GRADE[grade] * np.abs(along[:, None] - along[None])
-        level = ((hs[None] + reach).min(1) + (hs[None] - reach).max(1)) / 2
-        cut = float(np.abs(level - hs).max())
         near = to_line(line[:, 0], line[:, 1], STREAM["Ağca Çayı"][1])[0]
         wet = [i for i in range(1, len(line) - 1) if near[i] < 7 and near[i] <= near[i - 1] and near[i] < near[i + 1]]
-        out.append({"class": grade, "from": a, "to": b, "length": round(length), "grade": GRADE[grade], "cut": round(cut, 1),
-                    "stage": max(S[a]["stage"], S[b]["stage"]), "points": [[round(float(x), 1), round(float(z), 1), round(float(y), 1)] for (x, z), y in zip(line, level)],
+        out.append({"class": grade, "from": a, "to": b, "length": round(length), "grade": GRADE[grade],
+                    "stage": max(S[a]["stage"], S[b]["stage"]), "points": [[round(float(x), 1), round(float(z), 1)] for x, z in line],
                     "crossings": [[round(float(v), 1) for v in line[i]] for i in wet]})
     return out
 
@@ -298,7 +293,9 @@ def check(roads):
 
 
 if __name__ == "__main__":
+    import ground
     roads = lay_roads()
+    head, blocks = ground.bake(roads)
     dens, mix = check(roads)
     import plans, draw
     drawn = plans.all_plans(lambda x, z: biome_share(np.array(float(x)), np.array(float(z))))
@@ -318,6 +315,7 @@ if __name__ == "__main__":
     print("denetim temiz:", len(S), "yer,", len(roads), "yol,", len(drawn), "plan")
     if "--check" not in sys.argv:
         atlas = {"_not": "tools/atlas/build.py üretir; elle değiştirme.", "half": HALF, "paint": {"cell": PAINT, "biome": BIOME_MAP.split(), "risk": RISK_MAP.split(), "biome_key": BIOME_KEY, "risk_key": RISK_KEY}, "hills": HILLS,
-                 "streams": [{"name": n, "width": w, "points": [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(l), 2)] for p, l in zip(line, lv)]} for n, (w, line, lv) in STREAM.items()],
+                 "streams": [{"name": n, "width": w, "water": n in ground.WATER, "points": [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(l) - ground.WATER_DROP, 2)] for p, l in zip(line, lv)]} for n, (w, line, lv) in STREAM.items()],
                  "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "mix": mix, "plans": [p.d for p in drawn]}
         draw.write(ROOT, atlas)
+        ground.write(ROOT / "data/world/ground.bin", head, blocks)

@@ -92,6 +92,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
 | Dört risk bölgesi | B17 Risk bölgeleri | 5 | ✅ |
+| Yeni 2,5 km haritanın zemini | B17 Harita iskeleti, Biyomlar | S.4 D.1 | 🟨 arazi, yol, su; `--map=atlas` ile denenir; yapı ve yaratık yok |
 | Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ✅ |
 | Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |
 | Mini harita, bölge şeridi | B19 Arayüz dili | 5, S.1 | ✅ parti ve lonca üyeleri, V-104 |

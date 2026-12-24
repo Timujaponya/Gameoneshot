@@ -32,6 +32,7 @@ Yeni satır bu tabloya eklenir (sıradaki numara, arşiv dâhil en büyüğün b
 | V-116 | Köy, ortak alan ve bağlı oldukları otorite | B17 yalnızca şehir, kasaba, karakol sayar; 12.3 sınırları AÇIK (ÖNERİ) | Köyde ve ortak alanda terminal, banka ve lonca kâtibi yoktur; yalnızca yeşil, sarı ve (avcı konağı) kırmızıdadır. Yeşilin hepsi Akçapınar Tahtı'na (doğudaki Yelköy Bozkır Divanı'na), Külkapı ile Sınırköy Vadi Meclisi'ne, sarının kalanı ve karakollar Bozkır Divanı'na bağlanır | `docs/WORLD.md` |
 | V-117 | Inner Domain'in büyümesi | B7 kapsamı AÇIK bırakır (ÖNERİ) | Genel seviye 20'de 24 m, 40'ta 32 m olur; anı duvarı, konuk çemberi ve özün heykeli eklenir. Depo, yatak ve üretim hızı değişmez, güç vermez | `tools/atlas/plans.py` domains |
 | V-118 | Risk bölgelerinin biçimi | B17 Harita iskeleti merkezden dışa dilim önerir (ÖNERİ) | Arda'nın isteğiyle (24 Aralık 2026) dilim yerine kıvrımlı, birden çok parçalı, biyomdan bağımsız risk bölgeleri. İç içe halka da değildir; dört risk ortada birbirine yaklaşır, çatışma hatları korunur. Oyunda D.4'e kadar V-43 geçerlidir | `docs/WORLD.md`, `tools/atlas/sites.py` RISK_MAP |
+| V-119 | Pişmiş zeminin ölçüleri | Çayın geçilmesi, yol kesiti ve su belgede yok (ÖNERİ) | Yol eni taş 6, toprak 4,5, patika 2 m. Köprü modeli gelene dek yol çayı 35 cm derinlikte sığ geçitle aşar; çay her yerinden yürünür. Yeni harita denemedir: varsayılan değildir, adı verilmedikçe kaydedilmez, yapı ve yaratık içermez | `tools/atlas/ground.py`, `atlas_layout.gd` |
 
 ## Arşivdeki varsayımlar (V-01 – V-92)
 

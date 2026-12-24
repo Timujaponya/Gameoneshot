@@ -3,6 +3,7 @@ extends Control
 ## Keşif haritası (10.1, B19 Mini harita). Yalnızca karakterin gördüğü yerler açılır; kuzey yukarıdadır.
 ## Büyük harita yer adlarını ve bölgeleri de yazar, küçük harita yalnızca araziyi, seni, partiyi ve loncanı gösterir.
 
+const ZONE_CELL := 10.0
 const FOG := Color(0.035, 0.04, 0.045)
 const PARTY := Color(0.45, 0.72, 0.85)
 const GUILD := Color(0.78, 0.62, 0.86)
@@ -34,6 +35,8 @@ var across := 100.0
 var _client: MatchClient
 var _terrain: ImageTexture
 var _terrain_across := 0.0
+## Pişmiş zeminin risk bölgeleri: kare başına ZONE_CELL metre.
+var _zones: ImageTexture
 var _fog: ImageTexture
 var _fog_image: Image
 var _sheet_ink: ImageTexture
@@ -55,6 +58,7 @@ func set_up(client: MatchClient, terrain: Image, terrain_across: float) -> void:
 	_terrain_across = terrain_across
 	if is_big:
 		across = client.layout.arena.half_extent * 2.0
+	_zones = _paint_zones() if client.layout.ground else null
 	_fog_image = Image.create_empty(client.chart_side, client.chart_side, false, Image.FORMAT_RGBA8)
 	show_chart()
 
@@ -172,8 +176,22 @@ func _outside(inside: Rect2) -> Array[Rect2]:
 			Rect2(0, inside.end.y, size.x, maxf(0, size.y - inside.end.y)), Rect2(inside.end.x, 0, maxf(0, size.x - inside.end.x), size.y)]
 
 
-## Dilimler hafif renkle; sis altında kalan kısım görünmez.
+func _paint_zones() -> ImageTexture:
+	var half := _client.layout.arena.half_extent
+	var side := roundi(half * 2.0 / ZONE_CELL)
+	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	for z in side:
+		for x in side:
+			var at := Vector3((x + 0.5) * ZONE_CELL - half, 0, (z + 0.5) * ZONE_CELL - half)
+			image.set_pixel(x, z, Color(Hud.RISK_COLORS[_client.layout.ground.zone_at(at)], 0.2))
+	return ImageTexture.create_from_image(image)
+
+
+## Bölgeler hafif renkle; sis altında kalan kısım görünmez.
 func _draw_zones(to_map: Callable, reach: float) -> void:
+	if _zones:
+		draw_texture_rect(_zones, Rect2(to_map.call(Vector3(-1, 0, -1) * _client.layout.arena.half_extent), Vector2.ONE * reach * 2.0), false)
+		return
 	var slices := _client.layout.slices
 	if slices.size() < 2:
 		return

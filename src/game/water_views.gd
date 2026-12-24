@@ -1,11 +1,14 @@
 class_name WaterViews
 extends Node3D
-## Göletlerin su yüzü (B12 balıkçılık). Yatağı arazinin çukurudur; su onun üstünde düz bir disktir.
+## Göletlerin (B12 balıkçılık) ve akarsuyun yüzü. Yatak arazinin çukurudur; gölet düz bir disk, akarsu yatağı izleyen
+## bir şerittir.
 
 const DEEP := Color(0.07, 0.13, 0.14, 0.86)
 
 
-func build(ponds: Array[RegionLayout.Pond]) -> void:
+func build(ponds: Array[RegionLayout.Pond], streams: Array[RegionLayout.Stream]) -> void:
+	for stream in streams:
+		_run(stream)
 	for pond in ponds:
 		var disc := CylinderMesh.new()
 		disc.top_radius = pond.radius
@@ -19,6 +22,27 @@ func build(ponds: Array[RegionLayout.Pond]) -> void:
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		view.position = pond.position
 		add_child(view)
+
+
+## Şeridin kenarı kıyının içine girer; suyun görünen kenarını arazi çizer.
+func _run(stream: RegionLayout.Stream) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	tool.set_tangent(Plane(1, 0, 0, 1))
+	for i in stream.points.size():
+		var way := stream.points[mini(i + 1, stream.points.size() - 1)] - stream.points[maxi(i - 1, 0)]
+		var out := Vector3(-way.z, 0, way.x).normalized() * stream.width * 0.62
+		tool.add_vertex(stream.points[i] - out)
+		tool.add_vertex(stream.points[i] + out)
+		if i > 0:
+			for index: int in [-2, 0, -1, -1, 0, 1]:
+				tool.add_index(i * 2 + index)
+	var view := MeshInstance3D.new()
+	view.mesh = tool.commit()
+	(view.mesh as ArrayMesh).surface_set_material(0, _surface())
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 static func _surface() -> StandardMaterial3D:

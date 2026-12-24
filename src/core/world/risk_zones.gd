@@ -1,7 +1,7 @@
 class_name RiskZones
 extends RefCounted
-## B17 Risk bölgeleri. Bölgeler merkezden dışa uzanan eşit dilimlerdir (B17 Harita iskeleti); tek bölgeli haritada bir
-## dilim vardır. Kayıp ve dost ateşi oranı, olayın geçtiği yerden okunur.
+## B17 Risk bölgeleri. Pişmiş zeminli haritada bölge ızgaradan okunur; ötekilerde merkezden dışa uzanan eşit
+## dilimlerdir (B17 Harita iskeleti), tek bölgeli haritada bir dilim vardır. Kayıp ve dost ateşi oranı, olayın geçtiği yerden okunur.
 
 ## Artan riskle; ağda ve arayüzde bu sıra numarası kullanılır.
 const KEYS: Array[String] = ["green", "yellow", "red", "black"]
@@ -11,12 +11,14 @@ var slices: PackedInt32Array = []
 
 ## Kapalı zindanlar, kapılarının bulunduğu bölgenin kurallarını taşır.
 var _layout: RegionLayout
+var _ground: GroundGrid
 var _friendly_fire: PackedFloat32Array = []
 var _loss: Array[Vector2] = []
 
 
 func _init(balance: Node, zone_slices: PackedInt32Array, layout: RegionLayout = null) -> void:
 	slices = zone_slices
+	_ground = layout.ground if layout else null
 	_layout = layout if layout and not layout.lairs.is_empty() else null
 	for key in KEYS:
 		_friendly_fire.append(balance.num("friendly_fire." + key))
@@ -28,8 +30,12 @@ func at(position: Vector3) -> int:
 		var room := _layout.arena.room_at(position)
 		for lair in _layout.lairs:
 			if lair.room == room:
-				return slice_at(slices, lair.position)
-	return slice_at(slices, position)
+				return _on_ground(lair.position)
+	return _on_ground(position)
+
+
+func _on_ground(position: Vector3) -> int:
+	return _ground.zone_at(position) if _ground else slice_at(slices, position)
 
 
 ## Parti içi hasarın hedefin durduğu yerdeki çarpanı (B4 Dost ateşi).
