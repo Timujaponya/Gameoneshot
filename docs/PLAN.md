@@ -166,7 +166,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım çıktı. Sıra yukarıdan aşağıyadır. K.1 ve K.2, S.2'nin içindedir.
 İLERİ AŞAMA ve Bölüm 23 kapsam dışıdır.
 
-- [ ] S.1 Rahat oynanabilirlik: ses, tuş ve görüntü ayarları ekranı; zorunlu olmayan ilk otuz dakika akışı (B19); ekranda portre ve
+- [x] S.1 Rahat oynanabilirlik: ses, tuş ve görüntü ayarları ekranı; zorunlu olmayan ilk otuz dakika akışı (B19); ekranda portre ve
   seviye, mini haritada lonca üyeleri (B19)
 - [ ] S.2 His ve denge (K.1, K.2): Arda'nın denemesi gerekir. Hız, hasar, zorluk, gelişim hızı, sesler; Windows'ta açılış, iki
   bilgisayar ve gerçek internet, gerçek ekran kartında kare hızı
