@@ -150,6 +150,9 @@ func test_renewed_code_ends_the_old_one() -> void:
 	ada.renew_code()
 	run(5)
 	check_eq(results[0], [int(Secured.RENEWED)], "yenilenmedi")
+	ada.renew_code()
+	run(5)
+	check_eq(results[0][-1], int(Secured.BUSY), "arka arkaya yenileme")
 	var fresh := ada.token
 	ada.close()
 	run(5)

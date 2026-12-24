@@ -6,6 +6,7 @@ extends RefCounted
 ## Bir oyuncudan adım başına işlenen en çok paket; fazlası atılır.
 const PACKETS_PER_TICK := 12
 const EVENT_KEEP_TICKS := 90
+const RENEW_EVERY_S := 10.0
 
 class Session:
 	var fighter_id := 0
@@ -25,6 +26,8 @@ class Session:
 	## Yenilenen ama istemcinin henüz sakladığını bildirmediği anahtar.
 	var fresh_token: PackedByteArray
 	var is_securing := false
+	## Kodunu bundan önce bir daha yenileyemez, saniye.
+	var renew_after := 0.0
 	var packets := 0
 	## Son paketin geldiği an, saniye.
 	var heard_at := 0.0
@@ -313,6 +316,11 @@ func _secure(session: Session, what: int, given: String, token: PackedByteArray)
 				session.is_securing = true
 		NetMessages.Secure.RENEW:
 			if session.fresh_token.is_empty():
+				# Her yenileme diske yazar; arka arkaya istenip sunucu yorulmasın.
+				if _now < session.renew_after:
+					_transport.send(peer, NetCodec.secured(NetMessages.Secured.BUSY), true)
+					return
+				session.renew_after = _now + RENEW_EVERY_S
 				session.fresh_token = accounts.issue_key(session.account)
 				store()
 			_transport.send(peer, NetCodec.secured(NetMessages.Secured.NEW_KEY, session.fresh_token), true)
