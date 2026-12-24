@@ -18,6 +18,16 @@ static func recall(key: String) -> PackedByteArray:
 	return (_read().get(key, "") as String).hex_decode() if key else PackedByteArray()
 
 
+## Bu adreste daha önce görülen sunucunun sertifikası (ServerPin).
+static func known_server(options: LaunchOptions) -> String:
+	return _read().get("sunucu:%s:%d" % [options.address, options.port], "")
+
+
+static func remember_server(options: LaunchOptions, text: String) -> void:
+	if options.profile:
+		_write("sunucu:%s:%d" % [options.address, options.port], text)
+
+
 ## Menüde gösterilen: o yerdeki kişinin son oynadığı karakter.
 static func last_name(slot: int) -> String:
 	return _read().get("ad#%d" % slot, "")
@@ -45,6 +55,7 @@ static func _write(key: String, value: String) -> void:
 		return
 	file.store_string(JSON.stringify(known))
 	file.close()
+	ServerKey.keep_private(PATH + ".yeni")
 	DirAccess.rename_absolute(PATH + ".yeni", PATH)
 
 

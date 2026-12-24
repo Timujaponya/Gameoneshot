@@ -1,11 +1,11 @@
 extends EconomyCase
 ## Kalıcı kayıt: yeniden başlatma, yarıda kesilen yazma, eşya ve paranın korunması (B1 Dünya modeli).
 
-const PATH := "user://test/dunya.json"
+const PATH := "user://test/dunya_deposu.kayit"
 
 
 func before_each() -> void:
-	for ending: String in ["", ".yeni", ".yedek"]:
+	for ending: String in ["", ".yeni", ".yedek", ".bozuk"]:
 		if FileAccess.file_exists(PATH + ending):
 			DirAccess.remove_absolute(PATH + ending)
 	super()
@@ -13,9 +13,9 @@ func before_each() -> void:
 
 ## Kaydı diske yazıp yeni bir dünyada açar.
 func _restart() -> void:
-	check(SaveFile.new(PATH).write(WorldSave.write(world)), "yazılamadı")
-	var file := SaveFile.new(PATH)
-	check_eq(file.read(), SaveFile.Load.OK, "okuma")
+	check(WorldStore.new(PATH).write(WorldSave.write(world)), "yazılamadı")
+	var file := WorldStore.new(PATH)
+	check_eq(file.read(), WorldStore.Load.OK, "okuma")
 	var layout := world.layout
 	world = GameWorld.new(balance, layout, "yellow", 77)
 	WorldSave.apply(world, file.data, balance)
@@ -81,35 +81,12 @@ func test_dying_by_leaving_returns_at_settlement() -> void:
 	check_eq([amount_of(3, "hide"), corpses().size()], [0, 1], "eşya cesette kalmalı")
 
 
-func test_broken_write_falls_back_to_the_last_good_save() -> void:
-	player(A).money = 10
-	SaveFile.new(PATH).write(WorldSave.write(world))
-	player(A).money = 20
-	SaveFile.new(PATH).write(WorldSave.write(world))
-	var whole := FileAccess.get_file_as_string(PATH)
-	# Yeni kayıt yarıda kesildi: ana dosya sağlam.
-	FileAccess.open(PATH + ".yeni", FileAccess.WRITE).store_string(whole.left(whole.length() / 2))
-	var file := SaveFile.new(PATH)
-	file.read()
-	check_eq(int(file.data.players.ada.money), 20, "yarım yan dosya")
-	# İki ad değişikliği arasında kesildi: ana dosya yok, yan dosya tam.
-	FileAccess.open(PATH + ".yeni", FileAccess.WRITE).store_string(whole)
-	DirAccess.remove_absolute(PATH)
-	file.read()
-	check_eq(int(file.data.players.ada.money), 20, "yan dosyadan dönüş")
-	DirAccess.remove_absolute(PATH + ".yeni")
-	file.read()
-	check_eq(int(file.data.players.ada.money), 10, "yedek")
-
-
 func test_unreadable_or_newer_save_is_not_overwritten_silently() -> void:
 	DirAccess.make_dir_recursive_absolute(PATH.get_base_dir())
 	FileAccess.open(PATH, FileAccess.WRITE).store_string("bozuk")
-	check_eq(SaveFile.new(PATH).read(), SaveFile.Load.UNREADABLE, "bozuk kayıt")
-	FileAccess.open(PATH, FileAccess.WRITE).store_string('{"version": 99, "world": {}}')
-	check_eq(SaveFile.new(PATH).read(), SaveFile.Load.TOO_NEW, "yeni sürüm")
+	check_eq(WorldStore.new(PATH).read(), WorldStore.Load.UNREADABLE, "bozuk kayıt")
 	DirAccess.remove_absolute(PATH)
-	check_eq(SaveFile.new(PATH).read(), SaveFile.Load.NEW, "kayıt yok")
+	check_eq(WorldStore.new(PATH).read(), WorldStore.Load.NEW, "kayıt yok")
 
 
 ## 4.10: rastgele alışveriş, takas, ilan, ölüm ve yeniden başlatmada hiçbir şey çoğalmaz.

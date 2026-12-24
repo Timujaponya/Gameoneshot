@@ -1,12 +1,80 @@
 extends TestCase
-## Aynı mantık gerçek UDP üzerinden (127.0.0.1): bağlanma, girdi, kopma.
+## Aynı mantık gerçek UDP ve şifreleme üzerinden (127.0.0.1): bağlanma, girdi, kopma, sunucunun kimliği (V-41).
 
 const PORT := 24999
+const KEYS := "user://test/sunucu"
+
+
+func _key(name: String = "a") -> ServerKey:
+	return ServerKey.open(KEYS.path_join(name))
+
+
+## Taşıyıcıyı bağlanana ya da geri çevrilene dek yürütür; [bağlandı mı, geri çevrildi mi].
+func _knock(host: EnetTransport, pin: ServerPin) -> Array:
+	var transport := PinnedTransport.join("127.0.0.1", PORT, 2.0, pin)
+	var seen := [false, false]
+	transport.peer_joined.connect(func(_peer: int) -> void: seen[0] = true)
+	transport.refused.connect(func() -> void: seen[1] = true)
+	for i in 300:
+		await tree.physics_frame
+		host.poll(0.0)
+		transport.poll(0.0)
+		if seen[0] or seen[1]:
+			break
+	transport.close()
+	return seen
+
+
+func test_server_identity_is_checked() -> void:
+	var mine := _key()
+	check_eq(ServerKey.open(KEYS.path_join("a")).code(), mine.code(), "kimlik kalıcı değil")
+	var host := EnetTransport.host(PORT, 8, 2.0, mine)
+	# İlk bağlanışta öğrenilen sertifika sonra aranır.
+	var pin := ServerPin.new()
+	check_eq(await _knock(host, pin), [true, false], "ilk bağlanış")
+	check_eq(ServerKey.code_of(pin.text), mine.code(), "öğrenilen kimlik")
+	check_eq(await _knock(host, ServerPin.new(pin.text)), [true, false], "bilinen sunucu")
+	var other := _key("b")
+	check_eq(await _knock(host, ServerPin.new("", mine.code())), [true, false], "doğru sunucu kodu")
+	check_eq(await _knock(host, ServerPin.new("", other.code())), [false, true], "yanlış sunucu kodu")
+	check_eq(await _knock(host, ServerPin.new(other.text, mine.code())), [true, false], "yazılan kod eskisinden üstün")
+	# Bilinen sunucunun yerine geçen başka bir sunucu.
+	check_eq(await _knock(host, ServerPin.new(other.text)), [false, true], "yerine geçen sunucu")
+	host.close()
+
+
+func test_wrong_server_codes_are_noticed() -> void:
+	var code := _key().code()
+	check_eq(ServerPin.clean_code(" " + code.to_lower().replace("-", "")), code, "yazım")
+	var options := LaunchOptions.new()
+	options.set_address("10.0.0.5:3000#" + code)
+	check_eq([options.address, options.port, options.server_code, options.is_code_wrong], ["10.0.0.5", 3000, code, false], "adres")
+	options.set_address("10.0.0.5#" + code.left(20))
+	check(options.is_code_wrong, "eksik kod")
+	for junk: String in ["", "-----BEGIN CERTIFICATE-----", "çöp", "AAA", "A===", "-----x\n@@@@\n-----y"]:
+		check_eq(ServerKey.code_of(junk), "", "bozuk sertifika")
+
+
+func test_one_address_cannot_take_every_seat() -> void:
+	var mine := _key()
+	var host := EnetTransport.host(PORT, 8, 2.0, mine, 2)
+	var left := [0]
+	host.peer_left.connect(func(_peer: int) -> void: left[0] += 1)
+	var links: Array[PinnedTransport] = []
+	for i in 3:
+		links.append(PinnedTransport.join("127.0.0.1", PORT, 2.0, ServerPin.new(mine.text)))
+	for i in 150:
+		await tree.physics_frame
+		host.poll(0.0)
+		for link in links:
+			link.poll(0.0)
+	check_eq(left[0], 1, "fazla bağlantı")
+	host.close()
 
 
 func test_two_clients_over_udp() -> void:
 	var balance := tree.root.get_node("Balance")
-	var host := EnetTransport.host(PORT, 4, 2.0)
+	var host := EnetTransport.host(PORT, 8, 2.0, _key())
 	check(host != null, "sunucu %d kapısını açamadı" % PORT)
 	if host == null:
 		return
@@ -14,7 +82,7 @@ func test_two_clients_over_udp() -> void:
 	var dice := RandomNumberGenerator.new()
 	var clients: Array[MatchClient] = []
 	for i in 2:
-		clients.append(MatchClient.new(EnetTransport.join("127.0.0.1", PORT, 2.0), balance))
+		clients.append(MatchClient.new(PinnedTransport.join("127.0.0.1", PORT, 2.0, ServerPin.new()), balance))
 		clients[i].character_needed.connect(func(_problem: int) -> void: clients[i].create(CharacterSheet.random(balance, dice)))
 	var step := func(amount: int, move: Vector2) -> void:
 		for i in amount:

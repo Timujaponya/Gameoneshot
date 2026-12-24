@@ -9,7 +9,7 @@ Karar tarihi: 23 Aralık 2026. Bu seçim proje boyunca değişmez.
 | Çizim | Forward+ (Vulkan / Direct3D 12) |
 | Fizik | Jolt, 60 Hz sabit adım |
 | Ağ | Godot'nun ENet (UDP) katmanı, yetkili sunucu |
-| Kalıcı veri | Sunucuda sürüm numaralı JSON dosyası, geçici dosyaya yazıp yeniden adlandırma |
+| Kalıcı veri | Sunucuda sürüm numaralı satır günlüğü (`WorldStore`), satırlar JSON; dış bağımlılık yok |
 | Test | Depodaki küçük çalıştırıcı (`tests/run_tests.gd`), dış bağımlılık yok |
 | CI | GitHub Actions, Linux ve Windows |
 
@@ -98,10 +98,18 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Çantaya dokunan her iş `Inventory.copy()` üzerinde denenir, bütünü olursa `become()` ile yerine geçer. Yarım kalan iş
   olmaz; eşya ve para bu yüzden çoğalmaz.
 - `WorldPlayer` oyuncunun kalıcı yanıdır; ayrılınca `GameWorld.away` içinde bekler, dönünce aynı nesneyle sürer.
-- `WorldSave` dünyayı sürüm numaralı sözlüğe çevirir, `SaveFile` yazar: önce `.yeni`, eski kayıt `.yedek`, sonra
-  yeniden adlandırma. Kayıt alanı değişince `WorldSave` sürümü artar.
-- Kayıt yeri `user://dunyalar/<ad>.json` (Windows'ta `%APPDATA%\Godot\app_userdata\Gameoneshot`). İstemcinin karakter
-  anahtarı aynı klasörde `kimlik.json`'dadır.
+- `WorldSave` dünyayı düz sözlüğe çevirir, `WorldStore` diske yazar. Kayıt alanı değişince `WorldStore.VERSION` artar.
+- **Veritabanı (`WorldStore`):** kayıt satırlara bölünür (her oyuncu, hesap ve sistem bir satır). Bir işlem yalnızca değişen
+  satırları dosyanın sonuna tek parça, özetleri bir öncekine zincirli olarak ekler; yarım kalan son işlem açılışta atılır.
+  Ortası bozuk dosya sessizce geri alınmaz: sunucu açılmaz, `--repair` sağlam kısmı açar. Dosya şişince baştan yazılır, eskisi
+  `.yedek` kalır. Dosyayı aynı anda tek sunucu yazar; ikincisi fark edilir ve kaydı durur.
+- Yazma arka planda yapılır; metne çevirme sunucu adımındadır, çünkü dünya o sırada değişmemelidir. Yeni karakter, parola ve anahtar
+  değişikliği ise istemciye haber gitmeden diske iner.
+- **Neden SQLite değil:** Godot'da yerleşik değildir; her platform için derlenmiş yerel kitaplık ister, bu da "dış bağımlılık yok"
+  seçimini bozar. Tek yazar ve sorgusuz erişim için satır günlüğü yeterlidir. Dünya dışından sorgu gerekirse (site, istatistik)
+  `WorldStore`'un arkasına gerçek bir veritabanı konur; dışarıya açık yüzü `read`, `write`, `begin`, `finish`'tir.
+- Kayıt yeri `user://dunyalar/<ad>.kayit` (Windows'ta `%APPDATA%\Godot\app_userdata\Gameoneshot`). Sürüm 23 ve öncesinin
+  `<ad>.json` dosyası ilk açılışta içeri alınır ve olduğu gibi bırakılır. İstemcinin karakter anahtarı `kimlik.json`'dadır.
 - Karaktersiz hesap: `HELLO` → `NEWCOMER` → istemci `CREATE` (anahtar, ad, görünüş) → `WELCOME`. Anahtarı istemci üretir ve yollamadan
   saklar. Ad ve görünüş `CharacterSheet`, benzersizlik `Census`'tedir; herkesin adı `PEOPLE` paketiyle gider, paneller `People`'dan okur.
 - `traits` seçenekleri sırayla kaydedilir: yenisini sona ekle, var olanı silme.
@@ -145,12 +153,18 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - **Grup (`PARTY`):** üyelerin son bilinen yerleri yarım saniyede bir gider. Menzil dışındakinin gerçek yeri pakete girmez.
 - Yanan kamp ateşi 140 m'den gider; kişisel harita (`CHART`) bağlanınca bütün, sonra yalnızca değişen kareleriyle gider.
 - İş yeri içeriği (`STALL`), takas (`TRADE`) ve haberler (`NOTES`) yalnızca ilgilisine, güvenilir paketle gider.
-- Parola ve şifreleme yoktur, karakter anahtarı açık gider; tanımadığın ağlara açık sunucu için uygun değildir.
+- **Şifreleme:** bütün trafik ENet'in DTLS'iyle gider. Sunucu ilk açılışta kendinden imzalı bir sertifika üretir
+  (`user://sunucu`, `ServerKey`). İstemci (`PinnedTransport`) tanımadığı sunucudan önce sertifikasını ister (`WHO`), sonra yalnızca o
+  sertifikanın sahibine yeniden bağlanır; anahtar ve parola ancak bu ikinci bağlantıdan gider. Sertifika sonraki girişler için saklanır.
+  Adres `adres#sunucu-kodu` yazılırsa ilk bağlanış da sınanır. Kodsuz ilk bağlanışta araya giren biri fark edilmez.
+- **Giriş (`Accounts`, V-41):** hesap adı ilk anahtarın özetidir ve değişmez. Ek anahtar, parola (PBKDF2, 600.000 tur, ayrı iş
+  parçacığında) ve geçersiz kılınanlar kayıttaki `accounts` bölümündedir. `Throttle` yanlış denemeyi ad ve adres başına bekletir.
+- Kendini tanıtmayan bağlantı 10 saniyede kesilir, bir adresten en çok 8 bağlantı kabul edilir.
 
 ## Bilinen sınırlar
 
 - Bu mimari prototip ölçeğindedir: tek sunucu süreci. Binlerce oyunculu ortak dünya ayrı bir ölçekleme işidir.
-- JSON kayıt küçük dünya için yeterlidir; büyürse veritabanı gerekir. Kayıt tek bir arayüzün arkasında tutulur.
+- Kaydın diske inişi işletim sisteminin tamponuna bağlıdır (Godot `fsync` vermez): elektrik kesilirse son saniyeler yitebilir.
 - Bulut ortamında ekran kartı yoktur. Görüntü yazılımsal Vulkan ile alınır; gerçek kare hızı orada ölçülemez.
 
 ## CI ve kota

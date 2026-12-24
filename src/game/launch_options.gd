@@ -3,11 +3,14 @@ extends RefCounted
 ## Komut satırı seçenekleri ve menüden oyuna taşınan seçimler. "--" işaretinden sonra yazılır:
 ##   --server             ekransız sunucu (motorun --headless seçeneğiyle)
 ##   --host               sunucu kur ve aynı pencerede oyna
-##   --connect=ADRES      sunucuya bağlan
+##   --connect=ADRES      sunucuya bağlan; ADRES#SUNUCU-KODU yazılırsa ilk bağlanışta da yalnızca o sunucuya
+##   --password=...       sunucunun parolası: kurarken koyar, bağlanırken yollar. Süreç listesinde görünür; ortak
+##                        bilgisayarda yerine GAMEONESHOT_PAROLA ortam değişkenini kullan
 ##   --port=24555  --party (herkes aynı partide)
 ##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
 ##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
+##   --repair             ortası bozulmuş dünya kaydını, bozulmadan önceki son sağlam hâliyle açar
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --weather=storm      havayı sabitler (clear, overcast, fog, rain, storm, dust, ash); --season=winter takvimi o mevsime alır.
 ##                        Deneme içindir; --season kayıtlı dünyada kalıcıdır
@@ -39,6 +42,10 @@ var is_server := false
 var is_host := false
 var address := ""
 var port := 0
+## Adresle birlikte yazılan sunucu kodu (ServerKey.code) ya da boş. is_code_wrong: yazılmış ama okunamıyor.
+var server_code := ""
+var is_code_wrong := false
+var server_password := ""
 var zone := "yellow"
 var map := RegionLayouts.Map.WORLD
 var same_party := false
@@ -52,6 +59,7 @@ var jitter_ms := 0.0
 var loss_percent := 0.0
 ## Boşsa dünya kaydedilmez.
 var world := ""
+var is_repairing := false
 ## Boşsa karakter hatırlanmaz; her bağlantı yeni oyuncudur.
 var profile := ""
 ## Aynı bilgisayardaki kaçıncı kişi, 1'den başlar.
@@ -72,6 +80,7 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 	var options := LaunchOptions.new()
 	options.port = default_port
 	options.profile = DEFAULT_PROFILE
+	options.server_password = OS.get_environment("GAMEONESHOT_PAROLA")
 	var world_name: Variant = null
 	for arg in args:
 		var value := arg.get_slice("=", 1) if arg.contains("=") else ""
@@ -84,6 +93,8 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.set_address(value)
 			"--port":
 				options.port = clampi(value.to_int(), 1, 65535)
+			"--password":
+				options.server_password = arg.trim_prefix("--password=")
 			"--zone":
 				if RiskZones.KEYS.has(value):
 					options.zone = value
@@ -108,6 +119,8 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 					push_error("Bilinmeyen olay: %s" % value)
 			"--world":
 				world_name = value.validate_filename()
+			"--repair":
+				options.is_repairing = true
 			"--profile":
 				options.profile = value.validate_filename()
 			"--slot":
@@ -138,12 +151,14 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 
 ## Kayıt dosyasının yolu; dünya kaydedilmiyorsa boş.
 func save_path() -> String:
-	return "user://dunyalar/%s.json" % world if world else ""
+	return "user://dunyalar/%s%s" % [world, WorldStore.ENDING] if world else ""
 
 
-## "adres" ya da "adres:kapı".
+## "adres" ya da "adres:kapı"; ardından "#sunucu kodu" gelebilir.
 func set_address(text: String) -> void:
-	address = text.strip_edges()
+	address = text.get_slice("#", 0).strip_edges()
+	server_code = ServerPin.clean_code(text.get_slice("#", 1)) if text.contains("#") else ""
+	is_code_wrong = text.contains("#") and server_code.is_empty()
 	if address.count(":") == 1:
 		port = clampi(address.get_slice(":", 1).to_int(), 1, 65535)
 		address = address.get_slice(":", 0)

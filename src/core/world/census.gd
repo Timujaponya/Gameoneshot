@@ -15,6 +15,15 @@ static func has_character(world: GameWorld, account: String) -> bool:
 	return player != null and player.sheet != null
 
 
+## Bu adı taşıyan; benzer yazılışlar aynı sayılır. Yoksa null.
+static func named(world: GameWorld, name: String) -> WorldPlayer:
+	var key := CharacterSheet.alike(name)
+	for player in everyone(world):
+		if player.sheet and CharacterSheet.alike(player.sheet.name) == key:
+			return player
+	return null
+
+
 static func refusal(world: GameWorld, account: String, sheet: CharacterSheet, balance: Node) -> CharacterSheet.Refusal:
 	var problem := sheet.problem(balance)
 	if problem != CharacterSheet.Refusal.NONE:

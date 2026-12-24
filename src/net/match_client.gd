@@ -8,6 +8,12 @@ signal joined
 signal rejected(reason: NetMessages.Reject)
 ## Bu hesabın bu dünyada karakteri yok; create() beklenir. problem: son denemenin neden olmadığı.
 signal character_needed(problem: CharacterSheet.Refusal)
+## Ad ve parolayla ya da kodla giriş olmadı; create() ya da yeni bir deneme beklenir.
+signal login_refused(problem: NetMessages.LoginProblem, wait_s: int)
+## Parola ya da kod isteğinin sonucu.
+signal secured(what: NetMessages.Secured)
+## Anahtar değişti; saklanınca keep_token() çağrılmalıdır.
+signal token_given(token: PackedByteArray)
 ## Birinin adı ve görünüşü öğrenildi.
 signal people_changed
 signal disconnected
@@ -51,6 +57,8 @@ var party: int:
 var companions: Array[Parties.Companion] = []
 var _party_tick := -1
 var token: PackedByteArray
+## Sunucunun parolası.
+var server_password := ""
 ## Dünyadaki karakterler, oyuncu numarasıyla.
 var people: Dictionary[int, CharacterSheet] = {}
 var layout: RegionLayout
@@ -143,7 +151,7 @@ func receive(now: float) -> bool:
 		_handle(packet.data)
 	if phase == Phase.CONNECTING and _is_linked and now - _hello_at >= HELLO_REPEAT_S:
 		_hello_at = now
-		_transport.send(NetTransport.SERVER, NetCodec.hello(token), true)
+		_transport.send(NetTransport.SERVER, NetCodec.hello(token, server_password), true)
 	if _latest:
 		_reconcile(_latest, now)
 	return phase == Phase.PLAYING and world.fighters.has(id)
@@ -229,6 +237,27 @@ func log_in(new_token: PackedByteArray) -> void:
 		_hello_at = -INF
 
 
+## Karakterinin adı ve parolasıyla girer.
+func log_in_by_name(name: String, password: String) -> void:
+	if phase == Phase.CREATING:
+		_transport.send(NetTransport.SERVER, NetCodec.login(name, password), true)
+
+
+func set_password(password: String) -> void:
+	_transport.send(NetTransport.SERVER, NetCodec.secure(NetMessages.Secure.PASSWORD, password), true)
+
+
+## Yeni hesap kodu ister; eskisi ve öteki bilgisayarlarınki geçersiz olur.
+func renew_code() -> void:
+	_transport.send(NetTransport.SERVER, NetCodec.secure(NetMessages.Secure.RENEW), true)
+
+
+## token_given ile gelen anahtar diske yazıldı.
+func keep_token(kept: PackedByteArray) -> void:
+	token = kept
+	_transport.send(NetTransport.SERVER, NetCodec.secure(NetMessages.Secure.CONFIRM, "", kept), true)
+
+
 ## Karakter yaratır. Anahtarı istemci üretir: bağlantı tam o anda koparsa karakterin anahtarı elinde kalsın.
 func create(sheet: CharacterSheet) -> void:
 	if phase != Phase.CREATING:
@@ -280,6 +309,20 @@ func _handle(data: PackedByteArray) -> void:
 			if data.size() == 2 and (phase == Phase.CONNECTING or (phase == Phase.CREATING and data[1] != 0)):
 				phase = Phase.CREATING
 				character_needed.emit(data[1])
+		NetCodec.Kind.LOGIN_REFUSED:
+			var refusal := NetCodec.read_login_refused(data)
+			if not refusal.is_empty() and phase == Phase.CREATING:
+				if refusal[0] == NetMessages.LoginProblem.REVOKED:
+					token = PackedByteArray()
+				login_refused.emit(refusal[0], refusal[1])
+		NetCodec.Kind.SECURED:
+			var result := NetCodec.read_secured(data)
+			if result.is_empty() or phase != Phase.PLAYING:
+				return
+			if result[0] == NetMessages.Secured.NEW_KEY and not result[1].is_empty():
+				token_given.emit(result[1])
+			else:
+				secured.emit(result[0])
 		NetCodec.Kind.PEOPLE:
 			people.merge(NetCodec.read_people(data), true)
 			people_changed.emit()

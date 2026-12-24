@@ -37,8 +37,8 @@ Yalnız Kül Vadisi'ni açmak için `Gameoneshot.exe -- --host --map=vale --worl
 ### Karakterin
 
 İlk girişte adını ve görünüşünü seçersin. Bir dünyada tek karakterin olur; ad ve görünüş sonradan değişmez. **K** ekranındaki
-**Hesap kodum** düğmesi kodunu gösterir: bir yere yaz. Başka bilgisayardan aynı sunucuya girince yaratım ekranına bu kodu yazarsan
-karakterine dönersin. Kodu kimseye verme. Aynı bilgisayarda başka biri oynayacaksa açılışta **Oynayan** kutusundan kendi yerini seçer.
+**Hesabım** düğmesi hesap kodunu gösterir ve parola koydurur. Başka bilgisayardan aynı sunucuya girince yaratım ekranına bu kodu ya da
+karakterinin adıyla parolanı yazarsan karakterine dönersin. Kod başkasının eline geçtiyse aynı yerden yenile; eskisi geçersiz olur. Aynı bilgisayarda başka biri oynayacaksa açılışta **Oynayan** kutusundan kendi yerini seçer.
 
 ### Dövüş ve ölüm
 
@@ -90,6 +90,9 @@ sürer. Sıfırdan başlamak için o klasördeki `dunyalar` klasörünü sil.
 2. Diğeri sunucunun adresini yazıp **Bağlan**'a basar. Aynı bilgisayarda `127.0.0.1`, aynı evde `192.168...` ile
    başlayan yerel adres (`ipconfig` gösterir). Tek bilgisayarda denemek için oyunu iki kez aç.
 3. İnternet üzerinden oynamak için kuranın modeminde **UDP 24555** kapısı yönlendirilmelidir.
+
+Sunucu kurarken **Sunucu parolası** yazarsan yalnızca bilenler girer. Bağlantı şifrelidir; arkadaşının ilk girişte de senin sunucuna
+bağlandığından emin olması için adresi `adres#sunucu-kodu` diye yazmasını iste (kod **K**, **Hesabım** altında ya da sunucu penceresinde).
 
 Ayrı sunucu: `Gameoneshot.exe --headless -- --server`. Kötü bağlantı denemesi:
 `Gameoneshot.exe -- --connect=127.0.0.1 --lag=100 --jitter=20 --loss=2`. Bütün seçenekler

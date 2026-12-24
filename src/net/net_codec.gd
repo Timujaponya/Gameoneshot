@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 32
+const VERSION := 33
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -104,18 +104,123 @@ static func is_reliable(data: PackedByteArray) -> bool:
 	return not kind_of(data) in [Kind.INPUT, Kind.SNAPSHOT, Kind.TRACKS, Kind.PARTY]
 
 
-static func hello(token: PackedByteArray) -> PackedByteArray:
+## password: sunucunun parolası; parolasız sunucuda önemsizdir.
+static func hello(token: PackedByteArray, password: String = "") -> PackedByteArray:
 	var out := _start(Kind.HELLO)
 	out.put_u16(VERSION)
-	out.put_data(token)
+	_put_token(out, token)
+	_put_short(out, password)
 	return out.data_array
 
 
-## [sürüm, anahtar]; anahtar yeni oyuncuda boştur.
+## [sürüm, anahtar, sunucu parolası]; anahtar yeni oyuncuda boştur. Başka sürümün gerisi okunmaz, bozuk pakette boş.
 static func read_hello(data: PackedByteArray) -> Array:
-	if data.size() != 3 and data.size() != 3 + TOKEN_SIZE:
+	var reader := _reader(data)
+	var version := reader.u16()
+	if reader.broken:
 		return []
-	return [data.decode_u16(1), data.slice(3)]
+	if version != VERSION:
+		return [version, PackedByteArray(), ""]
+	var token := _read_token(reader)
+	var password := _read_short(reader)
+	return [version, token, password] if reader.is_done() else []
+
+
+## Karakterinin adı ve hesabının parolasıyla giriş.
+static func login(name: String, password: String) -> PackedByteArray:
+	var out := _start(Kind.LOGIN)
+	_put_short(out, name)
+	_put_short(out, password)
+	return out.data_array
+
+
+## [ad, parola]; bozuksa boş.
+static func read_login(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var name := _read_short(reader)
+	var password := _read_short(reader)
+	return [name, password] if reader.is_done() else []
+
+
+static func login_refused(problem: NetMessages.LoginProblem, wait_s: float = 0.0) -> PackedByteArray:
+	var out := _start(Kind.LOGIN_REFUSED)
+	out.put_u8(problem)
+	out.put_u16(mini(ceili(wait_s), 65535))
+	return out.data_array
+
+
+## [LoginProblem, beklenecek saniye]; bozuksa boş.
+static func read_login_refused(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var problem := reader.u8()
+	var wait := reader.u16()
+	return [problem, wait] if reader.is_done() else []
+
+
+static func secure(what: NetMessages.Secure, password: String = "", token: PackedByteArray = []) -> PackedByteArray:
+	var out := _start(Kind.SECURE)
+	out.put_u8(what)
+	_put_short(out, password)
+	_put_token(out, token)
+	return out.data_array
+
+
+## [Secure, parola, anahtar]; bozuksa boş.
+static func read_secure(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var what := reader.u8()
+	var password := _read_short(reader)
+	var token := _read_token(reader)
+	return [what, password, token] if reader.is_done() else []
+
+
+static func secured(what: NetMessages.Secured, token: PackedByteArray = []) -> PackedByteArray:
+	var out := _start(Kind.SECURED)
+	out.put_u8(what)
+	_put_token(out, token)
+	return out.data_array
+
+
+## [Secured, anahtar]; bozuksa boş.
+static func read_secured(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var what := reader.u8()
+	var token := _read_token(reader)
+	return [what, token] if reader.is_done() else []
+
+
+## Boş ya da TOKEN_SIZE baytlık anahtar.
+static func _put_token(out: StreamPeerBuffer, token: PackedByteArray) -> void:
+	out.put_u8(token.size())
+	out.put_data(token)
+
+
+static func _read_token(reader: Reader) -> PackedByteArray:
+	var size := reader.u8()
+	if not size in [0, TOKEN_SIZE] or not reader.has(size):
+		reader.broken = true
+		return PackedByteArray()
+	return reader.buffer.get_data(size)[1] if size > 0 else PackedByteArray()
+
+
+## En çok 255 baytlık yazı.
+static func _put_short(out: StreamPeerBuffer, text: String) -> void:
+	var written := text.to_utf8_buffer()
+	if written.size() > 255:
+		written.clear()
+	out.put_u8(written.size())
+	out.put_data(written)
+
+
+static func _read_short(reader: Reader) -> String:
+	var size := reader.u8()
+	if size == 0 or not reader.has(size):
+		return ""
+	var written: PackedByteArray = reader.buffer.get_data(size)[1]
+	if not _is_plain(written):
+		reader.broken = true
+		return ""
+	return written.get_string_from_utf8()
 
 
 ## Hesabın bu dünyada karakteri yok: istemci bir tane yaratmalı. problem: son denemenin neden geri çevrildiği.

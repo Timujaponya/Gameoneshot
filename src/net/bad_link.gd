@@ -52,6 +52,10 @@ func send(peer: int, data: PackedByteArray, reliable: bool) -> void:
 	_hold(_outgoing, peer, data, reliable)
 
 
+func address_of(peer: int) -> String:
+	return _inner.address_of(peer)
+
+
 func drop(peer: int) -> void:
 	_inner.drop(peer)
 

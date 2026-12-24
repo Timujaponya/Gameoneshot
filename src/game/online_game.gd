@@ -49,6 +49,7 @@ var client: MatchClient
 
 var _options := LaunchOptions.current
 var _token: PackedByteArray
+var _pin: ServerPin
 var _waits := 0
 var _creator: CharacterPanel
 ## Yaratım ekranında yazılan hesap kodu deneniyor.
@@ -114,6 +115,12 @@ func _ready() -> void:
 	_hud.map.asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int, text: String) -> void:
 		if client:
 			client.request(op, index, amount, target, text))
+	_hud.path.account.password_chosen.connect(func(password: String) -> void:
+		if client:
+			client.set_password(password))
+	_hud.path.account.renewal_asked.connect(func() -> void:
+		if client:
+			client.renew_code())
 	_hud.bag.map_opened.connect(func(index: int) -> void:
 		_toggle_map(true)
 		_hud.map.open_sheet(index))
@@ -125,6 +132,10 @@ func _ready() -> void:
 			_leave(host.problem)
 			return
 		_options.address = "127.0.0.1"
+		_pin = ServerPin.new(host.certificate_text)
+		_hud.path.account.server_code = host.code
+	else:
+		_pin = ServerPin.new(Identity.known_server(_options), _options.server_code)
 	if _options.is_bot:
 		_skills = SkillBrain.new(Balance)
 		_bot = DummyBrain.new(Balance, Vector3.ZERO)
@@ -441,15 +452,22 @@ func _bot_foe(me: FighterState) -> FighterState:
 
 func _connect() -> void:
 	_next_try_s = _elapsed + Balance.num("net.timeout_s")
-	var transport: NetTransport = EnetTransport.join(_options.address, _options.port, Balance.num("net.timeout_s"))
+	var pinned := PinnedTransport.join(_options.address, _options.port, Balance.num("net.timeout_s"), _pin)
+	var transport: NetTransport = pinned
 	if transport == null:
 		_leave("Adres çözülemedi: %s" % _options.address)
 		return
+	pinned.learned.connect(func(text: String) -> void: Identity.remember_server(_options, text))
+	pinned.refused.connect(_on_stranger_server)
 	if _options.has_bad_link():
 		transport = BadLink.new(transport, _options.lag_ms / 1000.0, _options.jitter_ms / 1000.0,
 				_options.loss_percent / 100.0, randi())
 	client = MatchClient.new(transport, Balance, _token)
+	client.server_password = _options.server_password
 	client.joined.connect(_on_joined)
+	client.login_refused.connect(_on_login_refused)
+	client.secured.connect(_on_secured)
+	client.token_given.connect(_on_token_given)
 	client.rejected.connect(_on_rejected)
 	client.character_needed.connect(_on_character_needed)
 	client.people_changed.connect(_on_people_changed)
@@ -507,7 +525,7 @@ func _on_joined() -> void:
 		_creator = null
 	_token = client.token
 	Identity.remember(Identity.key_for(_options), _token)
-	_hud.path.code = AccountCode.write(_token)
+	_hud.path.account.code = AccountCode.write(_token)
 	player_id = client.id
 	_feedback.listener_id = player_id
 	_was_down = true
@@ -547,6 +565,7 @@ func _on_rejected(reason: NetMessages.Reject) -> void:
 	_leave({
 		NetMessages.Reject.FULL: "Sunucu dolu.",
 		NetMessages.Reject.IN_USE: "Bu karakter başka bir pencerede ya da bilgisayarda oyunda. Aynı bilgisayardaki başka biri, Oynayan kutusundan kendi yerini seçsin.",
+		NetMessages.Reject.PASSWORD: "Sunucunun parolası eksik ya da yanlış. Arka arkaya yanlış denersen bekletilirsin.",
 		NetMessages.Reject.SLOW: "Karakter yaratımı çok uzun sürdü, bağlantı bırakıldı.",
 	}.get(reason, "Sunucunun sürümü farklı. İki taraf da aynı sürümü açmalı."))
 
@@ -561,6 +580,9 @@ func _on_character_needed(problem: CharacterSheet.Refusal) -> void:
 		_creator = CharacterPanel.new()
 		_creator.chosen.connect(_create)
 		_creator.code_given.connect(_try_code)
+		_creator.password_given.connect(func(name: String, password: String) -> void:
+			if client:
+				client.log_in_by_name(name, password))
 		add_child(_creator)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif _is_code_tried:
@@ -604,6 +626,40 @@ func _try_code(token: PackedByteArray) -> void:
 		_is_code_tried = true
 		_token = token
 		client.log_in(token)
+
+
+func _on_login_refused(problem: NetMessages.LoginProblem, wait_s: int) -> void:
+	var text: String = {
+		NetMessages.LoginProblem.WRONG: "Ad ya da parola yanlış. Parola koymadıysan hesap kodunla gir.",
+		NetMessages.LoginProblem.WAIT: "Çok yanlış deneme oldu. %d saniye sonra yeniden dene." % wait_s,
+		NetMessages.LoginProblem.REVOKED: "Bu hesap kodu yenilenmiş, artık geçmez. Yeni kodunu ya da adını ve parolanı yaz.",
+		NetMessages.LoginProblem.BUSY: "Sunucu şu an yoğun. Birazdan yeniden dene.",
+	}[problem]
+	if problem == NetMessages.LoginProblem.REVOKED:
+		_token = client.token
+	if _creator:
+		_creator.show_problem(text)
+	elif _options.is_bot or _options.character_name:
+		_leave(text)
+
+
+## Yeni anahtar önce diske yazılır, sonra sunucuya eskisini silebileceği söylenir.
+func _on_token_given(token: PackedByteArray) -> void:
+	_token = token
+	Identity.remember(Identity.key_for(_options), token)
+	_hud.path.account.code = AccountCode.write(token)
+	client.keep_token(token)
+
+
+func _on_secured(what: NetMessages.Secured) -> void:
+	_hud.path.account.show_result(what)
+	_hud.path.refresh()
+
+
+## Adresteki sunucu bilinen sunucu değil: ya yeniden kuruldu ya da araya biri girdi. Anahtar gönderilmedi.
+func _on_stranger_server() -> void:
+	_leave(("Bu adresteki sunucunun kodu yazdığınla aynı değil. Kodu sunucuyu açandan yeniden iste." if _options.server_code
+			else "Bu adresteki sunucu, daha önce girdiğin sunucu değil. Sunucuyu açana sor; gerçekten değiştiyse adresi yeni sunucu koduyla yaz: adres#kod"))
 
 
 func _on_people_changed() -> void:
