@@ -341,6 +341,8 @@ func has_map() -> bool:
 
 
 func refresh_map(client: MatchClient) -> void:
+	if not _has_map:
+		return
 	mini_map.show_chart()
 	map.refresh(client)
 

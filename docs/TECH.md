@@ -86,7 +86,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   `climate.sky_at(layout, yer)` ile okur; açıktakilere etkisi `Weathering`'dedir. Testte `climate.hold(tür)` havayı sabitler.
 - Sandık gibi açılan her şey (kamp, depo, banka) `Economy`'nin STORE ve FETCH işlerini kullanır.
 - Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı
-  bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir.
+  bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir. Zeminin hesabı
+  arka planda sürer, oyun ağı işlemeye devam eder; tek karede kurulursa yavaş bilgisayarda bağlantı `net.timeout_s` ile kopar.
 - Savaşçının tanımı türünden ve kuşandıklarından çıkar (`FighterDef.for_gear`); iki taraf aynı sonucu bulur.
 - Yaratık da oyuncu gibi `CombatInput` üretir (`CreatureBrain`), aynı savaş kurallarına uyar.
 - `ExplorerBot` bölgeyi oynayan deneme oyuncusudur (`--bot`).

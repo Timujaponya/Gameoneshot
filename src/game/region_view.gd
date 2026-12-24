@@ -133,12 +133,20 @@ var _drawn_works: Dictionary[int, bool] = {}
 var _beds: Dictionary[int, Node3D] = {}
 ## [parça karesi, "rock" ya da "tree", biyom] -> dönüşümler.
 var _crowds: Dictionary[Array, Array] = {}
+## Zeminin hesabı; bitip ağa dökülünce -1.
+var _ground_task := -1
+var _ground_tool: SurfaceTool
+var _is_abandoned := false
 
 
-func build(layout: RegionLayout) -> void:
+## is_waiting false ise zemin arka planda hesaplanır; is_ready() doğru dönene dek görünüm gizlidir.
+func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	_layout = layout
 	if layout.arena.terrain:
-		_build_terrain(layout)
+		visible = false
+		_ground_task = WorkerThreadPool.add_task(_shape_terrain.bind(layout), true, "zemin")
+		if is_waiting:
+			_lay_terrain()
 	for box in layout.arena.boxes:
 		if box.look == "watchtower":
 			continue
@@ -166,6 +174,20 @@ func build(layout: RegionLayout) -> void:
 			_build_nest(layout.arena, camp)
 		else:
 			_add_light(camp.spots[0] + Vector3.UP * 4.0, Color(0.75, 0.25, 0.16), 2.4, 16.0)
+
+
+## Arka plandaki hesap bittiyse zemini yerine koyar. Kurulum sürüyorsa false.
+func is_ready() -> bool:
+	if _ground_task >= 0 and WorkerThreadPool.is_task_completed(_ground_task):
+		_lay_terrain()
+	return _ground_task < 0
+
+
+func _exit_tree() -> void:
+	if _ground_task >= 0:
+		_is_abandoned = true
+		WorkerThreadPool.wait_for_task_completion(_ground_task)
+		_ground_task = -1
 
 
 ## Dünya olayıyla yükselen ortak yapılar; her biri bir kez çizilir.
@@ -377,16 +399,18 @@ func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:
 	_add_light(center + Vector3.UP * 1.6, Color(0.5, 0.65, 0.3), 1.2, 8.0)
 
 
-func _build_terrain(layout: RegionLayout) -> void:
+## Dünyanın zemini saniyeler sürer; bu yüzden ayrı iş parçacığında çalışır ve sahneye dokunmaz.
+func _shape_terrain(layout: RegionLayout) -> void:
 	var terrain := layout.arena.terrain
 	var edge := layout.arena.half_extent + 24.0
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA8_UNORM)
 	var count := int(edge * 2.0 / STEP) + 1
-	map_image = Image.create_empty(count, count, false, Image.FORMAT_RGB8)
-	map_across = count * STEP
+	var picture := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
 	for iz in count:
+		if _is_abandoned:
+			return
 		for ix in count:
 			var x := -edge + ix * STEP
 			var z := -edge + iz * STEP
@@ -403,7 +427,7 @@ func _build_terrain(layout: RegionLayout) -> void:
 				tint = tint.lerp(Color(0.25, 0.22, 0.18), 0.6 * (1.0 - smoothstep(place.radius * 0.5, place.radius, distance)))
 			# Yamacın kuzeybatıya bakan yüzü açık, ötekisi koyudur.
 			var slope := y - terrain.height(x - STEP, z - STEP)
-			map_image.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
+			picture.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
 			tool.set_color(tint)
 			tool.set_custom(0, _ground_share(x, z))
 			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
@@ -414,8 +438,17 @@ func _build_terrain(layout: RegionLayout) -> void:
 			for index: int in [corner, corner + 1, corner + count, corner + 1, corner + count + 1, corner + count]:
 				tool.add_index(index)
 	tool.generate_normals()
+	map_image = picture
+	map_across = count * STEP
+	_ground_tool = tool
+
+
+func _lay_terrain() -> void:
+	WorkerThreadPool.wait_for_task_completion(_ground_task)
+	_ground_task = -1
 	var ground := MeshInstance3D.new()
-	ground.mesh = tool.commit()
+	ground.mesh = _ground_tool.commit()
+	_ground_tool = null
 	var material := ShaderMaterial.new()
 	material.shader = Shader.new()
 	material.shader.code = GROUND_SHADER
@@ -423,6 +456,7 @@ func _build_terrain(layout: RegionLayout) -> void:
 	material.set_shader_parameter("tones", PackedColorArray(GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
 	ground.material_override = material
 	add_child(ground)
+	visible = true
 
 
 ## Zemin dokularının köşedeki payı; GROUNDS'un ilki kalan paydır.

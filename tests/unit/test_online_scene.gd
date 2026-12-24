@@ -118,6 +118,27 @@ func test_player_creates_a_character_and_returns_with_the_code() -> void:
 	await _close()
 
 
+func test_the_link_lives_while_the_world_is_drawn() -> void:
+	# Dünya tek karede kurulunca yavaş bilgisayarda net.timeout_s aşılıyor, oyuncu girişte düşüyordu.
+	var game := _open("", RegionLayouts.Map.WORLD)
+	check(await _wait(func() -> bool: return game._is_entering, 5.0), "katılmadı")
+	var server: MatchServer = game.find_children("*", "ServerHost", true, false)[0].server
+	check(not game._region.visible and game._views.is_empty(), "yarım dünya görünüyor")
+	var before := server.world.tick
+	check(await _wait(func() -> bool: return game._views.has(game.player_id), 30.0), "dünya açılmadı")
+	check(server.world.tick - before > 5, "kurulum sırasında oyun durdu: %d adım" % (server.world.tick - before))
+	check_eq([game._retries, server.player_count()], [0, 1], "bağlantı koptu")
+	check(game._region.visible and game._region.map_image != null and game._hud.has_map(), "zemin ya da harita yok")
+	await _close()
+
+
+func test_leaving_while_the_world_is_drawn_is_safe() -> void:
+	var game := _open("", RegionLayouts.Map.WORLD)
+	check(await _wait(func() -> bool: return game._is_entering, 5.0), "katılmadı")
+	await _close()
+	check(not is_instance_valid(game), "kapanmadı")
+
+
 func test_vale_opens_with_creatures_loot_and_bag() -> void:
 	var game := _open("", RegionLayouts.Map.VALE)
 	check(await _wait(func() -> bool: return game._views.has(game.player_id), 5.0), "oyuncu görünmedi")

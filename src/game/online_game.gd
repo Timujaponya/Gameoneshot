@@ -100,6 +100,8 @@ var _build := BuildMode.new()
 var _engines := EngineViews.new()
 var _weather := WeatherView.new()
 var _map_name := ""
+## Katıldı ama dünyanın görünümü daha kurulmadı.
+var _is_entering := false
 var _senses: Senses
 var _zone := -1
 var _reach := 0.0
@@ -191,6 +193,8 @@ func _physics_process(delta: float) -> void:
 		if client and client.phase == MatchClient.Phase.CONNECTING and _elapsed >= _next_try_s:
 			_retry()
 		return
+	if _is_entering and not _enter():
+		return
 	_remember(client.shown)
 	var events := client.advance(_read_input(), now)
 	_match_views()
@@ -238,7 +242,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"release_mouse"):
 			get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE)
 		return
-	if _hud.menu.visible:
+	if _hud.menu.visible or _is_entering:
 		super(event)
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
@@ -583,12 +587,11 @@ func _on_joined() -> void:
 		_remove_view(id)
 	if _map_name != client.layout.name:
 		_map_name = client.layout.name
-		_set_up_stage(client.layout)
+		_set_up_stage(client.layout, false)
 		_zone = -1
 		if _options.is_bot and not client.layout.camps.is_empty():
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
-	_hud.set_up_map(client, _region)
 	_hud.admin.view = {}
 	_hud.admin.set_up(client.layout, client.id)
 	if _admin_key:
@@ -611,9 +614,21 @@ func _on_joined() -> void:
 	player_id = client.id
 	_feedback.listener_id = player_id
 	_was_down = true
-	_hud.show_notice("")
+	_is_entering = true
+	_hud.show_notice("Dünya kuruluyor...")
 	if not _options.is_bot:
 		_grab_mouse()
+
+
+## Görünüm hazırsa oyunu açar. Beklerken paketler işlenir: tek karede kurulan dünya, yavaş bilgisayarda
+## net.timeout_s'yi aşıp bağlantıyı koparıyordu.
+func _enter() -> bool:
+	if not _region.is_ready():
+		return false
+	_is_entering = false
+	_hud.set_up_map(client, _region)
+	_hud.show_notice("")
+	return true
 
 
 ## Yeni oyuncu sınıfını seçer; deneme oyuncusununki seçeneklerden gelir.
