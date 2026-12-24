@@ -82,7 +82,7 @@ func _act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Str
 			return true
 		Op.MOTION:
 			var motion := target & 0xf
-			var number := target >> 4 & 0xfff
+			var number := target >> 4 & 0xffff
 			var who := world.account_of(number)
 			if motion >= Guilds.Motion.size():
 				return false

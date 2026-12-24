@@ -10,9 +10,9 @@ const Status := Effects.Status
 ## Kalkanın pasif durduğu yer.
 const SHIELD_AT := Vector3(-0.3, 1.15, -0.35)
 const SHIELD_HALF_ARC := 1.2
-## Silah darbesinin ve yeteneğin geçmişte arayacağı en uzak hedef. Hedefin geri alınan süredeki yolu payın içindedir;
-## istemci zaten FAR_SIGHT'tan ötesini görmez.
-const NEAR_SIGHT := 20.0
+## Yeteneğin geçmişte arayacağı en uzak hedef; istemci zaten bundan ötesini görmez.
+## REWIND_ROOM: hedefin geri alınan sürede gidebileceği en uzak yolun üstü.
+const REWIND_ROOM := 16.0
 const FAR_SIGHT := 60.0
 ## İtişmede bakılan karenin kenarı ve bir savaşçının bu adımda uzanabileceği yarıçap: çift eşiğinin yarısı, artı kayma payı.
 const TOUCH_CELL := 8.0
@@ -63,6 +63,8 @@ var spent_arrows: Array[Vector2i] = []
 var arrows: Dictionary[int, ArrowTip] = {}
 
 var _next_id := 1
+## Bu adımdaki en iri savaşçının ölçeği.
+var _biggest := 1.0
 ## Savaşçı -> yanmayı ve zehri başlatan.
 var _burners: Dictionary[int, int] = {}
 var _poisoners: Dictionary[int, int] = {}
@@ -164,6 +166,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	tick += 1
 	scorches.clear()
 	var events: Array[CombatEvent] = []
+	var scales := _scales()
+	_biggest = 1.0
+	for scale: float in scales.values():
+		_biggest = maxf(_biggest, scale)
 	var ids := fighters.keys()
 	ids.sort()
 	var old_position: Dictionary[int, Vector3] = {}
@@ -189,11 +195,11 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var attack := defs[attacker.id].attacks[attacker.attack_index]
 		if attack.phase_at(attacker.action_tick) != AttackDef.Phase.ACTIVE:
 			continue
-		var seen := _sight(attacker, seen_ticks, targets, NEAR_SIGHT)
 		if attack.is_area() and attacker.action_tick != attack.windup:
 			continue
+		var seen := _sight(attacker, seen_ticks, targets, _strike_reach(attacker, attack))
 		var swept := _strike_area(attacker, attack, seen) if attack.is_area() \
-				else _sweep(attacker, old_position[attacker.id], old_yaw[attacker.id], seen)
+				else _sweep(attacker, old_position[attacker.id], old_yaw[attacker.id], seen, scales)
 		for contact in swept.contacts:
 			# Kaçış iki tarafın gözünden de geçerlidir: ne kaçan ne de vuran haksız sonuç görür.
 			var shown_dodging := is_invulnerable(contact.target)
@@ -255,7 +261,7 @@ func predict(id: int, input: CombatInput, others: Array[FighterState]) -> Array[
 	if s.action == Action.ATTACK:
 		var attack := defs[id].attacks[s.attack_index]
 		if attack.phase_at(s.action_tick) == AttackDef.Phase.ACTIVE:
-			var swept := _sweep(s, from, from_yaw, [])
+			var swept := _sweep(s, from, from_yaw, [], {})
 			if swept.wall_point != null:
 				_end_swing(s, attack)
 				events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, id, swept.wall_point))
@@ -447,10 +453,10 @@ func area_contacts(s: FighterState, center: Vector3, radius: float, half_arc: fl
 	return contacts
 
 
-func _sweep(s: FighterState, from: Vector3, from_yaw: float, targets: Array[FighterState]) -> BladeSweep.Result:
+func _sweep(s: FighterState, from: Vector3, from_yaw: float, targets: Array[FighterState], scales: Dictionary[int, float]) -> BladeSweep.Result:
 	var attack := defs[s.id].attacks[s.attack_index]
 	var t0 := float(s.action_tick - attack.windup) / attack.active
-	return BladeSweep.sweep(s, from, from_yaw, defs[s.id], t0, t0 + 1.0 / attack.active, targets, arena, _scales())
+	return BladeSweep.sweep(s, from, from_yaw, defs[s.id], t0, t0 + 1.0 / attack.active, targets, arena, scales)
 
 
 func _scales() -> Dictionary[int, float]:
@@ -514,23 +520,32 @@ func _spread_plague(from: FighterState, targets: Array[FighterState], events: Ar
 			afflict(s, {Status.POISON: left, Status.PLAGUE: left}, source, events)
 
 
-## within: bundan uzaktakilere bakılmaz; geçmişe dönmek pahalıdır.
+## Silahın ya da alanın bu adımda değebileceği en uzak gövde merkezi; darbenin kendi elemesinden dar olamaz.
+func _strike_reach(s: FighterState, attack: AttackDef) -> float:
+	var def := defs[s.id]
+	var reach := def.blade_length * def.scale + 2.0 * maxf(def.scale, _biggest)
+	if attack.is_area():
+		reach = maxf(reach, _flat(attack.area_center(s) - s.position).length() + attack.area_radius)
+	return reach
+
+
+## Saldıranın ekranındaki rakipler. within: o anda bundan uzakta duranlar verilmez; durumu geçmişten çıkarmak pahalıdır,
+## bu yüzden önce yalnızca yerine bakılır.
 func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets: Array[FighterState], within: float) -> Array[FighterState]:
-	if history and seen_ticks.has(attacker.id):
-		var near: Array[FighterState] = []
-		for s in targets:
-			if absf(s.position.x - attacker.position.x) < within and absf(s.position.z - attacker.position.z) < within:
-				near.append(s)
-		return _seen_by(attacker, seen_ticks[attacker.id], near)
-	return targets
-
-
-func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> Array[FighterState]:
-	var oldest := float(tick - history.keep_ticks)
+	if history == null or not seen_ticks.has(attacker.id):
+		return targets
+	var at := clampf(seen_ticks[attacker.id], float(tick - history.keep_ticks), tick)
 	var seen: Array[FighterState] = []
-	for s in live:
-		var past := history.sample(s.id, clampf(at, oldest, tick)) if s.id != attacker.id else null
-		seen.append(past if past else s)
+	for s in targets:
+		if s.id == attacker.id:
+			seen.append(s)
+			continue
+		if absf(s.position.x - attacker.position.x) > within + REWIND_ROOM or absf(s.position.z - attacker.position.z) > within + REWIND_ROOM:
+			continue
+		var place := history.place(s.id, at, s.position)
+		if absf(place.x - attacker.position.x) <= within and absf(place.z - attacker.position.z) <= within:
+			var past := history.sample(s.id, at)
+			seen.append(past if past else s)
 	return seen
 
 

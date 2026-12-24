@@ -119,6 +119,8 @@ class Work:
 
 
 const WORK_SIZE := Vector3(2.8, 7.5, 2.8)
+## İş yeri dizininin karesi; bundan uzağı arayan bütün listeye bakar.
+const STATION_CELL := 64.0
 
 ## Kayıtta ve ağda haritayı ayırt eden ad.
 var key := ""
@@ -147,6 +149,10 @@ var residents: Array[Resident] = []
 var works: Array[Work] = []
 ## Inner Domain'lerin açıldığı odalar; arena.rooms'un başındadırlar, ardından kapalı zindanlar gelir.
 var rooms: Array[Vector3] = []
+
+## Kare -> oradan STATION_CELL içinde olabilecek iş yerleri, sırayla. İş yeri eklenince baştan kurulur.
+var _station_cells: Dictionary[Vector2i, Array] = {}
+var _stations_known := 0
 
 
 ## Biyomu olan harita; antrenman alanında hava ve mevsim yoktur.
@@ -259,9 +265,28 @@ func raise_work(index: int) -> void:
 
 ## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1.
 func station_near(at: Vector3, reach: float, kinds: Array[String] = []) -> int:
+	if reach > STATION_CELL:
+		return _nearest_of(range(stations.size()), at, reach, kinds)
+	if _stations_known != stations.size():
+		_index_stations()
+	return _nearest_of(_station_cells.get(Vector2i(floori(at.x / STATION_CELL), floori(at.z / STATION_CELL)), []), at, reach, kinds)
+
+
+## Her iş yeri, STATION_CELL kadar yakınındaki karelerin hepsine yazılır: arayan yalnızca kendi karesine bakar.
+func _index_stations() -> void:
+	_station_cells.clear()
+	_stations_known = stations.size()
+	for i in stations.size():
+		var cell := Vector2i(floori(stations[i].position.x / STATION_CELL), floori(stations[i].position.z / STATION_CELL))
+		for x in range(cell.x - 1, cell.x + 2):
+			for z in range(cell.y - 1, cell.y + 2):
+				_station_cells.get_or_add(Vector2i(x, z), []).append(i)
+
+
+func _nearest_of(candidates: Array, at: Vector3, reach: float, kinds: Array[String]) -> int:
 	var best := -1
 	var best_distance := reach
-	for i in stations.size():
+	for i: int in candidates:
 		var distance := at.distance_to(stations[i].position)
 		if distance < best_distance and (kinds.is_empty() or kinds.has(stations[i].kind)):
 			best = i

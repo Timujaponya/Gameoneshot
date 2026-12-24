@@ -97,6 +97,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Dört risk bölgesi | B17 Risk bölgeleri | 5 | ✅ |
 | Yeni 2,5 km haritanın zemini | B17 Harita iskeleti, Biyomlar | S.4 D.1 | 🟨 arazi, yol, su; `--map=atlas` ile denenir; şehir ve yaratık yok |
 | Girilebilen ev, han ve mağara; içerisi dışarıdan görünmez, yağmur girmez, ocak ısıtır | B17, docs/WORLD.md | S.4 D.3 | 🟨 yalnızca `--map=atlas` deneme yapıları |
+| 64 oyuncu, kalabalıkta seyrek yayın | B1 | S.6 | ✅ V-124; yüzlerce oyuncu taşınmaz |
 | Uzaktaki yuva, muhafız ve sakinin uyuması; yol ağında arama | B1, B18, 10.16, B17 | S.4 D.2 | ✅ V-121, V-122 |
 | Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ✅ |
 | Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |

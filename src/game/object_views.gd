@@ -74,7 +74,7 @@ func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int,
 func _build(object: WorldObject) -> Node3D:
 	var root := Node3D.new()
 	if object.kind == WorldObject.Kind.CORPSE:
-		root.add_child(_lying_body(object.owner_id >= Creatures.FIRST_ID))
+		root.add_child(_lying_body(not Census.is_player(object.owner_id)))
 	var glint := Node3D.new()
 	glint.name = "Glint"
 	root.add_child(glint)

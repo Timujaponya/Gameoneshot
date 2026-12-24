@@ -48,12 +48,24 @@ class NumberedEvent:
 	var event: CombatEvent
 
 
+class Crowd:
+	## Sunucuda: others ve held'in yazılmış hâli (Broadcast).
+	var count := 0
+	var states: PackedByteArray = []
+	var held_count := 0
+	var held: PackedByteArray = []
+
+
 class Snapshot:
 	var tick := 0
 	## Bu istemciden işlenen son girdinin numarası.
 	var last_command := 0
 	var own: FighterState
 	var others: Array[FighterState] = []
+	## Görüşte olan ama durumu bu pakette yazılmayanlar (Broadcast): son bilinen durumları sürer.
+	var held: PackedInt32Array = []
+	## Doluysa others ve held yerine bu yazılır.
+	var crowd: Crowd
 	var events: Array[NumberedEvent] = []
 	var objects: Array[WorldObject] = []
 	## Yakındaki açık kaynak damarları: RegionLayout.sites sırası -> damar.
@@ -108,18 +120,18 @@ class Listing:
 
 ## Açık iş yeri. kind'e göre tüccar, terminal ya da kamp ("camp") alanları doludur.
 class Stall:
-	const CLOSED := 255
+	const CLOSED := 65535
 	## Açık olan bir iş yeri değil, kamptır.
-	const CAMP := 254
+	const CAMP := 65534
 	## Açık olan, önünde durulan yapı parçasıdır.
-	const STRUCTURE := 253
+	const STRUCTURE := 65533
 	## Açık olan, tuttuğu işçidir.
-	const WORKER := 252
+	const WORKER := 65532
 	## Açık olan, konuşulan yerleşim sakinidir.
-	const PERSON := 251
+	const PERSON := 65531
 	## Açık olan, bineğinin heybesi ya da arabasının kasasıdır.
-	const BAGS := 250
-	const WAGON := 249
+	const BAGS := 65530
+	const WAGON := 65529
 	var station := CLOSED
 	var kind := ""
 	var budget := 0

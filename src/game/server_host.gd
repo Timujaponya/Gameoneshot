@@ -7,6 +7,7 @@ var server: MatchServer
 
 ## Dolu sunucuda bile karşılanabilen bağlantı sayısı: dönen oyuncu ve sertifika soran için.
 const SPARE_PEERS := 8
+const MEASURED_STEPS := 3600
 
 ## Oyuncuların sunucuyu tanıdığı kod; arkadaşa adresle birlikte verilir.
 var code := ""
@@ -18,10 +19,16 @@ var problem := ""
 var admin_key := ""
 
 var _gates: GateProcesses
+var _hub: GateHub
 var _players := 0
+var _open_gates := 0
 var _elapsed := 0.0
 var _counts: Dictionary[int, int] = {}
 var _steps: PackedFloat32Array = []
+## Ölçülen adımların ilkinin ve sonuncusunun anı, mikrosaniye.
+var _measured_from := 0
+var _measured_to := 0
+var _most_players := 0
 
 
 ## Kapı açılamazsa ya da kayıt okunamıyorsa false. Okunamayan kaydın üstüne yeni dünya yazılmaz.
@@ -51,11 +58,12 @@ func open(options: LaunchOptions) -> bool:
 	certificate_text = key.text
 	var transport: NetTransport
 	if options.is_server and options.gates > 0:
-		transport = GateHub.open(per_address(options))
-		if transport == null:
+		_hub = GateHub.open(per_address(options))
+		transport = _hub
+		if _hub == null:
 			problem = "Kapı süreçleri için yerel hat açılamadı."
 			return false
-		_gates = GateProcesses.new(options, transport)
+		_gates = GateProcesses.new(options, _hub)
 	else:
 		transport = listen(options, key)
 		if transport == null:
@@ -121,7 +129,8 @@ func _physics_process(delta: float) -> void:
 	server.flush()
 	if _gates:
 		_gates.watch(began / 1000000.0)
-	_measure((Time.get_ticks_usec() - began) / 1000.0)
+		_tell_gates()
+	_measure(began)
 	for event in server.tick_events:
 		_counts[event.type] = _counts.get(event.type, 0) + 1
 	if server.player_count() != _players:
@@ -131,15 +140,32 @@ func _physics_process(delta: float) -> void:
 	var options := LaunchOptions.current
 	if options.is_server and options.quit_after_s > 0.0 and _elapsed >= options.quit_after_s:
 		_steps.sort()
-		print("ÖZET sunucu ", summary(_counts), " adım=%.1f/%.1f ms" % [_steps[_steps.size() / 2], _steps[_steps.size() * 99 / 100]] if _steps else "")
+		var pace := (_steps.size() - 1) * 1000000.0 / maxi(1, _measured_to - _measured_from)
+		print("ÖZET sunucu ", summary(_counts), " adım=%.1f/%.1f ms, saniyede %.0f adım" % [_steps[_steps.size() / 2],
+				_steps[_steps.size() * 99 / 100], pace] if _steps else "")
 		get_tree().quit()
 
 
-## Son dakikanın adım süreleri; özet ortancayı ve en yavaş yüzde birin sınırını yazar.
-func _measure(took_ms: float) -> void:
-	_steps.append(took_ms)
-	if _steps.size() > 3600:
-		_steps.remove_at(0)
+## Bütün kapı süreçleri dinlemeye başlayınca bildirir; sunucuyu bekleyen betik bunu arar (tools/crowd_try.sh).
+func _tell_gates() -> void:
+	var open_now := _hub.open_ports().size()
+	if open_now != _open_gates:
+		_open_gates = open_now
+		if open_now == LaunchOptions.current.gates:
+			print("Kapılar açık: %d" % open_now)
+
+
+## Sunucunun en kalabalık olduğu andaki adım süreleri; özet ortancayı, en yavaş yüzde birin sınırını ve saniyede
+## gerçekten kaç adım atıldığını yazar.
+func _measure(began: int) -> void:
+	var players := server.player_count()
+	if players > _most_players:
+		_most_players = players
+		_steps.clear()
+		_measured_from = began
+	if players == _most_players and _steps.size() < MEASURED_STEPS:
+		_steps.append((Time.get_ticks_usec() - began) / 1000.0)
+		_measured_to = began
 
 
 func _exit_tree() -> void:

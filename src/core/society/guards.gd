@@ -152,13 +152,18 @@ func call_to(world: GameWorld, town: String, at: Vector3) -> void:
 ## Muhafızın kolunun yetiştiği, yakalanabilecek savaşçılar: (savaşçı, muhafız).
 func arrests(world: GameWorld) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
+	var helpless: Array[int] = []
+	for id in world.players:
+		var s := world.combat.fighters[id]
+		if s.is_down() and not s.is_dead() or s.mark & FighterState.Mark.SURRENDERED:
+			helpless.append(id)
+	if helpless.is_empty():
+		return found
 	for guard in all:
 		if not guard.is_awake:
 			continue
-		for id in world.players:
-			var s := world.combat.fighters[id]
-			if (s.is_down() and not s.is_dead() or s.mark & FighterState.Mark.SURRENDERED) \
-					and s.position.distance_to(world.combat.fighters[guard.id].position) < world.reach \
+		for id in helpless:
+			if world.combat.fighters[id].position.distance_to(world.combat.fighters[guard.id].position) < world.reach \
 					and world.society.justice.is_wanted(world, guard.town, id):
 				found.append(Vector2i(id, guard.id))
 	return found

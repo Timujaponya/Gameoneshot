@@ -1,8 +1,8 @@
 {
   "net": {
-    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. takeover_s: bağlı istemci bu kadar susunca aynı kimlikle gelen onun yerini alır. view_range: bu uzaklıktan ötesi istemciye gönderilmez. sight_keep_s: kapıdan görülen, görüşten çıkınca bu kadar daha gönderilir (V-123). greet_wait_s: bağlanıp kendini tanıtmayan bu kadar sonra bırakılır. password_*: V-41; rounds PBKDF2 tur sayısı, tries beklemesiz yanlış deneme",
+    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. takeover_s: bağlı istemci bu kadar susunca aynı kimlikle gelen onun yerini alır. view_range: bu uzaklıktan ötesi istemciye gönderilmez. sight_keep_s: kapıdan görülen, görüşten çıkınca bu kadar daha gönderilir (V-123). near_range: bundan yakındaki savaşçı her durum paketinde, uzaktaki iki pakette bir gider; içinde near_count kişiden çoğu varsa near_least'e kadar daralır (Broadcast). greet_wait_s: bağlanıp kendini tanıtmayan bu kadar sonra bırakılır. password_*: V-41; rounds PBKDF2 tur sayısı, tries beklemesiz yanlış deneme",
     "port": 24555,
-    "max_players": 32,
+    "max_players": 64,
     "snapshot_every_ticks": 2,
     "max_rewind_s": 0.25,
     "input_repeat_s": 0.25,
@@ -16,6 +16,9 @@
     "takeover_s": 1.5,
     "view_range": 48.0,
     "sight_keep_s": 0.4,
+    "near_range": 24.0,
+    "near_least": 8.0,
+    "near_count": 24,
     "object_range": 40.0,
     "max_objects": 24,
     "interpolation_min_ticks": 4,

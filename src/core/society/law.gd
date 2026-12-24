@@ -63,12 +63,14 @@ var _balance: Node
 var _next_id := 1
 var _memory := 0
 var _life := 0
+var _mark_at := 0.0
 
 
 func _init(balance: Node) -> void:
 	_balance = balance
 	_memory = CombatRules.to_ticks(balance.num("law.memory_s"))
 	_life = CombatRules.to_ticks(balance.num("law.case_s"))
+	_mark_at = balance.num("law.mark_at")
 
 
 ## Süresi dolanları kapatır; biten nezaretlerin hesaplarını döndürür.
@@ -148,7 +150,10 @@ func open_cases(town: String, accused: String) -> Array[Case]:
 
 ## Muhafızların işaretlediği mi: yeterince inandırıcı açık bir dosyası var.
 func is_wanted(town: String, account: String) -> bool:
-	return open_cases(town, account).any(func(one: Case) -> bool: return credibility(one) >= _num("mark_at"))
+	for one in cases:
+		if one.accused == account and one.town == town and one.state == State.OPEN and credibility(one) >= _mark_at:
+			return true
+	return false
 
 
 func is_exiled(town: String, account: String) -> bool:
