@@ -111,9 +111,13 @@ class Stall:
 	const STRUCTURE := 253
 	## Açık olan, tuttuğu işçidir.
 	const WORKER := 252
+	## Açık olan, konuşulan yerleşim sakinidir.
+	const PERSON := 251
 	var station := CLOSED
 	var kind := ""
 	var budget := 0
+	## Dostluk indirimi, yüzde.
+	var discount := 0
 	var stock: Dictionary[String, int] = {}
 	var listings: Array[Listing] = []
 	var parcels: Array[Item] = []

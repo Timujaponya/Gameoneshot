@@ -58,6 +58,7 @@ var has_skirt := false
 ## Bacaksız, kolsuz, yerinde duran taret ya da barikat.
 var is_machine := false
 var is_barricade := false
+var is_winged := false
 ## 1 altında yarı saydam (hayalet).
 var solidity := 1.0
 ## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
@@ -165,6 +166,19 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"laborer":
 			view.cloth = Color(0.3, 0.27, 0.23)
 			view.accent = Color(0.22, 0.17, 0.12)
+		"townsman":
+			view.cloth = Color(0.3, 0.26, 0.2)
+			view.accent = Color(0.34, 0.24, 0.2)
+		"raider":
+			view.cloth = Color(0.17, 0.11, 0.1)
+			view.accent = Color(0.42, 0.12, 0.08)
+		"raid_chief":
+			view.cloth = Color(0.12, 0.09, 0.09)
+			view.accent = Color(0.66, 0.16, 0.08)
+		"drake":
+			view.is_beast = true
+			view.is_winged = true
+			view.tint = Color(0.9, 0.22, 0.12)
 		"holy_guard":
 			view.cloth = Color(0.42, 0.4, 0.34)
 			view.accent = Color(0.66, 0.56, 0.3)
@@ -633,6 +647,26 @@ func _build_body(def: FighterDef) -> void:
 		_add(_body, _box(0.33, 0.24, 0.34), Vector3(0, 1.76, 0.02), _armor_color(def, Zone.HEAD), Zone.HEAD)
 
 
+## Ejderin geçici kanadı, kuyruğu ve boynuzu (ASSETS_TODO).
+func _add_wings() -> void:
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color(0.34, 0.36, 0.38)
+	hide.roughness = 0.9
+	for entry: Array in [
+		[Vector3(1.5, 0.9, 0.05), Vector3(0.95, 1.45, 0.3), Vector3(-0.5, -0.35, 0.35)], [Vector3(1.5, 0.9, 0.05), Vector3(-0.95, 1.45, 0.3), Vector3(-0.5, 0.35, -0.35)],
+		[Vector3(0.2, 0.2, 1.0), Vector3(0, 0.75, 0.65), Vector3(0.35, 0, 0)], [Vector3(0.12, 0.12, 0.8), Vector3(0, 0.45, 1.4), Vector3(0.15, 0, 0)],
+		[Vector3(0.06, 0.06, 0.35), Vector3(0.1, 1.78, 0.12), Vector3(0.6, 0.2, 0)], [Vector3(0.06, 0.06, 0.35), Vector3(-0.1, 1.78, 0.12), Vector3(0.6, -0.2, 0)],
+	]:
+		var part := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = entry[0]
+		part.mesh = mesh
+		mesh.material = hide
+		part.position = entry[1]
+		part.rotation = entry[2]
+		_body.add_child(part)
+
+
 func _build_model(def: FighterDef) -> void:
 	var model: Node3D = (beast_model if is_beast else BODY_MODEL).instantiate()
 	add_child(model)
@@ -643,6 +677,8 @@ func _build_model(def: FighterDef) -> void:
 		_model_arms.append([model.get_node("UpperArm_" + side), model.get_node("Forearm_" + side)])
 	if not is_beast:
 		_dress(def)
+	if is_winged:
+		_add_wings()
 	if not look.is_empty():
 		var width := Face.BODIES[mini(look[CharacterSheet.Trait.BODY], Face.BODIES.size() - 1)]
 		_body.scale = Vector3(width.x, 1.0, width.y)

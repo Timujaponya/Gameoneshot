@@ -354,6 +354,8 @@ func _stall_name(station: int) -> String:
 		return "Kampın" if client.stall.is_owner else "Kamp"
 	if client.stall.kind == "worker":
 		return "İşçin: " + WorkerRows.trade_name(int(client.stall.view.trade)).to_lower()
+	if client.stall.kind == "person":
+		return "%s, %s" % [client.stall.view.name, FolkRows.TRADES[client.stall.view.trade]]
 	if station == NetMessages.Stall.STRUCTURE:
 		return Piece.NAMES[Piece.KEYS.find(client.stall.kind)]
 	return client.layout.stations[station].name if client.stall.kind else ""
@@ -451,6 +453,9 @@ func _connect() -> void:
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
+		if message.note == WorldPlayer.Note.WORK_STANDS:
+			_region.show_works()
+			return
 		_hud.add_news(News.text_of(message, client.layout))
 		if message.note == WorldPlayer.Note.EVIDENCE_KEPT:
 			_save_picture(message.amount))
@@ -764,7 +769,7 @@ func _prompt(me: FighterState) -> String:
 		Interaction.Kind.STATION:
 			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
 		Interaction.Kind.WORKER:
-			return "" if _hud.has_open_panel() else "E: işçin"
+			return "" if _hud.has_open_panel() else "E: konuş" if Townsfolk.is_one(job.target) else "E: işçin"
 		Interaction.Kind.CAMP:
 			return "" if _hud.has_open_panel() else "E: kamp"
 		Interaction.Kind.FORCE:

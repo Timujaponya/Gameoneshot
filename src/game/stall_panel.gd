@@ -71,6 +71,7 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 		"rift":
 			_rows.add_child(DungeonRows.new(stall.view, belongings.bag, asked.emit))
 		"board":
+			_rows.add_child(EventRows.new(stall.view.get("events", {}), belongings.bag, asked.emit))
 			_rows.add_child(BoardRows.new(stall.view, layout, belongings.money, _drafts, asked_in_writing.emit))
 		"guard":
 			_rows.add_child(GuardRows.new(stall.view, _drafts, asked_in_writing.emit))
@@ -85,6 +86,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 		"worker":
 			_show_chest("Sandığı: malzeme koy, bitenleri al")
 			_rows.add_child(WorkerRows.working(stall.view, belongings, stall.chest, asked_in_writing.emit))
+		"person":
+			_rows.add_child(FolkRows.new(stall.view, belongings.bag, asked.emit))
 		"workshop":
 			_show_recipes()
 			_rows.add_child(WorkerRows.hiring(stall.view, belongings.money, asked_in_writing.emit))
@@ -171,17 +174,20 @@ func _show_chest(title: String) -> void:
 func _show_merchant() -> void:
 	var merchant := merchant_of(stall, climate)
 	UiKit.row_label(_rows, "Tüccarın kasası: %d. Satmak için çantandan eşya seç." % stall.budget, UiKit.DIM)
+	var discount := stall.discount / 100.0
+	if stall.discount > 0:
+		UiKit.row_label(_rows, "Tezgâhtar seni tanıyor: fiyatlarda %%%d indirim" % stall.discount, UiKit.TITLE)
 	var line := UiKit.row(_rows)
 	UiKit.row_label(line, "Başlangıç takımı, ücretsiz")
 	_ask_button(line, "Eksikleri al", Op.STARTER, 0, 0)
 	for key in stall.stock:
 		var def := ItemCatalog.shared(Balance).by_key(key)
-		var price := merchant.price_of(key, 1)
+		var price := merchant.price_of(key, 1, discount)
 		line = UiKit.row(_rows)
 		UiKit.row_label(line, "%s   (stok %d)" % [def.name, stall.stock[key]], UiKit.TEXT if price >= 0 else UiKit.DIM)
 		_ask_button(line, "Al (%d)" % price if price >= 0 else "Yok", Op.BUY, 1, def.id, price >= 0 and price <= _belongings.money)
 		var many := mini(5, def.stack)
-		var total := merchant.price_of(key, many)
+		var total := merchant.price_of(key, many, discount)
 		if many > 1 and total >= 0:
 			_ask_button(line, "%d al (%d)" % [many, total], Op.BUY, many, def.id, total <= _belongings.money)
 

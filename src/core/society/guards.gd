@@ -97,6 +97,10 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 					and combat.fighters[spot.id].position.distance_to(guard.post) < _beast_range:
 				foes.append(combat.fighters[spot.id])
 				allowed[spot.id] = true
+		for s in world.world_events.states(world):
+			if s.position.distance_to(guard.post) < _beast_range * 1.5:
+				foes.append(s)
+				allowed[s.id] = true
 		combat.sworn[guard.id] = allowed
 		if caught:
 			guard.brain.home = caught.position
@@ -128,6 +132,14 @@ func after_step(world: GameWorld, events: Array[CombatEvent]) -> void:
 					and world.combat.fighters[guard.id].position.distance_to(event.position) < _hearing:
 				guard.curious_until = world.combat.tick + _curious
 				guard.brain.home = event.position
+
+
+## Yardım çağrısını duyan muhafızlar oraya bakar (B18 yardım çağırma).
+func call_to(world: GameWorld, town: String, at: Vector3) -> void:
+	for guard in all:
+		if guard.is_alive and guard.town == town and guard.post.distance_to(at) < _leash:
+			guard.curious_until = world.combat.tick + _curious
+			guard.brain.home = at
 
 
 ## Muhafızın kolunun yetiştiği, yakalanabilecek savaşçılar: (savaşçı, muhafız).

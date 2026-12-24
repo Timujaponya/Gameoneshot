@@ -172,6 +172,17 @@
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 0.6], ["large_potion", 0.7], ["dungeon_essence", 0.2], ["steel_sword", 0.3]],
       "gear_chance": 0.7, "gear_toughness": 0.7
     },
+    "raider": {
+      "items": [["bandage", 0.4], ["wood_arrow", 0.5], ["hide", 0.4], ["small_potion", 0.15]]
+    },
+    "raid_chief": {
+      "items": [["small_potion", 1.0], ["iron_ingot", 0.8], ["essence_shard", 0.6]],
+      "gear_chance": 0.35, "gear_toughness": 0.7
+    },
+    "drake": {
+      "quality": 2,
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["hide", 1.0], ["hide", 1.0], ["large_potion", 1.0], ["iron_cuirass", 0.4], ["dungeon_essence", 0.35]]
+    },
     "warden": {
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5]],
       "gear_chance": 0.85,

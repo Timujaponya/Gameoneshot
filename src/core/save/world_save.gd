@@ -38,7 +38,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
 		"engines": world.engines.to_data(), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
-		"workers": world.workers.to_data(),
+		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 	}
 
 
@@ -93,6 +93,8 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.crews.apply_data(data.get("crews", []), world)
 	world.rigs.apply_data(data.get("rigs", []))
 	world.workers.apply_data(data.get("workers", []), world, true)
+	world.folk.apply_data(data.get("folk", []), tick)
+	world.world_events.apply_data(data.get("events", {}), world)
 	for row: Dictionary in data.get("camps", []):
 		world.camps.add(_read_tent(row, world, catalog))
 	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}

@@ -59,7 +59,7 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if layout == null:
 		return Interaction.new()
 	var station := layout.station_near(me.position, reach + STATION_EXTRA)
-	# Tuttuğun işçi iş yerinin dibinde durur; hangisine yakınsan o açılır.
+	# Tuttuğun işçi ve yerleşimin sakini iş yerinin dibinde durur; hangisine yakınsan o açılır.
 	var worker := _nearest_worker(me, scene.fighters, reach + STATION_EXTRA)
 	if worker >= 0 and (station < 0 or me.position.distance_to(scene.fighters[worker].position) < me.position.distance_to(layout.stations[station].position)):
 		return _create(Kind.WORKER, worker)
@@ -145,7 +145,7 @@ static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState]
 static func _nearest_worker(me: FighterState, fighters: Dictionary[int, FighterState], reach: float) -> int:
 	var best := -1
 	for id in fighters:
-		if Workers.is_worker(id) and fighters[id].master == me.id and not fighters[id].is_down() \
+		if (Workers.is_worker(id) and fighters[id].master == me.id or Townsfolk.is_one(id)) and not fighters[id].is_down() \
 				and me.position.distance_to(fighters[id].position) < reach:
 			best = id
 			reach = me.position.distance_to(fighters[id].position)

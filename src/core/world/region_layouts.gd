@@ -15,6 +15,9 @@ const HALLS: Array[Array] = [
 	["Kor Mahzeni", Vector3(112, 0, -108), "ash_ghoul", "ember_warden"],
 ]
 const HALL_GAP := 120.0
+const HOUSES: Array[Vector3] = [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]
+## Sakinin mesleği ve yanında çalıştığı iş yeri.
+const RESIDENTS: Array[Array] = [["elder", "board"], ["trader", "merchant"], ["smith", "forge"], ["healer", "cauldron"], ["hunter", "guide"]]
 
 
 class Clear:
@@ -425,7 +428,7 @@ static func _is_open(arena: CombatArena, at: Vector2) -> bool:
 static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchant: String, clear: Clear) -> void:
 	var arena := layout.arena
 	at.y = arena.base_height(at.x, at.z)
-	for house: Vector3 in [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]:
+	for house in HOUSES:
 		arena.add_on_ground(at.x + house.x, at.z + house.z, Vector3(5, 3.4, 4), house.x * 0.13, "house")
 	# Ortak üretim alanı ve pazar (B12, 4.1-1); meydanın çevresinde, doğuş yerlerinin dışında.
 	for entry: Array in [
@@ -451,6 +454,33 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 	for side: float in [35.0, 215.0]:
 		layout.add_post(town, at + Vector3(cos(deg_to_rad(side)), 0, sin(deg_to_rad(side))) * 11.5)
 	clear.keep(at, 17.0)
+	_settle_people(layout, at, town)
+	# Gözcü kulesinin yeri: doğu girişinin yanı.
+	var work := RegionLayout.Work.new()
+	work.town = town
+	work.position = at + Vector3(20, 0, 0).rotated(Vector3.UP, deg_to_rad(-40.0))
+	layout.works.append(work)
+	clear.keep(work.position, 4.0)
+
+
+## Sakinlerin evi, işi ve akşam toplandığı yer (B18 Günlük yaşam). Çalışan, iş yerinin yanında durur; önünü kapatmaz.
+static func _settle_people(layout: RegionLayout, at: Vector3, town: String) -> void:
+	for i in RESIDENTS.size():
+		var one := RegionLayout.Resident.new()
+		one.town = town
+		one.trade = RESIDENTS[i][0]
+		var station := layout.stations[layout.stations.find_custom(func(other: RegionLayout.Station) -> bool:
+			return other.town == town and other.kind == RESIDENTS[i][1])]
+		var house := HOUSES[i % HOUSES.size()]
+		one.home = at + house - house.normalized() * 3.8
+		one.work = station.position + station.facing * 0.7 + station.facing.cross(Vector3.UP) * 2.0
+		one.square = at + Vector3(4.6, 0, 0).rotated(Vector3.UP, TAU * (i + 0.5) / RESIDENTS.size())
+		one.facing = atan2(-station.facing.x, -station.facing.z)
+		for place: StringName in [&"home", &"work", &"square"]:
+			var spot := layout.arena.push_out(one.get(place), BodyZones.RADIUS, BodyZones.HEIGHT)
+			spot.y = layout.arena.base_height(spot.x, spot.z)
+			one.set(place, spot)
+		layout.residents.append(one)
 
 
 static func _add_station(layout: RegionLayout, kind: String, name: String, town: String, at: Vector3, out: Vector3, size: Vector3) -> void:

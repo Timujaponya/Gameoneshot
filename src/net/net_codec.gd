@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 29
+const VERSION := 30
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -448,6 +448,11 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		_put_items(out, worker.box.bag)
 		_put_view(out, world.workers.view(worker))
 		return out.data_array
+	var person := world.folk.by_id(player.open_worker)
+	if person:
+		out.put_u8(NetMessages.Stall.PERSON)
+		_put_view(out, world.folk.view(world, world.players.find_key(player), person))
+		return out.data_array
 	if player.open_piece:
 		out.put_u8(NetMessages.Stall.STRUCTURE)
 		out.put_u8(player.open_piece.kind)
@@ -466,6 +471,7 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 	if kind == "merchant":
 		var merchant := economy.merchants[player.open_station]
 		out.put_u32(merchant.budget)
+		out.put_u8(roundi(economy.discount_at(world, player) * 100.0))
 		out.put_u8(merchant.goods.size())
 		for key in merchant.goods:
 			out.put_u8(catalog.by_key(key).id)
@@ -524,6 +530,10 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 			return null
 		message.view = _read_view(reader)
 		return message if reader.is_done() else null
+	if message.station == NetMessages.Stall.PERSON:
+		message.kind = "person"
+		message.view = _read_view(reader)
+		return message if reader.is_done() else null
 	if message.station == NetMessages.Stall.STRUCTURE:
 		var kind := reader.u8()
 		if kind >= Piece.KEYS.size():
@@ -539,6 +549,7 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	message.kind = layout.stations[message.station].kind
 	if message.kind == "merchant":
 		message.budget = reader.u32()
+		message.discount = reader.u8()
 		for i in reader.u8():
 			var def := catalog.by_id(reader.u8())
 			var stock := reader.u16()

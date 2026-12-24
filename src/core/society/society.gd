@@ -634,6 +634,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 					"done": job.done, "count": job.count, "left": _seconds(job.ends_tick - tick), "from": world.number_of(job.issuer), "to": world.number_of(job.taker),
 					"mine": job.issuer == me, "taken": job.taker == me, "refused": job.was_refused,
 					"complained": reputation.has_complained(me, job.id), "record": _profile(job.issuer)}),
+		"events": world.world_events.view(world, player, world.layout.stations[player.open_station].town if player.open_station >= 0 else ""),
 		"places": places_to_ask(world, player), "bounties": hunted, "protections": protections, "me": _profile(me),
 		"evidence": reputation.evidence_of(me).map(func(one: Reputation.Evidence) -> Dictionary: return _describe_evidence(one, world)),
 		"complaints": complaints.map(func(one: Reputation.Complaint) -> Dictionary:

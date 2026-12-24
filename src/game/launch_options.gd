@@ -11,6 +11,7 @@ extends RefCounted
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --weather=storm      havayı sabitler (clear, overcast, fog, rain, storm, dust, ash); --season=winter takvimi o mevsime alır.
 ##                        Deneme içindir; --season kayıtlı dünyada kalıcıdır
+##   --event=raid         ilk oyuncu girince bu dünya olayı başlar (drake, raid, shortage, tower); deneme içindir
 ##   --slot=2             aynı bilgisayardaki ikinci kişinin karakteri (menüdeki "Oynayan")
 ##   --name=Ada           yeni karakterin adı; yaratım ekranı açılmaz. Bot ad verilmezse kendine ad uydurur
 ##   --moderators=1,4     serbest işlerin şikâyetine karar verebilen oyuncu numaraları (sunucuyu açan belirler)
@@ -44,6 +45,8 @@ var same_party := false
 ## Climate.Kind ve Climate.Season; verilmezse Climate.FREE.
 var weather := Climate.FREE
 var season := Climate.FREE
+## WorldEvents.Kind; verilmezse -1.
+var event := -1
 var lag_ms := 0.0
 var jitter_ms := 0.0
 var loss_percent := 0.0
@@ -99,6 +102,10 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.season = Climate.SEASONS.find(value)
 				if options.season < 0:
 					push_error("Bilinmeyen mevsim: %s" % value)
+			"--event":
+				options.event = WorldEvents.KEYS.find(value)
+				if options.event < 0:
+					push_error("Bilinmeyen olay: %s" % value)
 			"--world":
 				world_name = value.validate_filename()
 			"--profile":

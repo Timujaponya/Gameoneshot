@@ -122,6 +122,32 @@
     "building_gap": 10.0,
     "take_s": 2.0
   },
+  "events": {
+    "_kural": "B18 Dünya olayları (ÖNERİ, V-95). every_s: iki olay arası, en az biri oynarken; %30 oynar. weights: savaş, lojistik (ham mal), üretim (yapılmış mal), keşif (yerini ilk bulma), diplomasi (başka panodan yardım isteme) katkısının ağırlığı. base_at, extra_at: temel ve ek ödülün katkı eşiği. purse: sabit kese; katılımcı arttıkça pay küçülür. needed: istenen malın değeri. life_s: süresi. calm_s: ejder ölünce akının olmadığı süre; raid_after_s: yenilmezse akının gelişi. sack_s: meydandaki tek yağmacının yerleşimi yağmalama süresi; left_stock: yağmadan sonra tezgâhta kalan pay",
+    "every_s": 1900.0,
+    "history": 40,
+    "find_range": 32.0,
+    "find_points": 40.0,
+    "damage_points": 0.25,
+    "value_points": 1.0,
+    "plead_points": 40.0,
+    "plead_share": 0.12,
+    "news_range": 140.0,
+    "base_at": 25.0,
+    "extra_at": 90.0,
+    "base": 40,
+    "extra": 80,
+    "calm_s": 7200.0,
+    "raid_after_s": 600.0,
+    "drake": { "chance": 0.25, "life_s": 1500.0, "needed": 0, "purse": 400, "weights": [1.0, 0.0, 0.0, 1.0, 0.0] },
+    "raid": {
+      "chance": 0.3, "life_s": 600.0, "needed": 160, "purse": 300, "weights": [0.8, 0.6, 1.0, 0.7, 0.8],
+      "warn_s": 300.0, "tower_warn": 2.0, "count": 6, "muster_range": 60.0, "sack_s": 420.0, "left_stock": 0.25,
+      "items": ["wood_arrow", "iron_arrow", "bandage", "small_potion", "wood", "stone", "iron_ingot"]
+    },
+    "shortage": { "chance": 0.3, "life_s": 1800.0, "needed": 150, "purse": 240, "weights": [0.0, 1.0, 0.8, 0.0, 1.0], "items": ["herb", "barley", "hide", "wood"] },
+    "tower": { "chance": 0.15, "life_s": 3600.0, "needed": 400, "purse": 300, "weights": [0.0, 1.0, 1.0, 0.0, 0.7], "items": ["wood", "stone", "iron_ingot", "rope"] }
+  },
   "dungeon": {
     "_kural": "B7 Zindan özü, B18 Zindanlar (ÖNERİ, V-93). Açık zindan: birth_cost her yeniden doğuşun özden aldığı, refill_s boş özün dolma süresi. Kapalı zindan: opening_cost özün enerjisinden, integrity_cost bütünlüğünden gider; essence_rest_s enerjinin sıfırdan dolması. least_share: tükenen zindanda kalan yaratık ve ganimet payı. life_s: açık kalma süresi, empty_s: boş kalınca dağılma",
     "birth_cost": 0.05, "refill_s": 2400.0, "opening_cost": 0.6, "integrity_cost": 0.25, "essence_rest_s": 3000.0, "least_share": 0.35,
