@@ -66,6 +66,7 @@ const GROUPS: Dictionary[String, Array] = {
 		[&"toggle_map", "Harita", [KEY_M, NONE], Where.WORLD],
 		[&"toggle_path", "Sınıf ve beceriler", [KEY_K, NONE], Where.WORLD],
 		[&"toggle_help", "Tuş listesi", [KEY_H, NONE], Where.BOTH],
+		[&"toggle_admin", "Test dünyası paneli", [KEY_F10, NONE], Where.WORLD],
 	],
 	"Antrenman alanı": [
 		[&"next_class", "Sınıf değiştir", [KEY_C, NONE], Where.TRAINING],

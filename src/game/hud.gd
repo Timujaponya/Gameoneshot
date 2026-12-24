@@ -52,6 +52,8 @@ var trade := TradePanel.new()
 var map := MapPanel.new()
 var path := PathPanel.new()
 var menu := GameMenu.new()
+## Yalnızca test dünyasında açılır.
+var admin := AdminPanel.new()
 var mini_map := MapView.new(false)
 var _has_map := false
 var _purse := Label.new()
@@ -151,7 +153,9 @@ func _ready() -> void:
 	mini_map.offset_bottom = MINI_MAP + 16.0
 	bag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	for panel: Control in [stall, trade]:
+	add_child(admin)
+	admin.grow_vertical = Control.GROW_DIRECTION_BOTH
+	for panel: Control in [stall, trade, admin]:
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 24)
 	add_child(menu)
 	refresh_help()
@@ -159,10 +163,10 @@ func _ready() -> void:
 
 ## Açık panel varken fare onundur.
 func has_open_panel() -> bool:
-	return menu.visible or has_world_panel()
+	return menu.visible or admin.visible or has_world_panel()
 
 
-## Menü dışındaki, oyunun kendi panelleri.
+## Menü ve test paneli dışındaki, oyunun kendi panelleri.
 func has_world_panel() -> bool:
 	return bag.visible or stall.visible or trade.visible or path.visible or map.visible
 
