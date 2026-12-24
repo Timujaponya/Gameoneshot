@@ -128,8 +128,8 @@ def picture(h, share, water, wear):
     dz, dx = np.gradient(h, STEP)
     rgb *= np.clip(1 + (dx + dz) * 1.05, .45, 1.5)[..., None]
     road = np.asarray(Image.fromarray(wear).resize(h.shape[::-1], Image.BILINEAR)) / 255.0
-    road = np.clip((road - .5) * 8 + .5, 0, 1)[..., None] * .75
-    rgb = rgb * (1 - road) + np.array([164, 140, 100.0]) * road
+    road = np.clip((road - .4) * 8 + .5, 0, 1)[..., None] * .9      # gerçek eninden biraz geniş: küçülünce okunsun
+    rgb = rgb * (1 - road) + np.array([190, 166, 122.0]) * road
     wet = water[..., None] / 255.0
     rgb = rgb * (1 - wet) + np.array([70, 104, 114.0]) * wet
     out = io.BytesIO()

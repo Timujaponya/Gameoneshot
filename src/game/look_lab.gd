@@ -31,10 +31,11 @@ const SHOTS: Array[Array] = [
 	["zindan", Vector3.INF, 0.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["kasaba-gece", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 ]
-## Atlasta çekilen kareler: yerin adı, ona uzaklık (yarıçapın dışına), oradan bakış yönü (derece), saat, hava, mevsim.
+## Atlasta çekilen kareler: yerin adı ("#çay": çayın ortası), ona uzaklık (yarıçapın dışına), oradan bakış yönü (derece), saat, hava, mevsim.
 const ATLAS_SHOTS: Array[Array] = [
 	["Akçapınar", 6.0, 90.0, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["Ulu Göl", 4.0, 200.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["#çay", 9.0, 40.0, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["Dörtyol Kulesi", 4.0, 0.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["Demirkapı", 6.0, 30.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
 	["Ak Baş Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
@@ -161,10 +162,15 @@ func _process(delta: float) -> void:
 func _atlas_shots() -> Array[Array]:
 	var shots: Array[Array] = []
 	for entry in ATLAS_SHOTS:
-		var found := _layout.places.find_custom(func(one: RegionLayout.Place) -> bool: return one.name == entry[0])
-		if found < 0:
-			continue
-		var place := _layout.places[found]
+		var place: RegionLayout.Place
+		if entry[0] == "#çay":
+			place = RegionLayout.Place.new()
+			place.position = _layout.streams[0].points[_layout.streams[0].points.size() / 2]
+		else:
+			var found := _layout.places.find_custom(func(one: RegionLayout.Place) -> bool: return one.name == entry[0])
+			if found < 0:
+				continue
+			place = _layout.places[found]
 		var yaw := deg_to_rad(entry[2])
 		var at := place.position + Vector3.BACK.rotated(Vector3.UP, yaw) * (place.radius + float(entry[1]) if entry[1] > 0.0 else 0.0)
 		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:

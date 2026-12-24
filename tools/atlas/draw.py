@@ -15,15 +15,14 @@ def noise(n, cells, seed):
 
 
 def relief():
-    from build import height, land, to_line, STREAM
+    from build import S, biome_share, height, to_line, STREAM
     axis = (np.arange(PX) + .5) / PX * 2 * SPAN - SPAN
     gx, gz = np.meshgrid(axis, axis)
     grow = lambda v: np.asarray(Image.fromarray(v.astype("f4")).resize((PX, PX), Image.BICUBIC))
     half = gx[::2, ::2] + SPAN / PX, gz[::2, ::2] + SPAN / PX
     h = grow(height(*half))
     wob = (noise(PX, 26, 1) - .5) * 130 + (noise(PX, 90, 2) - .5) * 60
-    near = {k: grow(np.min([np.hypot(half[0] + wob[::2, ::2] - x, half[1] - wob[::2, ::2] - z) for x, z in pts], axis=0)) for k, pts in BIOMES.items()}
-    share = {k: np.exp(-(v - np.min(list(near.values()), axis=0)) / 16) for k, v in near.items()}
+    share = {k: np.clip(grow(v), 0, None) for k, v in biome_share(*half).items()}
     total = sum(share.values())
     rgb = sum((share[k] / total)[..., None] * np.array(TONES[k], float) for k in share)
     grain = (noise(PX, 160, 3) - .5) * 14 + (noise(PX, 420, 4) - .5) * 12
@@ -34,13 +33,14 @@ def relief():
     light = np.clip(1 + (-(gxx * -.62) - (gy * -.62)) * -1.7, .4, 1.5)
     far = np.maximum(np.abs(gx), np.abs(gz)) - HALF[3]
     rgb *= light[..., None]
-    river = to_line(gx, gz, STREAM["Ağca Çayı"][1])[0]
-    a = np.clip((9 - river) / 5, 0, 1)[..., None]
+    river, near = to_line(gx, gz, STREAM["Ağca Çayı"][1])
+    a = np.clip((9 * np.clip(near / 16, .2, 1) - river) / 5, 0, 1)[..., None]      # kaynağında incedir
     rgb = rgb * (1 - a) + np.array([70, 104, 114.0]) * a
     lava = to_line(gx + wob * .08, gz + wob * .08, STREAM["Köz Yatağı"][1])[0]
     a = np.clip((13 - lava) / 8, 0, 1)[..., None]
     rgb = rgb * (1 - a) + (np.array([44, 34, 32.0]) + np.clip(noise(PX, 420, 8) - .62, 0, 1)[..., None] * np.array([520, 190, 60.0])) * a
-    for x, z, r, tone in ((-640, 700, 55, (66, 98, 108)), (290, -300, 26, (168, 72, 34)), (980, -1000, 22, (190, 84, 38)), (800, 170, 50, (205, 196, 176)), (-300, 120, 9, (66, 98, 108)), (-930, 90, 9, (90, 124, 134)), (860, 1130, 8, (70, 110, 112))):
+    for key, r, tone in (("ulu_gol", 55, (66, 98, 108)), ("kozgolu", 26, (168, 72, 34)), ("uyuyan_ocak", 22, (190, 84, 38)), ("tuz_tavasi", 50, (205, 196, 176)), ("aglayan", 9, (66, 98, 108)), ("setalti", 9, (90, 124, 134)), ("vaha", 8, (70, 110, 112)), ("kukurt", 10, (150, 158, 96))):
+        x, z = S[key]["x"], S[key]["z"]
         a = np.clip((r - np.hypot(gx - x, gz - z) + (noise(PX, 60, 12) - .5) * r * 1.1) / 5, 0, 1)[..., None]
         rgb = rgb * (1 - a) + np.array(tone, float) * a
     edge = np.clip(far / 40, 0, 1)[..., None]
@@ -49,8 +49,8 @@ def relief():
     # Ağaç ve kayalar: her biyomun kendi sıklığında, yerleşim ve yolların dışında.
     pen = ImageDraw.Draw(img, "RGBA")
     rnd = np.random.default_rng(9)
-    kinds = list(near)
-    which = np.argmin(np.stack([near[k] for k in kinds]), axis=0)
+    kinds = list(share)
+    which = np.argmax(np.stack([share[k] for k in kinds]), axis=0)
     clump = noise(PX, 60, 6)
     pts = rnd.integers(4, PX - 4, (30000, 2))
     pts = pts[np.argsort(pts[:, 1])]
@@ -69,6 +69,22 @@ def relief():
     return img
 
 
+def risk_lines():
+    """Risk bölgelerinin sınır çizgileri ve renkli örtüsü için kapalı halkalar."""
+    from build import zone_index
+    from carve import rings, thin
+    axis = np.arange(-HALF[3] - 10, HALF[3] + 11, 10.0)
+    zone = zone_index(*np.meshgrid(axis, axis))
+    out = {}
+    for i, name in enumerate(ZONES):
+        d = np.where(zone == i, -1.0, 1.0)
+        d = (d + np.roll(d, 1, 0) + np.roll(d, -1, 0) + np.roll(d, 1, 1) + np.roll(d, -1, 1)) / 5
+        d[[0, -1]], d[:, [0, -1]] = 1, 1
+        d[d == 0] = .01
+        out[name] = [[[round(float(x)), round(float(z))] for x, z in thin(ring, 4)] for ring in rings(axis, d) if len(ring) > 24]
+    return out
+
+
 def write(root, atlas):
     out = root / "data/world"
     out.mkdir(parents=True, exist_ok=True)
@@ -77,7 +93,7 @@ def write(root, atlas):
     raw = io.BytesIO()
     relief().save(raw, "JPEG", quality=86)
     page = (root / "tools/atlas/page.html").read_text(encoding="utf-8")
-    data = json.dumps({k: v for k, v in atlas.items() if k not in ("hills", "biomes")} | {"kinds": KINDS, "span": SPAN}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    data = json.dumps({k: v for k, v in atlas.items() if k not in ("hills", "paint")} | {"kinds": KINDS, "span": SPAN, "risk": risk_lines()}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (root / "out").mkdir(exist_ok=True)
     (root / "out/atlas.html").write_text(page.replace("/*ATLAS*/null", data).replace("RELIEF", "data:image/jpeg;base64," + base64.b64encode(raw.getvalue()).decode()), encoding="utf-8")
     (root / "out/relief.jpg").write_bytes(raw.getvalue())

@@ -13,6 +13,8 @@ const NEAR := 180.0
 const KEEP := 60.0
 const SKIRT := 8.0
 const JOBS := 3
+## Yolun rengi; her biyomun zemininden açıktır.
+const PATH := Color(0.4, 0.34, 0.26)
 const DIRT := Color(0.25, 0.22, 0.18)
 const SHADER := """shader_type spatial;
 render_mode specular_disabled;
@@ -244,7 +246,7 @@ func _tint(i: int, x: float, z: float, y: float, places: Array[RegionLayout.Plac
 	tint += _tones[0] * (rest / 255.0)
 	tint.a = 1.0
 	if _layout.ground:
-		return tint.lerp(DIRT, 0.15 + 0.6 * smoothstep(-1.5, 1.0, _layout.ground.worn_at(x, z)))
+		return tint.lerp(DIRT, 0.15).lerp(PATH, 0.75 * smoothstep(-1.5, 0.8, _layout.ground.worn_at(x, z)))
 	tint = tint.lerp(Color(0.23, 0.21, 0.18), 0.35 * clampf(y * 0.18 + 0.4, 0.0, 1.0))
 	for place in places:
 		if absf(x - place.position.x) <= place.radius and absf(z - place.position.z) <= place.radius:
