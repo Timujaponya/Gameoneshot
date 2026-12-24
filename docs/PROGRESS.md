@@ -29,6 +29,7 @@
 | S.5 Global profil ve kozmetik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | PR 104, V-120 |
 | S.5 Maaşlı lonca askeri | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-121 |
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
+| v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Eski sürümler
 
