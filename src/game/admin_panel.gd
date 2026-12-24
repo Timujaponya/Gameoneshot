@@ -141,6 +141,9 @@ func _fill_self(page: VBoxContainer) -> void:
 	_ask(line, "Atölye itibarı 0", Order.RENOWN, 0)
 	line = _section(page, "Yeni oyuncu")
 	_ask(line, "İlk adımları baştan göster", Order.FIRST_STEPS)
+	line = _section(page, "Hikâye (Inner Domain'in büyüklüğü genel seviyeye bağlı: 20 ve 40)")
+	_ask(line, "Başa al", Order.STORY, 0)
+	_ask(line, "Sıradaki adımı geç", Order.STORY, 1)
 	line = _section(page, "Binek")
 	for kind in Mounts.NAMES.size():
 		_ask(line, Mounts.NAMES[kind], Order.MOUNT, 0, kind)

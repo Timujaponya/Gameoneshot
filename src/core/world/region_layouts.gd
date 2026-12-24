@@ -169,16 +169,12 @@ static func _dig_rooms(layout: RegionLayout) -> void:
 	layout.arena.rooms = layout.rooms.duplicate()
 	layout.arena.haven_count = ROOMS
 	for i in ROOMS:
-		for entry: Array in [
-			["door", "Çıkış", Vector3(0, 0, 6.6), Vector3(1.8, 3.2, 0.5)],
-			["vault", "Kişisel depo", Vector3(-5.2, 0, -4.6), Vector3(1.6, 1.5, 1.0)],
-			["bench", "Tezgâh", Vector3(-1.2, 0, -5.8), Vector3(1.8, 1.35, 0.9)],
-			["cauldron", "Kazan", Vector3(2.8, 0, -5.4), Vector3(1.0, 1.3, 1.0)],
-			["forge", "Örs ve ocak", Vector3(6.0, 0, -2.6), Vector3(1.5, 1.4, 1.0)],
-			["garden", "Ekim yatağı", Vector3(-6.0, 0, 1.4), Vector3(3.4, 0.5, 1.4)],
-		]:
-			_add_station(layout, entry[0], entry[1], "", layout.rooms[i], entry[2], entry[3])
+		for one in HomePlan.of(0).fittings:
+			layout.add_station(one.kind, one.name, Vector3.ZERO)
 			layout.stations[-1].room = i
+		layout.arena.haven_half.append(0.0)
+		layout.haven_tiers.append(-1)
+		layout.furnish(i, 0)
 
 
 ## Yürüyerek girilen açık zindan: damsız dehliz, sarı dilimin siyaha bakan ucunda (B17 Kesintisiz dünya, B18).

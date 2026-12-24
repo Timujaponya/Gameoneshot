@@ -118,6 +118,11 @@ func fished(world: GameWorld, id: int) -> void:
 	_gain(world, id, "fishing", _amount.fished)
 
 
+## Kişisel hikâyenin bölümü bitti; bir kezdir (B8).
+func lived(world: GameWorld, id: int, amount: float) -> void:
+	_gain(world, id, "", amount)
+
+
 ## Her iz bir kez öğretir (10.7).
 func tracked(world: GameWorld, id: int) -> void:
 	_gain(world, id, "tracking", _amount.tracked)

@@ -165,10 +165,14 @@ var approaches: Dictionary[String, PackedVector3Array] = {}
 var stage := 0
 ## Inner Domain'lerin açıldığı odalar; arena.rooms'un başındadırlar, ardından kapalı zindanlar gelir.
 var rooms: Array[Vector3] = []
+## Odaların kurulu olduğu basamak (HomePlan).
+var haven_tiers: PackedInt32Array = []
 
 ## Kare -> oradan STATION_CELL içinde olabilecek iş yerleri, sırayla. İş yeri eklenince baştan kurulur.
 var _station_cells: Dictionary[Vector2i, Array] = {}
 var _stations_known := 0
+## Inner Domain odası -> içindeki kutular.
+var _room_boxes: Dictionary[int, Array] = {}
 
 
 ## Biyomu olan harita; antrenman alanında hava ve mevsim yoktur.
@@ -277,6 +281,36 @@ func raise_work(index: int) -> void:
 	if not work.is_raised:
 		work.is_raised = true
 		arena.add_on_ground(work.position.x, work.position.z, WORK_SIZE, work.yaw, "watchtower")
+
+
+## Inner Domain odasını sahibinin basamağına göre kurar (B7, V-117); sunucu ve istemci aynısını yapar. İş yerlerinin
+## numarası değişmez, yalnızca yeri değişir.
+func furnish(room: int, tier: int) -> void:
+	if haven_tiers[room] == tier:
+		return
+	var plan := HomePlan.of(tier)
+	var middle := rooms[room]
+	for box in _room_boxes.get(room, []):
+		arena.remove_box(box)
+	var boxes: Array[CombatArena.Box] = []
+	var at := stations.find_custom(func(one: Station) -> bool: return one.room == room and one.lair < 0)
+	for i in plan.fittings.size():
+		var fitting := plan.fittings[i]
+		var station := stations[at + i]
+		station.position = middle + fitting.spot
+		station.facing = Vector3.BACK.rotated(Vector3.UP, fitting.yaw)
+		if fitting.size != Vector3.ZERO:
+			boxes.append(arena.add_on_ground(station.position.x, station.position.z, fitting.size, fitting.yaw, fitting.kind))
+	for wall in plan.walls:
+		boxes.append(arena.add_on_ground(middle.x + wall.spot.x, middle.z + wall.spot.z, wall.size, wall.yaw, wall.look, 0.0))
+	_room_boxes[room] = boxes
+	arena.haven_half[room] = plan.half
+	haven_tiers[room] = tier
+	_stations_known = 0
+
+
+func boxes_of(room: int) -> Array[CombatArena.Box]:
+	return _room_boxes[room]
 
 
 ## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1. El erişiminde duvarın öte yanındaki sayılmaz.

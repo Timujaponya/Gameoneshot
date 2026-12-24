@@ -124,7 +124,7 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 			if world.society.justice.is_barred(world, id, target):
 				player.tell(Note.SERVICE_REFUSED)
 				return false
-			if station.kind in ["vault", "garden"] and world.domains.owners[station.room] != id:
+			if station.kind in ["vault", "garden", "echo"] and world.domains.owners[station.room] != id:
 				player.tell(Note.CHEST_LOCKED)
 				return false
 			player.open_station = target

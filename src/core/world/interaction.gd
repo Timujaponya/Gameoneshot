@@ -5,7 +5,8 @@ extends RefCounted
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
 	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO, FISH, SKIN,
 	TIE, UNTIE, DELIVER, CARRY, DROP_BODY, INSPECT,
-	SOLDIER }
+	SOLDIER,
+	TRACE }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -26,6 +27,8 @@ class Scene:
 	var rigs: Rigs
 	## Karakterin seçebildiği izler.
 	var prints: Array[Tracks.Print] = []
+	## Kişisel hikâyenin yalnızca bu karaktere görünen izi (Story); yoksa INF.
+	var trace := Vector3.INF
 	var layout: RegionLayout
 	## Chart.stages; boşsa araştırılacak yer aranmaz.
 	var stages: PackedByteArray = []
@@ -115,6 +118,8 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	var rig := scene.rigs.near(me.position, reach) if scene.rigs else null
 	if rig:
 		return _create(Kind.RIG, rig.id)
+	if me.position.distance_to(scene.trace) < reach + STATION_EXTRA:
+		return _create(Kind.TRACE, me.id)
 	for i in layout.bind_points.size():
 		if me.position.distance_to(layout.bind_points[i].position) < reach + 0.6:
 			return _create(Kind.BIND, i)

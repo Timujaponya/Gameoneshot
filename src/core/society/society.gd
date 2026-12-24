@@ -612,6 +612,10 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return world.dungeons.view(world, player)
 		"garden":
 			return world.garden.view(world, player)
+		"echo":
+			return {}
+		"memory":
+			return world.domains.memories(world, player)
 		"guide":
 			return world.guides.view(world, player)
 		"stable":

@@ -620,6 +620,7 @@ func view(world: GameWorld, id: int, one: Person) -> Dictionary:
 					"left": ceili((one.need.ends_tick - world.combat.tick) * CombatRules.DT)},
 			"lessons": {"recipes": world.workshops.lessons(world.players[id], one.trade), "open": mine >= num("friend")},
 			"aid": _may_aid(world, one, id), "gift": world.combat.tick >= one.warm_at.get(account, 0),
+			"story": world.story.talk_view(world.players[id], one),
 			"discount": discount(one.town, account) if one.trade == "trader" else 0.0}
 
 

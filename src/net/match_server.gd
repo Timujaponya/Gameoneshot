@@ -424,6 +424,8 @@ func _admit(peer: int, account: String, token: PackedByteArray, sheet: Character
 	player.is_changed = true
 	player.is_growth_changed = true
 	player.is_ink_changed = true
+	player.is_story_changed = true
+	player.is_home_changed = true
 	player.is_trade_changed = game.economy.trade_of(session.fighter_id) != null
 	player.open_station = -1
 	player.open_tent = 0
@@ -623,6 +625,13 @@ func _send_news(session: Session) -> void:
 	if player.is_growth_changed:
 		player.is_growth_changed = false
 		_transport.send(session.peer, NetCodec.growth(player, RecipeBook.shared(_balance)), true)
+	if player.is_story_changed:
+		player.is_story_changed = false
+		_transport.send(session.peer, NetCodec.story(game.story.to_data(player.tale)), true)
+	if player.is_home_changed:
+		player.is_home_changed = false
+		if game.is_home(player):
+			_transport.send(session.peer, NetCodec.home(game.domains.view(game, player)), true)
 	if player.is_profile_changed:
 		player.is_profile_changed = false
 		_transport.send(session.peer, NetCodec.profile_view(game.profiles.view(game, player)), true)

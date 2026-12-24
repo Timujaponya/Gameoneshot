@@ -3,6 +3,8 @@ extends RefCounted
 ## Sunucunun kısa haberlerinin metni (WorldPlayer.Note).
 
 const Note := WorldPlayer.Note
+## Inner Domain basamakları (HomePlan).
+const HOMES: Array[String] = ["Kıvılcım", "Avlu", "Saray"]
 const TEXTS: Dictionary[int, String] = {
 	Note.RUNE_CARVED: "{rune} rünü işlendi: {item}",
 	Note.IMBUE_REFUSED: "Bu eşya bunu taşıyamaz ya da ustalığın yetmiyor",
@@ -139,6 +141,9 @@ const TEXTS: Dictionary[int, String] = {
 	Note.DOMAIN_INVITE_SENT: "Davet ettin: {who}. Yanındayken girersen o da girer",
 	Note.DOMAIN_INVITE_ENDED: "Davet bitti: {who}",
 	Note.DOMAIN_ENTERED: "Inner Domain. Burada kimse sana zarar veremez",
+	Note.DOMAIN_GROWN: "Inner Domain'in büyüdü: {home}",
+	Note.STORY_STEP: "Hikâyen ilerledi: {step}",
+	Note.STORY_CHAPTER: "Bölüm bitti: {chapter}",
 	Note.DOMAIN_LEFT: "Girdiğin yere döndün",
 	Note.DOMAIN_NONE_FREE: "Bu alana şu an girilemiyor",
 	Note.DOMAIN_KEEP: "Burada yere eşya bırakılmaz, depoya koy",
@@ -387,6 +392,12 @@ static func _imbued(all: Array[Imbuement], number: int) -> String:
 	return all[clampi(number, 1, all.size()) - 1].name
 
 
+## Denge listesindeki satırın adı; sıra tutmuyorsa boş.
+static func _row_name(path: String, index: int) -> String:
+	var rows := Balance.list(path)
+	return rows[index].name if index >= 0 and index < rows.size() else ""
+
+
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
 	if message.note == Note.GUIDE_HIRED and message.amount == 0:
 		return "Rehber: \"Yeni gelmişsin, bu seferki benden. %s, gel peşimden.\"" % layout.places[message.place].name
@@ -397,7 +408,9 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 	var path := book.path_of(message.amount)
 	var mastery := book.mastery_of(message.amount)
 	var skills := SkillBook.shared(Balance).all
-	return Keybinds.fill(TEXTS[message.note]).format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "spell": Spell.all(Balance)[clampi(message.amount, 1, Spell.all(Balance).size()) - 1].name, "rune": _imbued(Imbuement.runes(Balance), message.amount), "legend": _imbued(Imbuement.legends(Balance), message.amount),
+	return Keybinds.fill(TEXTS[message.note]).format({"home": HOMES[clampi(message.amount, 0, HOMES.size() - 1)],
+			"step": _row_name("story.steps", message.amount), "chapter": _row_name("story.chapters", message.amount),
+			"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "spell": Spell.all(Balance)[clampi(message.amount, 1, Spell.all(Balance).size()) - 1].name, "rune": _imbued(Imbuement.runes(Balance), message.amount), "legend": _imbued(Imbuement.legends(Balance), message.amount),
 			"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",

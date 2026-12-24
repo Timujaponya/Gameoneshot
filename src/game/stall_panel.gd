@@ -16,6 +16,8 @@ var layout: RegionLayout
 ## Oyuncunun bildikleri; tariflerin açık olup olmadığı buradan okunur.
 var lore := Lore.new()
 var growth: Growth
+var story: Story
+var tale := Story.Tale.new()
 ## İş yeri olmadan, elde yapılabilen tarifler gösteriliyor (C).
 var is_portable := false
 
@@ -64,6 +66,10 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_rows.add_child(GuardRows.new(stall.view, _drafts, asked_in_writing.emit))
 		"garden":
 			_rows.add_child(GardenRows.new(stall.view, belongings, asked_in_writing.emit))
+		"echo":
+			StoryRows.show_echo(_rows, story, tale, belongings.bag, asked.emit)
+		"memory":
+			StoryRows.show_wall(_rows, story, layout, stall.view)
 		"guide":
 			_rows.add_child(GuideRows.new(stall.view, layout, belongings.money, asked_in_writing.emit))
 		"grandmaster":
@@ -87,7 +93,7 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_chest("Sandığı: malzeme koy, bitenleri al")
 			_rows.add_child(WorkerRows.working(stall.view, belongings, stall.chest, asked_in_writing.emit))
 		"person":
-			_rows.add_child(FolkRows.new(stall.view, belongings.bag, asked.emit))
+			_rows.add_child(FolkRows.new(stall.view, story, belongings.bag, asked.emit))
 		"workshop":
 			_show_recipes()
 			_rows.add_child(WorkerRows.hiring(stall.view, belongings.money, asked_in_writing.emit))

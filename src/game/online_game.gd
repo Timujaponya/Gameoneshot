@@ -100,6 +100,9 @@ var _buildings := BuildingViews.new()
 var _build := BuildMode.new()
 var _engines := EngineViews.new()
 var _weather := WeatherView.new()
+## Hikâyenin yalnızca bu oyuncuya görünen izi (B18); yoksa null.
+var _trace: EssenceSpark
+var _traced_at := Vector3.INF
 var _map_name := ""
 ## Katıldı ama dünyanın görünümü daha kurulmadı.
 var _is_entering := false
@@ -424,11 +427,16 @@ func _show_panels() -> void:
 		_hud.stall.layout = client.layout
 		_hud.stall.lore = client.lore
 		_hud.stall.growth = client.growth
+		_hud.stall.story = client.story
+		_hud.stall.tale = client.tale
 		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
 		if client.stall.kind == "garden":
 			_region.show_garden(client.layout.stations[station].room, client.stall.view.plots)
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if client.shown.has(player_id):
+			_hud.path.story = client.story
+			_hud.path.tale = client.tale
+			_hud.path.way = _story_way(client.shown[player_id])
 			_hud.path.show_growth(client.growth, client.chart.xp, client.shown[player_id])
 			_hud.portrait.show_level(client.growth.general_level(SkillBook.shared(Balance), client.chart.xp))
 		if _hud.has_map():
@@ -569,6 +577,8 @@ func _connect() -> void:
 		if _hud.map.visible:
 			_hud.map.show_party())
 	client.admin_changed.connect(_on_admin_changed)
+	client.home_changed.connect(_show_home)
+	client.story_changed.connect(_show_panels)
 	client.told.connect(func(message: WorldPlayer.Message) -> void:
 		var note: String = WorldPlayer.Note.find_key(message.note)
 		_told[note] = _told.get(note, 0) + 1
@@ -580,10 +590,41 @@ func _connect() -> void:
 			var lost := ItemCatalog.shared(Balance).by_id(message.item).name
 			_lost.append(lost if message.amount < 2 else "%s x%d" % [lost, message.amount])
 			return
+		if message.note == WorldPlayer.Note.STORY_STEP:
+			_tell_story(message.amount)
+			return
 		_hud.add_news(News.text_of(message, client.layout))
 		if message.note == WorldPlayer.Note.EVIDENCE_KEPT:
 			_save_picture(message.amount))
 	_hud.show_notice("%s adresine bağlanılıyor..." % _options.address if _retries == 0 else "Bağlantı koptu, yeniden deneniyor...")
+
+
+## Dışarıda yaşanan an ekranda okunur; konuşma ve Yankı kendi ekranındadır.
+func _tell_story(index: int) -> void:
+	var step := client.story.steps[clampi(index, 0, client.story.steps.size() - 1)]
+	if step.kind in ["visit", "slay"]:
+		_hud.story_card.tell(step.name, step.text)
+
+
+## İçine girilen Inner Domain, sahibinin basamağıyla (V-117).
+func _show_home() -> void:
+	if _region and client.home:
+		_region.show_home(client.home.room, client.home.path)
+		_look.tune_lamps()
+
+
+func _show_trace() -> void:
+	var at := client.trace()
+	if at == _traced_at:
+		return
+	_traced_at = at
+	if _trace:
+		_trace.queue_free()
+		_trace = null
+	if at != Vector3.INF:
+		_trace = EssenceSpark.of_path(client.tale.path)
+		_trace.position = at
+		add_child(_trace)
 
 
 ## Kanıtın görüntüsü oyuncunun kendi bilgisayarında kalır; geçerli olan sunucunun kaydıdır (B13).
@@ -642,6 +683,7 @@ func _enter() -> bool:
 	_is_entering = false
 	for building: Building in client.buildings.all.values():
 		_look.clear_under(building)
+	_show_home()
 	_hud.set_up_map(client, _region)
 	_hud.show_notice("")
 	return true
@@ -853,6 +895,7 @@ func _is_name_seen(s: FighterState) -> bool:
 
 
 func _show_status() -> void:
+	_show_trace()
 	_show_first_steps(client.shown[player_id])
 	var party := ""
 	if client.party != 0:
@@ -913,6 +956,12 @@ func _way_to(me: FighterState, goal: Vector3) -> String:
 		return "hemen yakında"
 	var step := 25.0 if error > 0.0 else 5.0
 	return "%s yönünde, aşağı yukarı %d m" % [Navigation.heading(from, to), maxi(int(step), roundi(away / step) * int(step))]
+
+
+## Hikâyenin sıradaki yerine kaba yön; belli bir yeri yoksa ya da odadaysa boş.
+func _story_way(me: FighterState) -> String:
+	var goal: Variant = client.story.target(client.tale) if client.story else null
+	return "" if goal == null or client.layout.arena.is_in_room(me.position) else _way_to(me, goal)
 
 
 ## Ölenin cesedinde ne kaldığı: ilk ölümde kartla, sonrakilerde tek satırla.
@@ -1038,6 +1087,8 @@ func _prompt(me: FighterState) -> String:
 			if client.belongings.bound != job.target:
 				return "[interact]: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
 		Interaction.Kind.STATION:
+			if client.layout.stations[job.target].kind == "echo" and client.home.get("owner", player_id) != player_id:
+				return "Bu ışık yalnızca sahibine konuşur"
 			return "" if _hud.has_open_panel() else "[interact]: %s" % client.layout.stations[job.target].name
 		Interaction.Kind.WORKER:
 			return "" if _hud.has_open_panel() else "[interact]: konuş" if Townsfolk.is_one(job.target) else "[interact]: heybe     [ride]: bin" if Mounts.is_beast(job.target) else "[interact]: işçin"
@@ -1049,6 +1100,8 @@ func _prompt(me: FighterState) -> String:
 			return "" if _hud.has_open_panel() else "[interact]: kamp"
 		Interaction.Kind.FORCE:
 			return "[interact] (basılı): kilidi zorla     Sahibi haber alır"
+		Interaction.Kind.TRACE:
+			return "[interact] (basılı): izi oku, Yankı burada bir şey sezdi"
 		Interaction.Kind.SURVEY:
 			var place := client.layout.places[job.target]
 			if client.chart.stages[job.target] == Chart.Stage.RESEARCHED:

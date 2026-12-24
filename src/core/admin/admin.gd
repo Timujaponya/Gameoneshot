@@ -49,6 +49,8 @@ enum Order {
 	SOLDIER,
 	## En yakın kiralık binayı kendi loncana tut; target 1 ise rakip lonca tutar.
 	LEASE,
+	## amount: 0 hikâyeyi başa al, 1 sıradaki adımı yaşanmış say (Story).
+	STORY,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -224,6 +226,11 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			if target == id or not world.players.has(target) or world.players[target].account.is_empty():
 				return Answer.NOT_NOW
 			_toggle(trusted, world.players[target].account)
+		Order.STORY:
+			if amount == 0:
+				world.story.restart(player)
+			elif not world.story.skip(world, id):
+				return Answer.NOT_NOW
 		Order.FIRST_STEPS:
 			player.steps = 0
 			player.is_growth_changed = true
