@@ -386,7 +386,7 @@ ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 - Yerleşim başına atölye itibarı ve ortak atölye görevi; itibar yüksek kaliteyi ve gelişmiş araçları açar (B12, V-109).
 - Av hayvanları ve yüzme, altı gölette balıkçılık, toplama ustasının bulduğu gizli damarlar (B12, B17, V-110–V-112).
 - Seçkin takıma işlenen beş büyü (B10, V-113). Hepsi F10 panelinden denenir: tarif, itibar, hayvan, gölet, gizli damar, iki takım.
-- Paket sürümü 38, kayıt sürümü 26. 910 test geçti; ekranlar ve balık tutma sanal ekranda görüldü, dünyada iki botla kötü hatta denendi.
+- Paket sürümü 38, kayıt sürümü 26. 912 test geçti; ekranlar ve balık tutma sanal ekranda görüldü, dünyada iki botla kötü hatta denendi.
 
 **Denenmedi:** insan eliyle oyun; tarif seviyeleri, itibar ve olta süresinin dengesi. Hayvanlar ve yeni eşyalar geçici şekildedir, sesleri yok.
 
