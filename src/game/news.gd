@@ -4,6 +4,25 @@ extends RefCounted
 
 const Note := WorldPlayer.Note
 const TEXTS: Dictionary[int, String] = {
+	Note.MOUNT_BOUGHT: "{mount} senin. Ahırdan çıkar, 1'in solundaki tuşla bin",
+	Note.MOUNT_LIMIT: "Daha çok bineğin olamaz",
+	Note.MOUNT_NONE: "Yakında bineğin yok. Ahırdan alınır ya da çıkarılır",
+	Note.MOUNT_NOT_NOW: "Dövüşürken binilmez",
+	Note.MOUNT_COMES: "{mount} ıslığını duydu, geliyor",
+	Note.MOUNT_HURT: "{mount} yaralandı ve ahırına kaçtı. Bakım görünce iyileşir",
+	Note.MOUNT_HEALED: "{mount} iyileşti, ahırda bekliyor",
+	Note.CARGO_HEAVY: "Bu kadarını taşıyamaz",
+	Note.WAGON_STABLED: "Araba ve yükü ahırda, güvende",
+	Note.WAGON_NOT_EMPTY: "Önce kasadaki yükü boşalt",
+	Note.WAGON_NO_WAY: "Arabanın geçebileceği bir yol bulunamadı",
+	Note.WAGON_ROLLS: "Araba yola çıktı. Yürüme tuşuna basınca dizgini alırsın",
+	Note.WAGON_TAKEN: "Dizginler sende",
+	Note.WAGON_ARRIVED: "Araba vardı",
+	Note.WAGON_BLOCKED: "Arabanın önü kapalı. Dizginler sende",
+	Note.ESCORT_HIRED: "Yol muhafızı {amount} dakika seninle",
+	Note.ESCORT_LIMIT: "Daha çok muhafız tutamazsın",
+	Note.ESCORT_DIED: "Muhafızın öldü",
+	Note.ESCORT_LEFT: "Muhafızının sözleşmesi bitti, ayrıldı",
 	Note.FOLK_BEGS: "\"Yalvarırım, vurma! Ne istersen al!\"",
 	Note.FOLK_WARNS: "Tanıdığın bir sakin haber yolladı: \"Çete toplanıyor, {later} dakikaya kalmaz gelirler.\"",
 	Note.FOLK_ENOUGH: "\"Sağ ol, şimdilik bu kadarı yeter.\"",
@@ -190,13 +209,13 @@ const TEXTS: Dictionary[int, String] = {
 	Note.BANNER_CONTESTED: "Sancağınıza el konuyor",
 	Note.BANNER_LOST: "Bir yapınız ele geçirildi",
 	Note.BANNER_TAKEN: "Yapı artık loncanızın",
-	Note.ENGINE_BAD_GROUND: "Kuşatma aracı burada kurulamaz: düz, açık ve yerleşimden uzak bir yer gerek",
-	Note.ENGINE_LIMIT: "Daha çok kuşatma aracın olamaz",
+	Note.ENGINE_BAD_GROUND: "Burada kurulamaz: düz ve açık bir yer gerek. Kuşatma aracı yerleşimden de uzakta durur",
+	Note.ENGINE_LIMIT: "Bundan daha çok aracın olamaz",
 	Note.ENGINE_PART: "Parça kuruldu. Kalan parçaları da ekle",
 	Note.ENGINE_READY: "Araç hazır. E ile başına geç",
 	Note.ENGINE_SEIZED: "Araç artık senin",
 	Note.ENGINE_SABOTAGED: "Mekanizmayı bozdun",
-	Note.ENGINE_TAMPERED: "Kuşatma aracına el uzatıldı",
+	Note.ENGINE_TAMPERED: "Aracına el uzatıldı",
 	Note.ENGINE_TOO_WORN: "Bozuk araç sökülmez, önce onar",
 	Note.NO_SIEGE_AMMO: "Mühimmat yok: {item}",
 	Note.ENGINE_ON_FIRE: "Kuşatma aracın yanıyor",
@@ -255,7 +274,7 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
-	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder",
+	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
@@ -311,7 +330,7 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 	var path := book.path_of(message.amount)
 	var mastery := book.mastery_of(message.amount)
 	var skills := SkillBook.shared(Balance).all
-	return TEXTS[message.note].format({"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
+	return TEXTS[message.note].format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
 			"worker": WORKER_WORDS.get(message.amount, ""),

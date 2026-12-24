@@ -101,7 +101,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | NPC rehber, oyuncu rehberliği (pano) | 10.16 | K.9 | ✅ |
 | Grup kurma, son bilinen konum, işaret taşı | 10.17 | K.9 | ✅ |
 | Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
-| Binek, kervan | B17 | Sonra | ⬜ |
+| Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
+| Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97 |
 | Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâye ve raid zindanı yok |
 | NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94) |
 | Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95); kişisel hikâye yok |

@@ -203,6 +203,15 @@ func _build_box(box: CombatArena.Box) -> void:
 				var plank := _add(holder, _box(Vector3(1.0, 0.22, 0.06)), Vector3(0.25 * (1 - i % 2 * 2), ground + 2.3 - i * 0.36, 0.08), COLORS["bench"])
 				plank.rotation.y = 0.5 * (i - 1)
 			_add_light(box.center + Vector3.UP * 1.2, Color(1.0, 0.75, 0.45), 1.2, 6.0)
+		"stable":
+			# Geçici: üç bölmeli, önü açık ahır (ASSETS_TODO).
+			_add(holder, _box(Vector3(box.size.x, box.size.y - 0.4, 0.12)), Vector3(0, ground + 1.2, -box.size.z * 0.5 + 0.06), COLORS["wood"])
+			for i in 4:
+				_add(holder, _box(Vector3(0.14, 2.4, box.size.z)), Vector3(box.size.x * (i / 3.0 - 0.5), ground + 1.2, 0), COLORS["bench"])
+			for i in 3:
+				_add(holder, _box(Vector3(box.size.x / 3.0 - 0.2, 0.3, 0.4)), Vector3(box.size.x * (i - 1) / 3.0, ground + 0.6, box.size.z * 0.5 - 0.2), Color(0.45, 0.38, 0.18))
+			_add(holder, _box(Vector3(box.size.x + 0.6, 0.14, box.size.z + 0.9)), Vector3(0, ground + 2.65, 0.1), COLORS["wood"].darkened(0.2)).rotation.x = 0.16
+			_add_light(box.center + Vector3.UP * 1.4, Color(1.0, 0.75, 0.45), 1.4, 8.0)
 		"guard":
 			_add(holder, _box(Vector3(box.size.x, 1.0, box.size.z)), Vector3(0, ground + 0.5, 0), COLORS["gate"])
 			for side: float in [-1.0, 1.0]:

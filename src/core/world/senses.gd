@@ -15,6 +15,8 @@ var _sprint := 1.0
 var _noise := 0.0
 var _behind := 1.0
 var _shelter := 0.0
+## Mounts.KEYS sırasıyla bineğin görünürlük çarpanı (B17: katır uzaktan göze çarpar).
+var _mounts: PackedFloat32Array = []
 
 
 func _init(balance: Node, combat: CombatWorld, climate: Climate, camps: Campsites, layout: RegionLayout) -> void:
@@ -25,6 +27,8 @@ func _init(balance: Node, combat: CombatWorld, climate: Climate, camps: Campsite
 	for key: String in ["dark", "still", "sprint", "noise", "behind"]:
 		set("_" + key, balance.num("senses." + key))
 	_shelter = balance.num("climate.shelter_range")
+	for key in Mounts.KEYS:
+		_mounts.append(balance.num("mounts.kinds.%s.seen" % key))
 
 
 ## Koşma payı dışındaki görünürlük. sprint: bakanın koşana verdiği pay.
@@ -37,6 +41,9 @@ func visibility(s: FighterState, sprint: float = _sprint) -> float:
 func measure(s: FighterState, def: FighterDef, darkness: float, sprint: float = _sprint, sky: Climate.Air = null) -> float:
 	# Sis, yağış ve toz görüntüyü örter; yağmurun ve rüzgârın sesi de zırhınkini bastırır.
 	var seen := lerpf(1.0, _dark, darkness) * (sky.sight if sky else 1.0)
+	var steed := s.mount - 1 if s.mount != 0 else (Mounts.KEYS.find(FighterDef.KINDS[s.kind]) if Mounts.is_beast(s.id) else -1)
+	if steed >= 0:
+		seen *= _mounts[steed]
 	var noise := _noise * (1.0 - sky.hush if sky else 1.0)
 	if Vector2(s.velocity.x, s.velocity.z).length() < MOVING:
 		return seen * (1.0 if s.in_combat() else _still)

@@ -542,7 +542,7 @@ func _is_flat(at: Vector3, half: float) -> bool:
 	return high - low < num("slope")
 
 
-func to_data(stabled: Array[SiegeEngine]) -> Array:
+func to_data(stabled: Array[SiegeEngine] = []) -> Array:
 	return (all.values() + stabled).map(func(one: SiegeEngine) -> Dictionary:
 		return {"id": one.id, "kind": SiegeEngine.KEYS[one.kind], "account": one.account, "guild": one.guild,
 				"at": [one.position.x, one.position.y, one.position.z], "yaw": one.base_yaw, "pitch": one.pitch, "parts": one.parts,
@@ -552,7 +552,7 @@ func to_data(stabled: Array[SiegeEngine]) -> Array:
 				"bed": ItemData.write_all(one.bed.bag) if one.bed else []})
 
 
-func apply_data(rows: Array, wagons: Wagons) -> void:
+func apply_data(rows: Array, wagons: Wagons = null) -> void:
 	for row: Dictionary in rows:
 		var one := SiegeEngine.new()
 		one.id = int(row.id)

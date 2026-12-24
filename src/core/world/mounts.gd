@@ -391,6 +391,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return {"id": one.id, "kind": one.kind, "state": one.state, "town": one.town, "here": one.town == station.town, "near": is_near,
 					"hurt": one.is_hurt, "left": ceili(one.healing / float(SECOND)), "kg": roundi(one.bags.kg())}),
 		"wagons": world.wagons.rows(world, player, station),
+		"town": station.town,
 		"escorts": world.escorts.count_of(player.account),
 	}
 

@@ -15,9 +15,10 @@ const HALLS: Array[Array] = [
 	["Kor Mahzeni", Vector3(112, 0, -108), "ash_ghoul", "ember_warden"],
 ]
 const HALL_GAP := 120.0
+## Ahır çitin dışındadır ki araba yanaşabilsin (B17).
+const STABLE_AT := Vector3(23.0, 0, -9.0)
 const HOUSES: Array[Vector3] = [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]
 ## Sakinin mesleği ve yanında çalıştığı iş yeri.
-const STABLE_AT := Vector3(23.0, 0, -9.0)
 const RESIDENTS: Array[Array] = [["elder", "board"], ["trader", "merchant"], ["smith", "forge"], ["healer", "cauldron"], ["hunter", "guide"]]
 
 

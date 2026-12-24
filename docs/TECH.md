@@ -68,6 +68,11 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
   Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
   (`arena.rooms`): `is_in_room` ikisini, `is_haven` yalnızca güvenli olan Inner Domain'i söyler. `Dungeons` özleri ve açık zindanı tutar.
+- **Yolculuk (B17):** `Mounts` bineğin kaydını tutar; ayakta duran binek 4400–4549 numaralı bir savaşçıdır, binilince savaşçı kalkar ve
+  `FighterState.mount` dolar. İnmeyi istemci de tahmin eder (`FighterStep._ride`); zemine göre hız sunucuda `footing` olarak hesaplanır. Yük
+  arabası bir `SiegeEngine`'dir (`Kind.WAGON`, kasası `bed`), yolunu ve ahırını `Wagons` yönetir. `Roads.path` rehberlerin ve arabaların ortak yol
+  arayıcısıdır (dünyada yaklaşık 0,1 sn, yalnızca yola çıkarken). `Escorts` (4550–4649) muhafızlardır; `CombatWorld.sworn` ile yalnızca kin
+  duyduklarına vurabilirler. Heybe ve kasa `Op.OPEN` + `WORKER_PLACE` ile açılır (`open_worker`; arabada `Wagons.BED_PLACE` + numara).
 - **Sakinler ve olaylar:** `Townsfolk` (4200–4299) ve `WorldEvents` (yaratıkları 4300–4399) sabit numaralı savaşçılardır. Evindeki sakinin
   bedeni yoktur; kimse görmüyorsa yerine doğrudan geçer. Olayla yükselen yapı (`RegionLayout.works`) kayda yazılır, istemciye
   `WORK_STANDS` haberiyle gider ve iki tarafta da `raise_work` ile dikilir; çarpışması tahminde de aynıdır.
