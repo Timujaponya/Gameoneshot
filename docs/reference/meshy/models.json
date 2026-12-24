@@ -1,0 +1,93 @@
+[
+ {
+  "id": "01_house",
+  "name": "Köy evi",
+  "current": [
+   "res://assets/models/prop_house_vale.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/01_house.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Small medieval village house, timber frame over rough stone base, steep weathered shingle roof, one wooden door, two small shuttered windows, stone chimney."
+ },
+ {
+  "id": "02_dungeon",
+  "name": "Zindan parçası",
+  "current": [
+   "res://assets/models/prop_dungeon_wall.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/02_dungeon.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Modular dungeon wall segment with a heavy arched iron-bound wooden door, massive weathered stone blocks, flat back, straight side edges so pieces can tile."
+ },
+ {
+  "id": "03_stall",
+  "name": "Köy meydanı parçası",
+  "current": [
+   "res://assets/models/prop_stall.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/03_stall.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Village square market stall, sturdy wooden posts, patched rust-red cloth awning, plank counter with crates, sacks and clay jars."
+ },
+ {
+  "id": "04_boss",
+  "name": "Boss",
+  "current": [
+   "res://assets/models/chr_wanderer.glb",
+   "res://assets/models/gear_crypt_keeper.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/04_boss.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Towering crypt keeper boss, hulking undead knight in corroded iron plate armour, horned helm, tattered rust cloak, ember glowing eyes, standing in A-pose, empty hands."
+ },
+ {
+  "id": "05_weapon",
+  "name": "Silah",
+  "current": [
+   "res://assets/models/wpn_greatsword_warden.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/05_weapon.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Two-handed warden greatsword, broad dark steel blade, simple crossguard, leather wrapped long grip, heavy round pommel."
+ },
+ {
+  "id": "06_animal",
+  "name": "Hayvan",
+  "current": [
+   "res://assets/models/chr_mountain_goat.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/06_animal.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Wild mountain goat, shaggy grey-brown coat, large curved ridged horns, sturdy legs, standing on all four legs, side profile readable."
+ },
+ {
+  "id": "07_shop",
+  "name": "Ticari bina",
+  "current": [
+   "res://assets/models/prop_build_workshop.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/07_shop.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Blacksmith merchant shop building, stone ground floor, timber upper floor, open front with counter and awning, brick chimney, hanging blank wooden sign."
+ },
+ {
+  "id": "08_inn",
+  "name": "Han",
+  "current": [
+   "res://assets/models/prop_house_vale.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/08_inn.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Large two storey roadside tavern inn, wide stone ground floor, timber upper floor with many warm lit windows, big double doors, porch, several chimneys, steep shingle roof."
+ },
+ {
+  "id": "09_portal",
+  "name": "Portal",
+  "current": [
+   "res://assets/models/prop_essence_gate.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/09_portal.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Ancient stone portal archway with carved weathered pillars on stone steps, swirling pale blue energy inside the arch."
+ },
+ {
+  "id": "10_ghoul",
+  "name": "Sıradan düşman",
+  "current": [
+   "res://assets/models/chr_ghoul.glb"
+  ],
+  "meshy": "res://docs/reference/meshy/10_ghoul.glb",
+  "prompt": "Dark fantasy stylized game asset, large simple shapes, matte hand-painted surfaces, muted charcoal, stone grey, moss and earth colours, low detail noise, no text, no logo, no base plate. Gaunt ghoul enemy, hunched undead humanoid, grey-green skin, long clawed hands, ragged loincloth, standing in A-pose."
+ }
+]
