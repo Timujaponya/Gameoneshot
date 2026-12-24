@@ -11,21 +11,21 @@ const CAMPFIRE := preload("res://assets/models/prop_campfire.glb")
 const FIRE_AT := Vector3(0, 0, 0.9)
 
 var _views: Dictionary[int, Node3D] = {}
-var _looks: Dictionary[int, bool] = {}
+var _looks: Dictionary[int, Vector2i] = {}
 var _time := 0.0
 
 
 func show_tents(tents: Dictionary[int, Campsites.Tent], delta: float) -> void:
 	_time += delta
 	for id: int in _views.keys():
-		if not tents.has(id) or tents[id].is_abandoned != _looks[id]:
+		if not tents.has(id) or _look_of(tents[id]) != _looks[id]:
 			_views[id].queue_free()
 			_views.erase(id)
 	for id in tents:
 		var tent := tents[id]
 		if not _views.has(id):
-			_views[id] = _build(tent.is_abandoned)
-			_looks[id] = tent.is_abandoned
+			_looks[id] = _look_of(tent)
+			_views[id] = _build(tent.is_abandoned, _looks[id].y)
 			add_child(_views[id])
 			_views[id].position = tent.position
 			_views[id].rotation.y = tent.yaw
@@ -42,9 +42,18 @@ func show_tents(tents: Dictionary[int, Campsites.Tent], delta: float) -> void:
 			puff.transparency = 0.2 + 0.75 * rise
 
 
-func _build(is_old: bool) -> Node3D:
+## (terk edilmiş mi, sahibinin çadır bezi numarası).
+static func _look_of(tent: Campsites.Tent) -> Vector2i:
+	var sheet: CharacterSheet = People.sheets.get(tent.owner_id)
+	return Vector2i(int(tent.is_abandoned), sheet.worn[Profiles.Kind.TENT] if sheet else 0)
+
+
+func _build(is_old: bool, canvas: int) -> Node3D:
 	var root := Node3D.new()
-	_place(root, TENT_RUINED if is_old else TENT, Vector3(0, 0, -0.9))
+	var tent := _place(root, TENT_RUINED if is_old else TENT, Vector3(0, 0, -0.9))
+	var cloth := Profiles.worn(Balance, Profiles.Kind.TENT, canvas)
+	if cloth:
+		ModelPaint.paint(tent, "mat_canvas", Color(cloth.color))
 	_place(root, BEDROLL, Vector3(-1.0, 0, 0.5))
 	_place(root, CHEST, Vector3(1.1, 0, 0.35))
 	_place(root, CAMPFIRE, FIRE_AT)
@@ -82,10 +91,11 @@ func _build(is_old: bool) -> Node3D:
 	return root
 
 
-static func _place(parent: Node3D, model: PackedScene, at: Vector3) -> void:
+static func _place(parent: Node3D, model: PackedScene, at: Vector3) -> Node3D:
 	var made: Node3D = model.instantiate()
 	made.position = at
 	parent.add_child(made)
+	return made
 
 
 static func _glow(part: MeshInstance3D, color: Color) -> void:

@@ -14,6 +14,7 @@ signal login_refused(problem: NetMessages.LoginProblem, wait_s: int)
 signal secured(what: NetMessages.Secured)
 ## Anahtar değişti; saklanınca keep_token() çağrılmalıdır.
 signal token_given(token: PackedByteArray)
+signal profile_changed
 ## Birinin adı ve görünüşü öğrenildi.
 signal people_changed
 signal disconnected
@@ -61,6 +62,10 @@ var _party_tick := -1
 ## Yakındaki lonca arkadaşları, numara -> yer; gruptakiler burada yoktur.
 var guild_mates: Dictionary[int, Vector2] = {}
 var token: PackedByteArray
+## Global profilin bu sunucudaki anahtarı; boşsa profil birleşmez.
+var profile_key: PackedByteArray
+## Son gelen profil (Profiles.view).
+var profile: Dictionary = {}
 ## Sunucunun parolası.
 var server_password := ""
 ## Dünyadaki karakterler, oyuncu numarasıyla.
@@ -158,7 +163,7 @@ func receive(now: float) -> bool:
 		_handle(packet.data)
 	if phase == Phase.CONNECTING and _is_linked and now - _hello_at >= HELLO_REPEAT_S:
 		_hello_at = now
-		_transport.send(NetTransport.SERVER, NetCodec.hello(token, server_password), true)
+		_transport.send(NetTransport.SERVER, NetCodec.hello(token, server_password, profile_key), true)
 	if _latest:
 		_reconcile(_latest, now)
 	return phase == Phase.PLAYING and world.fighters.has(id)
@@ -402,6 +407,11 @@ func _handle(data: PackedByteArray) -> void:
 			var view := NetCodec.read_admin_view(data)
 			if not view.is_empty():
 				admin_changed.emit(view)
+		NetCodec.Kind.PROFILE:
+			var view := NetCodec.read_profile_view(data)
+			if not view.is_empty():
+				profile = view
+				profile_changed.emit()
 		NetCodec.Kind.SKY:
 			var message := NetCodec.read_sky(data)
 			if not message.is_empty() and climate:

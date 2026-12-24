@@ -65,6 +65,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
 | Sigorta | B9 Sigorta | 4 | ✅ |
 | Rün, efsanevi öz bağlama, kalıntı | B7, B10 Efsanevi öz | K.14 | ✅ altı rün, beş öz (V-98, V-99); büyü için aşağıya bak |
+| Global profil: istatistik, onaylı şikâyet, kazanılan kozmetik | B8 Tek karakter, B13, 10.22 | S.5 | ✅ V-120 |
 
 ## Üretim ve ekonomi
 

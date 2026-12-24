@@ -43,6 +43,8 @@ enum Order {
 	RECIPES, RENOWN,
 	## text: Wildlife türü, amount: adet; -: gizli kaynakları göster ve en yakınına git.
 	ANIMAL, HIDDEN,
+	## Bütün kozmetikler açılır (kayda girmez).
+	COSMETICS,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -133,6 +135,10 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			player.is_changed = true
 		Order.LEVEL:
 			_set_level(world, id, clampi(amount, 0, MAX_LEVEL))
+		Order.COSMETICS:
+			player.has_every_cosmetic = true
+			player.is_profile_changed = true
+			return Answer.DONE
 		Order.PATH:
 			return _set_path(world, id, target, amount)
 		Order.GIVE:

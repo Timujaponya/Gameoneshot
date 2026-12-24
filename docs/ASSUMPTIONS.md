@@ -72,3 +72,16 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Cesedi inceleyen sahibini, ne zaman ve nasıl öldüğünü, en ağır yarayı öğrenir; kimin öldürdüğünü öğrenmez. İnceleme,
   30 dakika içinde yapılan cinayet ihbarına küçük bir inandırıcılık ekler.
 - Yaratık ve yerleşim sakini bağlanmaz. Bağ ve inceleme kayda girmez.
+
+## V-120 Global profil ve kozmetik (B8, B13, 10.22)
+
+- "Dünyalar arası" aynı kurulumun (aynı bilgisayardaki `user://`) dünyalarıdır; ayrı işletmeciler arasında ortak bir
+  merkez sunucu yoktur. Profil, dünya başına bir dosyadır (`user://profiller/<profil>/<dünya>.json`).
+- Kişinin profili, sunucu sertifikasına bağlı ayrı bir gizli anahtardır: başka sunucu göremez. Karakter ilk bağlandığı
+  profilde kalır; parolayla başka bilgisayardan girilince değişmez.
+- Profil yalnızca istatistik, onaylı şikâyet ve kozmetik taşır. Kaydedilmeyen ve test dünyası profile yazmaz.
+- Kozmetik türleri (Diablo, Albion, Path of Exile ve New World'deki yapıdan; adlar ve görünüş bize ait): unvan, pelerin
+  rengi, adın önündeki nişan, çadır bezi, eyer örtüsü. Hepsi oyun içi hedefle kazanılır, satılmaz; dövüşürken değişmez.
+- Görünüm aktarma (transmog), silah efekti, ayak izi efekti ve süs yoldaşı bilerek yok: eşya silueti, iz sürme ve
+  yoldaş okunaklılığı oyun bilgisidir (B2, B16, B20). Duygu hareketleri animasyon gelince (S.A3).
+- Görev panosunda ilan sahibinin öteki dünyalardaki onaylı şikâyet sayısı da okunur.

@@ -226,7 +226,11 @@ static func _record(record: Array) -> String:
 		return "kayıt yok"
 	if record.all(func(n: float) -> bool: return n == 0.0):
 		return "yeni"
-	return "ödediği %d, geri çevirdiği %d, bitirdiği %d, yarım bıraktığı %d, onaylı şikâyet %d" % record.map(func(n: float) -> int: return int(n))
+	var text := "ödediği %d, geri çevirdiği %d, bitirdiği %d, yarım bıraktığı %d, onaylı şikâyet %d" % record.slice(0, 5).map(
+			func(n: float) -> int: return int(n))
+	if record.size() > 5 and record[5] > 0:
+		text += " (başka dünyalarda %d)" % int(record[5])
+	return text
 
 
 func _button(parent: Node, text: String, op: GameWorld.Op, amount: int, target: int) -> void:

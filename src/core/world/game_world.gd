@@ -88,6 +88,8 @@ enum Op {
 	BUILD, DISMANTLE, SWING_GATE, UPKEEP, CLAIM,
 	## target: oyuncu; -; -; amount: para; target: teklifin görülen sürümü; -; -.
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
+	## Profil ekranını iste; target: Profiles.Kind, amount: Profiles.worn numarası, 0 çıkarır.
+	PROFILE, WEAR_COSMETIC,
 }
 
 ## item_at yerleri: çantadaki sıra ya da bu sayı + kuşanma yuvası.
@@ -128,6 +130,7 @@ var domains: Domains
 var dungeons: Dungeons
 var garden: Garden
 var society: Society
+var profiles: Profiles
 var senses: Senses
 var buildings: Buildings
 var engines: Engines
@@ -220,6 +223,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	domains = Domains.new(balance, region)
 	garden = Garden.new(balance)
 	society = Society.new(balance, region, random_seed)
+	profiles = Profiles.new(balance)
 	senses = Senses.new(balance, combat, climate, camps, region)
 	creatures.senses = senses
 	buildings = Buildings.new(balance, region.arena)
@@ -537,6 +541,12 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return _use_loadout(id, target)
 		Op.GAIT:
 			return _set_gait(id, target)
+		Op.PROFILE:
+			profiles.forget(player.profile)
+			player.is_profile_changed = true
+			return true
+		Op.WEAR_COSMETIC:
+			return profiles.wear(self, id, target, amount)
 		Op.PARTY_ASK:
 			return parties.ask(self, id, target)
 		Op.PARTY_LEAVE:

@@ -116,6 +116,7 @@ func _fill_self(page: VBoxContainer) -> void:
 	line = _flow(page)
 	_ask(line, "İyileş, kalk", Order.HEAL)
 	_ask(line, "Takımını onar", Order.MEND)
+	_ask(line, "Kozmetikleri aç", Order.COSMETICS)
 	_ask(line, "Yere düş", Order.DIE)
 	line = _section(page, "Para")
 	for amount: int in [100, 1000, 10000, 100000]:

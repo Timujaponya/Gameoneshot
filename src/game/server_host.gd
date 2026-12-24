@@ -64,6 +64,10 @@ func open(options: LaunchOptions) -> bool:
 	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
 	server.max_players = max_players(options)
 	server.password = options.server_password
+	# Test dünyasında kazanılan gerçek profile geçmez.
+	if options.save_path() and not options.is_test:
+		server.game.profiles.store = ProfileStore.new()
+		server.game.profiles.world_name = options.world
 	server.game.society.moderators = options.moderators
 	if options.is_test:
 		admin_key = Admin.new_key()

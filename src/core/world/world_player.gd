@@ -91,6 +91,8 @@ class Parcel:
 
 ## Kalıcı kimlik; boşsa oyuncu kaydedilmez.
 var account := ""
+## Global profilinin adı (B8); boşsa istatistiği dünyalar arasında birleşmez.
+var profile := ""
 ## Dünyadaki herkesin birbirini tanıdığı kalıcı numara; bağlıyken savaşçı numarası da budur.
 var number := 0
 ## Adı ve görünüşü (B8 Karakter yaratımı); v0.8 ve öncesinin karakterinde, sahibi dönüp seçene dek null.
@@ -155,6 +157,12 @@ var is_trade_changed := false
 var is_chart_changed := false
 var is_growth_changed := true
 var is_ink_changed := true
+## Profil ekranı istendi ya da değişti.
+var is_profile_changed := false
+## Unvanı ya da pelerini değişti; herkese yeniden tanıtılır.
+var is_sheet_changed := false
+## Test dünyasının paneli açtı; kayda girmez.
+var has_every_cosmetic := false
 ## Son seçtiği izler; ekrandakiyle aynıdır, etkileşim buna bakar.
 var prints: Array[Tracks.Print] = []
 ## İzlediği iz ve XP'sini aldığı izler (10.7).
