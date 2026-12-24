@@ -23,18 +23,18 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 	ask = asked
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
-	UiKit.label(self, "Sözleşmelerin", UiKit.TITLE)
+	UiKit.heading(self, "Sözleşmelerin")
 	for one: Dictionary in _view.mine:
 		_show(one)
 	if _view.mine.is_empty():
-		UiKit.row_label(self, "Yok.", UiKit.DIM)
+		UiKit.hint(self, "Yok.")
 	_show_form(view.has("authority"))
 
 
 func _show(one: Dictionary) -> void:
 	var state := int(one.state)
 	var other := People.name_of(int(one.other))
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	var facts: PackedStringArray = ["%s %s" % [other, "yapıyor" if one.issuer else "yaptırıyor"], "%d para" % int(one.pay),
 			"teminatlı (%d)" % int(one.bond) if one.secured else "güven esaslı", STATES[state]]
 	if state == State.SIGNED or state == State.CLAIMED:
@@ -59,7 +59,7 @@ func _show(one: Dictionary) -> void:
 				_button(line, "Bitti", Op.CLAIM_CONTRACT, id)
 			_button(line, "Yarıda bırak", Op.END_CONTRACT, id)
 			if int(one.kind) == Kind.CRAFT:
-				UiKit.row_label(self, "    Bitirdiğini %s kâtibine getir, çantandan seçip teslim et." % one.town, UiKit.DIM)
+				UiKit.hint(self, "Bitirdiğini %s kâtibine getir, çantandan seçip teslim et." % one.town)
 	elif state in [State.CLAIMED, State.REFUSED] and one.issuer:
 		_button(line, "%d öde" % int(one.due), Op.PAY_CONTRACT, id)
 		if state == State.CLAIMED and not one.proven:
@@ -70,13 +70,13 @@ func _show(one: Dictionary) -> void:
 
 func _show_court(one: Dictionary) -> void:
 	if one.spoke:
-		UiKit.row_label(self, "    Sözünü söyledin. Karşı taraf konuşunca ya da %d dakika sonra karar çıkar." % ceili(one.left / 60.0), UiKit.DIM)
+		UiKit.hint(self, "Sözünü söyledin. Karşı taraf konuşunca ya da %d dakika sonra karar çıkar." % ceili(one.left / 60.0))
 		return
 	var line := UiKit.row(self)
 	if one.proven:
-		UiKit.row_label(line, "    İşin yapıldığı kayıtlı", UiKit.DIM)
+		UiKit.hint(line, "İşin yapıldığı kayıtlı")
 	else:
-		UiKit.row_label(line, "    Karşı tarafı gösteren, iş sürerken alınmış bir görüntü (J) ağır basar", UiKit.DIM)
+		UiKit.hint(line, "Karşı tarafı gösteren, iş sürerken alınmış bir görüntü ([evidence]) ağır basar")
 	var proofs: Array = _view.evidence
 	var chosen := _choice(line, "proof", ["Delil yok"] + proofs.map(func(proof: Dictionary) -> String:
 		return "Görüntü %d: %s" % [int(proof.id), proof.place]))
@@ -85,10 +85,10 @@ func _show_court(one: Dictionary) -> void:
 
 
 func _show_form(has_court: bool) -> void:
-	UiKit.label(self, "Sözleşme öner", UiKit.TITLE)
-	UiKit.row_label(self, ("Teminatlıda ödül emanete alınır, yapacak olan da ödülün dörtte birini yatırır; yarıda bırakan onu yitirir. Güven esaslıda para baştan alınmaz. "
+	UiKit.heading(self, "Sözleşme öner")
+	UiKit.hint(self, ("Teminatlıda ödül emanete alınır, yapacak olan da ödülün dörtte birini yatırır; yarıda bırakan onu yitirir. Güven esaslıda para baştan alınmaz. "
 			+ "Koruma, savaş hizmeti ve siparişi dünya sayar, yapılan kadarı ödenir. Serbest işte anlaşamazsanız NPC yargıç delile ve sicile bakar.")
-			if has_court else "Bu yerleşimin yargıcı yok: anlaşmazlıkta dava açılamaz.", UiKit.DIM)
+			if has_court else "Bu yerleşimin yargıcı yok: anlaşmazlıkta dava açılamaz.")
 	var line := UiKit.row(self)
 	var kinds: Array[Kind] = [Kind.FREE, Kind.GUARD, Kind.CRAFT]
 	if _wars:
@@ -111,7 +111,6 @@ func _show_form(has_court: bool) -> void:
 	text.max_length = int(Balance.num("board.text_length"))
 	text.text = drafts.get("work", "")
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size", 13)
 	text.text_changed.connect(func(now: String) -> void: drafts["work"] = now)
 	line.add_child(text)
 	var arrange := func(index: int) -> void:
@@ -132,7 +131,7 @@ func _show_form(has_court: bool) -> void:
 	var pay := UiKit.number_box(line, int(Balance.num("board.max_reward")), drafts.get("pay", 50))
 	pay.min_value = 1
 	pay.value_changed.connect(func(now: float) -> void: drafts["pay"] = int(now))
-	UiKit.button(line, "Öner", func() -> void:
+	UiKit.primary(line, "Öner", func() -> void:
 		var number := People.picked(who, drafts, "hired")
 		if number == 0:
 			return
@@ -163,13 +162,6 @@ func _button(parent: Node, text: String, op: GameWorld.Op, target: int) -> void:
 
 
 func _choice(line: Control, key: String, labels: Array) -> OptionButton:
-	var made := OptionButton.new()
-	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_size_override("font_size", 13)
-	for label: String in labels:
-		made.add_item(label)
-	if not labels.is_empty():
-		made.selected = clampi(drafts.get(key, 0), 0, labels.size() - 1)
+	var made := UiKit.choice(line, labels, drafts.get(key, 0))
 	made.item_selected.connect(func(index: int) -> void: drafts[key] = index)
-	line.add_child(made)
 	return made

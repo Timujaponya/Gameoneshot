@@ -131,22 +131,16 @@ func _build_stage() -> void:
 
 func _build_form() -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.panel_style())
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.anchor_left = 0.58
 	add_child(panel)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var column := UiKit.scroll(panel)
 	column.add_theme_constant_override("separation", 3)
-	scroll.add_child(column)
-	UiKit.label(column, "Karakterini yarat", UiKit.TITLE, 22)
-	UiKit.row_label(column, "Bu dünyada tek karakterin olur. Adın ve görünüşün sonradan değişmez, ünün onunla yürür. Görünüş güç vermez.", UiKit.DIM)
+	UiKit.label(column, "Karakterini yarat").theme_type_variation = &"WindowTitle"
+	UiKit.hint(column, "Bu dünyada tek karakterin olur. Adın ve görünüşün sonradan değişmez, ünün onunla yürür. Görünüş güç vermez.")
 	_name.placeholder_text = "Adın"
 	_name.max_length = int(Balance.num("character.name_max"))
-	_name.add_theme_font_size_override("font_size", 18)
+	_name.add_theme_font_size_override("font_size", 20)
 	_name.text_changed.connect(func(_text: String) -> void: show_problem(""))
 	_name.text_submitted.connect(func(_text: String) -> void: _confirm())
 	column.add_child(_name)
@@ -156,18 +150,17 @@ func _build_form() -> void:
 	var line := UiKit.row(column)
 	UiKit.button(line, "Rastgele görünüş", _shuffle)
 	UiKit.button(line, "Yakın / uzak", func() -> void: _is_near = not _is_near)
-	UiKit.row_label(line, "Döndürmek için karakteri sürükle", UiKit.DIM)
+	UiKit.hint(line, "Döndürmek için karakteri sürükle")
 	_problem = UiKit.row_label(column, "", UiKit.WARN)
-	_enter = UiKit.button(column, "", _confirm)
+	_enter = UiKit.primary(column, "", _confirm)
 	_enter.custom_minimum_size.y = 40
 	_be_unsure()
-	column.add_child(HSeparator.new())
-	UiKit.row_label(column, "Bu dünyada zaten karakterin var mı? Hesap kodunu ya da adını ve parolanı yaz (ikisi de oyunda [toggle_path] ekranında, Hesabım altında).", UiKit.DIM)
+	UiKit.heading(column, "Bu dünyada zaten karakterin var mı?")
+	UiKit.hint(column, "Hesap kodunu ya da adını ve parolanı yaz. İkisi de oyunda [toggle_path] ekranında, Hesabım altında.")
 	line = UiKit.row(column)
 	var code := LineEdit.new()
 	code.placeholder_text = "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
 	code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	code.add_theme_font_size_override("font_size", 13)
 	line.add_child(code)
 	UiKit.button(line, "Karakterime dön", func() -> void:
 		var token := AccountCode.read(code.text)
@@ -186,7 +179,6 @@ func _build_form() -> void:
 	password.max_length = 64
 	for box: LineEdit in [known_name, password]:
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_theme_font_size_override("font_size", 13)
 		line.add_child(box)
 	var enter := func() -> void:
 		show_problem("Parola sınanıyor...")
@@ -199,7 +191,7 @@ func _add_row(column: Control, which: Trait) -> void:
 	var line := UiKit.row(column)
 	var title := UiKit.label(line, TITLES[which], UiKit.DIM)
 	title.custom_minimum_size.x = 86
-	UiKit.button(line, "◀", _step.bind(which, -1)).custom_minimum_size.x = 34
+	UiKit.button(line, "‹", _step.bind(which, -1)).custom_minimum_size.x = 34
 	var value := UiKit.label(line, "")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -210,7 +202,7 @@ func _add_row(column: Control, which: Trait) -> void:
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(swatch)
 		_swatches[which] = swatch
-	UiKit.button(line, "▶", _step.bind(which, 1)).custom_minimum_size.x = 34
+	UiKit.button(line, "›", _step.bind(which, 1)).custom_minimum_size.x = 34
 
 
 func _step(which: Trait, by: int) -> void:

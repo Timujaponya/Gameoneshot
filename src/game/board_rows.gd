@@ -5,6 +5,7 @@ extends VBoxContainer
 const Op := GameWorld.Op
 const Kind := JobBoard.Kind
 const State := JobBoard.State
+const TABS: Array[String] = ["İlanlar", "İlan ver", "Aranan kişiler", "İtibarın"]
 const KINDS: Array[String] = ["Teslimat", "Av", "Serbest", "Rehberlik"]
 const STATES: Array[String] = ["açık", "yapılıyor", "bitti deniyor", "ödendi", "süresi doldu", "bırakıldı", "geri çekildi"]
 const VERDICTS: Array[String] = ["moderatör bekliyor", "onaylandı", "reddedildi"]
@@ -13,29 +14,47 @@ const VERDICTS: Array[String] = ["moderatör bekliyor", "onaylandı", "reddedild
 var ask: Callable
 ## Yazılmakta olanlar; pano yenilenince kaybolmasın.
 var drafts: Dictionary = {}
+## Süren dünya olayının satırlarını kurar; ilk sayfanın başına konur.
+var events: Callable
 
 var _view: Dictionary
 var _money := 0
 var _layout: RegionLayout
 
 
-func _init(view: Dictionary, layout: RegionLayout, money: int, old_drafts: Dictionary, asked: Callable) -> void:
+func _init(view: Dictionary, layout: RegionLayout, money: int, old_drafts: Dictionary, asked: Callable, new_events: Callable) -> void:
 	_view = view
 	_layout = layout
 	_money = money
 	drafts = old_drafts
 	ask = asked
+	events = new_events
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 5)
-	_show_jobs()
-	_show_form()
-	_show_bounties()
-	_show_reputation()
-	_show_mottos()
+	add_theme_constant_override("separation", 6)
+	_show_page()
+
+
+func _show_page() -> void:
+	UiKit.clear(self)
+	var page: int = drafts.get("board_page", 0)
+	UiKit.tabs(self, TABS, page, func(i: int) -> void:
+		drafts["board_page"] = i
+		_show_page.call_deferred())
+	match page:
+		0:
+			if events:
+				add_child(events.call())
+			_show_jobs()
+		1:
+			_show_form()
+		2:
+			_show_bounties()
+		3:
+			_show_reputation()
+			_show_mottos()
 
 
 func _show_jobs() -> void:
-	UiKit.label(self, "İlanlar", UiKit.TITLE)
 	for job: Dictionary in _view.get("jobs", []):
 		var state := int(job.state)
 		var is_live := state <= State.CLAIMED
@@ -45,7 +64,7 @@ func _show_jobs() -> void:
 		facts.append("ilan: %s" % ("sen" if job.mine else "%s (%s)" % [People.name_of(int(job.from)), _record(job.record)]))
 		if int(job.to) != 0 and not job.taken:
 			facts.append("üstlenen: %s" % People.name_of(int(job.to)))
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var note := "\n    “%s”" % job.text if job.text and int(job.kind) != Kind.FREE else ""
 		UiKit.row_label(line, "%s%s\n    %s" % [job.name, note, ", ".join(facts)], UiKit.TEXT if is_live else UiKit.DIM)
 		if state == State.OPEN:
@@ -61,13 +80,12 @@ func _show_jobs() -> void:
 		if (job.mine or job.taken) and int(job.to) != 0 and not job.complained and (not is_live or job.refused):
 			_offer_complaint(job)
 	if _view.get("jobs", []).is_empty():
-		UiKit.label(self, "Şu an ilan yok.", UiKit.DIM)
+		UiKit.hint(self, "Şu an ilan yok.")
 
 
 func _show_form() -> void:
-	UiKit.label(self, "İlan ver", UiKit.TITLE)
-	UiKit.row_label(self, "Ödül baştan emanete alınır, ayrıca %d ilan ücreti kesilir. Teslimat ve avda ödeme kendiliğinden olur; rehberlikte, üstlenenle birlikte yürüyüp oraya vardığında. Serbest işte ödemeyi sen onaylarsın."
-			% int(Balance.num("board.fee")), UiKit.DIM)
+	UiKit.hint(self, "Ödül baştan emanete alınır, ayrıca %d ilan ücreti kesilir. Teslimat ve avda ödeme kendiliğinden olur; rehberlikte, üstlenenle birlikte yürüyüp oraya vardığında. Serbest işte ödemeyi sen onaylarsın."
+			% int(Balance.num("board.fee")))
 	var line := UiKit.row(self)
 	var kind := _choice(line, "kind", KINDS)
 	var what := _choice(line, "what", _names(kind.selected))
@@ -85,7 +103,7 @@ func _show_form() -> void:
 	var text := _writing(line, "text", "Açıklama")
 	UiKit.label(line, "Ödül", UiKit.DIM)
 	var reward := _number(line, "reward", int(Balance.num("board.max_reward")), 20)
-	UiKit.button(line, "İlan ver", func() -> void:
+	UiKit.primary(line, "İlan ver", func() -> void:
 		var number := 0
 		if kind.selected == Kind.DELIVERY:
 			number = ItemCatalog.shared(Balance).tradable()[what.selected].id
@@ -99,18 +117,19 @@ func _show_form() -> void:
 
 
 func _show_bounties() -> void:
-	UiKit.label(self, "Aranan kişiler", UiKit.TITLE)
+	if _view.get("bounties", []).is_empty():
+		UiKit.hint(self, "Başına ödül konmuş kimse yok.")
 	for row: Dictionary in _view.get("bounties", []):
 		if row.has("by"):
 			UiKit.row_label(self, "Senin başında %d para var. Koyanlar: %s" % [int(row.sum), _people(row.by)], UiKit.WARN)
-			var line := UiKit.row(self)
+			var line := UiKit.entry(self)
 			UiKit.row_label(line, "Daha yüksek bir ödülle paralı asker tut")
 			var pot := _number(line, "pot", int(Balance.num("board.max_reward")), int(row.sum) + 1)
 			UiKit.button(line, "Koruma ilanı", func() -> void: ask.call(Op.PROTECT, int(pot.value), 0, ""))
 		else:
 			UiKit.row_label(self, "%s, ödül %d, %s" % [People.name_of(int(row.who)), int(row.sum), row.about])
 	for row: Dictionary in _view.get("protections", []):
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		UiKit.row_label(line, "Koruma: %s. Ona saldıranı öldürene %d para (havuz %d, %d asker)" % [
 				People.name_of(int(row.who)), int(row.share), int(row.pot), int(row.men)])
 		if row.mine:
@@ -128,13 +147,13 @@ func _show_bounties() -> void:
 
 
 func _show_reputation() -> void:
-	UiKit.label(self, "İtibarın: %s" % _record(_view.get("me", [])), UiKit.TITLE)
+	UiKit.heading(self, "İtibarın: %s" % _record(_view.get("me", [])))
 	for proof: Dictionary in _view.get("evidence", []):
-		UiKit.row_label(self, "Kanıt %d: %s" % [int(proof.id), _proof(proof)], UiKit.DIM)
+		UiKit.hint(self, "Kanıt %d: %s" % [int(proof.id), _proof(proof)])
 	if _view.get("evidence", []).is_empty():
-		UiKit.row_label(self, "Kanıtın yok. [evidence] tuşu baktığın yönün görüntüsünü alır.", UiKit.DIM)
+		UiKit.hint(self, "Kanıtın yok. [evidence] tuşu baktığın yönün görüntüsünü alır.")
 	for one: Dictionary in _view.get("complaints", []):
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var reply := "\n    Açıklama: “%s”" % one.reply if one.reply else ""
 		var proof := "\n    Kanıt: %s" % _proof(one.proof) if one.proof else ""
 		UiKit.row_label(line, "Şikâyet: %s, %s hakkında (%s, %s)\n    %s: “%s”%s%s" % [People.name_of(int(one.from)), People.name_of(int(one.to)), one.world,
@@ -151,8 +170,8 @@ func _show_reputation() -> void:
 ## Üstadın imza sözü ve moderatörün baktıkları (B12).
 func _show_mottos() -> void:
 	if _view.get("master", false):
-		UiKit.label(self, "İmza sözün", UiKit.TITLE)
-		UiKit.row_label(self, "Üstadı olduğun meslekte yaptığın seçkin takıma adın yazılır. İstersen yanına kısa bir söz ekle; yapılmış eşyadaki değişmez.", UiKit.DIM)
+		UiKit.heading(self, "İmza sözün")
+		UiKit.hint(self, "Üstadı olduğun meslekte yaptığın seçkin takıma adın yazılır. İstersen yanına kısa bir söz ekle; yapılmış eşyadaki değişmez.")
 		var state: String = ["yok", "moderatör bekliyor", "onaylı", "onaylanmadı"][int(_view.motto_state)]
 		UiKit.row_label(self, "Şimdiki: %s" % ("“%s”, %s" % [_view.motto, state] if _view.motto else state))
 		var line := UiKit.row(self)
@@ -160,7 +179,7 @@ func _show_mottos() -> void:
 		text.max_length = int(Balance.num("signature.words_length"))
 		UiKit.button(line, "Kaydet", func() -> void: ask.call(Op.SET_MOTTO, 0, 0, text.text))
 	for one: Dictionary in _view.get("mottos", []):
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var is_waiting := int(one.state) == WorldPlayer.Motto.WAITING
 		UiKit.row_label(line, "İmza sözü, %s: “%s”" % [People.name_of(int(one.who)), one.text], UiKit.TEXT if is_waiting else UiKit.DIM)
 		if is_waiting:
@@ -172,7 +191,7 @@ func _offer_complaint(job: Dictionary) -> void:
 	var line := UiKit.row(self)
 	var proofs: Array = _view.get("evidence", [])
 	if proofs.is_empty():
-		UiKit.row_label(line, "    Şikâyet için oyun içi kanıt gerekir (J)", UiKit.DIM)
+		UiKit.hint(line, "Şikâyet için oyun içi kanıt gerekir ([evidence])")
 		return
 	var text := _writing(line, "complaint", "Şikâyetin")
 	var labels: Array[String] = []
@@ -215,15 +234,8 @@ func _button(parent: Node, text: String, op: GameWorld.Op, amount: int, target: 
 
 
 func _choice(parent: Node, key: String, options: Array[String]) -> OptionButton:
-	var made := OptionButton.new()
-	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_size_override("font_size", 13)
-	for one in options:
-		made.add_item(one)
-	if not options.is_empty():
-		made.select(clampi(drafts.get(key, 0), 0, options.size() - 1))
+	var made := UiKit.choice(parent, options, drafts.get(key, 0))
 	made.item_selected.connect(func(chosen: int) -> void: drafts[key] = chosen)
-	parent.add_child(made)
 	return made
 
 
@@ -240,7 +252,6 @@ func _writing(parent: Node, key: String, hint: String) -> LineEdit:
 	made.max_length = int(Balance.num("board.text_length"))
 	made.text = drafts.get(key, "")
 	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	made.add_theme_font_size_override("font_size", 13)
 	made.text_changed.connect(func(now: String) -> void: drafts[key] = now)
 	parent.add_child(made)
 	return made

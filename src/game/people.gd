@@ -25,7 +25,6 @@ static func box(parent: Node, drafts: Dictionary, key: String) -> LineEdit:
 	made.max_length = int(Balance.num("character.name_max"))
 	made.text = drafts.get(key, "")
 	made.custom_minimum_size.x = 150
-	made.add_theme_font_size_override("font_size", 13)
 	made.text_changed.connect(func(now: String) -> void: drafts[key] = now)
 	parent.add_child(made)
 	return made

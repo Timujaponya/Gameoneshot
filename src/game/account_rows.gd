@@ -15,8 +15,10 @@ var _is_sure := false
 
 
 func show_in(column: Control, refresh: Callable) -> void:
+	UiKit.heading(column, "Hesap kodun")
+	UiKit.row_label(column, code, UiKit.TITLE).theme_type_variation = &"Strong"
+	UiKit.row_label(column, "Bu dünyadaki karakterine başka bilgisayardan bu kodla girersin. Kimseye verme: bilen karakterine girer.", UiKit.WARN)
 	var line := UiKit.row(column)
-	UiKit.row_label(line, "Hesap kodun: %s\nBu dünyadaki karakterine başka bilgisayardan bu kodla girersin. Kimseye verme: bilen karakterine girer." % code, UiKit.WARN)
 	UiKit.button(line, "Kopyala", func() -> void: DisplayServer.clipboard_set(code))
 	UiKit.button(line, "Eminim, yenile" if _is_sure else "Kodu yenile", func() -> void:
 		if _is_sure:
@@ -26,8 +28,9 @@ func show_in(column: Control, refresh: Callable) -> void:
 			_is_sure = true
 			_result = "Yenilersen eski kod ve öteki bilgisayarlardaki girişler geçersiz olur. Parolan değişmez."
 			refresh.call())
+	UiKit.heading(column, "Parola")
+	UiKit.hint(column, "Parola koyarsan kod yerine adın ve parolanla da girersin.")
 	line = UiKit.row(column)
-	UiKit.row_label(line, "Parola koyarsan kod yerine adın ve parolanla da girersin.")
 	var first := _box(line, "Parola")
 	var second := _box(line, "Bir daha")
 	var choose := func() -> void:
@@ -42,8 +45,10 @@ func show_in(column: Control, refresh: Callable) -> void:
 	second.text_submitted.connect(func(_text: String) -> void: choose.call())
 	UiKit.button(line, "Parolayı koy", choose)
 	if server_code:
+		UiKit.heading(column, "Sunucunun kodu")
+		UiKit.row_label(column, server_code, UiKit.TITLE).theme_type_variation = &"Strong"
+		UiKit.hint(column, "Arkadaşın adresi adres#kod diye yazarsa yalnızca senin sunucuna bağlanır.")
 		line = UiKit.row(column)
-		UiKit.row_label(line, "Sunucu kodu: %s\nArkadaşın adresi adres#kod diye yazarsa yalnızca senin sunucuna bağlanır." % server_code)
 		UiKit.button(line, "Kopyala", func() -> void: DisplayServer.clipboard_set(server_code))
 	if _result:
 		UiKit.row_label(column, _result, UiKit.WARN)
@@ -69,6 +74,6 @@ func _box(line: Control, hint: String) -> LineEdit:
 	box.secret = true
 	box.placeholder_text = hint
 	box.max_length = 64
-	box.custom_minimum_size.x = 120
+	box.custom_minimum_size.x = 170
 	line.add_child(box)
 	return box

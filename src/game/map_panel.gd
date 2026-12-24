@@ -1,5 +1,5 @@
 class_name MapPanel
-extends PanelContainer
+extends GameWindow
 ## Büyük harita, defter ve çizilmiş haritalar (M; 10.1-10.6). İsteği yalnızca bildirir; açıkken yürünebilir.
 
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int, text: String)
@@ -7,6 +7,8 @@ signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int, text: S
 const Op := GameWorld.Op
 const Part := MapDesk.Part
 const SIZE := 520.0
+## Başlık şeridi ve kenar boşlukları.
+const CHROME := 72.0
 enum Tool { LOOK, MARK, LINE, ROUTE, RUB }
 const TOOL_NAMES: Array[String] = ["Bak", "İşaret", "Çizgi", "Rota", "Sil"]
 const TOOL_HINTS: Array[String] = ["Çantandaki bir haritayı açarsan kendi haritanın üstüne serilir.",
@@ -25,8 +27,7 @@ var _client: MatchClient
 var _tool := Tool.LOOK
 var _tools: Array[Button] = []
 var _hint: Label
-var _title: Label
-var _list := VBoxContainer.new()
+var _list: VBoxContainer
 var _party := VBoxContainer.new()
 ## Gösterilen üyeler; değişmedikçe düğmeler yeniden kurulmaz.
 var _members: PackedInt32Array = []
@@ -44,40 +45,36 @@ var _open_sheet := 0
 
 
 func _ready() -> void:
-	visible = false
-	add_theme_stylebox_override("panel", UiKit.panel_style())
-	var row := HBoxContainer.new()
+	build("Harita ve defter", Place.MIDDLE, Vector2(SIZE + 430, SIZE + CHROME))
+	var row := UiKit.row(body)
+	row.size_flags_vertical = SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 14)
-	add_child(row)
 	map.custom_minimum_size = Vector2(SIZE, SIZE)
 	map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(map)
 	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 390
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 8)
 	row.add_child(column)
-	_title = UiKit.label(column, "", UiKit.TITLE)
-	var tools := UiKit.row(column)
-	for i in Tool.size():
-		var made := UiKit.button(tools, TOOL_NAMES[i], _pick.bind(i))
-		made.toggle_mode = true
+	for made: Button in UiKit.tabs(column, TOOL_NAMES, Tool.LOOK, _pick).get_children():
 		_tools.append(made)
-	_hint = UiKit.label(column, "", UiKit.DIM, 12)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(390, 36)
+	_hint = UiKit.hint(column, "")
+	_hint.custom_minimum_size.y = 38
 	_build_mark_form(column)
 	_build_draw_form(column)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
 	_party.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(_party)
 	column.move_child(_party, 1)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	_list = UiKit.scroll(column)
 	map.clicked.connect(_on_clicked)
 	map.drawn.connect(func(points: PackedVector2Array) -> void: _ask(Op.DRAW_LINE, 0, 0, MapInk.text_of(points)))
 	_pick(Tool.LOOK)
+
+
+## Harita karedir; yer darsa yüksekliğe göre küçülür.
+func fit(area: Rect2) -> void:
+	map.custom_minimum_size = Vector2.ONE * minf(SIZE, area.size.y - CHROME)
+	super(area)
 
 
 func _build_mark_form(parent: Node) -> void:
@@ -95,7 +92,6 @@ func _build_mark_form(parent: Node) -> void:
 	_mark_form.add_child(_is_open)
 	# Adı yazıp Enter'a basan yürümeye dönsün.
 	for one: LineEdit in [_text, _name]:
-		one.add_theme_font_size_override("font_size", 13)
 		one.text_submitted.connect(func(_said: String) -> void: one.release_focus())
 
 
@@ -108,8 +104,6 @@ func _build_draw_form(parent: Node) -> void:
 	line.add_child(_name)
 	for one in SLICES:
 		_slice.add_item(one)
-	_slice.add_theme_font_size_override("font_size", 13)
-	_icon.add_theme_font_size_override("font_size", 13)
 	_slice.focus_mode = Control.FOCUS_NONE
 	line.add_child(_slice)
 	var flow := HFlowContainer.new()
@@ -118,7 +112,6 @@ func _build_draw_form(parent: Node) -> void:
 		var box := UiKit.check_box()
 		box.text = PART_NAMES[part]
 		box.focus_mode = Control.FOCUS_NONE
-		box.add_theme_font_size_override("font_size", 12)
 		flow.add_child(box)
 		_parts[part] = box
 	UiKit.button(flow, "Parşömene çiz", _draw_map)
@@ -145,14 +138,14 @@ func refresh(client: MatchClient) -> void:
 		return
 	show_party()
 	var walked := client.chart.cells.count(Chart.Cell.WALKED)
-	_title.text = "Harita ve defter   %d XP   açılan: %%%d" % [client.chart.xp, floori(100.0 * walked / client.chart.cells.size())]
+	set_note("Keşif: %d XP  ·  açılan %%%d" % [client.chart.xp, floori(100.0 * walked / client.chart.cells.size())])
 	_draw_form.visible = _tool == Tool.LOOK and _blank() >= 0
 	UiKit.clear(_list)
 	if _tool == Tool.LOOK:
 		_list_maps(client)
 	if not client.ink.route.is_empty():
-		var line := UiKit.row(_list)
-		UiKit.row_label(line, "Rota: %d nokta" % client.ink.route.size(), UiKit.TITLE)
+		var line := UiKit.entry(_list)
+		UiKit.row_label(line, "Rota: %d nokta" % client.ink.route.size())
 		UiKit.button(line, "Rotayı sil", _ask.bind(Op.SET_ROUTE))
 	if _tool != Tool.LOOK or not client.ink.marks.is_empty():
 		_list_marks(client)
@@ -172,11 +165,11 @@ func show_party() -> void:
 	UiKit.clear(_party)
 	if members.is_empty():
 		return
-	var head := UiKit.row(_party)
-	UiKit.row_label(head, "Grubun: %d kişi" % members.size(), UiKit.TITLE)
+	var head := UiKit.entry(_party)
+	UiKit.row_label(head, "Grubun: %d kişi" % members.size()).theme_type_variation = &"Strong"
 	UiKit.button(head, "Gruptan ayrıl", _ask.bind(Op.PARTY_LEAVE))
 	for i in members.size():
-		var line := UiKit.row(_party)
+		var line := UiKit.entry(_party)
 		UiKit.row_label(line, People.name_of(members[i]) + (" (öncü)" if i == 0 else ""))
 		if members[0] == _client.id and i > 0:
 			UiKit.button(line, "Çıkar", _ask.bind(Op.PARTY_DROP, 0, members[i]))
@@ -187,7 +180,7 @@ func _list_maps(client: MatchClient) -> void:
 		var item := client.belongings.bag[i]
 		if item.sheet == null:
 			continue
-		var line := UiKit.row(_list)
+		var line := UiKit.entry(_list)
 		UiKit.row_label(line, UiKit.item_name(item))
 		var is_shown := item.sheet.id == _open_sheet and map.sheet != null
 		UiKit.button(line, "Kaldır" if is_shown else "Aç", close_sheet if is_shown else open_sheet.bind(i))
@@ -195,9 +188,9 @@ func _list_maps(client: MatchClient) -> void:
 
 
 func _list_marks(client: MatchClient) -> void:
-	UiKit.label(_list, "Notların", UiKit.TITLE)
+	UiKit.heading(_list, "Notların")
 	for mark in client.ink.marks:
-		var line := UiKit.row(_list)
+		var line := UiKit.entry(_list)
 		UiKit.row_label(line, "%s%s  (%d. gün, %s)" % [MapInk.ICON_NAMES[mark.icon], ": " + mark.text if mark.text else "",
 				mark.day + 1, "açık" if mark.is_open else "gizli"], UiKit.TEXT if mark.is_open else UiKit.DIM)
 		UiKit.button(line, "Gizle" if mark.is_open else "Paylaş", _ask.bind(Op.SHARE_MARK, 0, mark.id))
@@ -205,18 +198,18 @@ func _list_marks(client: MatchClient) -> void:
 
 
 func _list_places(client: MatchClient) -> void:
-	UiKit.label(_list, "Keşfettiklerin", UiKit.TITLE)
+	UiKit.heading(_list, "Keşfettiklerin")
 	var count := 0
 	for i in client.chart.stages.size():
 		if client.chart.stages[i] < Chart.Stage.REACHED:
 			continue
 		count += 1
-		var line := UiKit.row(_list)
+		var line := UiKit.entry(_list)
 		UiKit.row_label(line, MapView.describe(client, i),
 				UiKit.TEXT if client.chart.stages[i] >= Chart.Stage.RESEARCHED else UiKit.DIM)
 		UiKit.button(line, "Yol öner", _suggest.bind(i))
 	if count == 0:
-		UiKit.row_label(_list, "Henüz bir yere ulaşmadın.", UiKit.DIM)
+		UiKit.hint(_list, "Henüz bir yere ulaşmadın.")
 
 
 ## Çantadaki haritayı okur ve üstüne serer.

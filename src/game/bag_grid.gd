@@ -6,13 +6,14 @@ signal picked(index: int)
 signal used(index: int)
 signal moved(index: int, cell: Vector2i)
 
-const CELL := 50.0
-
 var items: Array[Item] = []
 var grid := Vector2i(8, 6)
 var selected := -1
 ## Takasa konmuş olanlar soluk çizilir.
 var offered: PackedInt32Array = []
+
+## Bir karenin kenarı.
+var cell_side := 46.0
 
 var _held := -1
 var _grab := Vector2i.ZERO
@@ -20,7 +21,13 @@ var _mouse := Vector2.ZERO
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(grid) * CELL
+	custom_minimum_size = Vector2(grid) * cell_side
+
+
+func resize_cells(side: float) -> void:
+	cell_side = side
+	custom_minimum_size = Vector2(grid) * cell_side
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -29,7 +36,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _held >= 0:
 			queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var cell := Vector2i((event.position / CELL).floor())
+		var cell := Vector2i((event.position / cell_side).floor())
 		if event.pressed:
 			var index := _at(cell)
 			picked.emit(index)
@@ -54,44 +61,51 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Simgede yazmayan ad, imleç üstünde durunca görünür.
 func _get_tooltip(at: Vector2) -> String:
-	var index := _at(Vector2i((at / CELL).floor()))
+	var index := _at(Vector2i((at / cell_side).floor()))
 	return UiKit.item_name(items[index]) if index >= 0 else ""
 
 
 func _draw() -> void:
 	for x in grid.x:
 		for y in grid.y:
-			draw_rect(Rect2(Vector2(x, y) * CELL, Vector2.ONE * CELL).grow(-1), Color(0.1, 0.1, 0.1, 0.8))
+			var box := Rect2(Vector2(x, y) * cell_side, Vector2.ONE * cell_side).grow(-1)
+			draw_rect(box, Color(UiKit.PIT, 0.85))
+			draw_rect(box, Color(UiKit.IRON, 0.45), false, 1.0)
 	for i in items.size():
 		if i != _held:
-			_draw_item(i, Vector2(items[i].cell) * CELL)
+			_draw_item(i, Vector2(items[i].cell) * cell_side)
 	if _held >= 0 and _held < items.size():
-		_draw_item(_held, _mouse - (Vector2(_grab) + Vector2.ONE * 0.5) * CELL)
+		_draw_item(_held, _mouse - (Vector2(_grab) + Vector2.ONE * 0.5) * cell_side)
 
 
 func _draw_item(index: int, at: Vector2) -> void:
-	var item := items[index]
-	var place := Rect2(at, Vector2(item.def.grid) * CELL).grow(-2)
-	draw_rect(place, _tint(item).darkened(0.5 if offered.has(index) else 0.0))
-	draw_rect(place, UiKit.QUALITY[item.quality] if index == selected else UiKit.FRAME, false, 2.0 if index == selected else 1.0)
-	var font := get_theme_default_font()
+	draw_item(self, items[index], Rect2(at, Vector2(items[index].def.grid) * cell_side).grow(-2), index == selected, offered.has(index))
+
+
+## Kuşanma yuvası da eşyayı böyle çizer: zemin türünü, üst çizgi kalitesini, alt çubuk durumunu söyler.
+static func draw_item(on: Control, item: Item, place: Rect2, is_selected: bool, is_faded: bool = false) -> void:
+	on.draw_rect(place, _tint(item).darkened(0.5 if is_faded else 0.0))
+	on.draw_rect(place, UiKit.TITLE if is_selected else UiKit.FRAME, false, 2.0 if is_selected else 1.0)
+	var font := on.get_theme_default_font()
 	var icon := UiKit.item_icon(item.def)
 	if icon:
-		draw_texture_rect(icon, place, false, Color(1, 1, 1, 0.5 if offered.has(index) else 1.0))
+		# Çantada kapladığı yerin oranı korunur; yuvada bozulmasın.
+		var fit := icon.get_size() * minf(place.size.x / icon.get_width(), place.size.y / icon.get_height())
+		on.draw_texture_rect(icon, Rect2(place.get_center() - fit * 0.5, fit), false, Color(1, 1, 1, 0.5 if is_faded else 1.0))
 	else:
-		draw_string(font, place.position + Vector2(4, 13), item.def.name, HORIZONTAL_ALIGNMENT_LEFT, place.size.x - 5, 10)
+		on.draw_string(font, place.position + Vector2(4, 13), item.def.name, HORIZONTAL_ALIGNMENT_LEFT, place.size.x - 5, 12)
 	if item.quality > 0:
-		draw_line(place.position + Vector2.ONE, place.position + Vector2(place.size.x - 1, 1), UiKit.QUALITY[item.quality], 2.0)
+		on.draw_line(place.position + Vector2.ONE, place.position + Vector2(place.size.x - 1, 1), UiKit.QUALITY[item.quality], 2.0)
 	if item.count > 1:
-		var corner := place.end - Vector2(24, 5)
-		draw_string_outline(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, 4, Color.BLACK)
-		draw_string(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, Color.WHITE)
+		var corner := place.end - Vector2(28, 5)
+		on.draw_string_outline(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 24, 15, 5, Color.BLACK)
+		on.draw_string(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 24, 15, Color.WHITE)
 	if item.def.wears_out():
 		var bar := Rect2(place.position.x + 4, place.end.y - 6, place.size.x - 8, 3)
-		draw_rect(bar, Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.ceiling, 3)), Color(0.4, 0.38, 0.34))
+		on.draw_rect(bar, Color(0, 0, 0, 0.7))
+		on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.ceiling, 3)), UiKit.IRON)
 		var is_low := item.durability < Balance.num("condition.damaged_below")
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.durability, 3)), UiKit.WARN if is_low else Color(0.55, 0.62, 0.42))
+		on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * item.durability, 3)), UiKit.WARN if is_low else Color(0.55, 0.62, 0.42))
 
 
 static func _tint(item: Item) -> Color:

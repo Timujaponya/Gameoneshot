@@ -34,24 +34,27 @@ func _ready() -> void:
 	add_child(picture)
 	picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var frame := Panel.new()
-	var line := UiKit.panel_style()
-	line.draw_center = false
-	line.set_border_width_all(2)
-	frame.add_theme_stylebox_override("panel", line)
+	frame.add_theme_stylebox_override("panel", _edge(false))
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var badge := UiKit.panel_style()
-	badge.set_content_margin_all(0)
-	badge.bg_color.a = 1.0
-	_level.add_theme_stylebox_override("normal", badge)
-	_level.add_theme_font_size_override("font_size", 14)
+	_level.add_theme_stylebox_override("normal", _edge(true))
+	_level.theme_type_variation = &"Strong"
 	_level.add_theme_color_override("font_color", UiKit.TITLE)
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_level.custom_minimum_size = Vector2(BADGE, BADGE)
 	_level.position = Vector2(SIDE - BADGE * 0.7, SIDE - BADGE * 0.85)
 	add_child(_level)
+
+
+static func _edge(is_filled: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.draw_center = is_filled
+	style.bg_color = UiKit.INK
+	style.border_color = UiKit.FRAME
+	style.set_border_width_all(1 if is_filled else 2)
+	return style
 
 
 func show_face(sheet: CharacterSheet, def: FighterDef) -> void:

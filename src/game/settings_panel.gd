@@ -1,11 +1,9 @@
 class_name SettingsPanel
-extends PanelContainer
+extends GameWindow
 ## Ayar ekranı: ses, görüntü, oynanış, tuşlar. Değişiklik hemen uygulanır; ekran kapanınca dosyaya yazılır.
 ## Giriş ekranında ve oyundaki Esc menüsünde aynı panel açılır.
 
-signal closed
-
-const SIZE := Vector2(620, 440)
+const SIZE := Vector2(680, 580)
 const TITLE_WIDTH := 210.0
 
 ## Testler oyuncunun dosyasına dokunmasın diye değiştirilebilir.
@@ -20,12 +18,11 @@ var _asked_slot := 0
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", UiKit.panel_style())
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	add_child(column)
-	UiKit.label(column, "Ayarlar", UiKit.TITLE, 20)
-	_tabs.custom_minimum_size = SIZE
+	build("Ayarlar", Place.MIDDLE, SIZE)
+	_shut.pressed.disconnect(closed.emit)
+	_shut.pressed.connect(close)
+	var column := body
+	_tabs.size_flags_vertical = SIZE_EXPAND_FILL
 	_tabs.tab_focus_mode = Control.FOCUS_NONE
 	_tabs.tab_changed.connect(func(_tab: int) -> void: _stop_asking())
 	column.add_child(_tabs)
@@ -34,7 +31,7 @@ func _ready() -> void:
 	var line := UiKit.row(column)
 	UiKit.button(line, "Bu sekmeyi varsayılana döndür", _reset_tab)
 	UiKit.row_label(line, "")
-	UiKit.button(line, "Kapat", close).custom_minimum_size.x = 120
+	UiKit.primary(line, "Kapat", close).custom_minimum_size.x = 120
 	_fill()
 
 
@@ -129,7 +126,7 @@ func _fill() -> void:
 	_choice(page, "Kenar yumuşatma", &"smoothing", ["Kapalı", "2x", "4x"], [0, 1, 2])
 	_slider(page, "Parlaklık", &"brightness", 0.05, _percent)
 	_slider(page, "Arayüz boyu", &"ui_scale", 0.05, _percent)
-	UiKit.row_label(page, "Oyun yavaşsa önce gölgeleri, sonra dünya çözünürlüğünü düşür.", UiKit.DIM)
+	UiKit.hint(page, "Oyun yavaşsa önce gölgeleri, sonra dünya çözünürlüğünü düşür.")
 	page = _page("Oynanış")
 	_slider(page, "Fare hızı (üçüncü şahıs)", &"mouse_speed", 0.05, _percent)
 	_check(page, "Dikey bakışı ters çevir", &"is_look_flipped")
@@ -144,7 +141,7 @@ func _fill() -> void:
 func _list_keys() -> void:
 	UiKit.clear(_keys)
 	for group in Keybinds.GROUPS:
-		UiKit.label(_keys, group, UiKit.TITLE)
+		UiKit.heading(_keys, group)
 		for entry: Array in Keybinds.GROUPS[group]:
 			var action: StringName = entry[0]
 			var line := UiKit.row(_keys)
@@ -154,23 +151,16 @@ func _list_keys() -> void:
 				var is_asked := _asked == action and _asked_slot == slot
 				var made := UiKit.button(line, "bas..." if is_asked else Keybinds.name_of(slots[slot]), _ask.bind(action, slot))
 				made.custom_minimum_size.x = 130
+				made.toggle_mode = is_asked
+				made.button_pressed = is_asked
 				if slots[slot] == Keybinds.NONE and not is_asked:
 					made.add_theme_color_override("font_color", UiKit.DIM)
 
 
 func _page(title: String) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = title
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tabs.add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
-	scroll.add_child(margin)
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 8)
-	margin.add_child(page)
+	var page := UiKit.scroll(_tabs)
+	_tabs.get_child(-1).name = title
+	page.add_theme_constant_override("separation", 10)
 	return page
 
 
@@ -205,11 +195,8 @@ func _slider(page: Control, title: String, field: StringName, step: float, words
 
 
 func _check(page: Control, title: String, field: StringName) -> void:
-	var box := UiKit.check_box()
-	box.text = title
+	var box := UiKit.check_box(title)
 	box.button_pressed = Settings.current.get(field)
-	box.focus_mode = Control.FOCUS_NONE
-	box.add_theme_font_size_override("font_size", 14)
 	box.toggled.connect(func(is_on: bool) -> void: _change(field, is_on))
 	page.add_child(box)
 
@@ -217,15 +204,9 @@ func _check(page: Control, title: String, field: StringName) -> void:
 func _choice(page: Control, title: String, field: StringName, names: Array, values: Array) -> void:
 	var line := UiKit.row(page)
 	UiKit.label(line, title).custom_minimum_size.x = TITLE_WIDTH
-	var box := OptionButton.new()
-	for one: String in names:
-		box.add_item(one)
-	box.selected = maxi(0, values.find(Settings.current.get(field)))
-	box.focus_mode = Control.FOCUS_NONE
+	var box := UiKit.choice(line, names, maxi(0, values.find(Settings.current.get(field))))
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_font_size_override("font_size", 13)
 	box.item_selected.connect(func(index: int) -> void: _change(field, values[index]))
-	line.add_child(box)
 
 
 static func _percent(value: float) -> String:

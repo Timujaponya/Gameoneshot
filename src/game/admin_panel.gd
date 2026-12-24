@@ -1,13 +1,12 @@
 class_name AdminPanel
-extends PanelContainer
+extends GameWindow
 ## Test dünyasının paneli (F10). İsteği yalnızca bildirir; yetkiyi ve kuralı sunucudaki Admin denetler. Ekranın solunda
 ## durur ki yapılanın sonucu görülsün.
 
 signal asked(order: Admin.Order, amount: int, target: int, text: String)
 
 const Order := Admin.Order
-const WIDTH := 500.0
-const PAGE_HEIGHT := 440.0
+const WIDTH := 540.0
 const CREATURES: Dictionary[String, String] = {
 	"starved_ghoul": "Aç gulyabani", "ghoul": "Gulyabani", "frost_ghoul": "Ayaz gulyabanisi", "ash_ghoul": "Kül gulyabanisi",
 	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı",
@@ -42,15 +41,10 @@ var _weathers: Array[Button] = []
 
 
 func _ready() -> void:
-	visible = false
-	add_theme_stylebox_override("panel", UiKit.panel_style())
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	add_child(column)
-	UiKit.label(column, "Test dünyası", UiKit.TITLE, 20)
-	_tabs.custom_minimum_size = Vector2(WIDTH, PAGE_HEIGHT)
+	build("Test dünyası", Place.LEFT, Vector2(WIDTH, 0))
+	var column := body
+	_tabs.size_flags_vertical = SIZE_EXPAND_FILL
 	_tabs.tab_focus_mode = Control.FOCUS_NONE
-	_tabs.add_theme_font_size_override("font_size", 13)
 	column.add_child(_tabs)
 	_answer = UiKit.row_label(column, "", UiKit.DIM)
 	_answer.custom_minimum_size.y = 20
@@ -146,7 +140,7 @@ func _fill_self(page: VBoxContainer) -> void:
 func _list_masteries() -> void:
 	UiKit.clear(_masteries)
 	var book := AbilityBook.shared(Balance)
-	UiKit.label(_masteries, book.path_of(_path).name + ":", UiKit.DIM, 13)
+	UiKit.label(_masteries, book.path_of(_path).name + ":", UiKit.DIM)
 	for mastery: AbilityBook.Mastery in book.masteries.slice(1):
 		if mastery.path == _path and mastery.ability:
 			_ask(_masteries, mastery.name, Order.PATH, mastery.id, _path)
@@ -179,8 +173,8 @@ func _list_items() -> void:
 		var def := ItemCatalog.shared(Balance).by_key(key)
 		if def == null or def.key == "map" or (wanted and not def.name.to_lower().contains(wanted)):
 			continue
-		var row := UiKit.row(_found)
-		UiKit.picture(row, UiKit.item_icon(def), 24.0)
+		var row := UiKit.entry(_found)
+		UiKit.picture(row, UiKit.item_icon(def), 26.0)
 		UiKit.row_label(row, def.name)
 		UiKit.button(row, "Ver", func() -> void:
 			asked.emit(Order.GIVE, int(_count.value) | _quality.selected << 16, def.id, ""))
@@ -200,7 +194,7 @@ func _fill_world(page: VBoxContainer) -> void:
 	line = _section(page, "Dünya olayı (en yakın yerleşimde)")
 	for kind in EventRows.TITLES.size():
 		_ask(line, EventRows.TITLES[kind], Order.EVENT, 0, kind)
-	_event = UiKit.row_label(page, "", UiKit.DIM)
+	_event = UiKit.hint(page, "")
 	line = _flow(page)
 	_ask(line, "Yanına git", Order.GO, 0, Admin.Spot.EVENT)
 	_ask(line, "Beklemeyi atla", Order.EVENT_HURRY)
@@ -256,7 +250,7 @@ func _show_people(players: Array) -> void:
 		if one[0] == _me:
 			continue
 		is_alone = false
-		var row := UiKit.row(_people)
+		var row := UiKit.entry(_people)
 		UiKit.row_label(row, People.name_of(one[0]) + (" (yetkili)" if one[1] else ""))
 		_ask(row, "Yanına git", Order.GO, one[0], Admin.Spot.PLAYER)
 		_ask(row, "Yanıma getir", Order.BRING, 0, one[0])
@@ -267,14 +261,8 @@ func _show_people(players: Array) -> void:
 
 
 func _page(title: String) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = title
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tabs.add_child(scroll)
-	var page := VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 6)
-	scroll.add_child(page)
+	var page := UiKit.scroll(_tabs)
+	_tabs.get_child(-1).name = title
 	return page
 
 
@@ -284,15 +272,11 @@ func _section(parent: Node, title: String) -> HFlowContainer:
 
 
 func _section_label(parent: Node, title: String) -> Label:
-	return UiKit.label(parent, title, UiKit.TITLE)
+	return UiKit.heading(parent, title)
 
 
 func _flow(parent: Node) -> HFlowContainer:
-	var made := HFlowContainer.new()
-	made.add_theme_constant_override("h_separation", 6)
-	made.add_theme_constant_override("v_separation", 6)
-	parent.add_child(made)
-	return made
+	return UiKit.flow(parent)
 
 
 func _ask(parent: Node, text: String, order: Admin.Order, amount: int = 0, target: int = 0, words: String = "") -> Button:

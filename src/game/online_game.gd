@@ -12,33 +12,50 @@ const ROUTE_REACH := 12.0
 const MAX_FIRST_TRIES := 2
 ## Hesap başka yerde oyundaysa kaç kez beklenir: az önce kapanan pencere olabilir.
 const MAX_WAITS := 2
-const HELP := """[walk]  yürü        [sprint]  koş
-Fare  bakış yönü        [toggle_camera]  kamera değiştir
-[attack_light]  hafif saldırı (3'lü zincir)
-[attack_heavy]  ağır saldırı        [block] (basılı)  block
-[parry]  parry        [dodge]  kaçış
-[skill_1] [skill_2] [skill_3] [skill_4]  yetenek, [skill_5]  silkin
-[quick_heal], [quick_stamina]  iksir        [focus] (basılı)  odaklan
-[kick]  tekme (block'tayken itme)
-[grapple]  kap; tutarken [attack_light] vur, [attack_heavy] fırlat, [parry] silahını düşür
-Tutulunca [dodge]  çırpın, hemen [grapple]  tersine çevir
-[throw_weapon]  elindeki silahı fırlat, [swap_weapon]  sakla / değiştir
-Arbalet: [attack_light] önce kurar, sonra nişan alır
-[jump]  zıpla; basılı tut: kayaya, halata tırman
-
-[interact]  al, aç, konuş; basılı: topla, yardım et
-[finish] (basılı)  yerdekini bitir / vazgeç / yangını söndür
-[toggle_bag]  çanta        [craft]  elde üretim
-[toggle_map]  harita, defter, rota        [toggle_path]  sınıfın ve becerilerin
-[ritual] (basılı)  Inner Domain ritüeli
-[trade]  takas        [invite]  yanındakini alanına davet et
-[party]  gruba çağır / çağrıyı kabul et        [sign]  işaret taşı
-[ride]  bineğe bin, in, çağır        [gait]  izini gizle (iz takımıyla)
-[evidence]  kanıt görüntüsü        [surrender]  aranıyorsan teslim ol
-[toggle_build]  inşa kipi (loncan varsa)        [dismantle]  sök
-
-[zoom_in], [zoom_out]  yakınlaştır
-[toggle_help]  bu listeyi aç, kapa        [release_mouse]  menü"""
+## Biçimi HelpCard'dadır.
+const HELP := """
+# Hareket
+[walk] | yürü, fareyle bakış yönü
+[sprint] | koş
+[jump] | zıpla; basılı: tırman
+[focus] | basılı: odaklan
+[ride] | bineğe bin, in, çağır
+[gait] | izini gizle (iz takımıyla)
+[toggle_camera] | kamera değiştir
+[zoom_in] | yakınlaştır, uzaklaştır
+# Dövüş
+[attack_light] | hafif saldırı; arbaleti kur
+[attack_heavy] | ağır saldırı
+[block] | basılı: block
+[parry] | parry
+[dodge] | kaçış; tutulunca çırpın
+[kick] | tekme, block'tayken itme
+[grapple] | kap; tutarken hafif vur, ağır fırlat, parry silah düşür
+[throw_weapon] | elindeki silahı fırlat
+[swap_weapon] | silah değiştir
+[skill_1] [skill_2] [skill_3] [skill_4] | yetenek
+[skill_5] | silkin
+[quick_heal] [quick_stamina] | can ve soluk iksiri
+# Dünya
+[interact] | al, aç, konuş; basılı: topla, yardım et
+[finish] | basılı: bitir, onar, söndür
+[ritual] | basılı: Inner Domain ritüeli
+[sign] | işaret taşı koy
+[toggle_build] | inşa kipi (loncan varsa)
+[dismantle] | önündekini sök
+# Oyuncular
+[trade] | takas iste
+[party] | gruba çağır, kabul et
+[invite] | alanına davet et
+[evidence] | kanıt görüntüsü al
+[surrender] | aranıyorsan teslim ol
+# Ekranlar
+[toggle_bag] | çanta
+[craft] | elde üretim
+[toggle_map] | harita, defter, rota
+[toggle_path] | sınıfın ve becerilerin
+[toggle_help] | bu liste
+[release_mouse] | menü"""
 const CLOAK := Color(0.42, 0.2, 0.13)
 
 var client: MatchClient
@@ -132,7 +149,8 @@ func _ready() -> void:
 	_hud.bag.map_opened.connect(func(index: int) -> void:
 		_toggle_map(true)
 		_hud.map.open_sheet(index))
-	_hud.fall.closed.connect(_toggle_panels.bind(false))
+	for window in _hud._windows():
+		window.closed.connect(_toggle_panels.bind(false))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -905,9 +923,9 @@ func _weather_at(at: Vector3) -> String:
 	var seen := _senses.visibility(client.shown[player_id])
 	var climate := client.climate
 	var wind := climate.sky_at(client.layout, at).wind
-	return "%s %s   %d°C   %s   rüzgâr %s\nGörünürlük: %s" % [Climate.SEASON_NAMES[climate.season()], climate.clock_text(),
+	return "%s %s  ·  %d°C  ·  %s  ·  rüzgâr %s  ·  görünürlük %s" % [Climate.SEASON_NAMES[climate.season()], climate.clock_text(),
 			roundi(climate.temperature(client.layout, at)), climate.sky_text(client.layout, at),
-			"yok" if wind.length() < 0.7 else "%d m/sn, %s yönüne" % [roundi(wind.length()), Navigation.heading(Vector2.ZERO, wind)],
+			"yok" if wind.length() < 0.7 else "%d m/sn, %s" % [roundi(wind.length()), Navigation.heading(Vector2.ZERO, wind)],
 			"düşük" if seen < 0.7 else ("orta" if seen < 1.05 else "yüksek")]
 
 
