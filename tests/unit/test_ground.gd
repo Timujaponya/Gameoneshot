@@ -126,8 +126,9 @@ func test_patches_follow_the_player() -> void:
 
 func test_the_wide_world_opens_in_time() -> void:
 	Settings.current.quality = 2
-	var options := LaunchOptions.parse(["--host", "--map=atlas", "--port=24878", "--name=Deneme", "--profile="], 24878)
-	check_eq(options.world, "", "deneme haritası oyuncunun kaydına yazılıyor")
+	var options := LaunchOptions.parse(["--host", "--world=", "--port=24878", "--name=Deneme", "--profile="], 24878)
+	check_eq([options.map, LaunchOptions.parse(["--host"], 1).world], [RegionLayouts.Map.ATLAS, LaunchOptions.DEFAULT_WORLD], "oyunun haritası")
+	check_eq(LaunchOptions.parse(["--host", "--map=world"], 1).world, "", "eski harita oyuncunun kaydına yazılıyor")
 	LaunchOptions.current = options
 	var saved := Settings.current
 	var from := Time.get_ticks_msec()
