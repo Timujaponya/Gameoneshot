@@ -178,7 +178,8 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
 - [ ] S.5 Toplum ve ölüm (B8, B9, B13, B15): canlı yakalama, ceset taşıma ve inceleme, kiralık lonca binası, maaşlı NPC asker, genel
   profil ve kozmetik. Canlı yakalama ve ceset bitti (V-119), global profil ve kozmetik bitti (V-120), maaşlı asker bitti (V-121). Kiralık bina şehir ister: D.4'te eklenecek
 - [ ] Arayüz son rötuşu
-- [ ] S.6 Büyük ölçek (B1): 32 oyuncunun üstü. Kurallar tek süreçte işler, mimari değişikliği ister (TECH.md, Bilinen sınırlar)
+- [x] S.6 Büyük ölçek (B1): sınır 64 oyuncu, 23.767 karakter (V-124). Yüzlerce oyuncu, kuralları birden çok çekirdeğe bölecek bir
+  mimari ister (TECH.md, Bilinen sınırlar)
 
 **Asset kalitesi** (dosyası eksik olan yok; üretim kuralı [ASSETS_TODO.md](ASSETS_TODO.md) içinde)
 
