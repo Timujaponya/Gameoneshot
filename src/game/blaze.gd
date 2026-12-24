@@ -46,6 +46,7 @@ static func over(center: Vector3, size: Vector3, has_light: bool) -> Blaze:
 		blaze._light.omni_range = 9.0
 		blaze._light.position = Vector3(0, size.y * 0.5 + 0.8, 0)
 		blaze.add_child(blaze._light)
+		SoundBank.add_loop(blaze, SoundBank.FIRE, -4.0, 34.0)
 	blaze._flicker()
 	return blaze
 

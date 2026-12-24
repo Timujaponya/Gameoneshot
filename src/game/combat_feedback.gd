@@ -4,14 +4,13 @@ extends Node3D
 
 const Type := CombatEvent.Type
 const VOICES := 14
-## Ses setlerinin perdesi, traits.voice sırasıyla.
-const PITCHES: Array[float] = [1.0, 0.76, 0.88, 1.45]
+## Aynı kayıt art arda gelince fark edilmesin diye perdenin oynadığı pay.
+const DETUNE := 0.05
 
 var views: Dictionary[int, FighterView] = {}
 var camera: CameraRig
 var listener_id := 0
 
-var _sounds := SoundBank.build()
 var _players: Array[AudioStreamPlayer3D] = []
 var _next_voice := 0
 
@@ -58,7 +57,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_play(&"swing_heavy" if is_heavy else &"swing", at)
 		Type.HIT:
 			var heavy := event.power >= 0.8
-			_play(&"hit_heavy" if heavy else &"hit", at)
+			var wooden := views.has(event.target) and views[event.target].is_wooden
+			_play(&"hit_wood" if wooden else (&"hit_heavy" if heavy else &"hit"), at)
 			if event.critical:
 				_play(&"critical", at)
 			_impact(event, "heavy" if heavy else "light")
@@ -66,7 +66,8 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 				views[event.target].flash_zone(event.zone)
 				if not views[event.target].look.is_empty():
 					play_voice(views[event.target].look[CharacterSheet.Trait.VOICE], at)
-			var wooden := views.has(event.target) and views[event.target].is_wooden
+				elif views[event.target].is_beast:
+					_play(&"growl", at)
 			_burst(at, Color(0.5, 0.36, 0.2) if wooden else Color(0.4, 0.03, 0.03), 34 if heavy else 18, 3.4, 0.055)
 		Type.BLOCKED:
 			_play(&"block", at)
@@ -85,8 +86,7 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 				_freeze(event.source, Balance.num("feel.hit_stop_block_s"))
 			_burst(at, Color(0.55, 0.55, 0.52), 14, 3.0, 0.035)
 		Type.CRUMBLED:
-			_play(&"hit_heavy", at)
-			_play(&"wall", at)
+			_play(&"crumble", at)
 			camera.add_shake(0.25)
 			_burst(at, Color(0.42, 0.38, 0.33), 60, 4.0, 0.14)
 		Type.STAGGERED:
@@ -98,11 +98,18 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_play(&"block", at)
 		Type.DOWNED:
 			_play(&"down", at)
+			if views.has(event.target) and views[event.target].is_beast:
+				_play(&"howl", at)
 			camera.add_shake(0.4)
 			_burst(at + Vector3.UP * 0.1, Color(0.3, 0.29, 0.25), 30, 2.4, 0.08)
 		Type.REVIVED:
 			_play(&"stagger", at)
-		Type.PICKED_UP, Type.TREATED, Type.BOUND:
+		Type.PICKED_UP:
+			if event.source == listener_id:
+				_play(&"loot", at)
+		Type.DRANK:
+			_play(&"drink", at)
+		Type.TREATED, Type.BOUND:
 			if event.source == listener_id:
 				_play(&"step", at)
 		Type.DENIED:
@@ -115,7 +122,7 @@ func play_step(at: Vector3) -> void:
 
 
 func play_voice(voice: int, at: Vector3) -> void:
-	_play(&"grunt", at, PITCHES[mini(voice, PITCHES.size() - 1)])
+	_play_stream(SoundBank.voice(voice), at)
 
 
 func _impact(event: CombatEvent, kind: String) -> void:
@@ -133,11 +140,15 @@ func _freeze(id: int, seconds: float) -> void:
 		views[id].freeze(seconds)
 
 
-func _play(sound: StringName, at: Vector3, pitch: float = 1.0) -> void:
+func _play(sound: StringName, at: Vector3) -> void:
+	_play_stream(SoundBank.pick(sound), at)
+
+
+func _play_stream(stream: AudioStreamWAV, at: Vector3) -> void:
 	var player := _players[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
-	player.stream = _sounds[sound]
-	player.pitch_scale = pitch
+	player.stream = stream
+	player.pitch_scale = randf_range(1.0 - DETUNE, 1.0 + DETUNE)
 	player.global_position = at
 	player.play()
 

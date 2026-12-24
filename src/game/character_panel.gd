@@ -44,7 +44,6 @@ func _ready() -> void:
 	_state.health = _def.health
 	_state.grounded = true
 	_state.gear = _def.gear.duplicate()
-	_voice.stream = SoundBank.build()[&"grunt"]
 	add_child(_voice)
 	_build_stage()
 	_build_form()
@@ -217,7 +216,7 @@ func _step(which: Trait, by: int) -> void:
 	sheet.look[which] = posmod(sheet.look[which] + by, CharacterSheet.options(Balance, which).size())
 	_is_near = not WHOLE.has(which)
 	if which == Trait.VOICE:
-		_voice.pitch_scale = CombatFeedback.PITCHES[sheet.look[which]]
+		_voice.stream = SoundBank.voice(sheet.look[which])
 		_voice.play()
 	_refresh()
 

@@ -31,6 +31,7 @@ func show_tents(tents: Dictionary[int, Campsites.Tent], delta: float) -> void:
 			_views[id].rotation.y = tent.yaw
 		var fire: Node3D = _views[id].get_node("Fire")
 		fire.visible = tent.is_burning()
+		(fire.get_node("Crackle") as AudioStreamPlayer3D).stream_paused = not fire.visible
 		var light: OmniLight3D = fire.get_node("Light")
 		light.light_energy = 2.6 + 0.5 * sin(_time * 11.0 + id) + 0.3 * sin(_time * 23.0)
 		for i in 5:
@@ -73,6 +74,7 @@ func _build(is_old: bool) -> Node3D:
 	var light := OmniLight3D.new()
 	light.name = "Light"
 	light.position = FIRE_AT + Vector3.UP * 1.0
+	SoundBank.add_loop(fire, SoundBank.FIRE, -9.0, 22.0).name = "Crackle"
 	light.light_color = Color(1.0, 0.6, 0.3)
 	light.omni_range = 11.0
 	fire.add_child(light)

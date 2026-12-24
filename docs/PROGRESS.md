@@ -345,6 +345,17 @@ sınandı), `.exe`'nin Windows'ta açılması.
 **Bilinen sınır:** kurallar tek süreçte işler; 32 oyuncu aynı yerdeyken bulut makinesinde adım bütçesi dolar. Sunucu kodu yazılmadan yapılan
 ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 
+## Kalan iş K.8: modeller, simgeler ve sesler
+
+- Codex'in kullanım hakkı 27 Aralık'a kadar bitince kalan assetleri Claude üretti (Arda'nın kuralı). Hepsi [ASSETS_TODO.md](ASSETS_TODO.md)
+  kaydında `Claude` diye işaretli; üreten betikler `assets/*/source/claude_*.py`.
+- Oyunda geçici kutu kalmadı: kasaba, yapı, kuşatma, biyom, silah, eşya, yaratık, binek, yüz, kıyafet ve antrenman alanı modelli.
+- 41 yetenek ve 61 eşya simgesi yetenek çubuğunda, çantada, sınıf ekranında ve tezgâhta görünür (B19).
+- 55 ses kaydı: savaş, dört ses seti, yaratık, ganimet, ateş, rüzgâr, yağmur, tekerlek, koçbaşı.
+- Kural, denge, paket ve kayıt biçimi değişmedi.
+
+**Denenmedi:** sesler kulakla dinlenmedi, yalnızca oyundan kaydedilip düzeyi ölçüldü; zayıf ekran kartında hız; iki insanla oyun.
+
 ## Sonraki thread için
 
 - Önce [CLAUDE.md](../CLAUDE.md) ve [TECH.md](TECH.md) (Savaş çekirdeği bölümü), sonra [PLAN.md](PLAN.md) içindeki sıradaki aşama.
