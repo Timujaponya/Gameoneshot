@@ -3,6 +3,8 @@ extends RefCounted
 ## Tek dayanıklılık modeli: aşınma, üç durum, onarım tavanı (4.1-3, 9.37-9.39, 9.57).
 
 const Type := CombatEvent.Type
+## Aşındıran olaylar.
+const WEARING: Array[Type] = [Type.HIT, Type.BLOCKED, Type.PARRIED, Type.HIT_WALL]
 
 
 ## Savaş olaylarının iki tarafın takımını aşındırması. inventories: savaşçı numarası -> envanter.

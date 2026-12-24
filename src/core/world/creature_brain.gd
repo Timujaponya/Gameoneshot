@@ -94,7 +94,7 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 	var best_distance := INF
 	for s in players:
 		var distance := me.position.distance_to(s.position)
-		if s.is_down() or _is_returning or is_perched(s, me, arena) or s.position.distance_to(home) > _leash + _strike_range:
+		if s.is_down() or _is_returning or s.position.distance_to(home) > _leash + _strike_range:
 			continue
 		# Peşine düştüğünü bırakmaz; vurulunca en yakındakine döner.
 		var is_known := s.id == target_id or (is_hurt and distance < _notice_range)
@@ -102,7 +102,7 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 			distance *= 1.2
 		elif s.id == target_id and not is_hurt:
 			distance *= 0.5
-		if distance < best_distance and (is_known or _notices(me, s, arena)):
+		if distance < best_distance and not is_perched(s, me, arena) and (is_known or _notices(me, s, arena)):
 			best = s
 			best_distance = distance
 	var new_id := best.id if best else -1

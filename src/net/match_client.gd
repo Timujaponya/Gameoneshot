@@ -451,6 +451,7 @@ func _accept(message: NetMessages.Snapshot) -> void:
 		return
 	_history.record(message.tick, message.others)
 	_others = message.others.map(func(s: FighterState) -> int: return s.id)
+	_others.append_array(message.held)
 	_latest = message
 	veins = message.veins
 	climate.advance(message.tick - _climate_tick)

@@ -48,12 +48,24 @@ class NumberedEvent:
 	var event: CombatEvent
 
 
+class Crowd:
+	## Sunucuda: others ve held'in yazılmış hâli (Broadcast).
+	var count := 0
+	var states: PackedByteArray = []
+	var held_count := 0
+	var held: PackedByteArray = []
+
+
 class Snapshot:
 	var tick := 0
 	## Bu istemciden işlenen son girdinin numarası.
 	var last_command := 0
 	var own: FighterState
 	var others: Array[FighterState] = []
+	## Görüşte olan ama durumu bu pakette yazılmayanlar (Broadcast): son bilinen durumları sürer.
+	var held: PackedInt32Array = []
+	## Doluysa others ve held yerine bu yazılır.
+	var crowd: Crowd
 	var events: Array[NumberedEvent] = []
 	var objects: Array[WorldObject] = []
 	## Yakındaki açık kaynak damarları: RegionLayout.sites sırası -> damar.
