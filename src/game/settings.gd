@@ -16,7 +16,7 @@ const FIELDS: Dictionary[StringName, Array] = {
 	&"master": ["ses", 0.0, 1.0], &"effects": ["ses", 0.0, 1.0], &"voices": ["ses", 0.0, 1.0], &"ambience": ["ses", 0.0, 1.0],
 	&"is_quiet_away": ["ses"],
 	&"screen": ["goruntu", 0, 2], &"is_synced": ["goruntu"], &"frame_limit": ["goruntu", 0, 240],
-	&"sharpness": ["goruntu", 0.5, 1.0], &"shadows": ["goruntu", 0, 3], &"smoothing": ["goruntu", 0, 2],
+	&"quality": ["goruntu", 0, 3], &"sharpness": ["goruntu", 0.5, 1.0], &"shadows": ["goruntu", 0, 3], &"smoothing": ["goruntu", 0, 2],
 	&"brightness": ["goruntu", 0.8, 1.4], &"ui_scale": ["goruntu", 0.8, 1.25],
 	&"mouse_speed": ["oynanis", 0.2, 3.0], &"is_look_flipped": ["oynanis"], &"shake": ["oynanis", 0.0, 1.0],
 	&"is_guided": ["oynanis"],
@@ -37,6 +37,8 @@ var screen := Screen.WINDOW
 var is_synced := true
 ## Saniyede en çok kare; 0 sınırsız.
 var frame_limit := 0
+## Görünümün zenginliği: 0 sade, 1 orta, 2 yüksek, 3 en yüksek (RichLook). Görüş uzaklığı hepsinde aynıdır.
+var quality := fitting_quality(RenderingServer.get_video_adapter_type())
 ## Dünyanın çizildiği çözünürlüğün ekrana oranı; yazılar etkilenmez.
 var sharpness := 1.0
 ## SHADOW_SIZES sırası.
@@ -131,8 +133,18 @@ func _apply_screen(window: Window) -> void:
 		RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZES[shadows], true)
 
 
+## İlk açılışta ekran kartına uyan kalite; oyuncu ayarlardan değiştirir.
+static func fitting_quality(adapter: RenderingDevice.DeviceType) -> int:
+	match adapter:
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+			return 2
+		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU:
+			return 1
+	return 0
+
+
 ## Güneşin gölgesi ve parlaklık; sahne her değişiklikte çağırır.
 func apply_to_stage(sun: DirectionalLight3D, environment: Environment) -> void:
 	sun.shadow_enabled = shadows > 0
-	environment.adjustment_enabled = brightness != 1.0
+	environment.adjustment_enabled = quality > 0 or brightness != 1.0
 	environment.adjustment_brightness = brightness

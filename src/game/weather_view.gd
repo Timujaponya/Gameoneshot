@@ -46,7 +46,7 @@ func _ready() -> void:
 func show_sky(now: Climate.Air, is_snow: bool, at: Vector3, delta: float) -> void:
 	var share := 1.0 - exp(-EASE * delta) if _has_sky else 1.0
 	_has_sky = true
-	for field: StringName in [&"rain", &"grit", &"sight", &"hush", &"wind"]:
+	for field: StringName in [&"rain", &"grit", &"sight", &"hush", &"wind", &"mud"]:
 		sky.set(field, lerp(sky.get(field), now.get(field), share))
 	sky.kind = now.kind
 	global_position = at + Vector3.UP * HEIGHT

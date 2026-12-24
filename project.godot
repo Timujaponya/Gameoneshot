@@ -37,3 +37,38 @@ common/physics_ticks_per_second=60
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[shader_globals]
+
+look_wet={
+"type": "float",
+"value": 0.0
+}
+look_snow={
+"type": "float",
+"value": 0.7
+}
+look_dry={
+"type": "float",
+"value": 0.3
+}
+look_wind={
+"type": "vec2",
+"value": Vector2(1, 0.5)
+}
+look_edge={
+"type": "float",
+"value": 0.0
+}
+look_land={
+"type": "sampler2D",
+"value": ""
+}
+look_height={
+"type": "sampler2D",
+"value": ""
+}
+look_wear={
+"type": "sampler2D",
+"value": ""
+}

@@ -3,6 +3,8 @@ extends Node3D
 ## Bölgenin görünümü: arazi, ağaç, kaya, yapı, ruh taşı. Yer ve ölçü kurallardan gelir.
 
 const STEP := 2.0
+## Sınırın dışında görünen yamacın eni.
+const RIM := 24.0
 const ROCK := preload("res://assets/models/prop_rock.glb")
 ## Biyomun ağacı; hepsinin boyu ve pivotu aynıdır.
 const TREES: Dictionary[String, PackedScene] = {
@@ -125,6 +127,9 @@ const ZONE_COLORS := Hud.RISK_COLORS
 ## Arazinin kuşbakışı resmi, nokta başına STEP metre; kenarı map_across metredir.
 var map_image: Image
 var map_across := 0.0
+## Zengin görünümün arazi haritaları (LookLand): zemin payları ve ağın yükseklikleri, nokta başına STEP metre.
+var share_image: Image
+var height_image: Image
 
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _layout: RegionLayout
@@ -174,6 +179,7 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_build_nest(layout.arena, camp)
 		else:
 			_add_light(camp.spots[0] + Vector3.UP * 4.0, Color(0.75, 0.25, 0.16), 2.4, 16.0)
+	LookPaint.dress(self, true)
 
 
 ## Arka plandaki hesap bittiyse zemini yerine koyar. Kurulum sürüyorsa false.
@@ -198,7 +204,7 @@ func show_works() -> void:
 			continue
 		_drawn_works[i] = true
 		var ground := Vector3(work.position.x, _layout.arena.base_height(work.position.x, work.position.z), work.position.z)
-		_place(WATCHTOWER, ground, work.yaw)
+		LookPaint.dress(_place(WATCHTOWER, ground, work.yaw), true)
 		_add_light(ground + Vector3.UP * (RegionLayout.WORK_SIZE.y - 1.0), Color(1.0, 0.65, 0.35), 3.0, 20.0)
 
 
@@ -298,6 +304,7 @@ func show_garden(room: int, plots: Array) -> void:
 			plant.rotation.y = (i * 9 + k) * 1.7
 			plant.scale = Vector3.ONE * (0.75 if crop.key == "herb" and left == 0 else 1.0)
 			_beds[room].add_child(plant)
+	LookPaint.dress(_beds[room])
 
 
 func _place(scene: PackedScene, at: Vector3, yaw: float) -> Node3D:
@@ -402,12 +409,14 @@ func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:
 ## Dünyanın zemini saniyeler sürer; bu yüzden ayrı iş parçacığında çalışır ve sahneye dokunmaz.
 func _shape_terrain(layout: RegionLayout) -> void:
 	var terrain := layout.arena.terrain
-	var edge := layout.arena.half_extent + 24.0
+	var edge := layout.arena.half_extent + RIM
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA8_UNORM)
 	var count := int(edge * 2.0 / STEP) + 1
 	var picture := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	var shares := Image.create_empty(count, count, false, Image.FORMAT_RGBA8)
+	var heights := Image.create_empty(count, count, false, Image.FORMAT_RF)
 	for iz in count:
 		if _is_abandoned:
 			return
@@ -415,8 +424,7 @@ func _shape_terrain(layout: RegionLayout) -> void:
 			var x := -edge + ix * STEP
 			var z := -edge + iz * STEP
 			var outside := maxf(absf(x), absf(z)) - layout.arena.half_extent
-			# Yürünemeyen sınır, vadiyi çeviren yamaç olarak görünür.
-			var y := terrain.height(x, z) + maxf(0.0, outside) * 1.1
+			var y := shown_height(layout.arena, x, z)
 			var tint := _ground_color(x, z).lerp(Color(0.23, 0.21, 0.18), 0.35 * clampf(y * 0.18 + 0.4, 0.0, 1.0))
 			if outside > 0.0:
 				tint = Color(0.16, 0.17, 0.17)
@@ -429,7 +437,10 @@ func _shape_terrain(layout: RegionLayout) -> void:
 			var slope := y - terrain.height(x - STEP, z - STEP)
 			picture.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
 			tool.set_color(tint)
-			tool.set_custom(0, _ground_share(x, z))
+			var share := _ground_share(x, z)
+			shares.set_pixel(ix, iz, share)
+			heights.set_pixel(ix, iz, Color(y, 0, 0))
+			tool.set_custom(0, share)
 			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
 			tool.add_vertex(Vector3(x, y, z))
 	for iz in count - 1:
@@ -439,6 +450,8 @@ func _shape_terrain(layout: RegionLayout) -> void:
 				tool.add_index(index)
 	tool.generate_normals()
 	map_image = picture
+	share_image = shares
+	height_image = heights
 	map_across = count * STEP
 	_ground_tool = tool
 
@@ -456,7 +469,13 @@ func _lay_terrain() -> void:
 	material.set_shader_parameter("tones", PackedColorArray(GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
 	ground.material_override = material
 	add_child(ground)
+	LookPaint.dress_ground(ground)
 	visible = true
+
+
+## Görünen zeminin yüksekliği: yürünemeyen sınır, dünyayı çeviren yamaç olarak görünür.
+static func shown_height(arena: CombatArena, x: float, z: float) -> float:
+	return arena.terrain.height(x, z) + maxf(0.0, maxf(absf(x), absf(z)) - arena.half_extent) * 1.1
 
 
 ## Zemin dokularının köşedeki payı; GROUNDS'un ilki kalan paydır.
@@ -531,6 +550,7 @@ func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
 	light.omni_range = reach
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 60.0
+	light.add_to_group(RichLook.LAMP_GROUP)
 	add_child(light)
 
 

@@ -78,6 +78,7 @@ func _build(is_old: bool) -> Node3D:
 	light.light_color = Color(1.0, 0.6, 0.3)
 	light.omni_range = 11.0
 	fire.add_child(light)
+	LookPaint.dress(root)
 	return root
 
 

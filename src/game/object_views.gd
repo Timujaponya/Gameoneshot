@@ -78,6 +78,7 @@ func _build(object: WorldObject) -> Node3D:
 	var def: ItemDef = object.items[0].def if not object.items.is_empty() else null
 	if object.kind != WorldObject.Kind.CORPSE and def:
 		_build_item(glint, def)
+	LookPaint.dress(root)
 	if object.kind == WorldObject.Kind.PROP:
 		return root
 	# Ganimet karanlıkta seçilsin: altın tonu değerli eşyaya ayrılmış nadir vurgudur (B20).

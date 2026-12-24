@@ -17,9 +17,26 @@ static func _mark(mesh: Mesh) -> ArrayMesh:
 	for i in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(i)
 		arrays[Mesh.ARRAY_COLOR] = colors_of(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX])
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods_of(mesh, i))
 		made.surface_set_material(i, mesh.surface_get_material(i))
 	return made
+
+
+## İçe aktarmanın ürettiği uzak hâller: köşe sırası değişmediği için sıralar olduğu gibi geçer.
+static func _lods_of(mesh: Mesh, surface: int) -> Dictionary:
+	var lods := {}
+	var own := RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
+	for one: Dictionary in own.get("lods", []):
+		var bytes: PackedByteArray = one["index_data"]
+		var indices := PackedInt32Array()
+		if own["vertex_count"] <= 65536:
+			indices.resize(bytes.size() / 2)
+			for k in indices.size():
+				indices[k] = bytes.decode_u16(k * 2)
+		else:
+			indices = bytes.to_int32_array()
+		lods[one["edge_length"]] = indices
+	return lods
 
 
 static func colors_of(points: PackedVector3Array, indices: PackedInt32Array) -> PackedColorArray:

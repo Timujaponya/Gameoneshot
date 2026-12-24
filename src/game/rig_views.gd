@@ -38,6 +38,7 @@ func _build(rig: Rigs.Rig) -> Node3D:
 		hook.position = Vector3(0, rig.length + 0.05, -0.45)
 	else:
 		root.add_child((CAIRN if rig.kind == Rigs.Kind.SIGN else BRIDGE).instantiate())
+	LookPaint.dress(root)
 	return root
 
 

@@ -1,46 +1,60 @@
 class_name LookLab
 extends CombatStage
-## Grafik denemesi: Kül Vadisi'nin kasabası, oyunun bugünkü görünümüyle ve RichLook ile yan yana. Oyunun kendisi bu
-## sahneyi açmaz; "look" özelliğiyle dışa aktarılan paket doğrudan buradan başlar (project.godot).
+## Görünüm denemesi: oyunun dünyası, sunucusuz. Yer, saat, hava, mevsim ve kalite tuşla değişir; "--shots=klasör" ile
+## aynı kareleri çekip ekran kartındaki süreyi yazar. "look" özelliğiyle dışa aktarılan paket buradan başlar.
+##   --shots=klasör [--only=ad,ad] [--quality=0,3]
 
 const PLAYER := 1
-const TOWN := Vector3(-52, 0, 52)
 ## Saat adı ve Climate.day değeri.
 const HOURS: Array[Array] = [["Akşam", 0.735], ["Gündüz", 0.5], ["Gece", 0.98]]
-## Yerinde duran kişiler: tür, kasabanın ortasına göre yeri, yönü (derece).
-const CROWD: Array[Array] = [
-	["guard", Vector3(12.0, 0, 5.4), -60.0], ["townsman", Vector3(4.0, 0, -4.6), -130.0], ["laborer", Vector3(7.4, 0, -4.7), 60.0],
-	["townsman", Vector3(-1.6, 0, 6.2), 180.0], ["ghoul", Vector3(27.0, 0, -12.0), 150.0], ["ghoul", Vector3(30.5, 0, -8.5), 130.0],
-]
-## Karşılaştırma kareleri: adı, oyuncunun yeri, bakışı (derece), kamera, saat sırası.
+const WEATHERS: Array[Climate.Kind] = [Climate.Kind.CLEAR, Climate.Kind.OVERCAST, Climate.Kind.FOG, Climate.Kind.RAIN, Climate.Kind.STORM,
+	Climate.Kind.DUST, Climate.Kind.ASH]
+## Yerinde duran kişiler: tür, oyuncuya göre yeri (-Z önü), yönü (derece).
+const CROWD: Array[Array] = [["guard", Vector3(-2.2, 0, -5.0), 160.0], ["townsman", Vector3(2.6, 0, -7.0), -150.0], ["ghoul", Vector3(-5.0, 0, -13.0), 190.0],
+	["ghoul", Vector3(4.5, 0, -17.0), 170.0], ["wolf", Vector3(7.0, 0, -11.0), 100.0]]
+## Kareler: adı, oyuncunun yeri, bakışı (derece), kamera, saat sırası, hava, mevsim.
 const SHOTS: Array[Array] = [
-	["meydan-aksam", Vector3(1.6, 0, 1.6), -35.0, CameraRig.Mode.THIRD_PERSON, 0],
-	["meydan-ustten", Vector3(3.2, 0, -2.6), -40.0, CameraRig.Mode.ISOMETRIC, 0],
-	["orman-gunduz", Vector3(21.0, 0, 1.0), -25.0, CameraRig.Mode.THIRD_PERSON, 1],
-	["meydan-gece", Vector3(1.6, 0, 1.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2],
+	["kasaba-aksam", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["kasaba-ustten", Vector3(81.2, 0, 179.4), -40.0, CameraRig.Mode.ISOMETRIC, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["orman-gunduz", Vector3(99.0, 0, 183.0), -25.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
+	["orman-yagmur", Vector3(-62, 0, 84), 20.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.RAIN, Climate.Season.AUTUMN],
+	["bataklik-gunduz", Vector3(-186, 0, 84), 40.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.OVERCAST, Climate.Season.SPRING],
+	["bozkir-gunduz", Vector3(200, 0, 190), 30.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["bozkir-toz", Vector3(200, 0, 190), 30.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.DUST, Climate.Season.SUMMER],
+	["dag-gunduz", Vector3(-150, 0, -72), 20.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
+	["dag-tipi", Vector3(-150, 0, -72), 20.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.STORM, Climate.Season.WINTER],
+	["volkanik-gunduz", Vector3(150, 0, -78), 10.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["volkanik-gece", Vector3(66, 0, -76), 10.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.ASH, Climate.Season.SUMMER],
+	["sinir-ustten", Vector3(2, 0, 14), 0.0, CameraRig.Mode.ISOMETRIC, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["golet-gunduz", Vector3(98, 0, 145), 5.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
+	["zindan", Vector3.INF, 0.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SPRING],
+	["kasaba-gece", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 ]
+const QUALITIES: Array[String] = ["sade", "orta", "yüksek", "en yüksek"]
 const HELP := """
-# Grafik denemesi
-F1 | bugünkü ya da yeni görünüm
+# Görünüm denemesi
+F1 | kalite: sade, orta, yüksek, en yüksek
 F2 | saat: akşam, gündüz, gece
 F3 | yazıları gizle, göster
+F4 | sıradaki yer
+F5 | hava
+F6 | mevsim
 # Hareket
 [walk] | yürü, fareyle bakış yönü
 [sprint] | koş
 [toggle_camera] | kamera değiştir
 [zoom_in] | yakınlaştır, uzaklaştır
-[attack_light] | saldırı
 [toggle_help] | bu listeyi aç, kapat
 [release_mouse] | menü, ayarlar"""
 
 var rules: CombatRules
 var world: CombatWorld
 
-var _rich := RichLook.new()
-var _plain: Environment
+var _layout := RegionLayouts.world()
 var _climate := Climate.new(Balance)
+var _weather := WeatherView.new()
 var _hour := 0
-var _is_rich := true
+var _place := 0
 var _is_posing := false
 
 
@@ -50,30 +64,28 @@ func _ready() -> void:
 	super()
 	player_id = PLAYER
 	rules = CombatRules.load_from(Balance)
-	var layout := RegionLayouts.vale()
-	world = CombatWorld.new(rules, layout.arena)
-	_set_up_stage(layout)
-	_plain = $WorldEnvironment.environment
-	add_child(_rich)
+	world = CombatWorld.new(rules, _layout.arena)
+	add_child(_weather)
 	var from := Time.get_ticks_msec()
-	_rich.build(layout)
-	print("Zengin görünüm %d ms'de kuruldu" % (Time.get_ticks_msec() - from))
-	_add_fighter(PLAYER, "player", Vector3(1.6, 0, 1.6), -35.0)
+	_set_up_stage(_layout)
+	print("Dünya %d ms'de kuruldu" % (Time.get_ticks_msec() - from))
+	_add_fighter(PLAYER, "player")
 	for i in CROWD.size():
-		_add_fighter(PLAYER + 1 + i, CROWD[i][0], CROWD[i][1], CROWD[i][2])
-	_camera.mode = CameraRig.Mode.THIRD_PERSON
-	_camera.snap_to(world.fighters[PLAYER].position, world.fighters[PLAYER].yaw)
+		_add_fighter(PLAYER + 1 + i, CROWD[i][0])
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
-	_show()
+	_pose(SHOTS[0])
 	var folder := ""
 	var only: PackedStringArray = []
+	var wanted: PackedStringArray = ["0", "1", "2", "3"]
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--shots="):
 			folder = argument.trim_prefix("--shots=")
 		elif argument.begins_with("--only="):
 			only = argument.trim_prefix("--only=").split(",")
+		elif argument.begins_with("--quality="):
+			wanted = argument.trim_prefix("--quality=").split(",")
 	if folder:
-		_take_shots.call_deferred(folder, only, "--new" in OS.get_cmdline_user_args())
+		_take_shots.call_deferred(folder, only, wanted)
 		return
 	_hud.show_help(true)
 	_grab_mouse()
@@ -85,13 +97,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		match (event as InputEventKey).physical_keycode:
 			KEY_F1:
-				_is_rich = not _is_rich
-				_show()
+				_choose((Settings.current.quality + 1) % QUALITIES.size())
 			KEY_F2:
 				_hour = (_hour + 1) % HOURS.size()
-				_show()
+				_climate.day = HOURS[_hour][1]
 			KEY_F3:
 				_hud.visible = not _hud.visible
+			KEY_F4:
+				_place = (_place + 1) % SHOTS.size()
+				_pose(SHOTS[_place])
+			KEY_F5:
+				_climate.hold(WEATHERS[(WEATHERS.find(_climate.held) + 1) % WEATHERS.size()])
+			KEY_F6:
+				_climate.set_season((_climate.season() + 1) % Climate.SEASONS.size() as Climate.Season)
 	super(event)
 
 
@@ -110,46 +128,55 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_draw_fighters(world.fighters, world.defs, rules, delta)
-	_hud.show_mode("%s görünüm, %s, %d kare/sn" % ["Yeni" if _is_rich else "Bugünkü", (HOURS[_hour][0] as String).to_lower(),
-			Engine.get_frames_per_second()])
-
-
-func _apply_settings() -> void:
-	super()
-	_rich.apply_settings()
-
-
-func _add_fighter(id: int, kind: String, out: Vector3, yaw_deg: float) -> void:
-	var def := FighterDef.load_from(Balance, kind)
-	var view := FighterView.for_kind(def.kind, Color(0.42, 0.2, 0.13))
-	_add_view(world.add_fighter(id, def, _ground(out), deg_to_rad(yaw_deg)), def, view)
-
-
-func _ground(out: Vector3) -> Vector3:
-	var at := TOWN + out
-	at.y = world.arena.base_height(at.x, at.z)
-	return at
-
-
-## İki görünüm de kurulu durur; yalnızca biri çizilir.
-func _show() -> void:
-	_climate.day = HOURS[_hour][1]
-	_region.visible = not _is_rich
-	_rich.visible = _is_rich
-	$WorldEnvironment.environment = _rich.environment if _is_rich else _plain
-	# İnce ot ve dallar daha çok kenar yumuşatma ister.
-	get_viewport().msaa_3d = maxi(Settings.current.smoothing, Viewport.MSAA_4X if _is_rich else 0) as Viewport.MSAA
-	for id in _views:
-		_rich.touch_up(_views[id], _is_rich)
-	if _is_rich:
-		_rich.light($Sun, _climate.darkness())
+	var at := world.fighters[PLAYER].position
+	if _layout.arena.is_in_room(at):
+		_weather.hush()
+		_light_room(at, delta)
 	else:
-		_rich.dull($Sun)
-		DaySky.apply($Sun, _plain, _climate, Climate.Air.new())
+		var is_snow := _climate.is_snow(_layout, at)
+		_weather.show_sky(_climate.sky_at(_layout, at), is_snow, at, delta)
+		_light_world(_climate, _weather.sky, at, is_snow, delta)
+	_hud.show_mode("Kalite: %s\n%s, %s, %s\n%d kare/sn" % [QUALITIES[_look.quality], HOURS[_hour][0], Climate.SEASON_NAMES[_climate.season()],
+			_climate.sky_text(_layout, at), Engine.get_frames_per_second()])
 
 
-## Aynı kameradan iki görünümün karesi ve ekran kartındaki süresi.
-func _take_shots(folder: String, only: PackedStringArray, is_new_only: bool) -> void:
+func _choose(quality: int) -> void:
+	Settings.current.change(&"quality", quality, get_window())
+
+
+func _add_fighter(id: int, kind: String) -> void:
+	var def := FighterDef.load_from(Balance, kind)
+	_add_view(world.add_fighter(id, def, Vector3.ZERO, 0.0), def, FighterView.for_kind(def.kind, Color(0.42, 0.2, 0.13)))
+
+
+## Oyuncuyu ve yanındakileri yerleştirir; saati, havayı ve mevsimi kurar.
+func _pose(shot: Array) -> void:
+	var at: Vector3 = shot[1]
+	if at == Vector3.INF:
+		at = _layout.lairs.filter(func(one: RegionLayout.Lair) -> bool: return one.is_closed())[0].center
+	var yaw := deg_to_rad(shot[2])
+	_put(PLAYER, at, yaw)
+	for i in CROWD.size():
+		_put(PLAYER + 1 + i, at + (CROWD[i][1] as Vector3).rotated(Vector3.UP, yaw), yaw + deg_to_rad(CROWD[i][2]))
+	_camera.mode = shot[3]
+	_camera.snap_to(world.fighters[PLAYER].position, yaw)
+	_hour = shot[4]
+	_climate.set_season(shot[6])
+	_climate.day = HOURS[_hour][1]
+	_climate.hold(shot[5])
+	_weather.hush()
+
+
+func _put(id: int, at: Vector3, yaw: float) -> void:
+	var s := world.fighters[id]
+	at.y = _layout.arena.base_height(at.x, at.z)
+	s.position = at
+	s.yaw = yaw
+	_previous[id] = s.to_array()
+
+
+## Aynı kameradan her kalitenin karesi ve ekran kartındaki süresi.
+func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringArray) -> void:
 	_is_posing = true
 	DirAccess.make_dir_recursive_absolute(folder)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -163,30 +190,25 @@ func _take_shots(folder: String, only: PackedStringArray, is_new_only: bool) -> 
 	for shot in SHOTS:
 		if not only.is_empty() and not shot[0] in only:
 			continue
-		var me := world.fighters[PLAYER]
-		me.position = _ground(shot[1])
-		me.yaw = deg_to_rad(shot[2])
-		_previous[PLAYER] = me.to_array()
-		_camera.mode = shot[3]
-		_camera.snap_to(me.position, me.yaw)
-		_hour = shot[4]
-		for is_rich: bool in ([true] if is_new_only else [false, true]):
-			_is_rich = is_rich
-			_show()
-			# Sis ve ortam ışığı birkaç karede oturur.
-			for i in 4 if is_software else 240:
+		_pose(shot)
+		for quality in wanted:
+			_choose(int(quality))
+			while not _look.is_ready():
 				await get_tree().process_frame
-			var count := 1 if is_software else 600
+			# Sis ve ortam ışığı birkaç karede oturur; ilk kareler gölgelendiricileri derler.
+			for i in 4 if is_software else 150:
+				await get_tree().process_frame
+			var count := 1 if is_software else 300
 			var spent := 0.0
 			var from := Time.get_ticks_usec()
 			for i in count:
 				await get_tree().process_frame
 				spent += RenderingServer.viewport_get_measured_render_time_gpu(screen)
 			var seconds := (Time.get_ticks_usec() - from) / 1000000.0
-			lines.append("%s %s: %.0f kare/sn, ekran kartı %.2f ms" % [shot[0], "yeni" if is_rich else "eski", count / seconds, spent / count])
+			lines.append("%s %s: %.0f kare/sn, ekran kartı %.2f ms" % [shot[0], QUALITIES[int(quality)], count / seconds, spent / count])
+			print(lines[-1])
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(folder.path_join("%s-%s.png" % [shot[0], "yeni" if is_rich else "eski"]))
+			get_viewport().get_texture().get_image().save_png(folder.path_join("%s-%s.png" % [shot[0], quality]))
 	var report := FileAccess.open(folder.path_join("olcum.txt"), FileAccess.WRITE)
 	report.store_string("\n".join(lines) + "\n")
-	print("\n".join(lines))
 	get_tree().quit()
