@@ -114,6 +114,8 @@ func _build() -> void:
 	var title := UiKit.label(_column, "Gameoneshot")
 	title.theme_type_variation = &"GameTitle"
 	UiKit.hint(_column, "Sürüm %s" % ProjectSettings.get_setting("application/config/version"))
+	# CC BY 4.0 atfı (docs/ASSETS_TODO.md).
+	UiKit.hint(_column, "Bazı modeller Meshy (meshy.ai) ile üretildi, CC BY 4.0.")
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 14
 	_column.add_child(gap)
