@@ -7,8 +7,9 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasa
 
 | Dosya | Ne |
 |---|---|
-| `tools/atlas/sites.py` | Yerler, dilim sınırları, biyomlar, yükseltiler, çay, yol bağlantıları. **Elle değiştirilen kaynak.** |
-| `tools/atlas/plans.py` | 25 ölçülü kat planı. **Elle değiştirilen kaynak.** |
+| `tools/atlas/sites.py` | Yerler, boyalı biyom ve risk haritası (125 m kareler), yükseltiler, akarsular, yol bağlantıları. **Elle değiştirilen kaynak.** |
+| `tools/atlas/plans.py` | 25 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
+| `tools/atlas/carve.py` | Salon ve geçitten serbest biçimli zindan zemini ve duvarı çıkarır |
 | `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
 | `data/world/atlas.json` | Oyunun okuyacağı sonuç: yer, yol kesiti, yapı kutuları. Elle değiştirilmez |
 
@@ -16,13 +17,40 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasa
 
 ## Ana kararlar
 
-- Dünya 2,5 × 2,5 km (6,25 km²; B17 6–9 km² önerir). Dört dilim merkezden dışa uzanır: güneybatı yeşil, güneydoğu sarı, kuzeybatı
-  kırmızı, kuzeydoğu siyah. Sınırlar düz değil, uzaklığa göre açısı değişen çizgilerdir (`borders`).
+- Dünya 2,5 × 2,5 km (6,25 km²; B17 6–9 km² önerir). **Biyom ve risk iki ayrı haritadır** ve ikisi de köşelere bölünmez (V-118,
+  Arda'nın isteği, 24 Aralık 2026).
 - Yerleşim: yeşilde 1 başkent, sarıda 3 kasaba, kırmızıda 4 karakol, siyahta hiç (B17). Köy ve ortak alan ek türlerdir (V-116).
-- 94 yer vardır. Rastgele bir noktadan en yakın yere ortalama 76 m, en ıssız noktadan 220 m yürünür.
+- 105 yer vardır. Rastgele bir noktadan en yakın yere ortalama 76 m, en ıssız noktadan 224 m yürünür.
 - Boss, zindan ve kamp yuvaları yerleşimden en az 60 m, taş ve toprak yoldan en az 24 m uzaktadır; patika yuvaya gider.
 - Yollar üç sınıftır: taş (eğim en çok %20), toprak (%26), patika (%45). Araba ilk ikisinde yürür.
 - `İLERİ AŞAMA` olan ikinci boyut ve geçitleri haritada yoktur.
+
+## Kaynaşmış bölgeler
+
+Araziyi coğrafya belirler: Ak Baş kütlesinden doğuya ve ortaya inen sırtın batısı ormanlı ve sulak, doğusu ve kuzeyi kuraktır; ayrı bir dağ
+güneyde, küçük bir sönmüş yanardağ batıda, yanık kır güneydoğudadır. Risk bundan bağımsız yükselir.
+
+| Geçiş | Nasıl karışır |
+|---|---|
+| Orman – bozkır | Ağaç seyrelir; koruluklar bozkırın, açıklıklar ormanın içine öbek öbek girer |
+| Orman – dağ | Önce yamaç ormanı, sonra kayalık. Kar biyoma değil yüksekliğe bağlıdır |
+| Orman, bozkır – sazlık | Zemin alçalır, su birikintileri sıklaşır; çay sazlığın içinden geçer |
+| Dağ – volkanik | Kaya kararır, kül örtüsü lav yatağına doğru kalınlaşır |
+| Bozkır – volkanik | Yanık kır: otun arasında kül lekeleri (Yanık Direkler) |
+
+- Her biyom en az üç riskte, her risk en az üç biyomda bulunur; hiçbirinin alanının %60'ından çoğu tek çeyrekte değildir. `build.py` denetler.
+- Bir risk birden çok parçadır: doğuda ikinci bir yeşil koruluk (Yelköy), güneydoğuda ve iki batı köşesinde ayrı siyah parçalar vardır.
+- Yol gösterenler: Albion Online'ın [kraliyet kıtasında](https://mein-mmo.de/en/albion-online-royaler-kontinent-layout,135304) biyomlar dilimdir,
+  onu almadık. WoW'un [bölgeleri](https://www.engadget.com/2007-11-28-building-a-better-mmousetrap-buildings-barrens-and-beyond-par.html) yüklemesiz akar
+  ve dağla, uçurumla ayrılır. Guild Wars 2 oyuncuları [ani iklim geçişini](https://en-forum.guildwars2.com/topic/26421-climates-of-tyria/) yükseklik ve
+  yağmur gölgesiyle açıklar; dağ sırtının iki yanını buna göre kurduk.
+
+## Yapıların biçimi
+
+Şehir, köy ve boss alanlarında yerler elle konur, sonra `loosen()` bütün planı eğip büker: sur çember değildir, sokak kıvrılır, evler çarpık
+durur, bir bölümü L biçimlidir. Bir odanın dört duvarı birlikte döner. Zindan, mağara, maden ve kaleler harf ızgarasından değil, salon ve
+geçitlerden oyulur; `floor` ve `shapes` zemini ve suyu çokgen olarak verir. İlk Inner Domain odası bilerek düzgündür. Denetim: her işaretli yere
+yürünür, araba ahıra girer, yapılar iç içe geçmez, sokağın üstünde yapı yoktur.
 
 ## Yer türleri
 
@@ -59,8 +87,8 @@ Her satır ayrı dal ve PR'dır; sıra değişmez, çünkü her biri öncekine d
 ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atlasın koordinatları açılışlar arasında değişmez.
 
 - [ ] **D.1 Zemin.** `build.py` 2 m ızgarada yükseklik (16 bit), biyom payı ve yol/su izini pişirir; sunucu ve istemci aynı dosyayı
-  okur, `Terrain.height` ızgaradan ara değer alır. Yol kesiti ve yerleşim düzlükleri zemine işlenir. `RiskZones.slice_at` sınır eğrisini
-  okur. `RegionView` ve `LookLand` parça parça kurulur; görüş uzaklığı her kalitede aynı kalır. Harita `Map.ATLAS` adıyla eskisinin
+  okur, `Terrain.height` ızgaradan ara değer alır. Yol kesiti ve yerleşim düzlükleri zemine işlenir. `RiskZones` bölgeyi açıdan
+  değil pişmiş ızgaradan okur. `RegionView` ve `LookLand` parça parça kurulur; görüş uzaklığı her kalitede aynı kalır. Harita `Map.ATLAS` adıyla eskisinin
   yanında durur, `--map` ile denenir. Bitti: iki taraf 10.000 noktada aynı yüksekliği bulur, 2,5 km açılışı 5 saniyeyi geçmez.
 - [ ] **D.2 Yük.** Kimsenin yakınında olmayan yuva savaşçı üretmez (`Wildlife` gibi); doğuş penceresi işlemeyi sürdürür. `Roads.path` önce
   atlasın yol ağında, yalnızca uçlarda ızgarada arar. İz paketi konumu bakana göre yazar (`NetCodec.VERSION`). Keşif haritası değişen
@@ -72,9 +100,9 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   korunur; `first_steps` yerleri (Kuru Dere, Unutulmuş Mezarlık, Söğüt Taşı) başkentin çevresindedir. `WorldStore.VERSION` artar: karakter
   bağlı olduğu yerleşimde uyanır, yerdeki eşya ve kamp yerleşimin deposuna, lonca yapısı sahibine malzeme olarak döner; kayıt önce
   yedeklenir. Yeni harita varsayılan olur.
-- [ ] **D.5 İkinci açılış, 1,8 km.** 29 yer: üç yeşil/sarı köy ve oba, Şifa Avlusu, Avcılar Ocağı, iki karakol, iki düşman kampı daha, mağaralar,
+- [ ] **D.5 İkinci açılış, 1,8 km.** 33 yer: Kamışlı, Gölbaşı, Yelköy ve oba, Şifa Avlusu, Avcılar Ocağı, iki karakol, iki düşman kampı daha, mağaralar,
   Buz Tahtı, Karataş.
-- [ ] **D.6 Üçüncü açılış, 2,5 km.** 35 yer: Kızılkum, uzak köyler, Son Ateş, Batık Tapınak, Kök Ana, Taş Boğa, Ejder Yuvası, Uyuyan Ocak,
+- [ ] **D.6 Üçüncü açılış, 2,5 km.** 42 yer: Kızılkum, uzak köyler, Son Ateş, Batık Tapınak, Kök Ana, Taş Boğa, Ejder Yuvası, Uyuyan Ocak,
   Dipsiz Kale.
 - [ ] **D.7 Yaşayan dünya.** Yaratık nüfusu ve göçü, Obalı Yurdu'nun mevsimlik göçü, sıcağın etkisi (B17, B18).
 - [ ] **D.8 Kişisel hikâye ve Inner Domain'in büyümesi** (B7, B18; V-117).

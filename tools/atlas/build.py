@@ -20,23 +20,6 @@ def smooth(a, b, v):
     return t * t * (3 - 2 * t)
 
 
-def border_angle(name, r):
-    pts = BORDERS[name]
-    return np.interp(r, [p[0] for p in pts], [p[1] for p in pts])
-
-
-def zone_index(x, z):
-    """0 yeşil, 1 sarı, 2 kırmızı, 3 siyah."""
-    r = np.hypot(x, z)
-    a = np.degrees(np.arctan2(z, x)) % 360
-    y, g, d, b = (border_angle(n, r) for n in ("yellow", "green", "red", "black"))
-    a = np.where(a > 320, np.where(a - 360 >= y, a - 360, a), a)   # sarı sınırı 0 derecenin altına inebilir
-    out = np.full(np.shape(a), 3)
-    out = np.where((a >= y) & (a < g), 1, out)
-    out = np.where((a >= g) & (a < d), 0, out)
-    return np.where((a >= d) & (a < b), 2, out)
-
-
 def ripple(x, z, scale, seed):
     """Eğim gürültüsü (Perlin), yaklaşık -1..1. Tohumu ve ızgarasının açısı sabittir."""
     turn = np.random.default_rng(seed).random((128, 128)) * 2 * np.pi
@@ -52,11 +35,40 @@ def ripple(x, z, scale, seed):
     return 1.5 * ((pull(0, 0) * (1 - wu) + pull(1, 0) * wu) * (1 - wv) + (pull(0, 1) * (1 - wu) + pull(1, 1) * wu) * wv)
 
 
-def biome_share(x, z, blend=45.0):
-    """Biyomların payı; sınırda yumuşak geçer."""
-    near = {k: np.min([np.hypot(x - a, z - b) for a, b in pts], axis=0) for k, pts in BIOMES.items()}
-    low = np.min(list(near.values()), axis=0)
-    share = {k: np.exp(-(v - low) / blend) for k, v in near.items()}
+def painted(text, key):
+    """Boyalı haritanın her türü için 0-1 örtüsü (satır, sütun); haritanın dışı kenar karesiyle sürer."""
+    rows = np.array([list(r) for r in text.split()])
+    if rows.shape != (2 * HALF[3] // PAINT,) * 2 or not set(rows.flat) <= set(key):
+        sys.exit("boyalı harita 20 x 20 kare olmalı ve yalnızca anahtardaki harfleri kullanmalı")
+    return {name: np.pad((rows == ch).astype(float), 4, mode="edge") for ch, name in key.items()}
+
+
+def soften(mask, x, z):
+    """Örtünün yumuşak değeri: kareler arasında eğrisel (ikinci derece B-spline) geçiş."""
+    u, v = (x + HALF[3]) / PAINT + 3.5, (z + HALF[3]) / PAINT + 3.5
+    u, v = np.clip(u, 1, mask.shape[1] - 2.01), np.clip(v, 1, mask.shape[0] - 2.01)
+    i, j = np.rint(u).astype(int), np.rint(v).astype(int)
+    fu, fv = u - i, v - j
+    side = lambda f: (.5 * (.5 - f) ** 2, .75 - f * f, .5 * (.5 + f) ** 2)
+    return sum(a * b * mask[j + dj, i + di] for dj, b in zip((-1, 0, 1), side(fv)) for di, a in zip((-1, 0, 1), side(fu)))
+
+
+BIOME_MASK, RISK_MASK = painted(BIOME_MAP, BIOME_KEY), painted(RISK_MAP, RISK_KEY)
+
+
+def zone_index(x, z):
+    """0 yeşil, 1 sarı, 2 kırmızı, 3 siyah. Sınır tektir ve kıvrılır; risk arazinin biyomundan bağımsızdır."""
+    wx, wz = x + 34 * ripple(x, z, 190, 30), z + 34 * ripple(x, z, 190, 31)
+    return np.argmax(np.stack([soften(RISK_MASK[k], wx, wz) for k in ZONES]), axis=0)
+
+
+def biome_share(x, z):
+    """Biyomların payı. Sınır büyük kıvrımlarla dolaşır; geçiş kuşağında biri ötekinin içine öbek öbek sokulur."""
+    wx = x + 60 * ripple(x, z, 260, 32) + 26 * ripple(x, z, 90, 33)
+    wz = z + 60 * ripple(x, z, 260, 34) + 26 * ripple(x, z, 90, 35)
+    raw = {k: soften(m, wx, wz) for k, m in BIOME_MASK.items()}
+    patch = {k: v * np.exp(1.1 * ripple(x, z, 60, 40 + i)) for i, (k, v) in enumerate(raw.items())}
+    share = {k: v ** 3 for k, v in patch.items()}
     total = sum(share.values())
     return {k: v / total for k, v in share.items()}
 
@@ -71,6 +83,7 @@ def land(x, z):
     h = ripple(x, z, 230, 1) * (4.5 - 3.6 * b["swamp"]) + ripple(x, z, 84, 2) * (1.9 - 1.3 * b["swamp"]) + ripple(x, z, 31, 3) * .4
     h = h + b["mountain"] * (27 * crest(300, 4) + 9 * crest(120, 5)) + b["volcanic"] * (12 * crest(240, 6) + 4 * crest(90, 7))
     h = h + b["steppe"] * 4.5 * np.tanh(ripple(x, z, 210, 8) * 7)
+    h = h + 30 * soften(BIOME_MASK["mountain"], x, z) + 9 * soften(BIOME_MASK["volcanic"], x, z) - 3 * soften(BIOME_MASK["swamp"], x, z)
     for cx, cz, r, rise in HILLS:
         h = h + rise * (1 - smooth(0, r, np.hypot(x - cx, z - cz)))
     return h
@@ -117,12 +130,15 @@ for name, (width, pts) in STREAMS.items():
     STREAM[name] = (width, line, np.minimum.accumulate(level) - .3)
 
 
+SEAT = {k: float(land(s["x"], s["z"])) for k, s in S.items()}     # yerin ortasındaki yükseklik
+
+
 def height(x, z):
     h = land(x, z)
     for s in S.values():
         if s["kind"] not in ("nature", "lookout", "lake", "camp"):
             far = np.hypot(x - s["x"], z - s["z"]) - s["r"]
-            h = np.where(far < 24, land(s["x"], s["z"]) + (h - land(s["x"], s["z"])) * smooth(0, 24, far), h)
+            h = np.where(far < 24, SEAT[s["id"]] + (h - SEAT[s["id"]]) * smooth(0, 24, far), h)
         if s["kind"] == "lake":
             h = h - 1.4 * (1 - smooth(.7 * s["r"], s["r"], np.hypot(x - s["x"], z - s["z"])))
     for width, line, level in STREAM.values():
@@ -250,6 +266,23 @@ def check(roads):
                 gap = float(to_line(np.array([s["x"]]), np.array([s["z"]]), np.array(r["points"])[:, :2])[0][0]) - s["r"]
                 if gap < 24:
                     say(f"yol {r['from']}-{r['to']}: {s['name']} yuvasına {gap:.0f} m")
+    # Kaynaşma: hiçbir biyom ya da risk tek köşede toplanmaz; her risk birden çok biyomda, her biyom birden çok riskte bulunur.
+    axis = np.arange(-HALF[3] + 5, HALF[3], 10.0)
+    gx, gz = np.meshgrid(axis, axis)
+    share = biome_share(gx, gz)
+    risk, land_of = zone_index(gx, gz), np.argmax(np.stack([share[k] for k in BIOME_MASK]), axis=0)
+    corner = (gx > 0) * 1 + (gz > 0) * 2
+    mix = {}
+    for title, grid, names, other, others in (("risk", risk, ZONES, land_of, list(BIOME_MASK)), ("biome", land_of, list(BIOME_MASK), risk, ZONES)):
+        for i, name in enumerate(names):
+            here = grid == i
+            most = max((here & (corner == c)).sum() for c in range(4)) / here.sum()
+            part = {o: round(float((here & (other == j)).sum() / here.sum()), 2) for j, o in enumerate(others)}
+            mix[name] = {"area": round(float(here.mean()), 2), "corner": round(float(most), 2), "in": part}
+            if most > .6:
+                say(f"{name}: alanının %{most * 100:.0f}'i tek köşede, en çok %60")
+            if max(part.values()) > .7 or sum(v >= .05 for v in part.values()) < 3:
+                say(f"{name}: tek bir {'biyoma' if title == 'risk' else 'riske'} bağlı kalmış {part}")
     # Yoğunluk: açılan alanın her noktası bir yere en çok bu kadar uzaktadır.
     dens = {}
     for stage, half in HALF.items():
@@ -261,21 +294,22 @@ def check(roads):
                        "sites": sum(s["stage"] <= stage for s in all_sites), "km2": round((2 * half) ** 2 / 1e6, 2)}
         if gap.max() > 225:
             say(f"{stage}. aşama: {gx[i]:.0f},{gz[i]:.0f} çevresinde {gap.max():.0f} m boşluk")
-    return dens
+    return dens, mix
 
 
 if __name__ == "__main__":
     roads = lay_roads()
-    dens = check(roads)
+    dens, mix = check(roads)
     import plans, draw
-    drawn = plans.all_plans()
+    drawn = plans.all_plans(lambda x, z: biome_share(np.array(float(x)), np.array(float(z))))
     errors += plans.check(drawn)
     far = travel(roads)
     for e in errors:
         print("HATA", e)
     print(json.dumps(dens, ensure_ascii=False))
+    print(json.dumps(mix, ensure_ascii=False))
     trips = []
-    for a, b in [("akcapinar", "dortyol"), ("akcapinar", "kulkapi"), ("akcapinar", "tozluhan"), ("tozluhan", "donuk"), ("akcapinar", "kizilkum"), ("akcapinar", "son_ates"), ("dortyol", "uyuyan_ocak"), ("kulkapi", "bekci")]:
+    for a, b in [("akcapinar", "dortyol"), ("akcapinar", "kulkapi"), ("akcapinar", "tozluhan"), ("akcapinar", "kizilkum"), ("akcapinar", "son_ates"), ("tozluhan", "tasocagi"), ("dortyol", "uyuyan_ocak"), ("kulkapi", "bekci")]:
         d = far(a, b)
         trips.append({"from": a, "to": b, "m": d, "walk_min": round(d / WALK / 60, 1), "horse_min": round(d / HORSE / 60, 1), "wagon_min": round(d / WAGON / 60, 1)})
         print(S[a]["name"], "->", S[b]["name"], trips[-1])
@@ -283,7 +317,7 @@ if __name__ == "__main__":
         sys.exit(1)
     print("denetim temiz:", len(S), "yer,", len(roads), "yol,", len(drawn), "plan")
     if "--check" not in sys.argv:
-        atlas = {"_not": "tools/atlas/build.py üretir; elle değiştirme.", "half": HALF, "borders": BORDERS, "biomes": BIOMES, "hills": HILLS,
+        atlas = {"_not": "tools/atlas/build.py üretir; elle değiştirme.", "half": HALF, "paint": {"cell": PAINT, "biome": BIOME_MAP.split(), "risk": RISK_MAP.split(), "biome_key": BIOME_KEY, "risk_key": RISK_KEY}, "hills": HILLS,
                  "streams": [{"name": n, "width": w, "points": [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(l), 2)] for p, l in zip(line, lv)]} for n, (w, line, lv) in STREAM.items()],
-                 "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "plans": drawn}
+                 "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "mix": mix, "plans": [p.d for p in drawn]}
         draw.write(ROOT, atlas)
