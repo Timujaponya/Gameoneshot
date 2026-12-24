@@ -104,7 +104,7 @@ static func _lying_body(is_beast: bool) -> Node3D:
 
 
 func _build_item(parent: Node3D, def: ItemDef) -> void:
-	var model := _model_of(def)
+	var model := model_of(def)
 	if model:
 		parent.add_child(model)
 		return
@@ -114,7 +114,7 @@ func _build_item(parent: Node3D, def: ItemDef) -> void:
 
 
 ## Modeli hazır eşya; ötekiler geçici kutudur (ASSETS_TODO.md).
-static func _model_of(def: ItemDef) -> Node3D:
+static func model_of(def: ItemDef) -> Node3D:
 	if PROPS.has(def.key):
 		var entry: Array = PROPS[def.key]
 		var prop: Node3D = (entry[0] as PackedScene).instantiate()

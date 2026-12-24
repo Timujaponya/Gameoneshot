@@ -87,6 +87,7 @@ func _show_path(path: AbilityBook.Path) -> void:
 		if mastery.path != path.id:
 			continue
 		var line := UiKit.row(_column)
+		UiKit.picture(line, UiKit.ability_icon(mastery.ability))
 		var skill := _skill_of(path)
 		var text_of := mastery.ability.text
 		if mastery.ability.is_lasting() and path.id == _path:
@@ -107,7 +108,9 @@ func _show_ability(ability: AbilityDef) -> void:
 		cost.append("%d soluk" % roundi(ability.stamina))
 	if ability.blood > 0.0:
 		cost.append("%d can" % roundi(ability.blood))
-	UiKit.row_label(_column, "%s (%s, %d sn): %s" % [ability.name, ", ".join(cost), roundi(ability.cooldown * CombatRules.DT), ability.text])
+	var line := UiKit.row(_column)
+	UiKit.picture(line, UiKit.ability_icon(ability))
+	UiKit.row_label(line, "%s (%s, %d sn): %s" % [ability.name, ", ".join(cost), roundi(ability.cooldown * CombatRules.DT), ability.text])
 
 
 ## Kayıtlı dizilimler (9.16).

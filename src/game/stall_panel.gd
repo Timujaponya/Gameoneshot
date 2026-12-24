@@ -128,6 +128,7 @@ func _show_recipes() -> void:
 			is_ready = is_ready and have >= recipe.amounts[i]
 			needs.append("%s %d/%d" % [recipe.inputs[i].name.to_lower(), have, recipe.amounts[i]])
 		var line := UiKit.row(_rows)
+		UiKit.picture(line, UiKit.item_icon(recipe.output))
 		UiKit.row_label(line, "%s%s\n    %s" % [recipe.output.name, " x%d" % recipe.count if recipe.count > 1 else "", ", ".join(needs)],
 				UiKit.TEXT if is_ready else UiKit.DIM)
 		if stall.kind == "camp" and recipe.station == "cauldron" and stall.fuel_seconds <= 0:
@@ -204,6 +205,7 @@ func _show_merchant() -> void:
 		var def := ItemCatalog.shared(Balance).by_key(key)
 		var price := merchant.price_of(key, 1, discount)
 		line = UiKit.row(_rows)
+		UiKit.picture(line, UiKit.item_icon(def))
 		UiKit.row_label(line, "%s   (stok %d)" % [def.name, stall.stock[key]], UiKit.TEXT if price >= 0 else UiKit.DIM)
 		_ask_button(line, "Al (%d)" % price if price >= 0 else "Yok", Op.BUY, 1, def.id, price >= 0 and price <= _belongings.money)
 		var many := mini(5, def.stack)

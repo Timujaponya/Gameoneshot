@@ -2,7 +2,7 @@ class_name SkillBar
 extends Control
 ## Alt ortadaki yetenek yuvaları (B19): kısayol, ad, bekleme ve neyin yetmediği.
 
-const SIZE := Vector2(92, 58)
+const SIZE := Vector2(92, 74)
 const GAP := 6.0
 const KEYS: Array[String] = ["1", "2", "3", "4", "X"]
 const EMPTY: Array[String] = ["sınıf", "sınıf", "mastery", "silah", ""]
@@ -38,15 +38,19 @@ func _draw() -> void:
 		if ability:
 			var color := MagicViews.color_of(ability)
 			draw_rect(Rect2(box.position, Vector2(SIZE.x, 4)), color if is_ready else color.darkened(0.6))
+			var icon := UiKit.ability_icon(ability)
+			if icon:
+				draw_texture_rect(icon, Rect2(box.position + Vector2((SIZE.x - 36.0) * 0.5, 20), Vector2(36, 36)), false,
+						Color.WHITE if is_ready else Color(0.5, 0.5, 0.5, 0.7))
 			if wait > 0:
 				var part := float(wait) / ability.cooldown
 				draw_rect(Rect2(box.position + Vector2(0, SIZE.y * (1.0 - part)), Vector2(SIZE.x, SIZE.y * part)), Color(0.3, 0.27, 0.22, 0.45))
-				draw_string(font, box.position + Vector2(0, 30), "%d" % ceili(wait * CombatRules.DT), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 20, UiKit.TEXT)
+				draw_string(font, box.position + Vector2(0, 45), "%d" % ceili(wait * CombatRules.DT), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 20, UiKit.TEXT)
 			var cost := "%d öz" % roundi(ability.essence) if ability.essence > 0.0 else "%d soluk" % roundi(ability.stamina)
 			draw_string(font, box.position + Vector2(24, 17), cost, HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 30, 11,
 					UiKit.DIM if _state.essence >= ability.essence else UiKit.WARN)
 		var is_used := ability != null and _state.cast_id == ability.id
 		draw_string(font, box.position + Vector2(6, 18), KEYS[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.TITLE)
-		draw_string(font, box.position + Vector2(2, 50), ability.name if ability else EMPTY[slot], HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 4, 12,
+		draw_string(font, box.position + Vector2(2, 68), ability.name if ability else EMPTY[slot], HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 4, 12,
 				UiKit.TEXT if is_ready else UiKit.DIM)
 		draw_rect(box, UiKit.TITLE if is_used else UiKit.FRAME, false, 1.5)
