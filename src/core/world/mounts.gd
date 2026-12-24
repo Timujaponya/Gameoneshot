@@ -4,7 +4,7 @@ extends RefCounted
 ## Sahipsiz kalan binek olduğu yerde durur, saldırıya açıktır. Düşen kaybolmaz: yaralı olarak ahıra döner (B9 Binekler ölümde).
 
 const FIRST_ID := 4400
-const LAST_ID := 4549
+const LAST_ID := 4499
 const KEYS: Array[String] = ["horse", "mule", "goat", "strider"]
 const NAMES: Array[String] = ["Binek atı", "Katır", "Dağ keçisi", "Bataklık yürüyeni"]
 const DESK: Array[String] = ["stable"]

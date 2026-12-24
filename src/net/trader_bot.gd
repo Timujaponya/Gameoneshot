@@ -172,7 +172,7 @@ func _next() -> void:
 
 
 func _walk(client: MatchClient, me: FighterState, input: CombatInput, goal: Vector3, stop_at: float) -> void:
-	var way := _through_gate(client.layout, me.position, goal)
+	var way := _around_camps(client.layout, me.position, _through_gate(client.layout, me.position, goal))
 	_still += 1
 	if me.position.distance_to(_last_at) > 1.5:
 		_last_at = me.position
@@ -187,6 +187,21 @@ func _walk(client: MatchClient, me: FighterState, input: CombatInput, goal: Vect
 	_steering.walk(input, me, way, stop_at if way == goal else 0.3, 1.0, client.layout.arena)
 	if me.stamina > 40.0:
 		input.buttons |= CombatInput.Press.SPRINT
+
+
+## Yolu yuvanın yanından geçiyorsa açıktan dolanır; tek başına toplayan biri sürünün içinden yürümez.
+func _around_camps(layout: RegionLayout, from: Vector3, goal: Vector3) -> Vector3:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(goal.x, goal.z)
+	for camp in layout.camps:
+		var nest := Vector2(camp.spots[0].x, camp.spots[0].z)
+		var near := Geometry2D.get_closest_point_to_segment(nest, a, b)
+		if near.distance_to(nest) >= CAMP_RANGE or near.is_equal_approx(a) or near.is_equal_approx(b):
+			continue
+		var out := (near - nest).normalized() if near.distance_to(nest) > 0.1 else (b - a).normalized().orthogonal()
+		var aside := nest + out * (CAMP_RANGE + 3.0)
+		return Vector3(aside.x, 0, aside.y)
+	return goal
 
 
 ## Yerleşimin çiti yalnızca doğuda açıktır; Steering yol aramadığı için kapı ayrıca verilir.
