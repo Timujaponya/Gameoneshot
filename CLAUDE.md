@@ -26,9 +26,9 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/core/ability/`: yetenek, mermi, tuzak, etki, yay (`abilities.json`); `src/core/growth/`: beceri, seviye, puan. Test tabanı `tests/ability_case.gd`.
-- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan, dünya olayları; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
+- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan, dünya olayları, binekler, yol arama; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
-- `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri; `src/core/building/`: yapı ve kuşatma aracı.
+- `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
 - `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.

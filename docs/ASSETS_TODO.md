@@ -14,6 +14,7 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Ekim yatağı 3,4 × 0,5 × 1,4 (`prop_garden_bed`); filiz ve olgun hâlde kanotu ve arpa | `src/game/region_view.gd` | Kutu toprak ve çubuk filizler; büyüme görünmez | K.13 |
 | Zindan duvarı (`prop_dungeon_wall`, 1 m kalın, 4,4 m yüksek, uzunluğa ölçeklenir), zindan kapısı (`prop_rift` 2,2 × 3,6 × 0,6), meşale (`prop_torch`), zindan özü (`prop_dungeon_essence`) | `src/game/region_view.gd`, `object_views.gd` | Düz kutular | K.14 |
 | Ejder (`chr_drake`, kanatlı, gulyabani iskelet adlarıyla), gözcü kulesi (`prop_watchtower` 2,8 × 7,5 × 2,8) | `src/game/fighter_view.gd`, `region_view.gd` | Boyanmış gulyabani ve kutular | K.14 |
+| Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm), yük arabası (`prop_wagon` 1,7 × 1,5 × 4,4), ahır (`prop_stable` 4 × 2,8 × 1,6) | `src/game/mount_shape.gd`, `engine_views.gd`, `region_view.gd` | Kutulardan kurulu şekiller | K.14 |
 | Mahzen Bekçisi (`chr_crypt_keeper`) | `src/game/fighter_view.gd` | İnsan modeli, kemik rengi zırh | K.14 |
 | İşçi önlüğü (`gear_worker_apron`), arpa demeti (`prop_barley`), çorba kâsesi (`prop_barley_soup`) | `src/game/fighter_view.gd`, `object_views.gd` | Deri takımlı insan; küçük kutu | K.13 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |

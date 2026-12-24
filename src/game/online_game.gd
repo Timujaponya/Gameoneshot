@@ -26,6 +26,7 @@ Tutulunca Space  çırpın, hemen N  tersine çevir
 F  zıpla; basılı tut: kayaya, halata tırman (W çık, S in)
 V  kamera değiştir        8  izini gizle (iz takımıyla)
 9  yanındakini gruba çağır / çağrısını kabul et        0  işaret taşı koy
+1'in solundaki tuş  bineğe bin, in, çağır
 E  al, aç; basılı: topla, yardım et
 G (basılı)  yerdekini bitir / vazgeç / yangını söndür
 I  çanta        C  elde üretim
@@ -103,7 +104,10 @@ func _ready() -> void:
 	for asked: Signal in [_hud.bag.asked, _hud.stall.asked, _hud.trade.asked, _hud.path.asked]:
 		asked.connect(func(op: GameWorld.Op, index: int, amount: int, target: int) -> void:
 			if client:
-				client.request(op, index, amount, target))
+				client.request(op, index, amount, target)
+			if op == GameWorld.Op.SEND_WAGON:
+				# Araba yola çıktı: eller dizgine.
+				_toggle_panels(false))
 	_hud.stall.asked_in_writing.connect(func(op: GameWorld.Op, amount: int, target: int, text: String) -> void:
 		if client:
 			client.request(op, -1, amount, target, text))
@@ -245,6 +249,9 @@ func _ask_by_key(event: InputEvent) -> bool:
 			else:
 				client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.STRUCTURE_PLACE)
 			return true
+		if job.kind == Interaction.Kind.CARGO and not _hud.has_open_panel():
+			client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.WORKER_PLACE + Wagons.BED_PLACE + job.target)
+			return true
 		var is_worker := job.kind == Interaction.Kind.WORKER
 		if not (is_tent or is_worker or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
 			return false
@@ -270,6 +277,8 @@ func _ask_by_key(event: InputEvent) -> bool:
 		var other := _player_near(me)
 		if other != 0:
 			client.request(GameWorld.Op.PARTY_ASK, -1, 0, other)
+	elif event.is_action_pressed(&"ride"):
+		client.request(GameWorld.Op.RIDE)
 	elif event.is_action_pressed(&"sign"):
 		client.request(GameWorld.Op.SIGN)
 	elif event.is_action_pressed(&"surrender"):
@@ -356,6 +365,10 @@ func _stall_name(station: int) -> String:
 		return "İşçin: " + WorkerRows.trade_name(int(client.stall.view.trade)).to_lower()
 	if client.stall.kind == "person":
 		return "%s, %s" % [client.stall.view.name, FolkRows.TRADES[client.stall.view.trade]]
+	if client.stall.kind == "bags":
+		return Mounts.NAMES[int(client.stall.view.kind)]
+	if client.stall.kind == "wagon":
+		return SiegeEngine.NAMES[SiegeEngine.Kind.WAGON]
 	if station == NetMessages.Stall.STRUCTURE:
 		return Piece.NAMES[Piece.KEYS.find(client.stall.kind)]
 	return client.layout.stations[station].name if client.stall.kind else ""
@@ -769,7 +782,9 @@ func _prompt(me: FighterState) -> String:
 		Interaction.Kind.STATION:
 			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
 		Interaction.Kind.WORKER:
-			return "" if _hud.has_open_panel() else "E: konuş" if Townsfolk.is_one(job.target) else "E: işçin"
+			return "" if _hud.has_open_panel() else "E: konuş" if Townsfolk.is_one(job.target) else "E: heybe     1'in solu: bin" if Mounts.is_beast(job.target) else "E: işçin"
+		Interaction.Kind.CARGO:
+			return "" if _hud.has_open_panel() else "E: kasayı aç     Önünden: dizgini al"
 		Interaction.Kind.CAMP:
 			return "" if _hud.has_open_panel() else "E: kamp"
 		Interaction.Kind.FORCE:
@@ -813,6 +828,8 @@ func _manned() -> SiegeEngine:
 
 
 func _engine_text(engine: SiegeEngine) -> String:
+	if engine.kind == SiegeEngine.Kind.WAGON:
+		return "Yük arabası\nW, S: sür, geri al   Fare: yön   E: bırak"
 	if engine.is_wheeled():
 		var health: String = "bozuk, onarılmalı" if engine.is_sabotaged else ["sağlam", "hasarlı", "dağılmak üzere"][engine.band()]
 		var blow := ""
@@ -830,8 +847,8 @@ func _engine_text(engine: SiegeEngine) -> String:
 
 
 static func _genitive(engine: SiegeEngine) -> String:
-	return ["balistanın", "mancınığın", "koçbaşının", "kulenin"][engine.kind]
+	return ["balistanın", "mancınığın", "koçbaşının", "kulenin", "arabanın"][engine.kind]
 
 
 static func _accusative(engine: SiegeEngine) -> String:
-	return ["balistayı", "mancınığı", "koçbaşını", "kuleyi"][engine.kind]
+	return ["balistayı", "mancınığı", "koçbaşını", "kuleyi", "arabayı"][engine.kind]

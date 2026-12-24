@@ -3,7 +3,7 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -69,6 +69,9 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if engine and (engine.crew == 0 or Crews.is_crewman(engine.crew) and scene.owns.call(engine)):
 		if not scene.owns.call(engine):
 			return _create(Kind.SEIZE, engine.id)
+		if engine.kind == SiegeEngine.Kind.WAGON and engine.to_local(me.position).z > 0.4:
+			# Arabanın arkası kasadır, önü dizgin.
+			return _create(Kind.CARGO, engine.id)
 		if scene.engines.is_ready(engine):
 			return _create(Kind.MAN, engine.id)
 	if scene.buildings:
@@ -145,7 +148,7 @@ static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState]
 static func _nearest_worker(me: FighterState, fighters: Dictionary[int, FighterState], reach: float) -> int:
 	var best := -1
 	for id in fighters:
-		if (Workers.is_worker(id) and fighters[id].master == me.id or Townsfolk.is_one(id)) and not fighters[id].is_down() \
+		if ((Workers.is_worker(id) or Mounts.is_beast(id)) and fighters[id].master == me.id or Townsfolk.is_one(id)) and not fighters[id].is_down() \
 				and me.position.distance_to(fighters[id].position) < reach:
 			best = id
 			reach = me.position.distance_to(fighters[id].position)

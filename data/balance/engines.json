@@ -20,6 +20,7 @@
       "reload_s": 3.2, "wear": 0.006, "toughness": 620
     },
     "tower": { "item": "tower_part", "parts": 4, "pace": 0.8, "turn_deg_s": 12, "move_wear": 0.0008, "wear": 0.0, "toughness": 800 },
+    "wagon": { "item": "wagon_kit", "parts": 1, "pace": 3.4, "turn_deg_s": 45, "move_wear": 0.00004, "wear": 0.0, "toughness": 420 },
     "stock_max": 12,
     "ward_strength": 450.0,
     "ward_fade_per_day": 0.5,

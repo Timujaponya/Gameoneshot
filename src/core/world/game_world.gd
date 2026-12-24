@@ -55,6 +55,10 @@ enum Op {
 	FOLK_GIFT, FOLK_NEED, FOLK_AID,
 	## Panoda: olaya çantadan mal ver, amount: adet; başka yerleşimden yardım iste (WorldEvents).
 	EVENT_GIVE, EVENT_PLEAD,
+	## Tek tuş: bin, in ya da çağır. Ahırda; target: Mounts.KEYS, amount: 1 kaynakla; ötekilerde target: binek (Mounts).
+	RIDE, STABLE_BUY, STABLE_TAKE, STABLE_LEAVE, STABLE_CARE,
+	## Ahırda target: araç; açık kasada target: varılacak ahır (Wagons). - (Escorts).
+	WAGON_IN, WAGON_OUT, SEND_WAGON, HIRE_ESCORT,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
 	POST_JOB, TAKE_JOB, DROP_JOB, HAND_IN, APPROVE_JOB, REFUSE_JOB, CANCEL_JOB,
 	## target: oyuncu numarası, amount: para; amount: koruma havuzu; target: korunan.
@@ -83,7 +87,7 @@ const ANY_ITEM := 0
 const TENT_PLACE := 1000
 ## Op.OPEN hedefi: önünde durulan yapı parçası.
 const STRUCTURE_PLACE := 100000
-## Op.OPEN hedefi: bu sayı + işçinin ya da sakinin savaşçı numarası.
+## Op.OPEN hedefi: bu sayı + işçinin, sakinin ya da bineğin savaşçı numarası; arabada + Wagons.BED_PLACE + araç.
 const WORKER_PLACE := 200000
 
 var combat: CombatWorld
@@ -116,6 +120,9 @@ var crews: Crews
 var workers: Workers
 var folk: Townsfolk
 var world_events: WorldEvents
+var mounts: Mounts
+var wagons: Wagons
+var escorts: Escorts
 var fires: Fires
 var flying: FlyingWeapons
 var scatter: Scatter
@@ -198,6 +205,9 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	workers = Workers.new(balance)
 	folk = Townsfolk.new(balance, region, random_seed)
 	world_events = WorldEvents.new(balance, region, random_seed)
+	mounts = Mounts.new(balance)
+	wagons = Wagons.new(balance)
+	escorts = Escorts.new(balance, random_seed)
 	fires = Fires.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
@@ -276,6 +286,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 		player.tell(WorldPlayer.Note.EARNED_AWAY, null, player.income_away)
 		player.income_away = 0
 	parties.welcome(self, id)
+	mounts.welcome(self, id)
 	sync_gear(id)
 	return s
 
@@ -293,6 +304,7 @@ func remove_player(id: int) -> void:
 	player.guests.clear()
 	if player.drink:
 		Potions.stop(player, combat.fighters[id])
+	mounts.leave(self, id)
 	remember_fighter(id)
 	player.respawn_ticks = 0
 	player.open_station = -1
@@ -364,7 +376,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var all_inputs := inputs.duplicate()
 	# Dumanın içindeki görünmez; çağrılar da hedef olur.
 	var seen: Array[FighterState] = []
-	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
+	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self) + mounts.states(self) + escorts.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
 	guides.think(self, all_inputs)
@@ -372,6 +384,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	workers.think(self, all_inputs)
 	folk.think(self, all_inputs)
 	world_events.think(self, all_inputs, seen)
+	mounts.think(self, all_inputs)
+	escorts.think(self, all_inputs)
 	servants.think(all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
@@ -415,6 +429,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	workers.after_step(self, events)
 	folk.after_step(self, events)
 	world_events.step(self, events)
+	mounts.after_step(self, events)
+	escorts.after_step(self, events)
 	parties.step(self)
 	rigs.step()
 	camps.step(combat.fighters)
@@ -492,6 +508,12 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return folk.act(self, id, op, bag_index)
 		Op.EVENT_GIVE, Op.EVENT_PLEAD:
 			return world_events.act(self, id, op, bag_index, amount)
+		Op.RIDE, Op.STABLE_BUY, Op.STABLE_TAKE, Op.STABLE_LEAVE, Op.STABLE_CARE:
+			return mounts.act(self, id, op, amount, target)
+		Op.WAGON_IN, Op.WAGON_OUT, Op.SEND_WAGON:
+			return wagons.act(self, id, op, target)
+		Op.HIRE_ESCORT:
+			return escorts.hire(self, id)
 		Op.SOW, Op.REAP:
 			return garden.act(self, id, op, amount, target)
 		Op.INVITE:
@@ -618,7 +640,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 				player.is_changed = true
 				events.append(CombatEvent.create(Type.BOUND, id, s.position))
 		job = Interaction.new()
-	elif job.kind in [Interaction.Kind.STATION, Interaction.Kind.CAMP, Interaction.Kind.STRUCTURE, Interaction.Kind.WORKER]:
+	elif job.kind in [Interaction.Kind.STATION, Interaction.Kind.CAMP, Interaction.Kind.STRUCTURE, Interaction.Kind.WORKER, Interaction.Kind.CARGO]:
 		# İş yeri ve kamp iletiyle açılır (Op.OPEN).
 		job = Interaction.new()
 	if not _may_continue(id, job, is_disturbed):
@@ -830,7 +852,7 @@ func _use(id: int, bag_index: int) -> bool:
 		return _pitch(id, bag_index)
 	if item.def.engine:
 		var note := engines.place(self, id, SiegeEngine.KEYS.find(item.def.engine) as SiegeEngine.Kind)
-		players[id].tell(note)
+		players[id].tell(note, item.def)
 		if note != WorldPlayer.Note.ENGINE_PART and note != WorldPlayer.Note.ENGINE_READY:
 			return false
 		players[id].inventory.remove_from_bag(bag_index, 1)

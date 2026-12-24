@@ -176,6 +176,7 @@ func on_tamper(world: GameWorld, id: int, engine: SiegeEngine, crime: Law.Crime 
 	var owner_id: Variant = world.players.find_key(owner) if owner else null
 	if owner_id != null and justice.is_aggressor(owner_id):
 		return
+	world.escorts.anger(world, engine.account, id)
 	if justice.raid(world, id, -engine.id, crime, engine.account):
 		world.tell_account(engine.account, Note.ENGINE_TAMPERED)
 
@@ -598,6 +599,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return world.garden.view(world, player)
 		"guide":
 			return world.guides.view(world, player)
+		"stable":
+			return world.mounts.view(world, player)
 	return view(world, player)
 
 

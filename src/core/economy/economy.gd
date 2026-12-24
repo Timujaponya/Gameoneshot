@@ -64,7 +64,8 @@ func step(world: GameWorld) -> void:
 				# Ateşin ve kampın kalan süresi.
 				player.is_stall_changed = true
 		if player.open_worker != 0:
-			if world.workers.opened_by(world, id) == null and world.folk.opened_by(world, id) == null:
+			if world.workers.opened_by(world, id) == null and world.folk.opened_by(world, id) == null \
+					and world.mounts.opened_by(world, id) == null and world.wagons.opened_by(world, id) == null:
 				player.open_worker = 0
 				player.is_stall_changed = true
 			elif tick % WORK_REFRESH == 0:
@@ -104,6 +105,10 @@ func act(world: GameWorld, id: int, op: Op, index: int, amount: int, target: int
 				player.open_station = -1
 				player.open_tent = 0
 				target -= GameWorld.WORKER_PLACE
+				if target >= Wagons.BED_PLACE:
+					return world.wagons.open(world, id, target)
+				if Mounts.is_beast(target):
+					return world.mounts.open(world, id, target)
 				return world.folk.open(world, id, target) if Townsfolk.is_one(target) else world.workers.open(world, id, target)
 			if target >= GameWorld.TENT_PLACE:
 				var tent: Campsites.Tent = world.camps.all.get(target - GameWorld.TENT_PLACE)
@@ -386,6 +391,12 @@ func _open_chest(world: GameWorld, id: int) -> Inventory:
 	var worker := world.workers.opened_by(world, id)
 	if worker:
 		return worker.box
+	var beast := world.mounts.opened_by(world, id)
+	if beast:
+		return beast.bags
+	var wagon := world.wagons.opened_by(world, id)
+	if wagon:
+		return wagon.bed
 	var tent := _open_tent(world, id)
 	return tent.chest if tent else chest_of(world.players[id], world)
 
@@ -410,6 +421,9 @@ func _store(world: GameWorld, id: int, index: int, amount: int) -> bool:
 		return false
 	var part := item.copy()
 	part.count = amount
+	if chest.limit_kg > 0.0 and chest.kg() + part.kg() > chest.limit_kg:
+		player.tell(Note.CARGO_HEAVY)
+		return false
 	if not chest.take(part, false):
 		player.tell(Note.CHEST_FULL)
 		return false
@@ -500,6 +514,8 @@ func _refresh_chest(world: GameWorld, chest: Inventory) -> void:
 		if player.open_worker != 0 and world.workers.all.has(player.open_worker) and world.workers.all[player.open_worker].box == chest:
 			player.is_stall_changed = true
 			world.workers.on_box_changed(world, player.open_worker)
+		if chest.limit_kg > 0.0 and player.open_worker != 0:
+			player.is_stall_changed = true
 		if player.open_station >= 0 and chest_of(player, world) == chest:
 			player.is_stall_changed = true
 		if player.open_piece and player.open_piece.chest == chest:

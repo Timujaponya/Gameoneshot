@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 30
+const VERSION := 31
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -19,7 +19,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -42,14 +42,14 @@ const OWN: Dictionary[StringName, As] = {
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
 	&"ammo": As.U8, &"ammo_left": As.U16, &"mark": As.U8, &"crew": As.U16,
-	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8, &"gait": As.U8, &"footing": As.FLOAT,
+	&"grip": As.U16, &"struggle": As.FLOAT, &"grip_wait": As.U16, &"brawl": As.U8, &"loaded": As.U8, &"spare_loaded": As.U8, &"gait": As.U8, &"footing": As.FLOAT, &"mount": As.U8,
 }
 ## Rakip hakkında yalnızca görülebilen şeyler gider; staminası ve poise'ı gizlidir (B19: hedef çubuğu yok).
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
 	&"kind", &"gear", &"blood_ticks", &"drinking",
-	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark", &"crew",
+	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark", &"crew", &"mount",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded", &"focusing"]
 
@@ -453,6 +453,18 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		out.put_u8(NetMessages.Stall.PERSON)
 		_put_view(out, world.folk.view(world, world.players.find_key(player), person))
 		return out.data_array
+	var beast := world.mounts.by_body(player.open_worker)
+	if beast:
+		out.put_u8(NetMessages.Stall.BAGS)
+		_put_items(out, beast.bags.bag)
+		_put_view(out, {"kind": beast.kind, "limit": roundi(beast.bags.limit_kg)})
+		return out.data_array
+	var wagon: SiegeEngine = world.engines.all.get(player.open_worker - Wagons.BED_PLACE)
+	if wagon and wagon.bed:
+		out.put_u8(NetMessages.Stall.WAGON)
+		_put_items(out, wagon.bed.bag)
+		_put_view(out, world.wagons.view(world, wagon))
+		return out.data_array
 	if player.open_piece:
 		out.put_u8(NetMessages.Stall.STRUCTURE)
 		out.put_u8(player.open_piece.kind)
@@ -524,8 +536,8 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 		message.fuel_seconds = reader.u16()
 		message.left_seconds = reader.u16()
 		return message if _read_items(reader, catalog, message.chest) and reader.is_done() else null
-	if message.station == NetMessages.Stall.WORKER:
-		message.kind = "worker"
+	if message.station in [NetMessages.Stall.WORKER, NetMessages.Stall.BAGS, NetMessages.Stall.WAGON]:
+		message.kind = {NetMessages.Stall.WORKER: "worker", NetMessages.Stall.BAGS: "bags", NetMessages.Stall.WAGON: "wagon"}[message.station]
 		if not _read_items(reader, catalog, message.chest):
 			return null
 		message.view = _read_view(reader)

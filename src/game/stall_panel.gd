@@ -79,6 +79,13 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_rows.add_child(GardenRows.new(stall.view, belongings, asked_in_writing.emit))
 		"guide":
 			_rows.add_child(GuideRows.new(stall.view, layout, belongings.money, asked_in_writing.emit))
+		"stable":
+			_rows.add_child(StableRows.new(stall.view, belongings, asked_in_writing.emit))
+		"bags":
+			_show_chest("Heybesi: %d / %d kg" % [_cargo_kg(), int(stall.view.limit)])
+		"wagon":
+			_show_roads()
+			_show_chest("Kasası: %d / %d kg" % [_cargo_kg(), int(stall.view.limit)])
 		"registry":
 			_rows.add_child(GuildRows.new(stall.view, _drafts, asked_in_writing.emit, belongings.money))
 		"banner":
@@ -158,6 +165,17 @@ func _show_door() -> void:
 	for other in stall.people:
 		if stall.is_owner:
 			_ask_button(_rows, "%s: çıkar" % People.name_of(other), Op.EXPEL, 0, other)
+
+
+## Araba seçilen yere kendi gider; sürücü yanında yürür (B17).
+func _show_roads() -> void:
+	UiKit.row_label(_rows, "Yolu seç, araba kendi gitsin. Yürüme tuşuna basınca dizgini alırsın. Yük arttıkça yavaşlar.", UiKit.DIM)
+	for place: int in stall.view.places:
+		_ask_button(_rows, "Yola çık: %s" % layout.stations[place].town, Op.SEND_WAGON, 0, place)
+
+
+func _cargo_kg() -> int:
+	return ceili(stall.chest.reduce(func(sum: float, item: Item) -> float: return sum + item.kg(), 0.0))
 
 
 func _show_chest(title: String) -> void:

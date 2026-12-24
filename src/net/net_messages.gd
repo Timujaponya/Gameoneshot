@@ -113,6 +113,9 @@ class Stall:
 	const WORKER := 252
 	## Açık olan, konuşulan yerleşim sakinidir.
 	const PERSON := 251
+	## Açık olan, bineğinin heybesi ya da arabasının kasasıdır.
+	const BAGS := 250
+	const WAGON := 249
 	var station := CLOSED
 	var kind := ""
 	var budget := 0

@@ -22,6 +22,8 @@ static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: Co
 		input = CombatInput.new()
 		input.aim_yaw = aim
 	_count_down(s, rules)
+	if s.mount != 0:
+		_ride(s, input)
 	_buffer_buttons(s, input, rules)
 	_advance_action(s, input, def, rules, events)
 	if s.buffered_button != 0:
@@ -123,6 +125,16 @@ static func _count_down(s: FighterState, rules: CombatRules) -> void:
 		s.poise_decay_delay -= 1
 	else:
 		s.poise_taken = maxf(0.0, s.poise_taken - rules.poise_decay * CombatRules.DT)
+
+
+## Binek sırtında saldırı ve savunma yoktur: çatışma başlayınca ya da savaş tuşuna basılınca inilir (B17). Tuş yalnızca
+## indirir, inerken vurulmaz.
+static func _ride(s: FighterState, input: CombatInput) -> void:
+	var pressed := input.buttons & ~s.held_buttons & ~(Press.SPRINT | Press.JUMP)
+	if s.in_combat() or pressed != 0 or s.action != Action.FREE:
+		s.mount = 0
+		s.footing = minf(s.footing, 1.0)
+		s.held_buttons = input.buttons
 
 
 static func _buffer_buttons(s: FighterState, input: CombatInput, rules: CombatRules) -> void:
@@ -429,7 +441,7 @@ static func _turn(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 
 ## Zıplama tuşunu bırakmayan, önündeki uygun yüzeye tutunur (10.10).
 static func _grab_wall(s: FighterState, def: FighterDef, rules: CombatRules, arena: CombatArena) -> void:
-	if s.exhausted or def.is_fixed or s.load > 1.0 or s.effects[Effects.Status.ROOT] > 0:
+	if s.exhausted or def.is_fixed or s.load > 1.0 or s.mount != 0 or s.effects[Effects.Status.ROOT] > 0:
 		return
 	var wall := arena.wall_ahead(s.position, s.forward(), def.radius() + rules.climb_reach)
 	if wall and wall.top() - s.position.y > rules.climb_least and arena.may_climb(wall, s.position, rules.climb_free):
@@ -531,7 +543,8 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 	var flat := Vector2(s.velocity.x, s.velocity.z)
 	flat = target if is_inf(acceleration) else flat.move_toward(target, acceleration * CombatRules.DT)
 	if s.sprinting:
-		spend_stamina(s, rules.sprint_cost * (1.0 + rules.load_sprint_cost * s.load) * Edges.cost(s, Edges.Kind.RUN) * CombatRules.DT, rules)
+		spend_stamina(s, rules.sprint_cost * (1.0 + rules.load_sprint_cost * s.load) * Edges.cost(s, Edges.Kind.RUN)
+				* (rules.gallop_cost if s.mount != 0 else 1.0) * CombatRules.DT, rules)
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT

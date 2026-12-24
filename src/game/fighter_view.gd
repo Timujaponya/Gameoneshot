@@ -58,6 +58,10 @@ var has_skirt := false
 ## Bacaksız, kolsuz, yerinde duran taret ya da barikat.
 var is_machine := false
 var is_barricade := false
+## Binek: Mounts.KEYS sırası; değilse -1.
+var steed := -1
+var _mount: MountShape
+var _mounted := 0
 var is_winged := false
 ## 1 altında yarı saydam (hayalet).
 var solidity := 1.0
@@ -175,6 +179,11 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"raid_chief":
 			view.cloth = Color(0.12, 0.09, 0.09)
 			view.accent = Color(0.66, 0.16, 0.08)
+		"horse", "mule", "goat", "strider":
+			view.steed = Mounts.KEYS.find(FighterDef.KINDS[kind])
+		"escort":
+			view.cloth = Color(0.2, 0.18, 0.14)
+			view.accent = Color(0.36, 0.38, 0.22)
 		"drake":
 			view.is_beast = true
 			view.is_winged = true
@@ -207,6 +216,10 @@ func setup(new_def: FighterDef) -> void:
 	add_child(_sign)
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
+	if steed >= 0:
+		_mount = MountShape.new(steed)
+		_body.add_child(_mount)
+		return
 	if is_barricade:
 		_build_barricade()
 	elif is_machine:
@@ -261,10 +274,10 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 	if _freeze_left > 0.0:
 		_freeze_left -= delta
 		_lag += delta * CombatRules.TICK_RATE
-		_slip = global_position - place
+		_slip = global_position - current.perch() - place
 		return
 	_slip *= exp(-18.0 * delta)
-	global_position = place + _slip
+	global_position = place + _slip + current.perch()
 	rotation.y = lerp_angle(previous[FighterState.FIELDS.find(&"yaw")], current.yaw, alpha)
 
 	# Sunucu düzeltmesi eylemi birkaç adım geri alabilir; bu yeni bir eylem değildir.
@@ -275,17 +288,39 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 		_from_blade = _blade
 		_lag = 0.0
 	_seen_tick = current.action_tick
+	var pace := Vector2(current.velocity.x, current.velocity.z).length()
+	if steed >= 0:
+		_mount.stride(pace, delta)
+		_body.rotation.z = lerpf(_body.rotation.z, PI * 0.5 if current.is_down() else 0.0, 1.0 - exp(-8.0 * delta))
+		return
+	_show_mount(current)
+	if _mount:
+		_mount.stride(pace, delta)
 	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
 	var tick := maxf(0.0, current.action_tick + alpha - _lag)
 	if is_machine:
 		_pose_turret(current, rules)
 		return
-	_sword.visible = not def.weapon.is_empty()
+	_sword.visible = not def.weapon.is_empty() and _mounted == 0
 	_pose_body(current, tick, delta)
 	_off_hand = null
 	_pose_sword(current, def, rules, tick, delta)
 	_pose_props(current, rules)
 	_pose_arms()
+
+
+## Binici bineğin sırtında çizilir; vuruş bölgeleri de oradadır (FighterState.perch).
+func _show_mount(s: FighterState) -> void:
+	if s.mount == _mounted:
+		return
+	_mounted = s.mount
+	if _mount:
+		_mount.queue_free()
+		_mount = null
+	if _mounted != 0:
+		_mount = MountShape.new(_mounted - 1)
+		_mount.position.y = -FighterState.SADDLE
+		add_child(_mount)
 
 
 func _pose_body(s: FighterState, tick: float, delta: float) -> void:
@@ -332,6 +367,9 @@ func _pose_body(s: FighterState, tick: float, delta: float) -> void:
 		var target := kick if i == 1 and kick > 0.0 else swing * way * (1.0 if i == 0 else -1.0)
 		if has_skirt:
 			target = -0.2 * way * clampf(speed / 5.0, 0.0, 1.0) + 0.07 * swing
+		if _mounted != 0:
+			target = 0.9
+		_legs[i].rotation.z = lerpf(_legs[i].rotation.z, (0.5 if i == 0 else -0.5) * signf(_legs[0].position.x) if _mounted != 0 else 0.0, 1.0 - exp(-24.0 * delta))
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target, 1.0 - exp(-24.0 * delta))
 
 
@@ -358,7 +396,7 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 	var blade := IDLE_BLADE.normalized()
 	var follow := 1.0 - exp(-14.0 * delta)
 	var trailing := false
-	_sword.visible = true
+	_sword.visible = _mounted == 0
 	if def.weapon == "fists":
 		_off_hand = Vector3(-0.16, 1.28, -0.38)
 	match s.action:

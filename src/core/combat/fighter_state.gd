@@ -3,6 +3,8 @@ extends RefCounted
 ## Bir savaşçının değişen bütün durumu. Kural nesnesi veya düğüm tutmaz;
 ## to_array/apply_array ağ yayını, geri sarma ve uzlaşma içindir.
 
+const SADDLE := 0.75
+
 enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
 enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD, THROW, RELOAD, CLIMB }
 
@@ -16,7 +18,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing",
+	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing", &"mount",
 ]
 
 var id := 0
@@ -69,6 +71,8 @@ var drinking := 0
 var chill := 0.0
 ## Zeminin yürüyüşe bıraktığı pay; çamur ve taze kar düşürür (B17).
 var footing := 1.0
+## Bindiği binek: Mounts.KEYS sırası + 1; 0 yaya (B17 Binekler).
+var mount := 0
 ## 0 partisiz, eksi sayılar birbirine hiç vurmayan yaratık türleri. Aynı partidekilere hasar dost ateşi çarpanıyla işler (B4).
 var party := 0
 ## Çağrının ya da taretin sahibi; yoksa 0.
@@ -168,6 +172,11 @@ func worst_wound() -> float:
 
 func forward() -> Vector3:
 	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
+
+
+## Binicinin yerden yüksekliği: vuruş bölgeleri göründüğü yerdedir (B2 Fiziksel isabet).
+func perch() -> Vector3:
+	return Vector3.UP * SADDLE if mount != 0 else Vector3.ZERO
 
 
 func to_world(local: Vector3) -> Vector3:

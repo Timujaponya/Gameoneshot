@@ -35,7 +35,7 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"swap_weapon": KEY_TAB, &"focus": KEY_Z, &"toggle_path": KEY_K,
 	&"dummy_fight": KEY_F1, &"dummy_still": KEY_F2, &"dummy_guard": KEY_F3, &"dummy_swing": KEY_F4,
 	&"next_class": KEY_C, &"next_mastery": KEY_M, &"next_weapon": KEY_F5,
-	&"kick": KEY_CTRL, &"grapple": KEY_N, &"throw_weapon": KEY_7, &"gait": KEY_8, &"party": KEY_9, &"sign": KEY_0,
+	&"kick": KEY_CTRL, &"grapple": KEY_N, &"throw_weapon": KEY_7, &"gait": KEY_8, &"party": KEY_9, &"sign": KEY_0, &"ride": KEY_QUOTELEFT,
 }
 const MOUSE: Dictionary[StringName, MouseButton] = {
 	&"attack_light": MOUSE_BUTTON_LEFT, &"block": MOUSE_BUTTON_RIGHT, &"attack_heavy": MOUSE_BUTTON_MIDDLE,

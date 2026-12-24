@@ -36,7 +36,9 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 				back = -0.45
 			arm.position.z = lerpf(arm.position.z, back, part)
 			continue
-		if engine.kind == SiegeEngine.Kind.TOWER:
+		if engine.kind == SiegeEngine.Kind.WAGON:
+			(view.get_node("Ox") as MountShape).stride(view.position.distance_to(engine.position) * 14.0, delta)
+		if engine.kind >= SiegeEngine.Kind.TOWER:
 			continue
 		# Mancınığın kolu atınca kalkar, doldukça iner; balistanın namlusu yükselişi gösterir.
 		var goal := engine.pitch if engine.kind == SiegeEngine.Kind.BALLISTA else (0.35 if engine.reload_ticks == 0 else -1.0)
@@ -46,7 +48,7 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 
 
 static func _look_of(engine: SiegeEngine) -> int:
-	return engine.kind | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8 | int(engine.ward > 0.0) << 9 \
+	return engine.kind << 12 | engine.parts << 2 | engine.band() << 6 | int(engine.is_sabotaged) << 8 | int(engine.ward > 0.0) << 9 \
 			| int(engine.is_burning) << 10 | int(engine.is_charred()) << 11
 
 
@@ -70,6 +72,8 @@ func _build(engine: SiegeEngine) -> Node3D:
 		_build_ram(root, arm, engine, wood)
 	elif engine.kind == SiegeEngine.Kind.TOWER:
 		_build_tower(root, engine, wood)
+	elif engine.kind == SiegeEngine.Kind.WAGON:
+		_build_wagon(root, engine, wood)
 	elif engine.kind == SiegeEngine.Kind.BALLISTA:
 		for side: float in [-1.0, 1.0]:
 			_add(root, Vector3(0.12, 0.95, 0.12), Vector3(0.4 * side, 0.45, 0.35), wood).rotation.x = -0.35
@@ -163,6 +167,27 @@ static func _build_tower(root: Node3D, engine: SiegeEngine, wood: Color) -> void
 		rail.rotation.x = 0.78
 	for i in 5:
 		_add(root, Vector3(size.x - 0.1, 0.44, 0.07), Vector3(0, 0.65 + 0.5 * i, -size.z * 0.5 + 0.03), wood.darkened(0.1 + 0.05 * (i % 2)))
+
+
+## Önünde katır koşulu, yan tahtalı araba; üstü bezle örtülüdür.
+static func _build_wagon(root: Node3D, engine: SiegeEngine, wood: Color) -> void:
+	var cart := Node3D.new()
+	cart.position.z = 0.85
+	root.add_child(cart)
+	_add_wheels(cart, 1.7, 2.7, engine.is_sabotaged)
+	_add(cart, Vector3(1.4, 0.12, 2.7), Vector3(0, 0.62, 0), wood)
+	for side: float in [-1.0, 1.0]:
+		_add(cart, Vector3(0.07, 0.42, 2.7), Vector3(0.7 * side, 0.88, 0), wood.lightened(0.05))
+		_add(cart, Vector3(0.08, 0.08, 1.9), Vector3(0.36 * side, 0.72, -2.2), wood)
+	_add(cart, Vector3(1.4, 0.42, 0.07), Vector3(0, 0.88, 1.34), wood.darkened(0.08))
+	var cloth := Color(0.42, 0.38, 0.3).darkened(0.12 * engine.band())
+	for i in 3:
+		var tilt := _add(cart, Vector3(0.62, 0.05, 2.3), Vector3((i - 1) * 0.5, 1.42 - 0.13 * absf(i - 1), 0.1), cloth)
+		tilt.rotation.z = -0.55 * (i - 1)
+	var ox := MountShape.new(1, false)
+	ox.name = "Ox"
+	ox.position.z = -1.35
+	root.add_child(ox)
 
 
 static func _add_wheels(root: Node3D, wide: float, long: float, is_broken: bool) -> void:

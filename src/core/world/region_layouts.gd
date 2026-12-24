@@ -15,6 +15,8 @@ const HALLS: Array[Array] = [
 	["Kor Mahzeni", Vector3(112, 0, -108), "ash_ghoul", "ember_warden"],
 ]
 const HALL_GAP := 120.0
+## Ahır çitin dışındadır ki araba yanaşabilsin (B17).
+const STABLE_AT := Vector3(23.0, 0, -9.0)
 const HOUSES: Array[Vector3] = [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]
 ## Sakinin mesleği ve yanında çalıştığı iş yeri.
 const RESIDENTS: Array[Array] = [["elder", "board"], ["trader", "merchant"], ["smith", "forge"], ["healer", "cauldron"], ["hunter", "guide"]]
@@ -442,6 +444,8 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 		["guard", "Muhafız karakolu", Vector3(3.0, 0, 6.4), Vector3(1.8, 1.2, 0.8)],
 		["registry", "Lonca kâtibi", Vector3(10.5, 0, -7.0), Vector3(1.6, 1.1, 0.8)],
 		["guide", "Rehber", Vector3(11.4, 0, 1.2), Vector3(0.9, 1.5, 0.5)],
+		# Çitin dışında: araba oraya yanaşır (B17).
+		["stable", "Ahır", STABLE_AT, Vector3(4.0, 2.8, 1.6)],
 	]:
 		_add_station(layout, entry[0], entry[1], town, at, entry[2], entry[3])
 	for i in range(1, 13):
@@ -461,6 +465,7 @@ static func _build_town(layout: RegionLayout, at: Vector3, town: String, merchan
 	work.position = at + Vector3(20, 0, 0).rotated(Vector3.UP, deg_to_rad(-40.0))
 	layout.works.append(work)
 	clear.keep(work.position, 4.0)
+	clear.keep(at + STABLE_AT * 0.85, 9.0)
 
 
 ## Sakinlerin evi, işi ve akşam toplandığı yer (B18 Günlük yaşam). Çalışan, iş yerinin yanında durur; önünü kapatmaz.

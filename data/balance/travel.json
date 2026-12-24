@@ -1,0 +1,42 @@
+{
+  "mounts": {
+    "_kural": "B17 Binekler, B9 Binekler ölümde (ÖNERİ, V-96). pace: düz ve kuru yerde yürüme hızının katı; steep: en dik yamaçta yitirdiği pay; mud: çamurun etkisinin işleyen payı; wet: bataklıkta ve çamurda hızın katı (0 yok). carry_kg, bags: heyben; loaded: dolu heybenin yavaşlatması. seen: görünürlük çarpanı. price ya da goods: para veya kaynak karşılığı alınır. care, heal_s: yaralı bineğin bakım ücreti ve iyileşme süresi",
+    "gallop_cost": 0.5,
+    "steep_from": 0.12,
+    "steep_to": 0.5,
+    "loaded": 0.25,
+    "per_player": 3,
+    "reach": 3.0,
+    "call_range": 70.0,
+    "stable_range": 14.0,
+    "with_owner": 25.0,
+    "care": 30,
+    "heal_s": 600.0,
+    "kinds": {
+      "horse": { "pace": 1.65, "steep": 0.5, "mud": 1.0, "wet": 0.0, "carry_kg": 14.0, "bags": [4, 3], "seen": 1.3, "price": 320, "goods": { "herb": 40, "hide": 12 } },
+      "mule": { "pace": 1.15, "steep": 0.3, "mud": 1.0, "wet": 0.0, "carry_kg": 90.0, "bags": [10, 6], "seen": 1.6, "price": 260, "goods": { "herb": 35, "hide": 10 } },
+      "goat": { "pace": 1.2, "steep": 0.0, "mud": 0.8, "wet": 0.0, "carry_kg": 22.0, "bags": [5, 3], "seen": 1.2, "price": 280, "goods": { "herb": 40, "hide": 8 } },
+      "strider": { "pace": 1.05, "steep": 0.4, "mud": 0.0, "wet": 1.5, "carry_kg": 28.0, "bags": [5, 4], "seen": 1.3, "price": 300, "goods": { "herb": 45, "hide": 8 } }
+    }
+  },
+  "wagons": {
+    "_kural": "B17 Kaynaklar ve lojistik (ÖNERİ, V-97). bed: kasanın kareleri; carry_kg: en çok yük; loaded: dolu kasanın yavaşlatması; near: ahıra teslim uzaklığı; blocked_s: yolu kapalı kalan araç bu kadar sonra durur",
+    "bed": [14, 10],
+    "carry_kg": 600.0,
+    "loaded": 0.35,
+    "near": 22.0,
+    "blocked_s": 6.0,
+    "stable_max": 3
+  },
+  "escorts": {
+    "_kural": "B17 maaşlı NPC muhafız (ÖNERİ, V-97). price: contract_s süren sözleşmenin peşin ücreti. watch: korunana bu kadar yaklaşan yaratığa karşı çıkar; grudge_s: efendisine vuranı bu kadar kovalar",
+    "price": 60,
+    "contract_s": 1800.0,
+    "per_player": 2,
+    "watch": 12.0,
+    "grudge_s": 20.0,
+    "follow": 3.0,
+    "lost_range": 80.0,
+    "body_s": 20.0
+  }
+}

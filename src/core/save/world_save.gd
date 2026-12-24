@@ -37,8 +37,9 @@ static func write(world: GameWorld) -> Dictionary:
 		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
-		"engines": world.engines.to_data(), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
+		"engines": world.engines.to_data(world.wagons.stabled), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
 		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
+		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
 	}
 
 
@@ -68,6 +69,7 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		listing.town = _town(listing.town, world)
 	if not is_same_map:
 		world.workers.apply_data(data.get("workers", []), world, false)
+		world.mounts.apply_data(data.get("mounts", []), world, false)
 		return
 	for row: Dictionary in data.objects:
 		var items: Array[Item] = []
@@ -89,12 +91,14 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			first.day = int(row.day)
 			world.maps.firsts[i] = first
 	world.buildings.apply_data(data.get("buildings", []), world)
-	world.engines.apply_data(data.get("engines", []))
+	world.engines.apply_data(data.get("engines", []), world.wagons)
 	world.crews.apply_data(data.get("crews", []), world)
 	world.rigs.apply_data(data.get("rigs", []))
 	world.workers.apply_data(data.get("workers", []), world, true)
 	world.folk.apply_data(data.get("folk", []), tick)
 	world.world_events.apply_data(data.get("events", {}), world)
+	world.mounts.apply_data(data.get("mounts", []), world, true)
+	world.escorts.apply_data(data.get("escorts", []), world)
 	for row: Dictionary in data.get("camps", []):
 		world.camps.add(_read_tent(row, world, catalog))
 	var merchants: Dictionary = data.merchants if data.has("merchants") else {"Külkapı": data.merchant}
