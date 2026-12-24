@@ -15,6 +15,8 @@ uniform float sway = 0.0;
 uniform float leaf = 0.0;
 uniform sampler2D paint : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float ground_y = -1000.0;
+// Dam altındaki yüzey: yağmur, kar ve yosun tutmaz.
+instance uniform float roofed = 0.0;
 varying vec3 at;
 varying vec3 facing;
 varying vec3 world_at;
@@ -33,7 +35,7 @@ void vertex() {
 	axis_z = MODEL_MATRIX[2].xyz / size.z;
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	share = land_at(world_at.xz);
-	open_sky = is_outdoors(world_at.xz) ? 1.0 : 0.0;
+	open_sky = is_outdoors(world_at.xz) ? 1.0 - roofed : 0.0;
 	if (sway > 0.0) {
 		float reach = clamp(at.y * 0.12, 0.0, 1.0) * (0.7 + 0.09 * length(look_wind));
 		vec3 push = vec3(sin(TIME * 0.9 + world_at.x * 0.35), 0.35 * sin(TIME * 2.3 + world_at.z * 1.9 + at.y), cos(TIME * 0.7 + world_at.z * 0.3));
@@ -71,7 +73,7 @@ void fragment() {
 	color *= mix(vec3(0.9, 0.98, 1.1), vec3(1.12, 1.0, 0.86), broad.g);
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float worn = rough + (height - 0.5) * 0.22;
-	float grown = moss * smoothstep(0.35, 0.85, up.y + (broad.g - 0.5) * 0.9) * smoothstep(0.38, 0.62, broad.g * 0.6 + fine.b * 0.4);
+	float grown = moss * (1.0 - roofed) * smoothstep(0.35, 0.85, up.y + (broad.g - 0.5) * 0.9) * smoothstep(0.38, 0.62, broad.g * 0.6 + fine.b * 0.4);
 	vec3 cap = mix(vec3(0.045, 0.058, 0.024), vec3(0.036, 0.046, 0.018), share.r);
 	cap = mix(cap, vec3(0.140, 0.108, 0.066), share.g);
 	cap = mix(cap, vec3(0.062, 0.060, 0.060), share.a);

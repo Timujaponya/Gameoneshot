@@ -43,7 +43,7 @@ static func plan(layout: RegionLayout) -> LookLand:
 	for pond in layout.ponds:
 		made.tread(pond.position, pond.radius - 0.4)
 	for box in layout.arena.boxes:
-		if not box.look in ["tree", "rock", "border"]:
+		if not box.is_overhead and not box.look in ["tree", "rock", "border"]:
 			made.tread(box.center, minf(5.0, Vector2(box.size.x, box.size.z).length() * 0.5 + 0.3))
 	return made
 

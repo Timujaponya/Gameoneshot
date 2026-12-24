@@ -5,6 +5,9 @@ extends Node3D
 
 ## Antrenman alanının karanlığı (LookAir.light).
 const STILL_DARK := 0.62
+## Mağarada kalan ortam ışığı ve gözün alışma süresi, sn.
+const CAVE_LIGHT := 0.45
+const GLOOM_S := 0.8
 
 ## Kendi karakterinin numarası.
 var player_id := 0
@@ -17,6 +20,7 @@ var _look := RichLook.new()
 ## Sahnenin kendi göğü; sade görünümde kullanılır.
 var _plain_air: Environment
 var _magic := MagicViews.new()
+var _gloom := 0.0
 
 @onready var _controls: PlayerControls = $Controls
 @onready var _camera: CameraRig = $CameraRig
@@ -52,12 +56,17 @@ func _light_stage() -> void:
 		_look.air.light($Sun, STILL_DARK, Climate.Air.new())
 
 
-## O yerin ışığı ve havası; kalite seçeneği hangisini istiyorsa.
+## O yerin ışığı ve havası; kalite seçeneği hangisini istiyorsa. Mağarada ortam ışığı kısılır, göz birkaç anda alışır.
 func _light_world(climate: Climate, sky: Climate.Air, at: Vector3, is_snowing: bool, delta: float) -> void:
+	var shell := _camera.arena.enclosure_at(at)
+	_gloom = move_toward(_gloom, 1.0 if shell and shell.is_cave() else 0.0, delta / GLOOM_S)
+	var environment: Environment = $WorldEnvironment.environment
 	if _look.quality == 0:
-		DaySky.apply($Sun, $WorldEnvironment.environment, climate, sky)
+		DaySky.apply($Sun, environment, climate, sky)
+		environment.ambient_light_energy *= lerpf(1.0, CAVE_LIGHT, _gloom)
 		return
 	_look.air.light($Sun, climate.darkness(), sky)
+	environment.ambient_light_energy *= lerpf(1.0, CAVE_LIGHT, _gloom)
 	_look.air.set_season(climate.seasonal(LookAir.DRY), minf(1.0, climate.seasonal(LookAir.SNOW) + (0.35 * sky.rain if is_snowing else 0.0)))
 	_look.follow(at, sky.wind, false, delta)
 
@@ -129,6 +138,7 @@ func _set_up_stage(layout: RegionLayout, is_waiting: bool = true) -> void:
 	_region = RegionView.new()
 	$Obstacles.add_child(_region)
 	_region.build(layout, is_waiting)
+	_region.enclosures.lit.connect(_look.tune_lamps)
 	_look.build(layout, _region, is_waiting)
 	if layout.arena.terrain:
 		# Antrenman alanının düz zemini ve ateşleri araziye uymaz.
@@ -190,6 +200,7 @@ func _draw_fighters(states: Dictionary[int, FighterState], defs: Dictionary[int,
 	_camera.follow(body, delta)
 	if _region:
 		_region.follow(body)
+		_region.enclosures.show_from(_camera.eye(), body, _camera.mode == CameraRig.Mode.ISOMETRIC, delta)
 	_facing.global_position = body + Vector3.UP * 0.03
 	_facing.rotation.y = _views[player_id].rotation.y
 	# Yayda ok, işaretin gösterdiği yere gider (9.33).

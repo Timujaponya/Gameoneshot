@@ -125,8 +125,12 @@ func _process(delta: float) -> void:
 	if _land:
 		_land.refresh()
 	_time += delta
-	for lamp in _fires:
-		var seed := lamp.position.x * 3.7
+	for lamp: Variant in _fires.keys():
+		# Uzaklaşılan yapı ışığıyla birlikte silinir.
+		if not is_instance_valid(lamp):
+			_fires.erase(lamp)
+			continue
+		var seed: float = lamp.position.x * 3.7
 		lamp.light_energy = _fires[lamp] * (1.0 + 0.1 * sin(_time * 9.0 + seed) + 0.07 * sin(_time * 21.0 + seed * 2.0))
 
 
@@ -197,6 +201,9 @@ func _strew(cell: Vector2i) -> Node3D:
 		if maxf(absf(at.x), absf(at.z)) > half:
 			continue
 		at.y = _layout.arena.base_height(at.x, at.z)
+		var shell := _layout.arena.enclosure_at(at)
+		if shell and not shell.is_cave():
+			continue
 		kinds.get_or_add(["rock", _layout.biome_at(at)], []).append(
 				Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, size * 0.6, size * 0.8)), at))
 	return RegionView.crowd_of(kinds, CROWD_CHUNK, cell, PEBBLE_FAR, false)

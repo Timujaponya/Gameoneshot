@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 		_light_room(at, delta)
 	else:
 		var is_snow := _climate.is_snow(_layout, at)
-		_weather.show_sky(_climate.sky_at(_layout, at), is_snow, at, delta)
+		_weather.show_sky(_climate.sky_over(_layout, at), is_snow, at, delta, _layout.arena.enclosure_at(at) != null)
 		_light_world(_climate, _weather.sky, at, is_snow, delta)
 	_hud.show_mode("Kalite: %s\n%s, %s, %s\n%d kare/sn" % [QUALITIES[_look.quality], HOURS[_hour][0], Climate.SEASON_NAMES[_climate.season()],
 			_climate.sky_text(_layout, at), Engine.get_frames_per_second()])
@@ -176,6 +176,26 @@ func _atlas_shots() -> Array[Array]:
 		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
 			var name := "%02d-%s" % [shots.size(), "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"]
 			shots.append([name, at, entry[2], mode, entry[3], entry[4], entry[5]])
+	for shell in _layout.arena.enclosures:
+		shots.append_array(_shell_shots(shell))
+	return shots
+
+
+## Girilebilen yapının dört karesi: kapısının önünden ve içinden, iki kamerayla. Adı "inn-0-icten-ustten" gibidir.
+func _shell_shots(shell: Enclosure) -> Array[Array]:
+	var shots: Array[Array] = []
+	var door := shell.doors[0]
+	var way := door.side().cross(Vector3.UP)
+	var probe := door.position + way * 1.5
+	if not shell.covers(Vector2(probe.x, probe.z)):
+		way = -way
+	var yaw := rad_to_deg(atan2(-way.x, -way.z))
+	var order := _layout.arena.enclosures.filter(func(one: Enclosure) -> bool: return one.kind == shell.kind).find(shell)
+	for is_inside: bool in [false, true]:
+		var at := door.position + way * ((9.0 if shell.is_cave() else 2.4) if is_inside else -9.0)
+		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
+			var name := "%s-%d-%s-%s" % [shell.kind, order, "icten" if is_inside else "distan", "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"]
+			shots.append([name, at, yaw, mode, 1, Climate.Kind.CLEAR, Climate.Season.SPRING])
 	return shots
 
 

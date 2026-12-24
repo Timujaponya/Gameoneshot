@@ -18,6 +18,8 @@ class Session:
 	var mates: Dictionary[int, Vector2] = {}
 	## Bu bağlantıya gönderilen yapılar -> sürümü; işaret, sahibinin gözünden mi gönderildiği.
 	var buildings: Dictionary[int, int] = {}
+	## Gördüğü savaşçılar -> gönderilmeye devam ettiği son adım (Sightlines).
+	var seen: Dictionary[int, int] = {}
 	## Bağlı değilse 0.
 	var peer := 0
 	var account := ""
@@ -80,6 +82,7 @@ var _building_range := 0.0
 var _create_wait_s := 0.0
 var _greet_wait_s := 0.0
 var _balance: Node
+var _sight: Sightlines
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
@@ -106,6 +109,7 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_building_range = balance.num("building.seen_range")
 	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
 	world = game.combat
+	_sight = Sightlines.new(game.layout.arena, CombatRules.to_ticks(balance.num("net.sight_keep_s")))
 	_save = save
 	_catalog = ItemCatalog.shared(balance)
 	_save_ticks = CombatRules.to_ticks(balance.num("save.every_s"))
@@ -505,8 +509,11 @@ func _broadcast() -> void:
 		message.tick = world.tick
 		message.last_command = session.commands.last_number
 		message.own = world.fighters[session.fighter_id]
+		var here := message.own.position
 		for id in world.fighters:
-			if id != session.fighter_id and world.fighters[id].position.distance_to(message.own.position) < _view_range:
+			var there := world.fighters[id].position
+			if id != session.fighter_id and there.distance_to(here) < _view_range \
+					and _sight.keeps_seeing(session.seen, id, here, there, world.tick):
 				message.others.append(world.fighters[id])
 		# Numaralar ardışıktır: istemcinin bildiklerine hiç bakılmaz.
 		for i in range(maxi(0, session.last_event + 1 - _events[0].number) if not _events.is_empty() else 0, _events.size()):
@@ -514,36 +521,43 @@ func _broadcast() -> void:
 			# Reddedilen tuş rakibin staminasını ele verir; yalnızca sahibine gider.
 			var is_private := numbered.event.type == CombatEvent.Type.DENIED \
 					and numbered.event.source != session.fighter_id
-			var is_near := numbered.event.position.distance_to(message.own.position) < _view_range
-			if not is_private and is_near:
+			var is_near := numbered.event.position.distance_to(here) < _view_range
+			if not is_private and is_near and _is_witnessed(session, numbered.event, here):
 				message.events.append(numbered)
-		message.objects = _near_objects(message.own.position)
+		message.objects = _near_objects(here)
 		for site in game.nodes.active:
 			if game.nodes.active[site].is_open_to(session.fighter_id) \
-					and game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
+					and game.layout.sites[site].position.distance_to(here) < _object_range and _sight.is_open(here, game.layout.sites[site].position):
 				message.veins[site] = game.nodes.active[site]
-		message.tents = _near_tents(message.own.position)
+		message.tents = _near_tents(here)
 		for engine: SiegeEngine in game.engines.all.values():
-			if message.engines.size() < 16 and engine.position.distance_to(message.own.position) < _camp_range:
+			if message.engines.size() < 16 and engine.position.distance_to(here) < _camp_range:
 				message.engines.append(engine)
 				message.owned_engines.append(game.engines.is_owner(game, engine, session.fighter_id))
 		for rig: Rigs.Rig in game.rigs.all.values():
-			if message.rigs.size() < 24 and rig.position.distance_to(message.own.position) < _object_range:
+			if message.rigs.size() < 24 and rig.position.distance_to(here) < _object_range and _sight.is_open(here, rig.position):
 				message.rigs.append(rig)
 		for shot: Projectile in world.projectiles.values():
-			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(message.own.position) < _view_range:
+			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(here) < _view_range \
+					and (shot.source == session.fighter_id or _sight.is_open(here, shot.position - Vector3.UP * Sightlines.EYE)):
 				message.shots.append(shot)
 		for field: Field in world.fields.values():
-			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range \
+			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(here) < _object_range and _sight.is_open(here, field.position) \
 					and game.danger.is_field_seen(game, session.fighter_id, field):
 				message.fields.append(field)
 		_transport.send(session.peer, NetCodec.snapshot(message, written), false)
-		_send_buildings(session, message.own.position)
+		_send_buildings(session, here)
 		_send_news(session)
 		if world.tick % Tracks.SEND_EVERY == 0:
 			_send_tracks(session)
 			_send_party(session)
 			_send_mates(session)
+
+
+## Kapalı yerin içindeki olay dışarıdan duyulmaz; oyuncunun kendi yaptığı ve kendine yapılan hep gider.
+func _is_witnessed(session: Session, event: CombatEvent, here: Vector3) -> bool:
+	return event.source == session.fighter_id or event.target == session.fighter_id \
+			or session.seen.get(event.target, -1) >= world.tick or _sight.is_open(here, event.position)
 
 
 ## Test dünyasında: panelden değişen gökyüzü herkese, panelin durumu saniyede bir yetkililere gider.
@@ -650,7 +664,7 @@ func _send_news(session: Session) -> void:
 func _near_objects(at: Vector3) -> Array[WorldObject]:
 	var near: Array[WorldObject] = []
 	for object: WorldObject in game.objects.all.values():
-		if object.position.distance_to(at) < _object_range:
+		if object.position.distance_to(at) < _object_range and _sight.is_open(at, object.position):
 			near.append(object)
 	near.sort_custom(func(a: WorldObject, b: WorldObject) -> bool:
 		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
@@ -661,7 +675,8 @@ func _near_objects(at: Vector3) -> Array[WorldObject]:
 func _near_tents(at: Vector3) -> Array[Campsites.Tent]:
 	var near: Array[Campsites.Tent] = []
 	for tent: Campsites.Tent in game.camps.all.values():
-		if tent.position.distance_to(at) < (maxf(_object_range, _camp_range * game.climate.sky_at(game.layout, tent.position).sight) if tent.is_burning() else _object_range):
+		if tent.position.distance_to(at) < (maxf(_object_range, _camp_range * game.climate.sky_at(game.layout, tent.position).sight) if tent.is_burning() else _object_range) \
+				and _sight.is_open(at, tent.position):
 			near.append(tent)
 	near.sort_custom(func(a: Campsites.Tent, b: Campsites.Tent) -> bool:
 		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))

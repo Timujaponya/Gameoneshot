@@ -155,6 +155,13 @@ def lay_roads():
     axis = np.arange(n) * CELL - HALF[3]
     gx, gz = np.meshgrid(axis, axis)
     h = height(gx, gz)
+    import plans
+    # Mağaraya yol, tepesine değil ağzına varır; kendi yolu da tepeyi dolanır.
+    spot = {k: (s["x"], s["z"]) for k, s in S.items()}
+    caves = plans.caves()
+    for k, plan in caves.items():
+        dx, dz = plans.doorstep(plan)
+        spot[k] = (S[k]["x"] + dx, S[k]["z"] + dz)
     slope = np.hypot(np.gradient(h, CELL, axis=0), np.gradient(h, CELL, axis=1))
     cost = 1 + 14 * np.clip(slope - .06, 0, None) + 90 * np.clip(slope - .24, 0, None)
     river = to_line(gx, gz, STREAM["Ağca Çayı"][1])[0]
@@ -166,9 +173,9 @@ def lay_roads():
     paved = np.ones((n, n))
     out = []
     for grade, a, b in sorted(ROADS, key=lambda r: r[0]):
-        c = cost + sum(v for k, v in avoid.items() if k not in (a, b))
+        c = cost + sum(v for k, v in avoid.items() if k not in (a, b) or k in caves)
         c = c * paved
-        cell = lambda s: (round((S[s]["z"] + HALF[3]) / CELL), round((S[s]["x"] + HALF[3]) / CELL))
+        cell = lambda s: (round((spot[s][1] + HALF[3]) / CELL), round((spot[s][0] + HALF[3]) / CELL))
         start, goal = cell(a), cell(b)
         seen, came, heap = {start: 0}, {}, [(0, start)]
         while heap:
@@ -190,7 +197,7 @@ def lay_roads():
         for p in path:
             paved[p] = min(paved[p], .45)
         pts = [(p[1] * CELL - HALF[3], p[0] * CELL - HALF[3]) for p in path]
-        pts[0], pts[-1] = (S[a]["x"], S[a]["z"]), (S[b]["x"], S[b]["z"])
+        pts[0], pts[-1] = spot[a], spot[b]
         line = np.array(pts, float)
         for _ in range(3):
             line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4

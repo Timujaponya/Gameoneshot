@@ -9,6 +9,7 @@ const AREA := Vector3(16, 5, 16)
 const HEIGHT := 7.0
 ## Biyomdan biyoma geçişte saniyede kapanan pay.
 const EASE := 1.2
+const MUFFLED := 0.35
 const ASH := Color(0.62, 0.6, 0.58, 0.8)
 ## Tipide savrulan kar bulutu; yanında rüzgârın çizgi gibi sürdüğü taneler (_gale) olur.
 const DRIFT := Color(0.86, 0.89, 0.95, 0.28)
@@ -53,24 +54,27 @@ func _ready() -> void:
 		pair[0].play()
 
 
-func show_sky(now: Climate.Air, is_snow: bool, at: Vector3, delta: float) -> void:
+## is_indoors: damın altında yağış görünmez, sesi boğuk gelir.
+func show_sky(now: Climate.Air, is_snow: bool, at: Vector3, delta: float, is_indoors: bool = false) -> void:
 	var share := 1.0 - exp(-EASE * delta) if _has_sky else 1.0
 	_has_sky = true
 	for field: StringName in [&"rain", &"grit", &"sight", &"hush", &"wind", &"mud"]:
 		sky.set(field, lerp(sky.get(field), now.get(field), share))
 	sky.kind = now.kind
 	global_position = at + Vector3.UP * HEIGHT
-	_pour(_rain, 0.0 if is_snow else sky.rain)
-	_pour(_snow, sky.rain if is_snow else 0.0)
-	_pour(_ash, sky.grit if now.kind == Climate.Kind.ASH else 0.0)
-	_pour(_dust, sky.grit if now.kind == Climate.Kind.DUST else 0.0)
+	var falls := 0.0 if is_indoors else 1.0
+	var hush := MUFFLED if is_indoors else 1.0
+	_pour(_rain, 0.0 if is_snow else sky.rain * falls)
+	_pour(_snow, sky.rain * falls if is_snow else 0.0)
+	_pour(_ash, sky.grit * falls if now.kind == Climate.Kind.ASH else 0.0)
+	_pour(_dust, sky.grit * falls if now.kind == Climate.Kind.DUST else 0.0)
 	var gale := clampf(sky.rain * 2.0 - 1.0, 0.0, 1.0) if is_snow else 0.0
-	_pour(_drift, gale)
-	_pour(_gale, gale)
+	_pour(_drift, gale * falls)
+	_pour(_gale, gale * falls)
 	for one: GPUParticles3D in [_dust, _drift]:
 		one.position.y = 2.0 - HEIGHT
-	_wind_sound.volume_db = linear_to_db(clampf(sky.wind.length() / 12.0, 0.0, 1.0) ** 1.5 * 0.5 + 0.0001)
-	_rain_sound.volume_db = linear_to_db((0.0 if is_snow else sky.rain) * 0.22 + 0.0001)
+	_wind_sound.volume_db = linear_to_db(clampf(sky.wind.length() / 12.0, 0.0, 1.0) ** 1.5 * 0.5 * hush + 0.0001)
+	_rain_sound.volume_db = linear_to_db((0.0 if is_snow else sky.rain) * 0.22 * hush + 0.0001)
 
 
 ## Kapalı yerde hava görünmez, duyulmaz.

@@ -17,6 +17,7 @@ var _gear := 0.0
 var _fire := 0.0
 var _shelter := 0.0
 var _roof := 0.0
+var _indoors := 0.0
 ## Oyuncu -> birikmiş kötü hava saniyesi.
 var _weathered: Dictionary[int, float] = {}
 
@@ -31,6 +32,7 @@ func _init(balance: Node) -> void:
 	_fire = balance.num("exposure.fire")
 	_shelter = balance.num("exposure.shelter")
 	_roof = balance.num("exposure.roof")
+	_indoors = balance.num("exposure.indoors")
 
 
 func step(world: GameWorld) -> void:
@@ -51,22 +53,26 @@ func step(world: GameWorld) -> void:
 			_wet(world, world.combat.fighters[id])
 
 
-## Yağmur ve toz bu savaşçıya ulaşıyor mu: yerleşim, çadırın yanı ve çatının altı korur.
+## Yağmur ve toz bu savaşçıya ulaşıyor mu: yerleşim, çadırın yanı, kapalı yer ve çatının altı korur.
 func is_exposed(world: GameWorld, s: FighterState) -> bool:
 	if world.layout.arena.is_in_room(s.position) or world.is_in_town(s.position) or world.camps.near(s.position, _shelter):
+		return false
+	if world.layout.arena.enclosure_at(s.position):
 		return false
 	var head := s.position + Vector3.UP * (BodyZones.HEIGHT + 0.1)
 	return world.layout.arena.first_hit(head, head + Vector3.UP * _roof) == null
 
 
-## Soğuk (B17 Sıcaklık). Ateş ve yerleşim ısıtır, ıslak olan daha çok üşür.
+## Soğuk (B17 Sıcaklık). Ateş, yerleşim ve ocaklı yapı ısıtır; ocaksız dam ve mağara soğuğu kırar. Islak olan daha çok üşür.
 func _chill(world: GameWorld, id: int) -> void:
 	var s := world.combat.fighters[id]
 	if s.is_down():
 		return
 	var goal := 0.0
-	if not world.is_in_town(s.position) and not world.camps.is_warm(s.position):
-		var degrees := world.climate.temperature(world.layout, s.position) - (_wet_cold if s.effects[Status.WET] > 0 else 0.0)
+	var shell := world.layout.arena.enclosure_at(s.position)
+	if not world.is_in_town(s.position) and not world.camps.is_warm(s.position) and not (shell and shell.has_hearth):
+		var degrees := world.climate.temperature(world.layout, s.position) - (_wet_cold if s.effects[Status.WET] > 0 else 0.0) \
+				+ (_indoors if shell else 0.0)
 		goal = world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn, _balance))
 	world.climate.apply(s, goal)
 

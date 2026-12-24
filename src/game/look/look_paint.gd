@@ -25,7 +25,7 @@ const GLOW := 2.0
 static var is_rich := false
 
 static var _materials: Dictionary[Array, Material] = {}
-## Kalabalıkların ortak ağları (RegionView._crowd_mesh) ve giyinmiş eşleri.
+## Kalabalıkların ortak ağları (RegionView.crowd_mesh) ve giyinmiş eşleri.
 static var _dressed: Dictionary[Mesh, Mesh] = {}
 static var _paint: ImageTexture
 static var _paint_soft: ImageTexture

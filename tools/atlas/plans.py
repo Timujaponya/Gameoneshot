@@ -7,7 +7,7 @@ from carve import curve, far, field, rings, sway, thin
 from collections import deque
 from sites import SITES
 
-SOLID = {"house", "wall", "palisade", "rock", "pillar", "station", "stall", "tent", "hut", "counter", "tower", "bed", "altar", "tree", "shed"}
+SOLID = {"house", "wall", "palisade", "rock", "pillar", "station", "stall", "tent", "hut", "counter", "tower", "bed", "altar", "tree", "shed", "hearth"}
 
 
 # loosen() tohumları: denetimden geçen ilk tohum (find_seeds bulur). Plan değişince yeniden aranır.
@@ -40,27 +40,67 @@ class Plan:
     def street(self, width, *points):
         self.d["streets"].append({"w": width, "points": [list(p) for p in points]})
 
-    def room(self, x, z, w, d, doors="s", label="", kind="wall", gap=2.6, t=.5, h=3.6, floor="floor"):
-        """Girilebilen yapı: dört duvar, kapı boşlukları; damı kamera girince gizlenir."""
+    def room(self, x, z, w, d, doors="s", label="", kind="wall", gap=2.6, t=.5, h=3.6, floor="floor", ring=None, use="house", hearth=None):
+        """Girilebilen yapı: dış çizgisi serbest çokgendir, duvarı ve kapısı ondan çıkar. ring verilmezse w x d dikdörtgeni
+        çarpıtılır. doors: kapılı yanlar ("ns") ya da kapıların dış çizgideki yerleri [(u, v)]. Oyun damı ve içerisini
+        aynı çizgiden kurar (src/core/world/enclosure.gd); floor "floor" değilse üstü açıktır."""
+        ring = [tuple(map(float, q)) for q in (ring or self._crooked(x, z, w, d, 0 if floor == "floor" else 1))]
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) < 0:
+            ring.reverse()      # iç hep yürüyüşün aynı yanında
+        side = {"n": (0, -d / 2), "s": (0, d / 2), "e": (w / 2, 0), "w": (-w / 2, 0)}
+        spots = [side[q] for q in doors] if isinstance(doors, str) else doors
         self.area(floor, x, z, w, d, label)
-        first = len(self.d["boxes"])
-        self._walls(x, z, w, d, doors, kind, gap, t, h)
-        for b in self.d["boxes"][first:]:
-            b["of"] = len(self.d["areas"]) - 1
-
-    def _walls(self, x, z, w, d, doors, kind, gap, t, h):
-        for side in "nsew":
-            long, flat = (w, side in "ns") if side in "ns" else (d, False)
-            sx, sz = {"n": (0, -d / 2 + t / 2), "s": (0, d / 2 - t / 2), "e": (w / 2 - t / 2, 0), "w": (-w / 2 + t / 2, 0)}[side]
-            if side not in doors:
-                self.box(kind, x + sx, z + sz, long if flat else t, t if flat else long, 0, h)
-                continue
-            part = (long - gap) / 2
-            for s in (-1, 1):
-                off = s * (gap + part) / 2
-                self.box(kind, x + sx + (off if flat else 0), z + sz + (0 if flat else off), part if flat else t, t if flat else part, 0, h)
+        area = self.d["areas"][-1]
+        area["ring"] = ring
+        if floor == "floor":
+            area["shell"] = {"kind": use, "h": h, "doors": []} | ({"hearth": hearth[:2]} if hearth else {})
+            if hearth:      # (u, v, en, boy): içeriyi ısıtan ocak
+                self.box("hearth", x + hearth[0], z + hearth[1], hearth[2], hearth[3], 0, .9)
+        legs = [(a, b, math.dist(a, b)) for a, b in zip(ring, ring[1:] + ring[:1])]
+        starts = [sum(leg[2] for leg in legs[:i]) for i in range(len(legs) + 1)]
+        whole, holes = starts[-1], []
+        for u, v in spots:
+            near = []
+            for (a, b, long), from_ in zip(legs, starts):
+                k = min(1, max(0, ((u - a[0]) * (b[0] - a[0]) + (v - a[1]) * (b[1] - a[1])) / long ** 2))
+                near.append((math.hypot(u - a[0] - k * (b[0] - a[0]), v - a[1] - k * (b[1] - a[1])), from_ + k * long))
+            mid = min(near)[1]
+            holes += [(mid - gap / 2 + turn, mid + gap / 2 + turn) for turn in (-whole, 0, whole)]
+            ends = []
+            for s in (mid - gap / 2, mid + gap / 2):
+                s %= whole
+                i = next(i for i in range(len(legs)) if s <= starts[i + 1])
+                a, b, long = legs[i]
+                ends.append((a[0] + (b[0] - a[0]) * (s - starts[i]) / long, a[1] + (b[1] - a[1]) * (s - starts[i]) / long))
+            (ax, az), (bx, bz) = ends
+            if "shell" in area:
+                area["shell"]["doors"].append([(ax + bx) / 2, (az + bz) / 2, math.dist(*ends), -math.degrees(math.atan2(bz - az, bx - ax))])
             if self.outer:
-                self.keep.append((x + sx * 1.35, z + sz * 1.35, 3.4))
+                self.keep.append((x + u * 1.35, z + v * 1.35, 3.4))
+        for (a, b, long), from_ in zip(legs, starts):
+            cuts = sorted((max(0, p - from_), min(long, q - from_)) for p, q in holes if p < from_ + long and q > from_)
+            at = 0
+            for p, q in cuts + [(long, long)]:
+                if p - at > .15:
+                    ux, uz = (b[0] - a[0]) / long, (b[1] - a[1]) / long
+                    mid, more = (at + p) / 2, t * .4 * ((at == 0) + (p == long)) / 2     # köşede komşu duvara taşar
+                    self.box(kind, x + a[0] + ux * mid - uz * t / 2, z + a[1] + uz * mid + ux * t / 2, p - at + more, t, -math.degrees(math.atan2(uz, ux)), h)
+                    self.d["boxes"][-1]["of"] = len(self.d["areas"]) - 1
+                at = max(at, q)
+
+    def _crooked(self, x, z, w, d, still):
+        """Elle örülmüş dikdörtgen: köşeler içeri kaçar, uzun duvarlar hafif kırılır. Taşmaz, çevresindekiyle çakışmaz."""
+        rnd = random.Random(f"{self.d['id']} {x} {z}")
+        slip = lambda long: 0 if still else rnd.uniform(0, min(.55, long * .045))
+        spots = [(sx * (w / 2 - slip(w)), sz * (d / 2 - slip(d))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        out = []
+        for a, b in zip(spots, spots[1:] + spots[:1]):
+            out.append(a)
+            if math.dist(a, b) > 8 and not still:
+                k, deep = rnd.uniform(.35, .65), rnd.uniform(-.05, .4)
+                px, pz = a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+                out.append((px - math.copysign(deep, px), pz) if abs(a[0] - b[0]) < abs(a[1] - b[1]) else (px, pz - math.copysign(deep, pz)))
+        return out
 
     def turned(self, x, z, w, d, rot, doors, label="", marks=(), **more):
         """Dönük oda: kendi ekseninde kurulur, sonra yerine çevrilir."""
@@ -70,7 +110,7 @@ class Plan:
         turn = lambda u, v: (round(x + u * c + v * s, 2), round(z - u * s + v * c, 2))
         for b in self.d["boxes"][box:] + self.d["areas"][area:]:
             b["x"], b["z"] = turn(b["x"], b["z"])
-            b["rot"] = rot
+            b["rot"] = round(b.get("rot", 0) + rot, 1)
         for kind, u, v, name in marks:
             self.mark(kind, *turn(u, v), name)
 
@@ -194,7 +234,7 @@ class Plan:
                     return nx + (x - cx) * c + (z - cz) * s, nz - (x - cx) * s + (z - cz) * c, rot, True
             return *warp(x, z), tilt(x, z), False
         for b in self.d["boxes"]:
-            x, z, rot, held = carry(b["x"], b["z"], of=b.pop("of", None))
+            x, z, rot, held = carry(b["x"], b["z"], of=b.get("of"))
             if not held and b["kind"] in ("wall", "palisade", "rock") and b["w"] > 3:
                 (ux, uz), _ = corners(b)[1]
                 p, q = (warp(b["x"] + s * b["w"] / 2 * ux, b["z"] + s * b["w"] / 2 * uz) for s in (-1, 1))
@@ -222,6 +262,42 @@ class Plan:
             a.update(x=round(x, 2), z=round(z, 2), rot=round(rot + a.get("rot", 0), 1))
         self.wall = sorted((math.atan2(b["z"], b["x"]), math.hypot(b["x"], b["z"])) for b in self.d["boxes"] if b["kind"] in ("wall", "palisade", "tower") and math.hypot(b["x"], b["z"]) > self.outer * .7) if self.outer and self.ringed else []
 
+    def settle(self):
+        """Yapıların dış çizgisi, kapısı ve ocağı plan koordinatına geçer."""
+        for a in self.d["areas"]:
+            ring = a.pop("ring", None)
+            if ring is None:
+                continue
+            rot = a.get("rot", 0)
+            c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+            put = lambda u, v: [round(a["x"] + u * c + v * s, 2), round(a["z"] - u * s + v * c, 2)]
+            a["points"] = [put(*q) for q in ring]
+            if "shell" in a:
+                a["shell"]["doors"] = [{**dict(zip("xz", put(u, v))), "w": round(w, 2), "rot": round((deg + rot + 180) % 360 - 180, 1)} for u, v, w, deg in a["shell"]["doors"]]
+                if "hearth" in a["shell"]:
+                    a["shell"]["hearth"] = put(*a["shell"]["hearth"])
+
+    def cover(self, h):
+        """Oyulmuş yeri damlı mağara yapar: ground.py çevresini yükseltip zeminini kazar, oyun h yüksekliğe dam koyar.
+        Ağız, geçidin dış çizgiyi kestiği yerdir."""
+        self.d["cave"], self.d["mouths"] = h, []
+        ring = max(self.d["floor"], key=len)
+        for _, wide, (a, b) in self.mouths:
+            way = (b[0] - a[0], b[1] - a[1])
+            hits = []
+            for p, q in zip(ring, ring[1:] + ring[:1]):
+                e = (q[0] - p[0], q[1] - p[1])
+                det = way[0] * e[1] - way[1] * e[0]
+                if abs(det) < 1e-9:
+                    continue
+                t = ((p[0] - a[0]) * e[1] - (p[1] - a[1]) * e[0]) / det
+                k = ((p[0] - a[0]) * way[1] - (p[1] - a[1]) * way[0]) / det
+                if 0 <= k <= 1:
+                    hits.append(t)
+            t = max(hits)
+            self.d["mouths"].append({"x": round(a[0] + way[0] * t, 2), "z": round(a[1] + way[1] * t, 2), "w": round(wide + 3, 2),
+                                     "rot": round(math.degrees(math.atan2(way[0], way[1])), 1)})
+
     def carve(self, shapes, solids=(), water=(), rough=.5, kind="wall", t=1.6, h=4.4, seed=1, tol=.35):
         """Zemini oyar, kenarına duvar ya da kaya dizer."""
         half = self.d["half"]
@@ -232,6 +308,7 @@ class Plan:
                     if max(abs(a[0]), abs(a[1])) > half - 2:
                         k = 9 / math.dist(a, b)
                         mouths.append(("way", s[1], [a, (a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k)]))
+        self.mouths = mouths
         axis, d = field(half, list(shapes) + mouths, solids, rough, seed)
         d[[0, -1]], d[:, [0, -1]] = .5, .5      # alanın dışı kapalı; ağızdaki duvar aşağıda atlanır
         self.ground = (axis, d)
@@ -288,6 +365,18 @@ def crossed(a, b, gap=0.0):
         if max(va) <= min(vb) or max(vb) <= min(va):
             return False
     return True
+
+
+def limb(line, wide):
+    """Eğri bir kanadın dış çizgisi: ortasından geçen çizgi iki yana açılır."""
+    mid = curve(line, 2.6)
+    left, right = [], []
+    for i, (x, z) in enumerate(mid):
+        (ax, az), (bx, bz) = mid[max(0, i - 1)], mid[min(len(mid) - 1, i + 1)]
+        long = math.dist((ax, az), (bx, bz)) / (wide / 2)
+        left.append((round(x + (bz - az) / long, 2), round(z - (bx - ax) / long, 2)))
+        right.append((round(x - (bz - az) / long, 2), round(z + (bx - ax) / long, 2)))
+    return left + right[::-1]
 
 
 def at(deg, r):
@@ -458,7 +547,8 @@ def dortyol():
     p.loose = (.2, 3, 7)
     p.area("ground", 0, 0, 34); p.area("court", -2, 3, 34, 26, "Han Avlusu")
     p.ring(33, [(180, 8), (325, 7), (80, 7)], kind="palisade", t=.5, h=2.6, seg=6)
-    p.room(-2, -16.5, 34, 13, "s", "Han", h=6.4, gap=5); p.box("counter", 8, -18, 1, 7, 0, 1.2); p.mark("npc", 3, -17, "Hancı: söylenti")
+    p.room(-2, -16.5, 34, 13, [(1, 5)], "Han", h=5.2, gap=5, use="inn", hearth=(13.6, -.6, 1.4, 2.6),
+           ring=limb([(-15.6, 1.1), (-7, -.5), (2, -1.0), (9, -.2), (15.8, 2.2)], 10.6)); p.box("counter", 8, -17, 1, 5.6, 0, 1.2); p.mark("npc", 3, -17, "Hancı: söylenti")
     for x in (-15, -9, -3):
         p.box("counter", x, -18, 2, 2, 0, .9)
     p.mark("npc", -12, -14, "Paralı asker masası")
@@ -474,7 +564,7 @@ def sifa():
     p.loose = (.16, 2.5, 6)
     p.area("ground", 0, 0, 28); p.area("court", 0, 0, 26, 22, "Revaklı Avlu")
     p.turned(-2, -17, 24, 9, -8, "s", "Hastane", h=4.6, gap=4)
-    for x, z, rot in ((-11, -20, 4), (-7.4, -19.2, -12), (-1.6, -18.6, -8), (2, -18, 6), (6, -17.2, -20)):
+    for x, z, rot in ((-10.2, -19.4, 4), (-7.4, -19.2, -12), (-1.6, -18.6, -8), (2, -18, 6), (6, -17.2, -20)):
         p.box("bed", x, z, 1.2, 2.2, rot, .7)
     p.mark("npc", -1, -15, "Başşifacı")
     for x, z in ((-12.4, -9), (-12.6, -5), (-12, -1.4), (-12.6, 6), (-11, 9.6), (12.4, -8.4), (11.8, -4.4), (12.6, 3), (12, 7), (9, 10), (-4, 10.6)):
@@ -489,7 +579,7 @@ def avcilar():
     p.loose = (.22, 2.5, 7)
     p.area("ground", 0, 0, 25)
     p.ring(24, [(100, 7), (250, 5)], kind="palisade", t=.5, h=2.8, seg=6)
-    p.room(-1, -5, 30, 11, "se", "Uzun Konak", h=5.4, gap=3); p.box("station", -5, -5, 8, 1.4, 0, .6); p.mark("npc", 5, -5, "Ocakbaşı: av haberi"); p.mark("npc", -12, -6, "İz sürme ustası")
+    p.room(-1, -5, 30, 11, "se", "Uzun Konak", h=5.4, gap=3, use="inn", hearth=(-4, 0, 8, 1.4)); p.mark("npc", 5, -5, "Ocakbaşı: av haberi"); p.mark("npc", -12, -6, "İz sürme ustası")
     p.station("trade", -9, 6, "Postçu", 3, 1.2); p.station("bench", 8, 6, "Deri tezgâhı"); p.box("station", 0, 10, 1, 1, 30, 2.6); p.mark("bind", 0, 12.4, "Ruh taşı")
     p.mark("entry", *at(100, 27), "Karakol yolu"); p.mark("exit", *at(250, 27), "Dağ yolu")
     return p
@@ -557,6 +647,7 @@ def dungeons():
     marks(p, entry=[(-9, 27)], exit=[(27, -5)], foe=[(3, 8), (-15, -8), (5, -17), (16, 1)], cache=[(11, -20, "Kaçak malı")])
     p.carve([("way", 4.4, [(-9, 31), (-11, 21), (-8, 14), (0, 9)]), ("oval", 3, 8, 8, 5, 22), ("way", 3.6, [(-2, 5), (-6, -1), (-13, -5)]), ("oval", -15, -9, 8, 6.4, -35), ("way", 3.4, [(-10, -13), (-5, -18), (3, -17)]), ("oval", 7, -17, 9, 5.4, 12),
              ("way", 3.4, [(8, 7), (15, 4), (17, -3), (24, -5), (31, -5)]), ("way", 3, [(12, -14), (17, -10), (18, -4)])], rough=1.0, kind="rock", t=2.4, seed=11, tol=.45)
+    p.cover(4.4)
     out.append(p)
 
     p = Plan("harami_kalesi", "Harami Kalesi", 48, "Düşman kampının büyüğü. Kütük sur, tepenin biçimini izler. Güneydeki ana kapı dar bir geçittir; kuzeydeki gedik dar ve bekçisizdir. Reis, ortadaki kapalı konaktadır.")
@@ -655,14 +746,16 @@ def domains():
                         p.box("pillar", s * 12.7 + i % 3 * s * .6, -12 + i * 4 + s * .8, .8, .8, 0, 3.6)
             p.box("altar", -8, 8, 2, 2, 45, 3); p.mark("memory", -8, 10.4, "Özün heykeli"); p.area("deck", 0, 11, 9, 5, "Seyir terası")
         out.append(p)
-    p = Plan("ev_icleri", "Girilebilen yapı tipleri", 17, "Dört tip yeter: ev, dükkân, han, konak. Hepsi 3 m ızgaraya oturur; kapı en az 2,6 m, iç geçiş en az 2 m. Oyuncu girince dam ve kameraya bakan duvar saydamlaşır.")
+    p = Plan("ev_icleri", "Girilebilen yapı tipleri", 17, "Dört tip: ev, dükkân, han, konak. Dış çizgileri serbesttir: çarpık, L, eğri kanatlı ya da yuvarlak uçlu olur. Kapı en az 2,6 m, iç geçiş en az 2 m. Oyuncu girince dam ve kameraya bakan duvar saydamlaşır.")
     p.area("ground", 0, 0, 34, 34)
-    p.room(-10, -10, 9, 7, "s", "Ev", gap=2.6); p.box("bed", -13, -11.6, 1.2, 2.2, 0, .7); p.box("counter", -8, -11.8, 2, 1.2, 0, .9); p.mark("npc", -10, -9, "Sakin")
-    p.room(6, -10, 12, 9, "s", "Dükkân", gap=2.6); p.box("counter", 6, -11, 6, 1, 0, 1.2); p.box("shed", 10.8, -10, 1, 5, 0, 2); p.mark("trade", 6, -9, "Tezgâhtar")
-    p.room(-8, 7, 15, 12, "ne", "Han", gap=2.6); p.box("counter", -13.6, 7, 1, 6, 0, 1.2); p.mark("npc", -11.8, 7, "Hancı")
-    for x, z in ((-8, 4), (-5, 9), (-9, 10)):
-        p.box("counter", x, z, 1.8, 1.8, 0, .9)
-    p.room(9, 7, 13, 12, "nw", "Lonca konağı", gap=2.6); p.box("wall", 11, 7, 9, .4, 0, 3.6); p.mark("guild", 10, 4, "Toplantı"); p.mark("bank", 10, 10, "Lonca deposu")
+    p.room(-10, -10.4, 9, 7, [(-1.2, 3.5)], "Ev", hearth=(3.4, -.8, 1, 1.6), ring=[(-4.3, -3.2), (1.2, -3.6), (4.4, -3.1), (4.6, 1.2), (.9, 1.5), (.7, 3.4), (-3, 3.6), (-4.6, 1.4)])
+    p.box("bed", -13.1, -11.6, 1.2, 2.2, 6, .7); p.box("counter", -9.6, -12, 2, 1.2, 0, .9); p.mark("npc", -10.8, -9.2, "Sakin")
+    p.room(6, -10, 12, 9, [(-1.6, 4.3)], "Dükkân", use="shop", ring=[(-5.6, -4.2), (.5, -4.5), (5.3, -3.9), (5.8, .5), (5.2, 2.6), (3.9, 3.9), (1.8, 4.4), (-5, 4.1), (-5.9, .2)])
+    p.box("counter", 5, -10.8, 6, 1, 0, 1.2); p.box("shed", 10.4, -11.4, 1, 3.6, 4, 2); p.mark("trade", 5, -9.2, "Tezgâhtar")
+    p.room(-8, 8, 15, 12, [(-2.6, -5.5), (6.5, -.5)], "Han", use="inn", h=4, hearth=(-6, -1.8, 1, 2.2), ring=limb([(-7, -2.6), (-2, -2.4), (2.6, -.3), (4, 5.6)], 6.2))
+    p.box("counter", -9.4, 7.4, 3, .9, 0, 1.2); p.mark("npc", -9.4, 6, "Hancı"); p.box("counter", -5.2, 6.4, 1.5, 1.5, 20, .9); p.box("counter", -3.4, 10.4, 1.4, 1.4, -10, .9); p.box("bed", -6, 12.2, 1.2, 2.2, 12, .7)
+    p.room(9, 8, 13, 12, [(-2, -5)], "Lonca konağı", use="hall", h=4.4, hearth=(-4.6, 2.4, 1, 2), ring=[(-6, -4.6), (1.5, -5.2), (4.4, -4.4), (6, -2), (6.3, 1), (5.2, 3.8), (2.6, 5.4), (-1.5, 5.6), (-4.8, 4.9), (-6.2, 2.2), (-5.4, -1)])
+    p.box("wall", 11.6, 8.6, 6.2, .4, -8, 4.4); p.mark("guild", 11, 5.6, "Toplantı"); p.mark("bank", 10.6, 11, "Lonca deposu")
     p.mark("entry", 0, 0, "Sokak"); out.append(p)
     return out
 
@@ -675,11 +768,25 @@ def all_plans(biome_share):
     seat = {s[0]: (s[4], s[5]) for s in SITES}
     for p in out:
         p.loosen()
+        p.settle()
         if p.d["id"] in seat:
             x, z = seat[p.d["id"]]
             share = biome_share(x, z)
             p.d["biome"] = max(share, key=share.get)
     return out
+
+
+def caves():
+    """Kazılmış yarığı ve damı olan yerler: yer -> plan. Zemini ground.py, yolun vardığı ağzı build.py buradan alır."""
+    return {p.d["id"]: p for p in dungeons() if "cave" in p.d}
+
+
+def doorstep(p, away=12):
+    """Mağaranın girişinin önü, planın ortasına göre."""
+    x, z = next((m["x"], m["z"]) for m in p.d["marks"] if m["kind"] == "entry")
+    a, b = min((m[2] for m in p.mouths), key=lambda way: math.dist(way[0], (x, z)))
+    k = away / math.dist(a, b)
+    return b[0] + (b[0] - a[0]) * k * .5, b[1] + (b[1] - a[1]) * k * .5
 
 
 def find_seeds():

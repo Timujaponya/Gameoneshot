@@ -159,7 +159,7 @@ static func _search(world: GameWorld, from: Vector2, to: Vector2, wish: Wish, wi
 	for camp in world.layout.camps:
 		_paint(grid, cell_of, camp.spots[0], wish.nest_gap, func(id: Vector2i) -> void: grid.set_point_weight_scale(id, NEST_WEIGHT))
 	for box in arena.boxes_in(window.grow(wish.margin)):
-		if box.top() - arena.base_height(box.center.x, box.center.z) < 0.4 or (wish.except != null and box.owner == wish.except):
+		if box.is_overhead or box.top() - arena.base_height(box.center.x, box.center.z) < 0.4 or (wish.except != null and box.owner == wish.except):
 			continue
 		var reach := Vector2(box.size.x, box.size.z).length() * 0.5 + wish.margin
 		_paint(grid, cell_of, box.center, reach, func(id: Vector2i) -> void:

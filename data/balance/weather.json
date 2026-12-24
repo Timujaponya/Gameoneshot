@@ -32,7 +32,7 @@
     "snow_below": -1.5
   },
   "exposure": {
-    "_kural": "Havanın açıktakilere etkisi (ÖNERİ, V-84). wet_from: bundan güçlü yağmur ıslatır; soak_every_s'de bir soak_s kadar; wet_cold: ıslakken eklenen °C düşüş. gear_per_hour: tam yağmur ya da tozda bir gerçek saatte giyilen takımın aşınma puanı (bir vuruş 1 puandır). building, engine: tam kötü havada bakımsız yapının ve açıktaki aracın yıpranmasına eklenen kat. fire: tam yağmurda ateşin fazladan yaktığı kat. shelter: çadırın yağmurdan koruduğu uzaklık m. roof: başın üstünde aranan çatı yüksekliği m. mud: biyom -> tam ıslak zeminde yürüyüşten giden pay. wash: tam yağmur ya da tozda izin kaç kat hızlı silindiği; print: ıslak zeminde izin fazladan belirginliği",
+    "_kural": "Havanın açıktakilere etkisi (ÖNERİ, V-84). wet_from: bundan güçlü yağmur ıslatır; soak_every_s'de bir soak_s kadar; wet_cold: ıslakken eklenen °C düşüş. gear_per_hour: tam yağmur ya da tozda bir gerçek saatte giyilen takımın aşınma puanı (bir vuruş 1 puandır). building, engine: tam kötü havada bakımsız yapının ve açıktaki aracın yıpranmasına eklenen kat. fire: tam yağmurda ateşin fazladan yaktığı kat. shelter: çadırın yağmurdan koruduğu uzaklık m. roof: başın üstünde aranan çatı yüksekliği m. indoors: ocağı yanmayan yapının ve mağaranın içinde eklenen °C (V-123); ocaklı yapıda üşünmez. mud: biyom -> tam ıslak zeminde yürüyüşten giden pay. wash: tam yağmur ya da tozda izin kaç kat hızlı silindiği; print: ıslak zeminde izin fazladan belirginliği",
     "wet_from": 0.4,
     "soak_every_s": 8.0,
     "soak_s": 8.0,
@@ -43,6 +43,7 @@
     "fire": 1.5,
     "shelter": 4.0,
     "roof": 8.0,
+    "indoors": 8.0,
     "mud": { "forest": 0.06, "swamp": 0.14, "steppe": 0.05, "mountain": 0.12, "volcanic": 0.04 },
     "wash": 5.0,
     "print": 0.25

@@ -95,6 +95,8 @@ func refusal_at(at: Vector3, layout: RegionLayout, risk: RiskZones) -> Refusal:
 	var arena := layout.arena
 	if maxf(absf(at.x), absf(at.z)) > arena.half_extent - RADIUS or layout.station_near(at, _town_distance) >= 0:
 		return Refusal.BAD_GROUND
+	if arena.enclosure_at(at):
+		return Refusal.BAD_GROUND
 	var low := INF
 	var high := -INF
 	for i in 8:

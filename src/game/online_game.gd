@@ -234,7 +234,7 @@ func _process(delta: float) -> void:
 		elif client.layout.arena.terrain:
 			var at := client.shown[player_id].position
 			var is_snow := client.climate.is_snow(client.layout, at)
-			_weather.show_sky(client.climate.sky_at(client.layout, at), is_snow, at, delta)
+			_weather.show_sky(client.climate.sky_over(client.layout, at), is_snow, at, delta, client.layout.arena.enclosure_at(at) != null)
 			_light_world(client.climate, _weather.sky, at, is_snow, delta)
 
 
