@@ -20,6 +20,8 @@
 | Kalan iş K.13 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.14, commit `05bffa7` |
 | Kalan iş K.14 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.15, commit `5989c52` |
 | Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `6b3bfce` |
+| Kalan iş K.8 | Bitti (24 Aralık 2026), sesler ve görünüm Arda'da | v0.17, commit `88a1bb9` |
+| S.1 Rahat oynanabilirlik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.18, commit `03685eb` |
 | Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
 
 ## Aşama 0
@@ -356,6 +358,16 @@ ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 - Kural, denge, paket ve kayıt biçimi değişmedi.
 
 **Denenmedi:** sesler kulakla dinlenmedi, yalnızca oyundan kaydedilip düzeyi ölçüldü; zayıf ekran kartında hız; iki insanla oyun.
+
+## S.1 Rahat oynanabilirlik (v0.18)
+
+- Ayarlar: dört ses yolu, ekran, gölge, çözünürlük, parlaklık, arayüz boyu, fare; her işe iki tuş. Esc menüsü (V-103).
+- Sol altta portre ve genel seviye, haritada lonca arkadaşları (B19, V-104).
+- İlk otuz dakika: zorunlu olmayan on iki adım, ilk ölümü anlatan kart, yeni gelene bedava rehber (B19, V-105).
+- Paket sürümü 36, kayıt sürümü 25. Ekranlar sanal ekranda görüldü, dünyada iki botla kötü hatta denendi, Windows paketinin içi
+  Linux'ta sunucu olarak açıldı.
+
+**Denenmedi:** akışın baştan sona insan eliyle oynanması ve gerçekten yarım saat sürmesi; ayarların gerçek Windows ekranında etkisi.
 
 ## Sonraki thread için
 
