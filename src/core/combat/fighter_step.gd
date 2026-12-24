@@ -9,6 +9,9 @@ const Press := CombatInput.Press
 const BUFFERED: Array[CombatInput.Press] = [Press.SKILL_5, Press.DODGE, Press.PARRY, Press.BLOCK, Press.SPECIAL,
 		Press.SKILL_1, Press.SKILL_2, Press.SKILL_3, Press.SKILL_4, Press.GRAPPLE, Press.THROW, Press.KICK, Press.HEAVY, Press.LIGHT, Press.SWAP, Press.JUMP]
 const DEFENCES := Press.DODGE | Press.PARRY | Press.BLOCK
+## Bir bedeni sürüklerken eller doludur: vurulmaz, atılınmaz, koşulmaz. Savunma açıktır.
+const BUSY_HANDS := Press.LIGHT | Press.HEAVY | Press.DODGE | Press.SPRINT | Press.JUMP | Press.SKILL_1 | Press.SKILL_2 \
+		| Press.SKILL_3 | Press.SKILL_4 | Press.SKILL_5 | Press.SWAP | Press.KICK | Press.GRAPPLE | Press.THROW
 
 const GROUND_SNAP := 0.12
 
@@ -21,6 +24,13 @@ static func step(s: FighterState, input: CombatInput, def: FighterDef, rules: Co
 		var aim := input.aim_yaw
 		input = CombatInput.new()
 		input.aim_yaw = aim
+	elif is_dragging(s):
+		var held := CombatInput.new()
+		held.move = input.move
+		held.aim_yaw = input.aim_yaw
+		held.buttons = input.buttons & ~BUSY_HANDS
+		input = held
+		s.mount = 0
 	_count_down(s, rules)
 	if s.mount != 0:
 		_ride(s, input)
@@ -60,7 +70,11 @@ static func dodge_cost(s: FighterState, def: FighterDef, rules: CombatRules) -> 
 static func pace(s: FighterState, rules: CombatRules) -> float:
 	var over := maxf(0.0, s.load - 1.0)
 	return maxf(rules.load_min_speed, 1.0 - rules.load_over_speed * over) * rules.drink_speed[clampi(s.drinking, 0, 2)] \
-			* (rules.gait_speed if s.gait != 0 else 1.0) * s.footing
+			* (rules.gait_speed if s.gait != 0 else 1.0) * s.footing * (rules.drag_speed if is_dragging(s) else 1.0)
+
+
+static func is_dragging(s: FighterState) -> bool:
+	return s.tow != 0 or s.haul != 0
 
 
 ## Kol yarası saldırıyı pahalılaştırır (B3 Stamina, B9 Sonraki etkiler).

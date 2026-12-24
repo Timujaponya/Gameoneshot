@@ -1,4 +1,18 @@
 {
+  "custody": {
+    "_kural": "B9 canlı yakalama, ceset taşıma ve inceleme (ÖNERİ, V-119). Süreler saniye; subdued_factor köklenmiş ya da sersemken düşeni bağlama süresini kısaltır",
+    "tie_s": 4.0,
+    "subdued_factor": 0.5,
+    "max_s": 180.0,
+    "drag_speed": 0.6,
+    "drag_distance": 1.2,
+    "lost_distance": 6.0,
+    "deliver_s": 2.0,
+    "carry_s": 1.0,
+    "inspect_s": 3.0,
+    "proof_s": 1800.0,
+    "proof_support": 0.2
+  },
   "board": {
     "_kural": "B11 Oyuncular arası görev panosu (ÖNERİ, V-63). fee: her ilanda ekonomiden silinen sabit ücret (B11 Para giderleri). life_s: ilanın ömrü; dolunca emanet ilan sahibine döner. closed_s: biten işin şikâyet için saklandığı süre. prey: av ilanında seçilebilen yaratıklar. guide_range: ilan sahibi yere varınca rehberi bu kadar yakındaysa ödeme olur (10.16)",
     "fee": 5,

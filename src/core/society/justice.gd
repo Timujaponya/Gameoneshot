@@ -289,6 +289,9 @@ func _report(world: GameWorld, id: int, town: String, number: int, crime: int, e
 	var has_proof := proof != null and proof.owner == player.account and proof.fighting.has(accused)
 	if has_proof:
 		support += _balance.num("law.proof_support")
+	# İncelenen bir ceset ölümün yaşandığını gösterir; faili değil (B14).
+	if crime == Crime.MURDER and world.custody.has_proof(player.account, world.combat.tick):
+		support += _balance.num("custody.proof_support")
 	var was_wanted := law.is_wanted(town, accused)
 	# Tazminat ancak kavgayı gösteren bir görüntüyle istenir; yoksa iftira para kazandırırdı.
 	var one := law.report(town, crime as Crime, accused, player.account, player.account if has_proof else "", support,
@@ -302,10 +305,19 @@ func _report(world: GameWorld, id: int, town: String, number: int, crime: int, e
 
 
 ## Yakalanan hemen yargılanır; tutuklanmak suçlu bulunmak değildir (12.7).
+func take_in(world: GameWorld, id: int, town: String, events: Array[CombatEvent]) -> void:
+	_jail(world, id, town, id, events)
+
+
 func _arrest(world: GameWorld, id: int, guard_id: int, events: Array[CombatEvent]) -> void:
+	_jail(world, id, guards.by_id(guard_id).town, guard_id, events)
+
+
+## Masaya bağlı getirilen aranan da aynı yargıdan geçer (B9 canlı yakalama).
+func _jail(world: GameWorld, id: int, town: String, guard_id: int, events: Array[CombatEvent]) -> void:
 	var player := world.players[id]
-	var town := guards.by_id(guard_id).town
 	if world.combat.fighters[id].is_down():
+		world.custody.release(world, id)
 		events.append(world.combat.revive(id, guard_id))
 	_surrendered.erase(id)
 	for pair: Vector2i in _fights.keys():
@@ -390,7 +402,8 @@ func _mark(world: GameWorld, id: int) -> void:
 	var is_wanted_here := town != "" and not is_held and law.is_wanted(town, world.players[id].account)
 	if not is_wanted_here:
 		_surrendered.erase(id)
-	s.mark = (Mark.WANTED if is_wanted_here else 0) | (Mark.SURRENDERED if _surrendered.has(id) else 0) | (Mark.HELD if is_held else 0)
+	s.mark = (Mark.WANTED if is_wanted_here else 0) | (Mark.SURRENDERED if _surrendered.has(id) else 0) | (Mark.HELD if is_held else 0) \
+			| (s.mark & Mark.BOUND)
 
 
 func _nearest_town(world: GameWorld, at: Vector3) -> String:

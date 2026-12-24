@@ -66,6 +66,8 @@ enum Note {
 	SPELL_SET, SPELL_LEVEL,
 	## Ölünce cesette kalan her eşya için bir tane; amount: adet.
 	LOST_ITEM,
+	CAPTIVE_TAKEN, CAPTIVE_YOU, CAPTIVE_FREED, CAPTIVE_DELIVERED, CAPTIVE_UNWANTED,
+	BODY_WHOSE, BODY_AGE, BODY_BLED, BODY_FINISHED, BODY_GAVE_UP, BODY_HEAD, BODY_TORSO, BODY_ARMS, BODY_LEGS, BODY_UNKNOWN,
 }
 
 ## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.

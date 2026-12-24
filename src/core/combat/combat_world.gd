@@ -230,7 +230,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	if tick % Effects.HURT_EVERY == 0:
 		_suffer(targets, events)
 	for s in targets:
-		if s.is_down() and s.blood_ticks > 0:
+		# Bağlanan esirin kanaması durdurulmuştur (B9 canlı yakalama).
+		if s.is_down() and s.blood_ticks > 0 and s.mark & FighterState.Mark.BOUND == 0:
 			s.blood_ticks -= 1
 			if s.blood_ticks == 0:
 				events.append(kill(s.id, -1))
@@ -841,10 +842,14 @@ func _lose_health(s: FighterState, amount: float, source: int, events: Array[Com
 		return
 	s.health = maxf(0.0, s.health - amount)
 	if s.health <= 0.0:
+		# Kökleyen ya da sersemleten etkiyle düşen kolay bağlanır (B9 özel etkisizleştirme).
+		var is_subdued := s.effects[Effects.Status.ROOT] > 0 or s.effects[Effects.Status.STUN] > 0
 		s.start(Action.DOWN, 0)
 		s.effects = Effects.none()
 		s.focusing = false
-		events.append(CombatEvent.create(CombatEvent.Type.DOWNED, source, s.position, s.id))
+		var downed := CombatEvent.create(CombatEvent.Type.DOWNED, source, s.position, s.id)
+		downed.power = 1.0 if is_subdued else 0.0
+		events.append(downed)
 		s.blood_ticks = defs[s.id].bleed_ticks if defs[s.id].bleeds else 0
 		if s.blood_ticks == 0:
 			events.append(kill(s.id, source))

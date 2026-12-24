@@ -5,7 +5,7 @@ extends RefCounted
 
 const SADDLE := 0.75
 
-enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4 }
+enum Mark { WANTED = 1, SURRENDERED = 2, HELD = 4, BOUND = 8 }
 enum Action { FREE, ATTACK, DODGE, BLOCK, PARRY, STAGGER, DOWN, CAST, DRAW, LOOSE, SWAP, GRAB, HOLD, HELD, THROW, RELOAD, CLIMB }
 
 const FIELDS: Array[StringName] = [
@@ -18,7 +18,7 @@ const FIELDS: Array[StringName] = [
 	&"load", &"drinking", &"line", &"chill",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
-	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing", &"mount",
+	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing", &"mount", &"tow", &"haul",
 ]
 
 var id := 0
@@ -121,6 +121,9 @@ var loaded := 0
 var spare_loaded := 0
 ## İzini nasıl bıraktığı, Tracks.Gait (10.8): silerek ya da ters basarak yavaş yürür, koşamaz.
 var gait := 0
+## Sürüklediği bağlı esir (FighterState.id) ve ceset (WorldObject.id); 0 yok (B9).
+var tow := 0
+var haul := 0
 
 
 func to_array() -> Array:
@@ -203,6 +206,8 @@ func copy() -> FighterState:
 	other.gait = gait
 	other.footing = footing
 	other.mount = mount
+	other.tow = tow
+	other.haul = haul
 	return other
 
 
