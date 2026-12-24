@@ -55,7 +55,7 @@ var _next_try_s := 0.0
 var _was_down := false
 var _first_steps: FirstSteps
 var _seen_steps := -1
-## Bu ölümde cesette kalanlar, nerede kaldığı ve oyuncunun ilk ölümü olup olmadığı.
+## Bu ölümde cesette kalanlar ve nerede kaldığı; ilk ölümün kartı daha açılmadıysa _is_first_fall.
 var _lost: PackedStringArray = []
 var _fell_at := Vector3.ZERO
 var _is_first_fall := false
@@ -179,9 +179,7 @@ func _physics_process(delta: float) -> void:
 		_camera.snap_to(me.position, me.yaw)
 	if _was_down and not me.is_down():
 		_explain_fall(me)
-	elif not me.is_down():
-		_is_first_fall = client.steps & 1 << FirstSteps.Step.FALL == 0
-	else:
+	elif me.is_down():
 		_fell_at = me.position
 	_last_at = me.position
 	_was_down = me.is_down()
@@ -788,6 +786,8 @@ func _show_first_steps(me: FighterState) -> void:
 				_hud.add_news("Tamam: " + FirstStepsPanel.TEXTS[step][0])
 		if client.steps == FirstSteps.ALL:
 			_hud.add_news("İlk adımlar bitti. Bundan sonrası senin.")
+	if _seen_steps >= 0 and client.steps & ~_seen_steps & 1 << FirstSteps.Step.FALL:
+		_is_first_fall = true
 	_seen_steps = client.steps
 	var step := FirstSteps.current(client.steps) if is_wanted and not me.is_down() else FirstSteps.NONE
 	var goal: Variant = _first_steps.target(step, me.position) if not client.layout.arena.is_in_room(me.position) else null
@@ -810,8 +810,9 @@ func _way_to(me: FighterState, goal: Vector3) -> String:
 
 ## Ölenin cesedinde ne kaldığı: ilk ölümde kartla, sonrakilerde tek satırla.
 func _explain_fall(me: FighterState) -> void:
-	var has_died := me.position.distance_to(_fell_at) > JUMP or not _lost.is_empty()
-	if has_died and _is_first_fall and Settings.current.is_guided and _first_steps.is_on and not _options.is_bot:
+	# Yardımla kalkan ölmemiştir; ölenin üstünden en az bir parça düşer.
+	if not _lost.is_empty() and _is_first_fall and Settings.current.is_guided and _first_steps.is_on and not _options.is_bot:
+		_is_first_fall = false
 		_toggle_panels(false)
 		_hud.fall.open(_lost, client.risk.at(_fell_at), _way_to(me, _fell_at))
 		_show_panels()
