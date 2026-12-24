@@ -53,6 +53,12 @@ var _is_code_tried := false
 var _retries := 0
 var _next_try_s := 0.0
 var _was_down := false
+var _first_steps: FirstSteps
+var _seen_steps := -1
+## Bu ölümde cesette kalanlar ve nerede kaldığı; ilk ölümün kartı daha açılmadıysa _is_first_fall.
+var _lost: PackedStringArray = []
+var _fell_at := Vector3.ZERO
+var _is_first_fall := false
 ## Sınıfı olmayan oyuncuya panel bir kez kendiliğinden açılır.
 var _is_path_offered := false
 var _last_at := Vector3.ZERO
@@ -121,6 +127,7 @@ func _ready() -> void:
 	_hud.bag.map_opened.connect(func(index: int) -> void:
 		_toggle_map(true)
 		_hud.map.open_sheet(index))
+	_hud.fall.closed.connect(_toggle_panels.bind(false))
 	_hud.set_texts(HELP, "Rakip", "Rakibin")
 	if _options.is_host:
 		var host := ServerHost.new()
@@ -170,6 +177,10 @@ func _physics_process(delta: float) -> void:
 	_play_footsteps(me)
 	if (_was_down and not me.is_down()) or me.position.distance_to(_last_at) > JUMP:
 		_camera.snap_to(me.position, me.yaw)
+	if _was_down and not me.is_down():
+		_explain_fall(me)
+	elif me.is_down():
+		_fell_at = me.position
 	_last_at = me.position
 	_was_down = me.is_down()
 	_offer_path(me)
@@ -218,6 +229,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		pass
 	elif not _hud.has_open_panel() or event is InputEventKey:
 		super(event)
+		if event.is_action_pressed(&"toggle_camera") and client and client.shown.has(player_id) \
+				and client.steps & 1 << FirstSteps.Step.CAMERA == 0:
+			client.request(GameWorld.Op.SAW_CAMERA)
 
 
 ## İnşa kipinin tuşları (B15); kip kapalıyken yalnızca açanı dinler.
@@ -335,6 +349,7 @@ func _is_friend(id: int) -> bool:
 func _toggle_panels(is_open: bool) -> void:
 	_hud.path.visible = false
 	_hud.map.visible = false
+	_hud.fall.visible = false
 	_hud.bag.visible = is_open
 	if not is_open:
 		_hud.stall.is_portable = false
@@ -500,6 +515,10 @@ func _connect() -> void:
 		if message.note == WorldPlayer.Note.WORK_STANDS:
 			_region.show_works()
 			return
+		if message.note == WorldPlayer.Note.LOST_ITEM:
+			var lost := ItemCatalog.shared(Balance).by_id(message.item).name
+			_lost.append(lost if message.amount < 2 else "%s x%d" % [lost, message.amount])
+			return
 		_hud.add_news(News.text_of(message, client.layout))
 		if message.note == WorldPlayer.Note.EVIDENCE_KEPT:
 			_save_picture(message.amount))
@@ -526,6 +545,8 @@ func _on_joined() -> void:
 			_explorer = ExplorerBot.new(Balance, _bot_route())
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_hud.set_up_map(client, _region)
+	_first_steps = FirstSteps.new(Balance, client.layout)
+	_seen_steps = -1
 	_buildings.clear()
 	var camps := Campsites.new(Balance)
 	camps.all = client.tents
@@ -729,6 +750,7 @@ func _is_name_seen(s: FighterState) -> bool:
 
 
 func _show_status() -> void:
+	_show_first_steps(client.shown[player_id])
 	var party := ""
 	if client.party != 0:
 		party = "\nGrup, dost ateşi %%%d" % roundi(client.risk.friendly_fire_at(client.shown[player_id].position) * 100.0)
@@ -753,6 +775,50 @@ func _show_status() -> void:
 		_hud.announce_zone(zone)
 	_zone = zone
 	_hud.show_prompt(_prompt(me))
+
+
+## İlk otuz dakikanın sıradaki işi ve biten işin haberi (B19).
+func _show_first_steps(me: FighterState) -> void:
+	var is_wanted := Settings.current.is_guided and _first_steps.is_on
+	if is_wanted and _seen_steps >= 0 and _seen_steps != client.steps:
+		for step in FirstSteps.Step.size():
+			if client.steps & ~_seen_steps & 1 << step:
+				_hud.add_news("Tamam: " + FirstStepsPanel.TEXTS[step][0])
+		if client.steps == FirstSteps.ALL:
+			_hud.add_news("İlk adımlar bitti. Bundan sonrası senin.")
+	if _seen_steps >= 0 and client.steps & ~_seen_steps & 1 << FirstSteps.Step.FALL:
+		_is_first_fall = true
+	_seen_steps = client.steps
+	var step := FirstSteps.current(client.steps) if is_wanted and not me.is_down() else FirstSteps.NONE
+	var goal: Variant = _first_steps.target(step, me.position) if not client.layout.arena.is_in_room(me.position) else null
+	_hud.show_first_step(step, "" if goal == null else _way_to(me, goal))
+
+
+## Kaba yön ve uzaklık; yönünü kaybeden bilmez (10.3).
+func _way_to(me: FighterState, goal: Vector3) -> String:
+	var error := _hud.map.map.error_at(me)
+	if error == Navigation.LOST:
+		return "yönünü kaybettin"
+	var from := Navigation.rough(me.position, error)
+	var to := Vector2(goal.x, goal.z)
+	var away := from.distance_to(to)
+	if away < 10.0:
+		return "hemen yakında"
+	var step := 25.0 if error > 0.0 else 5.0
+	return "%s yönünde, aşağı yukarı %d m" % [Navigation.heading(from, to), maxi(int(step), roundi(away / step) * int(step))]
+
+
+## Ölenin cesedinde ne kaldığı: ilk ölümde kartla, sonrakilerde tek satırla.
+func _explain_fall(me: FighterState) -> void:
+	# Yardımla kalkan ölmemiştir; ölenin üstünden en az bir parça düşer.
+	if not _lost.is_empty() and _is_first_fall and Settings.current.is_guided and _first_steps.is_on and not _options.is_bot:
+		_is_first_fall = false
+		_toggle_panels(false)
+		_hud.fall.open(_lost, client.risk.at(_fell_at), _way_to(me, _fell_at))
+		_show_panels()
+	elif not _lost.is_empty():
+		_hud.add_news("Cesedinde kaldı: " + ", ".join(_lost))
+	_lost.clear()
 
 
 ## Üyenin yeri ya da ondan son haber (10.17).

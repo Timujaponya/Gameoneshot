@@ -271,6 +271,7 @@ const TEXTS: Dictionary[int, String] = {
 	Note.PARTY_FULL: "Grup dolu",
 	Note.PARTY_OTHER: "Önce eski gruptan ayrılmak gerek",
 	Note.PARTY_BUSY: "Dövüşürken grup değişmez",
+	Note.LOST_ITEM: "Cesedinde kaldı: {item}",
 	Note.GUIDE_HIRED: "Rehber yola çıkıyor: {place}. Varınca {amount} para daha ödeyeceksin",
 	Note.GUIDE_ARRIVED: "Rehber: \"{place} işte orada, {way}.\" {paid} para ödedin",
 	Note.GUIDE_UNSURE: "Rehber: \"{place} buralarda olmalıydı.\" Kalanını istemeden döndü",
@@ -342,6 +343,8 @@ static func _imbued(all: Array[Imbuement], number: int) -> String:
 
 
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
+	if message.note == Note.GUIDE_HIRED and message.amount == 0:
+		return "Rehber: \"Yeni gelmişsin, bu seferki benden. %s, gel peşimden.\"" % layout.places[message.place].name
 	var def := ItemCatalog.shared(Balance).by_id(message.item)
 	var book := AbilityBook.shared(Balance)
 	var path := book.path_of(message.amount)

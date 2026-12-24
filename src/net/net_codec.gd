@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 35
+const VERSION := 36
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -446,6 +446,7 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 	var out := _start(Kind.GROWTH)
 	out.put_float(player.growth.general)
 	out.put_float(player.growth.companion)
+	out.put_u16(player.steps)
 	for i in player.growth.xp.size():
 		out.put_float(player.growth.xp[i])
 		out.put_u16(player.growth.surpass[i])
@@ -457,11 +458,13 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 	return out.data_array
 
 
-static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
+## [Growth, FirstSteps bitleri]; bozuksa boş.
+static func read_growth(data: PackedByteArray, book: SkillBook) -> Array:
 	var reader := _reader(data)
 	var message := Growth.new(book)
 	message.general = reader.real()
 	message.companion = reader.real()
+	var steps := reader.u16()
 	for i in message.xp.size():
 		message.xp[i] = reader.real()
 		message.surpass[i] = reader.u16()
@@ -472,7 +475,7 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
 		one.mastery = reader.u8()
 		one.weapon = reader.u8()
 		one.spare = reader.u8()
-	return message if reader.is_done() else null
+	return [message, steps] if reader.is_done() else []
 
 
 static func action(message: NetMessages.Action) -> PackedByteArray:

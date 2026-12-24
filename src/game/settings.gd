@@ -19,6 +19,7 @@ const FIELDS: Dictionary[StringName, Array] = {
 	&"sharpness": ["goruntu", 0.5, 1.0], &"shadows": ["goruntu", 0, 3], &"smoothing": ["goruntu", 0, 2],
 	&"brightness": ["goruntu", 0.8, 1.4], &"ui_scale": ["goruntu", 0.8, 1.25],
 	&"mouse_speed": ["oynanis", 0.2, 3.0], &"is_look_flipped": ["oynanis"], &"shake": ["oynanis", 0.0, 1.0],
+	&"is_guided": ["oynanis"],
 }
 const BUSES: Dictionary[StringName, StringName] = {
 	&"master": &"Master", &"effects": &"Effects", &"voices": &"Voices", &"ambience": &"Ambience",
@@ -48,6 +49,8 @@ var ui_scale := 1.0
 var mouse_speed := 1.0
 var is_look_flipped := false
 var shake := 1.0
+## Yeni oyuncuya sıradaki işi gösterir (B19 İlk otuz dakika).
+var is_guided := true
 
 
 ## Dosyayı okur; bozuk ya da sınır dışı değerin yerine varsayılan geçer.

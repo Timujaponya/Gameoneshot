@@ -26,4 +26,4 @@ func _init(view: Dictionary, layout: RegionLayout, money: int, ask: Callable) ->
 		var id := int(row.id)
 		UiKit.row_label(line, "%s\n    %s, %s" % [layout.places[id].name, Hud.RISKS[int(row.zone)].get_slice(" —", 0),
 				"yolu iyi biliyor" if row.known else "yalnızca duymuş, yanılabilir"], UiKit.TEXT if row.known else UiKit.DIM)
-		UiKit.button(line, "Tut: %d" % int(row.price), func() -> void: ask.call(Op.HIRE_GUIDE, 0, id, ""), money >= int(row.price))
+		UiKit.button(line, "Tut: %d" % int(row.price) if row.price > 0 else "Tut: bedava", func() -> void: ask.call(Op.HIRE_GUIDE, 0, id, ""), money >= int(row.price))

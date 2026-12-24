@@ -259,7 +259,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player), "plots": Garden.to_data(player.plots, tick),
-		"dead": player.is_dead_away, "xp": player.chart.xp,
+		"dead": player.is_dead_away, "steps": player.steps, "xp": player.chart.xp,
 		"growth": _write_growth(player.growth, world),
 		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
 	}
@@ -313,6 +313,8 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	if data.has("motto"):
 		player.motto = data.motto[0]
 		player.motto_state = int(data.motto[1]) as WorldPlayer.Motto
+	# Sürüm 24 ve öncesinin oyuncusu yeni değildir.
+	player.steps = int(data.get("steps", FirstSteps.ALL))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)
