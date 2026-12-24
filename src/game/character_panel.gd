@@ -44,6 +44,7 @@ func _ready() -> void:
 	_state.health = _def.health
 	_state.grounded = true
 	_state.gear = _def.gear.duplicate()
+	_voice.bus = SoundBank.VOICE
 	add_child(_voice)
 	_build_stage()
 	_build_form()
@@ -161,7 +162,7 @@ func _build_form() -> void:
 	_enter.custom_minimum_size.y = 40
 	_be_unsure()
 	column.add_child(HSeparator.new())
-	UiKit.row_label(column, "Bu dünyada zaten karakterin var mı? Hesap kodunu ya da adını ve parolanı yaz (ikisi de oyunda K ekranında, Hesabım altında).", UiKit.DIM)
+	UiKit.row_label(column, "Bu dünyada zaten karakterin var mı? Hesap kodunu ya da adını ve parolanı yaz (ikisi de oyunda [toggle_path] ekranında, Hesabım altında).", UiKit.DIM)
 	line = UiKit.row(column)
 	var code := LineEdit.new()
 	code.placeholder_text = "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"

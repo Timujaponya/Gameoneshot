@@ -122,7 +122,7 @@ func play_step(at: Vector3) -> void:
 
 
 func play_voice(voice: int, at: Vector3) -> void:
-	_play_stream(SoundBank.voice(voice), at)
+	_play_stream(SoundBank.voice(voice), at, SoundBank.VOICE)
 
 
 func _impact(event: CombatEvent, kind: String) -> void:
@@ -144,10 +144,11 @@ func _play(sound: StringName, at: Vector3) -> void:
 	_play_stream(SoundBank.pick(sound), at)
 
 
-func _play_stream(stream: AudioStreamWAV, at: Vector3) -> void:
+func _play_stream(stream: AudioStreamWAV, at: Vector3, bus: StringName = SoundBank.EFFECTS) -> void:
 	var player := _players[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
 	player.stream = stream
+	player.bus = bus
 	player.pitch_scale = randf_range(1.0 - DETUNE, 1.0 + DETUNE)
 	player.global_position = at
 	player.play()

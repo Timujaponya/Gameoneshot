@@ -14,7 +14,7 @@ func before_each() -> void:
 
 
 func _close() -> void:
-	for action in PlayerControls.KEYS.keys() + PlayerControls.MOUSE.keys():
+	for action in Keybinds.actions():
 		Input.action_release(action)
 	game.queue_free()
 	await tree.process_frame

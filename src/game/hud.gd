@@ -3,23 +3,23 @@ extends CanvasLayer
 ## Sol altta can ve stamina (B19). Hedef çubuğu yoktur; kuklanın durumu dünyadan okunur.
 ## Üst köşelerdeki yazılar yalnızca antrenman alanı içindir.
 
-const HELP := """WASD  yürü        Shift  koş
-Fare  bakış yönü
-Sol tık  hafif saldırı (3'lü zincir)
-R / orta tık  ağır saldırı
-Sağ tık (basılı)  block
-Q  parry        Space  kaçış
-Ctrl  tekme (block'tayken itme)
-N  kap; tutarken sol tık vur, R fırlat, Q silahını düşür
-7  elindeki silahı fırlat
-F  zıpla        V  kamera değiştir
-Tekerlek  yakınlaştır
-1-4  yetenek, X  silkin        Z (basılı)  odaklan
-Tab  silah değiştir
-C  sınıf   M  mastery   F5  silah
-F1-F4  kukla kipi        T  sıfırla
-Esc  fareyi bırak, bir daha Esc menü
-H  yardımı gizle"""
+const HELP := """[walk]  yürü        [sprint]  koş
+Fare  bakış yönü        [toggle_camera]  kamera değiştir
+[attack_light]  hafif saldırı (3'lü zincir)
+[attack_heavy]  ağır saldırı        [block] (basılı)  block
+[parry]  parry        [dodge]  kaçış
+[kick]  tekme (block'tayken itme)
+[grapple]  kap; tutarken [attack_light] vur, [attack_heavy] fırlat, [parry] silahını düşür
+[throw_weapon]  elindeki silahı fırlat, [swap_weapon]  silah değiştir
+[jump]  zıpla        [focus] (basılı)  odaklan
+[skill_1] [skill_2] [skill_3] [skill_4]  yetenek, [skill_5]  silkin
+
+[next_class]  sınıf   [next_mastery]  mastery   [next_weapon]  silah
+[dummy_fight] [dummy_still] [dummy_guard] [dummy_swing]  kukla kipi
+[reset_training]  sıfırla
+
+[zoom_in], [zoom_out]  yakınlaştır
+[toggle_help]  bu listeyi aç, kapa        [release_mouse]  menü"""
 const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
 const RISKS: Array[String] = ["Yeşil Bölge — Düşük Risk", "Sarı Bölge — Orta Risk", "Kırmızı Bölge — Yüksek Risk",
 		"Siyah Bölge — En Yüksek Risk"]
@@ -34,7 +34,8 @@ var _essence := _Bar.new(Color(0.42, 0.34, 0.66))
 var _skills := SkillBar.new()
 var _status := Label.new()
 var _help := Label.new()
-var _is_help_wanted := true
+var _help_text := HELP
+var _is_help_wanted := false
 var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
@@ -50,6 +51,7 @@ var stall := StallPanel.new()
 var trade := TradePanel.new()
 var map := MapPanel.new()
 var path := PathPanel.new()
+var menu := GameMenu.new()
 var mini_map := MapView.new(false)
 var _has_map := false
 var _purse := Label.new()
@@ -106,7 +108,8 @@ func _ready() -> void:
 	_skills.position = Vector2(_skills.position.x - _skills.size.x * 0.5, _skills.position.y - _skills.size.y - 18.0)
 	_place(_status, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -104), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_help, Control.PRESET_TOP_LEFT, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
-	_help.text = HELP
+	_help.add_theme_stylebox_override("normal", UiKit.panel_style())
+	_help.add_theme_font_size_override("font_size", 13)
 	_place(_training, Control.PRESET_TOP_RIGHT, Vector2(-340, 16), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_last, Control.PRESET_TOP_RIGHT, Vector2(-340, 42), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_center, Control.PRESET_CENTER, Vector2(-160, -130), HORIZONTAL_ALIGNMENT_CENTER)
@@ -123,7 +126,7 @@ func _ready() -> void:
 	_channel.size = Vector2(280, 10)
 	_channel.visible = false
 	add_child(_channel)
-	_place(_purse, Control.PRESET_BOTTOM_RIGHT, Vector2(-344, -46), HORIZONTAL_ALIGNMENT_RIGHT)
+	_place(_purse, Control.PRESET_BOTTOM_RIGHT, Vector2(-344, -56), HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(_news, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -150), HORIZONTAL_ALIGNMENT_CENTER)
 	_news.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for panel: Control in [bag, stall, trade]:
@@ -150,10 +153,17 @@ func _ready() -> void:
 	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	for panel: Control in [stall, trade]:
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 24)
+	add_child(menu)
+	refresh_help()
 
 
 ## Açık panel varken fare onundur.
 func has_open_panel() -> bool:
+	return menu.visible or has_world_panel()
+
+
+## Menü dışındaki, oyunun kendi panelleri.
+func has_world_panel() -> bool:
 	return bag.visible or stall.visible or trade.visible or path.visible or map.visible
 
 
@@ -184,7 +194,7 @@ func refresh_map(client: MatchClient) -> void:
 
 
 func show_purse(money: int) -> void:
-	_purse.text = "I: çanta     K: yolun     M: harita     Para: %d" % money
+	_purse.text = "Para: %d\n%s" % [money, Keybinds.fill("[toggle_bag]: çanta   [toggle_path]: yolun   [toggle_map]: harita   [toggle_help]: tuşlar")]
 
 
 ## Alt ortada birkaç saniye duran kısa haber; en çok dördü birden görünür.
@@ -296,7 +306,7 @@ func show_region(place: String, zone: int, weather: String = "") -> void:
 
 
 func show_prompt(text: String) -> void:
-	_prompt.text = text
+	_prompt.text = Keybinds.fill(text)
 
 
 ## Ekran ortasında birkaç saniye duran kısa haber.
@@ -307,7 +317,8 @@ func _announce(text: String) -> void:
 
 ## Antrenman dışındaki sahne kendi yardım metnini ve rakibin adını verir.
 func set_texts(help: String, foe: String, foe_genitive: String) -> void:
-	_help.text = help
+	_help_text = help
+	refresh_help()
 	_foe = foe
 	_foe_genitive = foe_genitive
 
@@ -319,16 +330,21 @@ func show_notice(text: String) -> void:
 
 
 func show_mode(text: String) -> void:
-	_training.text = text
+	_training.text = Keybinds.fill(text)
 
 
 func toggle_help() -> void:
-	_is_help_wanted = not _is_help_wanted
+	show_help(not _is_help_wanted)
+
+
+func show_help(is_wanted: bool) -> void:
+	_is_help_wanted = is_wanted
 	refresh_help()
 
 
 ## Açık panel yardım yazısının ve küçük haritanın üstüne biner; o sırada ikisi gizlenir.
 func refresh_help() -> void:
+	_help.text = Keybinds.fill(_help_text)
 	_help.visible = _is_help_wanted and not has_open_panel()
 	mini_map.visible = _has_map and not has_open_panel()
 
@@ -359,7 +375,7 @@ func show_event(event: CombatEvent, player_id: int) -> void:
 		CombatEvent.Type.PARRIED:
 			_last.text = "Parry! %s sendeledi" % _foe if mine else _foe + " parry etti"
 		CombatEvent.Type.GRABBED:
-			_last.text = "Yakaladın" if mine else "Yakalandın! Space  çırpın"
+			_last.text = "Yakaladın" if mine else Keybinds.fill("Yakalandın! [dodge]  çırpın")
 		CombatEvent.Type.DISARMED:
 			_last.text = _foe + " silahını düşürdü" if mine else "Silahın elinden düştü"
 		CombatEvent.Type.GUARD_BROKEN:

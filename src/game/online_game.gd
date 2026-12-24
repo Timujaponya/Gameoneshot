@@ -12,37 +12,33 @@ const ROUTE_REACH := 12.0
 const MAX_FIRST_TRIES := 2
 ## Hesap başka yerde oyundaysa kaç kez beklenir: az önce kapanan pencere olabilir.
 const MAX_WAITS := 2
-const HELP := """WASD  yürü        Shift  koş
-Fare  bakış yönü
-Sol tık  hafif saldırı (3'lü zincir)
-R / orta tık  ağır saldırı
-Sağ tık (basılı)  block
-Q  parry        Space  kaçış
-Ctrl  tekme (block'tayken itme)
-N  kap; tutarken sol tık vur, R fırlat, Q silahını düşür
-Arbalet: sol tık önce kurar, sonra nişan alır
-7  elindeki silahı fırlat, Tab  sakla / değiştir
-Tutulunca Space  çırpın, hemen N  tersine çevir
-F  zıpla; basılı tut: kayaya, halata tırman (W çık, S in)
-V  kamera değiştir        8  izini gizle (iz takımıyla)
-9  yanındakini gruba çağır / çağrısını kabul et        0  işaret taşı koy
-1'in solundaki tuş  bineğe bin, in, çağır
-E  al, aç; basılı: topla, yardım et
-G (basılı)  yerdekini bitir / vazgeç / yangını söndür
-I  çanta        C  elde üretim
-M  harita, defter, rota       T  takas
-B (basılı)  Inner Domain ritüeli
-Y  yanındakini alanına davet et
-1-4  yetenek, X  silkin, 5, 6  iksir
-Z (basılı)  odaklan        Tab  silah değiştir
-K  sınıfın ve becerilerin
-J  kanıt görüntüsü al
-U  aranıyorsan teslim ol
-O  inşa kipi (loncan varsa)
-P  kuşatma aracını sök
-Tekerlek  yakınlaştır
-Esc  fareyi bırak, bir daha Esc menü
-H  yardımı gizle"""
+const HELP := """[walk]  yürü        [sprint]  koş
+Fare  bakış yönü        [toggle_camera]  kamera değiştir
+[attack_light]  hafif saldırı (3'lü zincir)
+[attack_heavy]  ağır saldırı        [block] (basılı)  block
+[parry]  parry        [dodge]  kaçış
+[skill_1] [skill_2] [skill_3] [skill_4]  yetenek, [skill_5]  silkin
+[quick_heal], [quick_stamina]  iksir        [focus] (basılı)  odaklan
+[kick]  tekme (block'tayken itme)
+[grapple]  kap; tutarken [attack_light] vur, [attack_heavy] fırlat, [parry] silahını düşür
+Tutulunca [dodge]  çırpın, hemen [grapple]  tersine çevir
+[throw_weapon]  elindeki silahı fırlat, [swap_weapon]  sakla / değiştir
+Arbalet: [attack_light] önce kurar, sonra nişan alır
+[jump]  zıpla; basılı tut: kayaya, halata tırman
+
+[interact]  al, aç, konuş; basılı: topla, yardım et
+[finish] (basılı)  yerdekini bitir / vazgeç / yangını söndür
+[toggle_bag]  çanta        [craft]  elde üretim
+[toggle_map]  harita, defter, rota        [toggle_path]  sınıfın ve becerilerin
+[ritual] (basılı)  Inner Domain ritüeli
+[trade]  takas        [invite]  yanındakini alanına davet et
+[party]  gruba çağır / çağrıyı kabul et        [sign]  işaret taşı
+[ride]  bineğe bin, in, çağır        [gait]  izini gizle (iz takımıyla)
+[evidence]  kanıt görüntüsü        [surrender]  aranıyorsan teslim ol
+[toggle_build]  inşa kipi (loncan varsa)        [dismantle]  sök
+
+[zoom_in], [zoom_out]  yakınlaştır
+[toggle_help]  bu listeyi aç, kapa        [release_mouse]  menü"""
 const CLOAK := Color(0.42, 0.2, 0.13)
 
 var client: MatchClient
@@ -90,6 +86,7 @@ var _counts: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
+	super()
 	add_child(_objects)
 	add_child(_telegraphs)
 	add_child(_veins)
@@ -206,6 +203,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"release_mouse"):
 			get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE)
 		return
+	if _hud.menu.visible:
+		super(event)
+		return
 	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and event.is_action_pressed(&"toggle_map"):
@@ -303,6 +303,16 @@ func _ask_by_key(event: InputEvent) -> bool:
 	else:
 		return false
 	return true
+
+
+## Savaşta güvenli çıkış yoktur (B9 Bağlantı kopması).
+func _leave_warning() -> String:
+	if client == null or not client.shown.has(player_id):
+		return ""
+	var me := client.shown[player_id]
+	if me.is_down():
+		return "Yerdesin. Şimdi çıkarsan ölmüş sayılırsın."
+	return "Dövüştesin. Çıksan da karakterin bir süre dünyada kalır ve vurulabilir." if me.in_combat() else ""
 
 
 func _toggle_path(is_open: bool) -> void:
@@ -728,7 +738,7 @@ func _show_status() -> void:
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0), party])
 	var me := client.shown[player_id]
-	if me.is_down() and _hud.has_open_panel():
+	if me.is_down() and _hud.has_world_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.
 		_toggle_panels(false)
 	if client.layout.arena.is_haven(me.position):
@@ -801,8 +811,8 @@ func _prompt(me: FighterState) -> String:
 		return "Öldün. Kaybettiklerin cesedinde.\nUyanacağın yer: %s" % client.layout.bind_points[client.belongings.bound].name
 	if me.is_down():
 		var has_bandage := client.belongings.bag.any(func(item: Item) -> bool: return item.def.heals_wound > 0.0)
-		var hope := "E (basılı): toparlan" if not is_heavy else ("E (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
-		return "Yere düştün. Kan kaybı: %d sn\n%s     G (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
+		var hope := "[interact] (basılı): toparlan" if not is_heavy else ("[interact] (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
+		return "Yere düştün. Kan kaybı: %d sn\n%s     [finish] (basılı): vazgeç" % [ceili(me.blood_ticks * CombatRules.DT), hope]
 	if _build.is_on:
 		return _build.text(client.buildings, client.belongings)
 	var engine := _manned()
@@ -812,67 +822,67 @@ func _prompt(me: FighterState) -> String:
 	# Yardım ve ganimet dışında, yanan bir şeyin dibinde ilk iş söndürmektir.
 	if not job.kind in [Interaction.Kind.HELP, Interaction.Kind.LOOT] \
 			and not Fires.burning_ahead(me, client.buildings, client.engines, _reach).is_empty():
-		return "G (basılı): yangını söndür"
-	var mending := "     G (basılı): onar" if _can_mend(me) else ""
+		return "[finish] (basılı): yangını söndür"
+	var mending := "     [finish] (basılı): onar" if _can_mend(me) else ""
 	match job.kind:
 		Interaction.Kind.MAN:
 			engine = client.engines.all[job.target]
-			return "E: %s başına geç%s     P: sök%s" % [_genitive(engine), " (mürettebattan devral)" if engine.crew != 0 else "", "     G (basılı): onar" if engine.band() > 0 or engine.is_sabotaged else ""]
+			return "[interact]: %s başına geç%s     [dismantle]: sök%s" % [_genitive(engine), " (mürettebattan devral)" if engine.crew != 0 else "", "     [finish] (basılı): onar" if engine.band() > 0 or engine.is_sabotaged else ""]
 		Interaction.Kind.SEIZE:
 			engine = client.engines.all[job.target]
 			if engine.ward > 0.0:
-				return "E (basılı): %s koruyan mührü kır" % _accusative(engine)
-			return "E (basılı): %s ele geçir%s" % [_accusative(engine), "" if engine.is_sabotaged else "     G (basılı): boz"]
+				return "[interact] (basılı): %s koruyan mührü kır" % _accusative(engine)
+			return "[interact] (basılı): %s ele geçir%s" % [_accusative(engine), "" if engine.is_sabotaged else "     [finish] (basılı): boz"]
 		Interaction.Kind.STRUCTURE:
 			if _hud.has_open_panel():
 				return ""
-			return "E: %s%s" % ["kapıyı aç ya da kapa" if job.target == Piece.Kind.GATE else Piece.NAMES[job.target].to_lower(), mending]
+			return "[interact]: %s%s" % ["kapıyı aç ya da kapa" if job.target == Piece.Kind.GATE else Piece.NAMES[job.target].to_lower(), mending]
 		Interaction.Kind.BREAK:
-			return "E (basılı): kilidi kır, %s     Sahibi haber alır" % Piece.NAMES[job.target].to_lower()
+			return "[interact] (basılı): kilidi kır, %s     Sahibi haber alır" % Piece.NAMES[job.target].to_lower()
 		Interaction.Kind.CLEAR:
-			return "E (basılı): enkazı temizle" + mending
+			return "[interact] (basılı): enkazı temizle" + mending
 		Interaction.Kind.HELP:
-			return "E (basılı): yardım et     G (basılı): bitir"
+			return "[interact] (basılı): yardım et     [finish] (basılı): bitir"
 		Interaction.Kind.LOOT:
 			var object := client.objects[job.target]
 			var more := "  (cesette %d eşya)" % object.items.size() if object.kind == WorldObject.Kind.CORPSE else ""
-			return "E: %s%s" % [object.items[0].def.name, more]
+			return "[interact]: %s%s" % [object.items[0].def.name, more]
 		Interaction.Kind.BIND:
 			if client.belongings.bound != job.target:
-				return "E: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
+				return "[interact]: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
 		Interaction.Kind.STATION:
-			return "" if _hud.has_open_panel() else "E: %s" % client.layout.stations[job.target].name
+			return "" if _hud.has_open_panel() else "[interact]: %s" % client.layout.stations[job.target].name
 		Interaction.Kind.WORKER:
-			return "" if _hud.has_open_panel() else "E: konuş" if Townsfolk.is_one(job.target) else "E: heybe     1'in solu: bin" if Mounts.is_beast(job.target) else "E: işçin"
+			return "" if _hud.has_open_panel() else "[interact]: konuş" if Townsfolk.is_one(job.target) else "[interact]: heybe     [ride]: bin" if Mounts.is_beast(job.target) else "[interact]: işçin"
 		Interaction.Kind.CARGO:
-			return "" if _hud.has_open_panel() else "E: kasayı aç     Önünden: dizgini al"
+			return "" if _hud.has_open_panel() else "[interact]: kasayı aç     Önünden: dizgini al"
 		Interaction.Kind.CAMP:
-			return "" if _hud.has_open_panel() else "E: kamp"
+			return "" if _hud.has_open_panel() else "[interact]: kamp"
 		Interaction.Kind.FORCE:
-			return "E (basılı): kilidi zorla     Sahibi haber alır"
+			return "[interact] (basılı): kilidi zorla     Sahibi haber alır"
 		Interaction.Kind.SURVEY:
 			var place := client.layout.places[job.target]
 			if client.chart.stages[job.target] == Chart.Stage.RESEARCHED:
-				return "E (basılı): burada bir şey gizli"
-			return "E (basılı): %s, %s" % [place.name, "çevreyi gözle" if place.is_lookout else "araştır"]
+				return "[interact] (basılı): burada bir şey gizli"
+			return "[interact] (basılı): %s, %s" % [place.name, "çevreyi gözle" if place.is_lookout else "araştır"]
 		Interaction.Kind.RIG when client.rigs.all[job.target].kind == Rigs.Kind.SIGN:
 			var way := client.rigs.all[job.target].forward()
-			return "İşaret taşı: %s     E (basılı): dağıt" % Navigation.heading(Vector2.ZERO, Vector2(way.x, way.z))
+			return "İşaret taşı: %s     [interact] (basılı): dağıt" % Navigation.heading(Vector2.ZERO, Vector2(way.x, way.z))
 		Interaction.Kind.RIG:
-			return "E (basılı): %s     %s" % ["halatı sök", "F (basılı) ve W: tırman"] if client.rigs.all[job.target].kind == Rigs.Kind.ROPE \
-					else "E (basılı): köprüyü sök"
+			return "[interact] (basılı): %s     %s" % ["halatı sök", "[jump] (basılı) ve [move_forward]: tırman"] if client.rigs.all[job.target].kind == Rigs.Kind.ROPE \
+					else "[interact] (basılı): köprüyü sök"
 		Interaction.Kind.TRACK:
-			return "E (basılı): izi oku"
+			return "[interact] (basılı): izi oku"
 		Interaction.Kind.GATHER:
 			var kind := client.layout.sites[job.target].kind
 			var vein := client.veins[job.target]
-			return "E (basılı): topla, %s%s  (%d kaldı)" % ["iyi " if vein.is_rich else "",
+			return "[interact] (basılı): topla, %s%s  (%d kaldı)" % ["iyi " if vein.is_rich else "",
 					ItemCatalog.shared(Balance).by_key(Balance.text("nodes.%s.item" % kind)).name.to_lower(), vein.left]
 	if mending:
 		return mending.strip_edges()
 	if _player_near(me) != 0 and not me.in_combat():
 		var who := People.name_of(_player_near(me))
-		return "%s     T: takas iste     9: gruba çağır" % who if client.layout.rooms.is_empty() else "%s     T: takas iste     9: gruba çağır     Y: Inner Domain'ine davet et" % who
+		return "%s     [trade]: takas iste     [party]: gruba çağır" % who if client.layout.rooms.is_empty() else "%s     [trade]: takas iste     [party]: gruba çağır     [invite]: Inner Domain'ine davet et" % who
 	return ""
 
 
@@ -890,20 +900,20 @@ func _manned() -> SiegeEngine:
 
 func _engine_text(engine: SiegeEngine) -> String:
 	if engine.kind == SiegeEngine.Kind.WAGON:
-		return "Yük arabası\nW, S: sür, geri al   Fare: yön   E: bırak"
+		return "Yük arabası\n[move_forward], [move_back]: sür, geri al   Fare: yön   [interact]: bırak"
 	if engine.is_wheeled():
 		var health: String = "bozuk, onarılmalı" if engine.is_sabotaged else ["sağlam", "hasarlı", "dağılmak üzere"][engine.band()]
 		var blow := ""
 		if engine.kind == SiegeEngine.Kind.RAM:
-			blow = "Sol tık: vur%s   " % ("" if engine.reload_ticks == 0 else " (%d sn)" % ceili(engine.reload_ticks * CombatRules.DT))
-		return "%s: %s\n%sW, S: it, çek   Fare: yön   R: mürettebata bırak   E: bırak" % [SiegeEngine.NAMES[engine.kind], health, blow]
+			blow = "[attack_light]: vur%s   " % ("" if engine.reload_ticks == 0 else " (%d sn)" % ceili(engine.reload_ticks * CombatRules.DT))
+		return "%s: %s\n%s[move_forward], [move_back]: it, çek   Fare: yön   [attack_heavy]: mürettebata bırak   [interact]: bırak" % [SiegeEngine.NAMES[engine.kind], health, blow]
 	var ammo := client.engines.spec_of(engine).ammo
 	var have := 0
 	for item in client.belongings.bag:
 		have += item.count if item.def == ammo else 0
 	have += engine.stock
 	var state := "bozuk, onarılmalı" if engine.is_sabotaged else ("dolu" if engine.reload_ticks == 0 else "doluyor, %d sn" % ceili(engine.reload_ticks * CombatRules.DT))
-	return "%s: %s     %s: %d     Yükseliş: %d°\nSol tık: at   Fare: yön   W, S: yükselt, alçalt   R: mürettebata bırak   E: bırak" % [
+	return "%s: %s     %s: %d     Yükseliş: %d°\n[attack_light]: at   Fare: yön   [move_forward], [move_back]: yükselt, alçalt   [attack_heavy]: mürettebata bırak   [interact]: bırak" % [
 			SiegeEngine.NAMES[engine.kind], state, ammo.name, have, roundi(rad_to_deg(engine.pitch))]
 
 

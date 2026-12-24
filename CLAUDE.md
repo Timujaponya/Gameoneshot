@@ -32,7 +32,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
 - `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri, efsanevi usta; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
-- `src/game/`: sahne düğümleri (karakter, kamera, dünya).
+- `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
 - `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.

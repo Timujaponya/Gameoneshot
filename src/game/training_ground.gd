@@ -12,7 +12,7 @@ const MODES: Dictionary[StringName, DummyBrain.Mode] = {
 	&"dummy_fight": DummyBrain.Mode.FIGHT, &"dummy_still": DummyBrain.Mode.STILL,
 	&"dummy_guard": DummyBrain.Mode.GUARD, &"dummy_swing": DummyBrain.Mode.SWING,
 }
-const MODE_NAMES: Array[String] = ["F1 Dövüş", "F2 Durur", "F3 Bloklar", "F4 Düzenli saldırır"]
+const MODE_NAMES: Array[String] = ["[dummy_fight] Dövüş", "[dummy_still] Durur", "[dummy_guard] Bloklar", "[dummy_swing] Düzenli saldırır"]
 ## Denenebilen silahlar: [elde, yedekte].
 const WEAPONS: Array[Array] = [["steel_sword", "hunting_bow"], ["warden_blade", "guard_sword"], ["throwing_axe", "branch"], ["light_crossbow", "heavy_crossbow"], ["rock", ""], ["", "steel_sword"]]
 
@@ -29,6 +29,7 @@ var _rearm_ticks := 0
 
 
 func _ready() -> void:
+	super()
 	player_id = PLAYER
 	rules = CombatRules.load_from(Balance)
 	var layout := RegionLayouts.training()
@@ -47,11 +48,14 @@ func _ready() -> void:
 	_take_weapons(0)
 	_camera.snap_to(PLAYER_START, 0.0)
 	_show_mode()
+	_hud.show_help(true)
 	_grab_mouse()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	super(event)
+	if _hud.menu.visible:
+		return
 	if event.is_action_pressed(&"reset_training"):
 		_reset(PLAYER)
 		_reset(DUMMY)
@@ -71,6 +75,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _hud.menu.visible:
+		# Yalnız başına çalışılan alan, menü açıkken durur.
+		return
 	var player := world.fighters[PLAYER]
 	var dummy := world.fighters[DUMMY]
 	var inputs: Dictionary[int, CombatInput] = {

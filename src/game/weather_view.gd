@@ -38,6 +38,7 @@ func _ready() -> void:
 	for pair: Array in [[_wind_sound, SoundBank.WIND], [_rain_sound, SoundBank.RAIN]]:
 		pair[0].stream = pair[1]
 		pair[0].volume_db = -80.0
+		pair[0].bus = SoundBank.AMBIENCE
 		add_child(pair[0])
 		pair[0].play()
 

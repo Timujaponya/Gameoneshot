@@ -4,7 +4,7 @@ extends Control
 
 const SIZE := Vector2(92, 74)
 const GAP := 6.0
-const KEYS: Array[String] = ["1", "2", "3", "4", "X"]
+const ACTIONS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"skill_5"]
 const EMPTY: Array[String] = ["sınıf", "sınıf", "mastery", "silah", ""]
 
 var _state: FighterState
@@ -50,7 +50,8 @@ func _draw() -> void:
 			draw_string(font, box.position + Vector2(24, 17), cost, HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 30, 11,
 					UiKit.DIM if _state.essence >= ability.essence else UiKit.WARN)
 		var is_used := ability != null and _state.cast_id == ability.id
-		draw_string(font, box.position + Vector2(6, 18), KEYS[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.TITLE)
+		var shortcut := Keybinds.key(ACTIONS[slot])
+		draw_string(font, box.position + Vector2(6, 18), shortcut, HORIZONTAL_ALIGNMENT_LEFT, 44, 14 if shortcut.length() < 3 else 10, UiKit.TITLE)
 		draw_string(font, box.position + Vector2(2, 68), ability.name if ability else EMPTY[slot], HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 4, 12,
 				UiKit.TEXT if is_ready else UiKit.DIM)
 		draw_rect(box, UiKit.TITLE if is_used else UiKit.FRAME, false, 1.5)

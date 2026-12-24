@@ -19,11 +19,30 @@ var _magic := MagicViews.new()
 @onready var _facing: Node3D = $Facing
 
 
+func _ready() -> void:
+	Settings.current.changed.connect(_apply_settings)
+	_apply_settings()
+	_hud.menu.resumed.connect(_open_menu.bind(false))
+	_hud.menu.left.connect(func() -> void: get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE))
+	_hud.menu.help_asked.connect(func() -> void:
+		_open_menu(false)
+		_hud.show_help(true))
+
+
+func _apply_settings() -> void:
+	Settings.current.apply_to_stage($Sun, $WorldEnvironment.environment)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _hud.menu.visible:
+		# Ayarlar açıksa Esc'yi o yakalar ve menüye döner.
+		if event.is_action_pressed(&"release_mouse"):
+			_open_menu(false)
+		return
 	if event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		_grab_mouse()
 	if event.is_action_pressed(&"release_mouse"):
-		_release_pressed()
+		_open_menu(true)
 	elif event.is_action_pressed(&"toggle_camera"):
 		if _views.has(player_id):
 			_camera.toggle(_views[player_id].body_position())
@@ -36,18 +55,29 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Settings.current.hear(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Settings.current.hear(true)
 
 
 func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-## İlk Esc fareyi bırakır, fare zaten serbestse menüye döner.
-func _release_pressed() -> void:
-	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE)
-	else:
+## Esc menüsü; açıkken fare onundur.
+func _open_menu(is_open: bool) -> void:
+	if is_open:
+		_hud.menu.open(_leave_warning())
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		_hud.menu.close()
+		_grab_mouse()
+	_hud.refresh_help()
+
+
+## Şimdi çıkmanın bedeli; yoksa boş.
+func _leave_warning() -> String:
+	return ""
 
 
 func _set_up_stage(layout: RegionLayout) -> void:
