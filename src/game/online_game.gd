@@ -349,6 +349,8 @@ func _show_panels() -> void:
 		_hud.bag.show_belongings(client.belongings)
 		_hud.stall.layout = client.layout
 		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
+		if client.stall.kind == "garden":
+			_region.show_garden(client.layout.stations[station].room, client.stall.view.plots)
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if client.shown.has(player_id):
 			_hud.path.show_growth(client.growth, client.chart.xp, client.shown[player_id])
