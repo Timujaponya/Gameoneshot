@@ -61,7 +61,21 @@
     "barley_soup": { "name": "Arpa çorbası", "potion": "barley_soup", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 5 },
     "trail_kit": { "name": "İz takımı", "hides_trail": true, "kg": 1.0, "grid": [1, 2], "value": 35 },
     "dungeon_essence": { "name": "Zindan özü", "opens_dungeon": true, "kg": 1.5, "grid": [2, 2], "value": 320 },
-    "legend_essence": { "name": "Efsanevi öz", "is_legend": true, "kg": 0.5, "grid": [1, 1], "value": 1200 }
+    "legend_essence": { "name": "Efsanevi öz", "is_legend": true, "kg": 0.5, "grid": [1, 1], "value": 1200 },
+    "meat": { "name": "Av eti", "kg": 0.8, "grid": [1, 1], "stack": 10, "value": 5 },
+    "fish": { "name": "Göl balığı", "kg": 0.6, "grid": [1, 1], "stack": 10, "value": 5 },
+    "beast_heart": { "name": "Hayvan yüreği", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 45 },
+    "moon_scale": { "name": "Ay pulu", "kg": 0.1, "grid": [1, 1], "stack": 5, "value": 45 },
+    "hunting_knife": { "name": "Yüzme bıçağı", "tool": "skinning", "kg": 0.6, "grid": [1, 2], "value": 24, "toughness": 60, "station": "forge" },
+    "fishing_rod": { "name": "Olta", "tool": "fishing", "kg": 0.9, "grid": [1, 3], "value": 18, "toughness": 60, "station": "bench" },
+    "grilled_meat": { "name": "Közde et", "potion": "grilled_meat", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 6 },
+    "fish_stew": { "name": "Balık yahnisi", "potion": "fish_stew", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 8 },
+    "strong_tonic": { "name": "Derin soluk iksiri", "potion": "strong_tonic", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 42 },
+    "scale_vest": { "name": "Pul yelek", "slot": "torso", "armor": 19, "material": "leather", "weight": 0.17, "warmth": 4, "kg": 4.6, "grid": [2, 2], "value": 105, "toughness": 150, "station": "bench" },
+    "heartwood_bow": { "name": "Özağaç yayı", "slot": "weapon", "weapon": "bow", "damage_factor": 1.18, "kg": 1.3, "grid": [1, 3], "value": 170, "toughness": 210, "station": "bench" },
+    "tempered_sword": { "name": "Tavlı kılıç", "slot": "weapon", "weapon": "longsword", "damage_factor": 1.23, "kg": 1.9, "grid": [1, 3], "value": 210, "toughness": 230, "station": "forge" },
+    "sword_plan": { "name": "Tavlı kılıç planı", "teaches": "tempered_sword", "kg": 0.1, "grid": [1, 1], "value": 150 },
+    "warden_plan": { "name": "Bekçi döküm planı", "is_plan": true, "kg": 0.1, "grid": [1, 1], "stack": 3, "value": 90 }
   },
   "bag": {
     "_kural": "B19 ızgara, 9.17 taşıma (ÖNERİ). capacity_kg: kuşanılanlarla birlikte cezasız sınır; max_load: bunun üstünde eşya alınmaz. weight_*: yük sınıra ulaşınca kaçış ve koşma cezası (yükle orantılı); over_speed: sınırın üstündeki her tam sınır kadar yükte hız kaybı",
@@ -128,6 +142,9 @@
       "large_potion": { "category": "heal", "amount": 65, "drink_s": 2.2, "slow": 2, "over_s": 8.0, "tolerance": 0.35 },
       "stamina_tonic": { "category": "stamina", "amount": 60, "drink_s": 0.8, "slow": 1, "over_s": 3.0, "tolerance": 0.25 },
       "barley_soup": { "category": "stamina", "amount": 45, "drink_s": 2.5, "slow": 2, "over_s": 15.0, "tolerance": 0.1 },
+      "grilled_meat": { "category": "stamina", "amount": 50, "drink_s": 2.5, "slow": 2, "over_s": 15.0, "tolerance": 0.1 },
+      "fish_stew": { "category": "heal", "amount": 18, "drink_s": 2.5, "slow": 2, "over_s": 20.0, "tolerance": 0.1 },
+      "strong_tonic": { "category": "stamina", "amount": 100, "drink_s": 1.0, "slow": 1, "over_s": 3.0, "tolerance": 0.35 },
       "warm_broth": { "category": "warmth", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 }
     }
   },
@@ -165,13 +182,13 @@
     },
     "ember_warden": {
       "quality": 2,
-      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["steel_sword", 0.6]],
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["steel_sword", 0.6], ["sword_plan", 0.25], ["warden_plan", 0.5]],
       "gear_chance": 0.95,
       "gear_toughness": 0.7
     },
     "crypt_keeper": {
       "quality": 1,
-      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 0.6], ["large_potion", 0.7], ["dungeon_essence", 0.2], ["steel_sword", 0.3]],
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 0.6], ["large_potion", 0.7], ["dungeon_essence", 0.2], ["steel_sword", 0.3], ["sword_plan", 0.12], ["warden_plan", 0.2]],
       "gear_chance": 0.7, "gear_toughness": 0.7
     },
     "raider": {
@@ -183,10 +200,10 @@
     },
     "drake": {
       "quality": 2,
-      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["hide", 1.0], ["hide", 1.0], ["large_potion", 1.0], ["iron_cuirass", 0.4], ["dungeon_essence", 0.35]]
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["hide", 1.0], ["hide", 1.0], ["large_potion", 1.0], ["iron_cuirass", 0.4], ["dungeon_essence", 0.35], ["sword_plan", 0.4]]
     },
     "warden": {
-      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5]],
+      "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["bandage", 1.0], ["steel_sword", 0.5], ["warden_plan", 0.3], ["sword_plan", 0.06]],
       "gear_chance": 0.85,
       "gear_toughness": 0.7
     }

@@ -92,6 +92,7 @@ var _prints_tick := -1
 var shots: Dictionary[int, Projectile] = {}
 var fields: Dictionary[int, Field] = {}
 var growth: Growth
+var lore := Lore.new()
 ## Yaptığı ilk adımlar; ilk haber gelene dek hepsi yapılmış sayılır.
 var steps := FirstSteps.ALL
 var stall := NetMessages.Stall.new()
@@ -391,9 +392,10 @@ func _handle(data: PackedByteArray) -> void:
 				sheets[message.id] = message
 				ink_changed.emit()
 		NetCodec.Kind.GROWTH:
-			var message := NetCodec.read_growth(data, SkillBook.shared(_balance))
+			var message := NetCodec.read_growth(data, SkillBook.shared(_balance), RecipeBook.shared(_balance))
 			if not message.is_empty():
 				growth = message[0]
+				lore = message[2]
 				steps = message[1]
 				growth_changed.emit()
 		NetCodec.Kind.ADMIN_VIEW:

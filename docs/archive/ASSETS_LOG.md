@@ -344,3 +344,17 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `audio/sfx_wall_2.wav` | Claude | İstenirse |
 | `audio/sfx_wheel.wav` | Claude | İstenirse |
 | `audio/sfx_wind.wav` | Claude | İstenirse |
+| `icons/item_meat.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_fish.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_beast_heart.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_moon_scale.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_hunting_knife.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_fishing_rod.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_grilled_meat.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_fish_stew.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_strong_tonic.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_scale_vest.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_heartwood_bow.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_tempered_sword.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_sword_plan.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_warden_plan.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |

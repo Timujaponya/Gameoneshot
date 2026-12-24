@@ -76,6 +76,10 @@ var is_machine := false
 var is_barricade := false
 ## Binek: Mounts.KEYS sırası; değilse -1.
 var steed := -1
+## Av hayvanı (Wildlife); değilse boş.
+var prey := ""
+var _prey: PreyShape
+var _rod: Node3D
 var _mount: MountShape
 var _mounted := 0
 ## 1 altında yarı saydam (hayalet).
@@ -192,6 +196,8 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.accent = Color(0.66, 0.16, 0.08)
 		"horse", "mule", "goat", "strider":
 			view.steed = Mounts.KEYS.find(FighterDef.KINDS[kind])
+		"deer", "hare", "boar", "wolf":
+			view.prey = FighterDef.KINDS[kind]
 		"escort":
 			view.cloth = Color(0.2, 0.18, 0.14)
 			view.accent = Color(0.36, 0.38, 0.22)
@@ -228,6 +234,10 @@ func setup(new_def: FighterDef) -> void:
 	if steed >= 0:
 		_mount = MountShape.new(steed)
 		_body.add_child(_mount)
+		return
+	if prey:
+		_prey = PreyShape.new(prey)
+		_body.add_child(_prey)
 		return
 	if is_barricade:
 		_build_barricade()
@@ -303,11 +313,18 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 		_lag = 0.0
 	_seen_tick = current.action_tick
 	var pace := Vector2(current.velocity.x, current.velocity.z).length()
+	if _prey:
+		_prey.stride(pace, delta)
+		if current.action == FighterState.Action.ATTACK:
+			_prey.lunge(clampf(current.action_tick / maxf(1.0, current.action_length), 0.0, 1.0))
+		_body.rotation.z = lerpf(_body.rotation.z, PI * 0.5 if current.is_down() else 0.0, 1.0 - exp(-8.0 * delta))
+		return
 	if steed >= 0:
 		_mount.stride(pace, delta)
 		_body.rotation.z = lerpf(_body.rotation.z, PI * 0.5 if current.is_down() else 0.0, 1.0 - exp(-8.0 * delta))
 		return
 	_show_mount(current)
+	_show_rod(current)
 	if _mount:
 		_mount.stride(pace, delta)
 	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
@@ -335,6 +352,24 @@ func _show_mount(s: FighterState) -> void:
 		_mount = MountShape.new(_mounted - 1)
 		_mount.position.y = -FighterState.SADDLE
 		add_child(_mount)
+
+
+## Olta: elden suya uzanan sırık, ip ve şamandıra. Balık vurunca şamandıra batar.
+func _show_rod(s: FighterState) -> void:
+	if s.line == Fishing.Line.IN:
+		if _rod:
+			_rod.queue_free()
+			_rod = null
+		return
+	if _rod == null:
+		_rod = Node3D.new()
+		var wood := Color(0.34, 0.24, 0.14)
+		var pole := Makeshift.add_box(_rod, Vector3(0.03, 0.03, 1.7), Vector3(0.25, 1.55, -1.05), wood)
+		pole.rotation.x = 0.45
+		Makeshift.add_box(_rod, Vector3(0.006, 1.95, 0.006), Vector3(0.25, 0.95, -1.82), Color(0.8, 0.8, 0.75))
+		Makeshift.add_box(_rod, Vector3(0.08, 0.1, 0.08), Vector3(0.25, 0.0, -1.82), Color(0.7, 0.18, 0.12)).name = "Float"
+		add_child(_rod)
+	(_rod.get_node("Float") as Node3D).position.y = -0.35 + (0.06 * sin(s.channel_tick) if s.line == Fishing.Line.WAITING else -0.14)
 
 
 func _pose_body(s: FighterState, tick: float, delta: float) -> void:

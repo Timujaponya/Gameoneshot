@@ -13,6 +13,9 @@ var stall := NetMessages.Stall.new()
 ## Tüccarın fiyatı mevsime uyar.
 var climate: Climate
 var layout: RegionLayout
+## Oyuncunun bildikleri; tariflerin açık olup olmadığı buradan okunur.
+var lore := Lore.new()
+var growth: Growth
 ## İş yeri olmadan, elde yapılabilen tarifler gösteriliyor (C).
 var is_portable := false
 
@@ -99,26 +102,7 @@ static func merchant_of(from: NetMessages.Stall, climate: Climate) -> Merchant:
 
 
 func _show_recipes() -> void:
-	for recipe in RecipeBook.shared(Balance).all:
-		if recipe.station != stall.kind and (stall.kind != "camp" or not Campsites.CRAFTS.has(recipe.station)) \
-				and (stall.kind != "workshop" or not recipe.station in ["forge", "bench"]):
-			continue
-		var needs: Array[Array] = []
-		var is_ready := true
-		for i in recipe.inputs.size():
-			var have := 0
-			for item in _belongings.bag:
-				have += item.count if item.def == recipe.inputs[i] else 0
-			is_ready = is_ready and have >= recipe.amounts[i]
-			needs.append(["%s %d/%d" % [recipe.inputs[i].name.to_lower(), have, recipe.amounts[i]], have >= recipe.amounts[i]])
-		var line := UiKit.entry(_rows)
-		UiKit.picture(line, UiKit.item_icon(recipe.output))
-		UiKit.needs_label(line, "%s%s" % [recipe.output.name, " x%d" % recipe.count if recipe.count > 1 else ""], needs)
-		if stall.kind == "camp" and recipe.station == "cauldron" and stall.fuel_seconds <= 0:
-			UiKit.label(line, "ateş gerek", UiKit.DIM)
-			continue
-		_ask_button(line, "Üret", Op.CRAFT, 0, recipe.id, is_ready)
-	UiKit.hint(_rows, "Üretim garantilidir. İyi malzeme ve ustalık en düşük kaliteyi yükseltir.")
+	_rows.add_child(RecipeRows.new(stall, _belongings.bag, lore, growth, asked.emit))
 
 
 func _show_camp() -> void:

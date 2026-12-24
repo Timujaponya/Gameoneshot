@@ -30,6 +30,9 @@ func show_veins(veins: Dictionary[int, ResourceNodes.Vein], sites: Array[RegionL
 func _build(kind: String, is_rich: bool, variant: int) -> Node3D:
 	var root := Node3D.new()
 	root.rotation.y = variant * 1.7
+	if kind == ResourceNodes.FISH:
+		root.add_child(WaterViews.ripple(is_rich))
+		return root
 	var model: Node3D = (MODELS[kind][0] as PackedScene).instantiate()
 	if is_rich or kind == "essence":
 		ModelPaint.light_up(model, MODELS[kind][1], 0.9 if is_rich else 0.3)

@@ -41,6 +41,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
 		"legends": world.legends.to_data(tick), "grandmaster": world.grandmaster.to_data(tick),
+		"workshops": world.workshops.to_data(tick),
 	}
 
 
@@ -92,6 +93,7 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
 	world.dungeons.apply_data(data.get("lairs", {}))
 	world.nodes.apply_data(data.nodes, tick)
+	world.workshops.apply_data(data.get("workshops", []), tick)
 	for i in world.layout.places.size():
 		var row: Dictionary = data.get("firsts", {}).get(world.layout.places[i].name, {})
 		if not row.is_empty():
@@ -260,7 +262,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player), "plots": Garden.to_data(player.plots, tick),
 		"dead": player.is_dead_away, "steps": player.steps, "xp": player.chart.xp,
-		"growth": _write_growth(player.growth, world),
+		"growth": _write_growth(player.growth, world), "lore": player.lore.to_data(),
 		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
 	}
 	if player.sheet:
@@ -282,6 +284,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	player.inventory.worn = ItemData.read_all(data.worn, catalog)
 	player.inventory.worn.resize(Inventory.SLOTS)
 	player.growth = _read_growth(data.get("growth", {}), world)
+	player.lore = Lore.from_data(data.get("lore", {}))
 	for item in ItemData.read_all(data.bag, catalog):
 		# Çanta küçültüldüyse ya da eşya büyüdüyse yeniden yerleştirilir; sığmayan teslimata düşer.
 		if item == null:

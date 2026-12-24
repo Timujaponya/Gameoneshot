@@ -62,7 +62,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ✅ |
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
 | Sigorta | B9 Sigorta | 4 | ✅ |
-| Rün, efsanevi öz bağlama, kalıntı | B7, B10 Efsanevi öz | K.14 | ✅ altı rün, beş öz (V-98, V-99); eşyaya büyü işleme yok |
+| Rün, efsanevi öz bağlama, kalıntı | B7, B10 Efsanevi öz | K.14 | ✅ altı rün, beş öz (V-98, V-99); büyü için aşağıya bak |
 
 ## Üretim ve ekonomi
 
@@ -73,13 +73,19 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Garantili normal üretim, kalite | B12 Üretim | 4 | ✅ kasabada ve lonca atölyesinde |
 | Tek para birimi | B11 | 4 | ✅ |
 | NPC tüccar: bütçe, stok, fiyat | 4.1-1 | 4 | ✅ |
-| Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | 🟨 tek bölgede; mesafe ve bölge etkisi Aşama 5'te |
+| Oyuncu pazarı, ilan bedeli, komisyon, teslimat | 4.1-1, B11 Para giderleri | 4 | ✅ her kasabanın terminalinde |
 | İki taraflı onaylı birebir ticaret | 4.1-1 | 4 | ✅ |
 | İksir kategorileri ve kullanım süresi | 9.18–9.21 | 4 | ✅ |
 | Kalıcı veri | B1 Dünya modeli | 4 | ✅ tek sunucu, tek dosya |
 | Usta imzası, zanaat sipariş sözleşmesi | B12 Sözleşmeler ve imza | K.13 | ✅ V-89, V-90 |
 | NPC işçi | B12 NPC emeği | K.13 | ✅ V-91 |
 | Efsanevi NPC usta | B12 | K.14 | ✅ V-100 |
+| Tarif öğrenme: seviye, araştırma, usta, keşif, plan | B12 Üretim | S.3 | ✅ V-108 |
+| Atölye itibarı, ortak atölye görevi | B12 Üretim | S.3 | ✅ V-109 |
+| Avcılık ve leş yüzme | B12 Toplama | S.3 | ✅ V-110, geçici modeller |
+| Balıkçılık, göletler | B12 Toplama | S.3 | ✅ V-111 |
+| Gizli kaynak, toplama uzmanlığı | B12 Toplama | S.3 | ✅ V-112 |
+| Eşyaya büyü işleme | B10, B12 | S.3 | ✅ beş büyü (V-113) |
 
 ## Dünya ve keşif
 

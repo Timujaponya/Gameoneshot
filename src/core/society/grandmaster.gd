@@ -84,7 +84,7 @@ func order_of(account: String) -> Order:
 
 ## Yalnızca ocakta ve tezgâhta yapılan savaş takımı.
 static func makes(recipe: RecipeBook.Recipe) -> bool:
-	return recipe.output.is_wearable() and recipe.output.station != ""
+	return recipe.output.is_wearable() and recipe.output.station != "" and recipe.plan == null
 
 
 static func gear_price(recipe: RecipeBook.Recipe, balance: Node) -> int:

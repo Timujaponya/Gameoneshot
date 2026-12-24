@@ -10,6 +10,11 @@ const MINE := Vector3(40, 0, 40)
 
 func setup(zone: String, random_seed: int = 1) -> void:
 	super(zone, random_seed)
+	# Buradaki üretim testleri usta ellerdedir; öğrenmeyi test_lore sınar.
+	for id: int in [A, B]:
+		world.players[id].lore.learn_all(RecipeBook.shared(balance))
+		for station in world.layout.stations:
+			world.players[id].lore.renown[station.town] = 100.0
 	place(A, TOWN)
 	place(B, TOWN + Vector3(0, 0, -1.4))
 	world.sync_gear(A)

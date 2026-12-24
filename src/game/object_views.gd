@@ -30,6 +30,8 @@ const PROPS: Dictionary[String, Array] = {
 	"parchment": [preload("res://assets/models/prop_parchment.glb"), 0.8], "map": [preload("res://assets/models/prop_map.glb"), 0.9],
 	"compass": [preload("res://assets/models/prop_compass.glb"), 0.9], "rope": [preload("res://assets/models/prop_rope.glb"), 1.0],
 	"bridge": [preload("res://assets/models/prop_bridge_folded.glb"), 1.0], "trail_kit": [preload("res://assets/models/prop_trail_kit.glb"), 0.9],
+	"strong_tonic": [POTION, 2.0, "mat_liquid", Color(0.2, 0.42, 0.62)], "fish_stew": [preload("res://assets/models/prop_broth.glb"), 1.0],
+	"sword_plan": [preload("res://assets/models/prop_map.glb"), 0.9], "warden_plan": [preload("res://assets/models/prop_map.glb"), 0.9],
 	"ward_seal": [preload("res://assets/models/prop_ward_seal.glb"), 1.2],
 	"dungeon_essence": [preload("res://assets/models/prop_dungeon_essence.glb"), 1.2], "legend_essence": [preload("res://assets/models/prop_legend_essence.glb"), 1.2],
 	# Araç takımları küçük birer örneğiyle tanınır.
@@ -115,6 +117,8 @@ func _build_item(parent: Node3D, def: ItemDef) -> void:
 
 ## Modeli hazır eşya; ötekiler geçici kutudur (ASSETS_TODO.md).
 static func model_of(def: ItemDef) -> Node3D:
+	if Makeshift.SHAPES.has(def.key):
+		return Makeshift.build(def.key)
 	if PROPS.has(def.key):
 		var entry: Array = PROPS[def.key]
 		var prop: Node3D = (entry[0] as PackedScene).instantiate()

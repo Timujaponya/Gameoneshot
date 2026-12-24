@@ -518,7 +518,8 @@ func _broadcast() -> void:
 				message.events.append(numbered)
 		message.objects = _near_objects(message.own.position)
 		for site in game.nodes.active:
-			if game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
+			if game.nodes.active[site].is_open_to(session.fighter_id) \
+					and game.layout.sites[site].position.distance_to(message.own.position) < _object_range:
 				message.veins[site] = game.nodes.active[site]
 		message.tents = _near_tents(message.own.position)
 		for engine: SiegeEngine in game.engines.all.values():
@@ -626,7 +627,7 @@ func _send_news(session: Session) -> void:
 		player.reading = null
 	if player.is_growth_changed:
 		player.is_growth_changed = false
-		_transport.send(session.peer, NetCodec.growth(player), true)
+		_transport.send(session.peer, NetCodec.growth(player, RecipeBook.shared(_balance)), true)
 	if player.is_stall_changed:
 		player.is_stall_changed = false
 		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)

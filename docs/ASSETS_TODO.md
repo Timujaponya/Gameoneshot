@@ -4,7 +4,11 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| (şu an yok) | | | |
+| `chr_deer`, `chr_hare`, `chr_boar`, `chr_wolf` | av hayvanları; `chr_horse` ile aynı düğümler (`Leg_1`–`Leg_4`, `Neck`) | `prey_shape.gd` kutuları | S.3 |
+| `prop_meat`, `prop_grilled_meat`, `prop_fish`, `prop_beast_heart`, `prop_moon_scale` | yerdeki eşya ve çanta simgesi | `makeshift.gd` kutuları | S.3 |
+| `wpn_hunting_knife`, `wpn_fishing_rod` | alet; olta elde de çizilir | `makeshift.gd`, `fighter_view.gd` | S.3 |
+| Göl suyu ve balık halkası | `water_views.gd` | düz disk, ışıltılı malzeme | S.3 |
+| Olta atma, balık vurma, yüzme sesi | `sound_bank.gd` | ses yok | S.3 |
 
 ## Takım bağlama
 
@@ -33,5 +37,5 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset aşağıdaki kayıtta `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince o kayda da satır eklenir. Claude'un modelleri `assets/models/source/claude_*.py` betiklerinden çıkar; Codex yenisini aynı adla ve aynı ölçüyle üretirse kod değişmez.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 296 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 310 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

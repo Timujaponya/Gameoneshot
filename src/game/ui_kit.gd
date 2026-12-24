@@ -267,7 +267,7 @@ static func mark_text(item: Item) -> String:
 
 ## Alıcının bilmesi gerekenler: durum ve imza.
 static func facts_of(item: Item) -> Array:
-	return [condition_text(item), rune_text(item), legend_text(item), mark_text(item)].filter(func(one: String) -> bool: return one != "")
+	return [condition_text(item), rune_text(item), spell_text(item), legend_text(item), mark_text(item)].filter(func(one: String) -> bool: return one != "")
 
 
 ## Rünün ya da özün verdiği, basamağın payıyla.
@@ -288,6 +288,16 @@ static func effect_text(one: Imbuement, share: float = 1.0) -> String:
 static func rune_text(item: Item) -> String:
 	var rune := Imbuement.rune(Balance, item.rune)
 	return "%s rünü (%s)" % [rune.name, effect_text(rune)] if rune else ""
+
+
+static func spell_text(item: Item) -> String:
+	var spell := Spell.by_number(Balance, item.spell)
+	return "%s büyüsü (%s)" % [spell.name, spell_effect(spell)] if spell else ""
+
+
+static func spell_effect(spell: Spell) -> String:
+	return "%s %.1f sn %s, %d öz" % ["ağır vuruşun hedefi" if spell.on_heavy else "%d ve üstü hasar yiyince" % int(spell.from_damage),
+			spell.ticks * CombatRules.DT, Effects.NAMES[spell.status], int(spell.essence)]
 
 
 ## Özün gücü; özü gitmiş eşya kalıntıdır (B10).

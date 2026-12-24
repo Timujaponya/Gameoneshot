@@ -11,9 +11,9 @@ static func floor_quality(quality_sum: int, amount: int, practice: int, balance:
 	return mini(quality_sum / amount + skill, int(balance.num("quality.craft_max")))
 
 
-## mark: yapan bu meslekte üstatsa imzası; yalnızca yüksek sınıf takıma işlenir (B12).
+## mark: yapan bu meslekte üstatsa imzası; yalnızca yüksek sınıf takıma işlenir (B12). quality_max: atölyenin izin verdiği.
 static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int, random: RandomNumberGenerator,
-		balance: Node, luck: float = 0.0, mark: MakerMark = null) -> Result:
+		balance: Node, luck: float = 0.0, mark: MakerMark = null, quality_max: int = Item.QUALITY_MAX) -> Result:
 	var trial := inventory.copy()
 	var is_gear := recipe.output.wears_out()
 	var quality_sum := _spend(recipe, trial, is_gear)
@@ -22,15 +22,18 @@ static func craft(recipe: RecipeBook.Recipe, inventory: Inventory, practice: int
 	var amount := _amount_of(recipe)
 	var made := Item.create(recipe.output, 1.0, recipe.count)
 	if is_gear:
-		made.quality = floor_quality(quality_sum, amount, practice, balance)
+		quality_max = mini(quality_max, int(balance.num("quality.craft_max")))
+		made.quality = mini(floor_quality(quality_sum, amount, practice, balance), quality_max)
 	else:
 		# Ara malzeme iyi malzemenin kalitesini taşır; ustalık ve şans yalnızca bitmiş takımda sayılır.
 		made.quality = quality_sum / amount
+	if recipe.plan and trial.consume(recipe.plan, 1) < 0:
+		return Result.NO_MATERIAL
 	if not trial.take(made, false):
 		return Result.NO_ROOM
 	# İyi işçilik ve sınırlı rastlantı (B12): yalnızca yukarı, en çok bir kalite.
 	if is_gear and random.randf() < balance.num("quality.luck") + luck:
-		made.quality = mini(made.quality + 1, int(balance.num("quality.craft_max")))
+		made.quality = mini(made.quality + 1, quality_max)
 	if is_gear and made.quality >= int(balance.num("signature.quality_from")):
 		made.mark = mark
 	inventory.become(trial)

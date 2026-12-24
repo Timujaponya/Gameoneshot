@@ -6,7 +6,7 @@ extends RefCounted
 const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden",
 		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
 		"demon", "barricade", "guide", "crewman", "laborer", "crypt_keeper", "townsman", "raider", "raid_chief", "drake",
-		"horse", "mule", "goat", "strider", "escort"]
+		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.
@@ -81,6 +81,9 @@ var shield_radius := 0.0
 ## Block'un yarı yayı ve hasar azaltması; sıfırsa ortak değer.
 var guard_half_arc := 0.0
 var guard_reduction := 0.0
+## Silahın ağır vuruşunda ve ağır darbe yiyince tetiklenen büyüler (B10); yoksa null ve boş.
+var strike_spell: Spell
+var hurt_spells: Array[Spell] = []
 
 
 ## Durumdaki tür ve kuşanılanlara göre tanım. Sunucu ve istemci aynı sonucu bulur; sonuç paylaşılır,
@@ -149,6 +152,11 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		# Kalite güçlendirir, yıpranma zayıflatır; kırık parça tamamen işe yaramaz olmaz (9.38, 9.39).
 		var power: float = 1.0 + balance.num("quality.power") * Item.quality_in(code)
 		power *= balance.list("condition.weapon" if item.slot == ItemDef.Slot.WEAPON else "condition.armor")[Item.condition_in(code)]
+		var spell := Spell.by_number(balance, Item.spell_in(code))
+		if spell and spell.on_heavy:
+			def.strike_spell = spell
+		elif spell:
+			def.hurt_spells.append(spell)
 		var item_weight := item.weight
 		for row in imbued:
 			if row[0] == slot:

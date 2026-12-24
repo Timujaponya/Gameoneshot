@@ -76,7 +76,7 @@ func _nearest_foe(me: FighterState, fighters: Dictionary[int, FighterState]) -> 
 	var best: FighterState = null
 	for id in fighters:
 		var s := fighters[id]
-		if s.party >= 0 or s.is_down() or s.position.distance_to(me.position) > 9.0:
+		if s.party >= 0 or Wildlife.is_one(id) or s.is_down() or s.position.distance_to(me.position) > 9.0:
 			continue
 		if best == null or s.position.distance_to(me.position) < best.position.distance_to(me.position):
 			best = s

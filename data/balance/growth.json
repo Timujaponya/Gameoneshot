@@ -34,7 +34,7 @@
     "essence_spent": 0.12,
     "run_every_m": 25.0,
     "run": 1.5,
-    "gathered": 5.0,
+    "gathered": 5.0, "skinned": 9.0, "fished": 12.0,
     "crafted": 8.0,
     "charted": 0.6,
     "tracked": 7.0,
@@ -71,6 +71,8 @@
     "gathering": { "name": "Toplama", "haste": 0.005 },
     "smithing": { "name": "Demircilik", "trade": true },
     "leatherwork": { "name": "Dericilik", "trade": true },
-    "medicine": { "name": "İksircilik", "trade": true }
+    "medicine": { "name": "İksircilik", "trade": true },
+    "hunting": { "name": "Avcılık", "haste": 0.005 },
+    "fishing": { "name": "Balıkçılık" }
   }
 }
