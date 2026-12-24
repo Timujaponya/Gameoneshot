@@ -10,6 +10,8 @@ const Press := CombatInput.Press
 var route: Array[Vector3] = []
 var reach := 1.9
 var heavy_wound := 0.75
+## Surlu haritada yolu bulan; verilmezse düz yürür.
+var pilot: Pilot
 
 var _place := 0
 var _ticks := 0
@@ -66,7 +68,7 @@ func think(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dict
 			_corpse = Vector3.INF
 		else:
 			_place += 1
-	_steering.walk(input, me, goal, 0.5, 1.0, arena)
+	_steering.walk(input, me, pilot.next(me.position, goal) if pilot else goal, 0.5, 1.0, arena)
 	if me.stamina > 50.0:
 		input.buttons |= Press.SPRINT
 	return input

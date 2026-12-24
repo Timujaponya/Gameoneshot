@@ -4,7 +4,7 @@ extends VBoxContainer
 
 const Op := GameWorld.Op
 const About := Townsfolk.About
-const TRADES: Dictionary[String, String] = {"elder": "muhtar", "trader": "tezgâhtar", "smith": "demirci", "healer": "şifacı", "hunter": "avcı"}
+const TRADES: Dictionary[String, String] = {"elder": "muhtar", "trader": "tezgâhtar", "smith": "demirci", "healer": "şifacı", "hunter": "avcı", "innkeeper": "hancı"}
 const CRIMES: Array[String] = ["birine saldırdı", "birini öldürdü", "hırsızlık yaptı", "bir yapıya zarar verdi", "muhafıza karşı geldi", "yalan söyledi"]
 ## Karşısındakine anlatırken.
 const YOUR_CRIMES: Array[String] = ["birine saldırdın", "birini öldürdün", "hırsızlık yaptın", "bir yapıya zarar verdin", "muhafıza karşı geldin", "yalan söyledin"]

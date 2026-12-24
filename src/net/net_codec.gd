@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 44
+const VERSION := 45
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -640,7 +640,7 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 	var out := _start(Kind.STALL)
 	var tent: Campsites.Tent = world.camps.all.get(player.open_tent)
 	if tent:
-		out.put_u8(NetMessages.Stall.CAMP)
+		out.put_u16(NetMessages.Stall.CAMP)
 		out.put_u8(int(world.players.get(tent.owner_id) == player) | int(tent.is_abandoned) << 1)
 		out.put_u16(ceili(tent.fuel_ticks * CombatRules.DT))
 		out.put_u16(clampi(ceili(tent.left_ticks * CombatRules.DT), 0, 65535))
@@ -648,29 +648,29 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		return out.data_array
 	var worker: Workers.Worker = world.workers.all.get(player.open_worker)
 	if worker:
-		out.put_u8(NetMessages.Stall.WORKER)
+		out.put_u16(NetMessages.Stall.WORKER)
 		_put_items(out, worker.box.bag)
 		_put_view(out, world.workers.view(worker))
 		return out.data_array
 	var person := world.folk.by_id(player.open_worker)
 	if person:
-		out.put_u8(NetMessages.Stall.PERSON)
+		out.put_u16(NetMessages.Stall.PERSON)
 		_put_view(out, world.folk.view(world, world.players.find_key(player), person))
 		return out.data_array
 	var beast := world.mounts.by_body(player.open_worker)
 	if beast:
-		out.put_u8(NetMessages.Stall.BAGS)
+		out.put_u16(NetMessages.Stall.BAGS)
 		_put_items(out, beast.bags.bag)
 		_put_view(out, {"kind": beast.kind, "limit": roundi(beast.bags.limit_kg)})
 		return out.data_array
 	var wagon: SiegeEngine = world.engines.all.get(player.open_worker - Wagons.BED_PLACE)
 	if wagon and wagon.bed:
-		out.put_u8(NetMessages.Stall.WAGON)
+		out.put_u16(NetMessages.Stall.WAGON)
 		_put_items(out, wagon.bed.bag)
 		_put_view(out, world.wagons.view(world, wagon))
 		return out.data_array
 	if player.open_piece:
-		out.put_u8(NetMessages.Stall.STRUCTURE)
+		out.put_u16(NetMessages.Stall.STRUCTURE)
 		out.put_u8(player.open_piece.kind)
 		if player.open_piece.chest:
 			_put_items(out, player.open_piece.chest.bag)
@@ -680,9 +680,9 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			_put_view(out, world.workers.view_hire(world, player, true))
 		return out.data_array
 	if player.open_station < 0:
-		out.put_u8(NetMessages.Stall.CLOSED)
+		out.put_u16(NetMessages.Stall.CLOSED)
 		return out.data_array
-	out.put_u8(player.open_station)
+	out.put_u16(player.open_station)
 	var kind := layout.stations[player.open_station].kind
 	if kind == "merchant":
 		var merchant := economy.merchants[player.open_station]
@@ -704,7 +704,7 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 		out.put_u8(parcels.size())
 		for parcel in parcels:
 			_put_item(out, parcel.item)
-			out.put_u8(layout.terminal_in(parcel.town))
+			out.put_u16(layout.terminal_in(parcel.town))
 			out.put_u16(clampi(ceili((parcel.ready_tick - tick) * CombatRules.DT), 0, 65535))
 		for item in player.inventory.worn:
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
@@ -729,7 +729,7 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: ItemCatalog) -> NetMessages.Stall:
 	var reader := _reader(data)
 	var message := NetMessages.Stall.new()
-	message.station = reader.u8()
+	message.station = reader.u16()
 	if message.station == NetMessages.Stall.CLOSED:
 		return message if reader.is_done() else null
 	if message.station == NetMessages.Stall.CAMP:
@@ -784,7 +784,7 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 			message.listings.append(listing)
 		for i in reader.u8():
 			var item := _read_item(reader, catalog)
-			message.parcel_stations.append(reader.u8())
+			message.parcel_stations.append(reader.u16())
 			message.parcel_seconds.append(reader.u16())
 			if item == null or message.parcel_stations[-1] >= layout.stations.size():
 				return null

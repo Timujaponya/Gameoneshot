@@ -33,6 +33,8 @@ var _zones: PackedInt32Array = []
 var _random: RandomNumberGenerator
 ## Açılmayı bekleyenler: [tür, adım, tükenen yer].
 var _waiting: Array[Array] = []
+## Dünya büyüdükçe açık damar da çoğalır (world.openings).
+var _scale := 1.0
 var _absence := 0.0
 ## Gizli damarların ve becerinin zarı; öteki rastlantıları kaydırmaz.
 var _luck := RandomNumberGenerator.new()
@@ -43,17 +45,18 @@ func _init(balance: Node, layout: RegionLayout, risk: RiskZones, random: RandomN
 	_sites = layout.sites
 	_random = random
 	_absence = balance.num("nodes.absence")
+	_scale = float(balance.list("openings.nodes")[layout.stage])
 	for site in _sites:
 		_zones.append(risk.at(site.position))
 	for zone in RiskZones.KEYS.size():
 		if _zones.has(zone):
 			for kind in kinds():
-				for i in active_count(balance, kind, zone):
+				for i in roundi(active_count(balance, kind, zone) * _scale):
 					_open(kind, zone, -1, [])
 	_luck.seed = random.seed + 57
 	for zone in RiskZones.KEYS.size():
 		if _zones.has(zone):
-			for i in int(balance.num("nodes.hidden.active." + RiskZones.KEYS[zone])):
+			for i in roundi(balance.num("nodes.hidden.active." + RiskZones.KEYS[zone]) * _scale):
 				_hide(zone, -1, [])
 
 

@@ -30,6 +30,7 @@ var rounds := 0
 var _balance: Node
 var _fighter: ExplorerBot
 var _steering := Steering.new()
+var _pilot: Pilot
 var _task := 0
 ## Bu iş yerinde yapılacak kalan istekler.
 var _orders: Array = []
@@ -172,7 +173,13 @@ func _next() -> void:
 
 
 func _walk(client: MatchClient, me: FighterState, input: CombatInput, goal: Vector3, stop_at: float) -> void:
-	var way := _around_camps(client.layout, me.position, _through_gate(client.layout, me.position, goal))
+	var way := goal
+	if client.layout.roads:
+		if _pilot == null:
+			_pilot = Pilot.new(client.layout, client.risk)
+		way = _pilot.next(me.position, goal)
+	else:
+		way = _around_camps(client.layout, me.position, _through_gate(client.layout, me.position, goal))
 	_still += 1
 	if me.position.distance_to(_last_at) > 1.5:
 		_last_at = me.position
@@ -204,7 +211,7 @@ func _around_camps(layout: RegionLayout, from: Vector3, goal: Vector3) -> Vector
 	return goal
 
 
-## Yerleşimin çiti yalnızca doğuda açıktır; Steering yol aramadığı için kapı ayrıca verilir.
+## Eski haritalarda yerleşimin çiti yalnızca doğuda açıktır; Steering yol aramadığı için kapı ayrıca verilir.
 func _through_gate(layout: RegionLayout, from: Vector3, goal: Vector3) -> Vector3:
 	var town := layout.places[0]
 	var is_inside := from.distance_to(town.position) < town.radius

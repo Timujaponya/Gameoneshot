@@ -8,6 +8,11 @@
     "noise": 0.3,
     "behind": 0.5
   },
+  "openings": {
+    "_kural": "B17 Dünya ölçeği (ÖNERİ, V-124). Yaban haritasının açılışına göre çarpan; sıra: eski haritalar, 1,2 km, 1,8 km, 2,5 km. nodes: açık damar, wildlife: av hayvanı.",
+    "nodes": [1, 3, 6, 10],
+    "wildlife": [1, 1.8, 2, 2]
+  },
   "climate": {
     "_kural": "B17 Biyomlar, iklim ve zaman (ÖNERİ, V-50). day_s: bir oyun gününün gerçek süresi. start: yeni dünyanın saati, 0 gece yarısı, 0.5 öğle. day: biyomun öğle sıcaklığı (°C); night_drop: gece yarısı düşüşü; per_m: her metre yükseklikte düşüş. comfort: hissedilen bunun altındaysa üşünür; span: bu kadar altında üşüme tamdır. cool_s, warm_s: baştan sona üşüme ve ısınma süresi. *_loss: tam üşümede yenilenmeden giden pay",
     "day_s": 14400.0,

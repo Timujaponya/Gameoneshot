@@ -19,13 +19,17 @@ enum Tale { DRAKE_SLAIN, DRAKE_LEFT, RAID_BROKEN, TOWN_SACKED, SHORTAGE_ENDED, S
 		## place: özün adı.
 		LEGEND_FOUND, LEGEND_TAKEN, LEGEND_RETURNED }
 
+## Yağmacının yerleşime zarar verdiği uzaklık, meydandan.
+const SACK_RANGE := 13.0
+
 
 class Foe:
 	var id := 0
 	var creature := ""
 	var brain: CreatureBrain
 	var body_left := 0
-	var is_inside := false
+	## Yerleşimin yolunda vardığı nokta.
+	var leg := 0
 
 
 class Happening:
@@ -75,7 +79,7 @@ func _init(balance: Node, layout: RegionLayout, random_seed: int) -> void:
 		if station.kind == "board" and station.town:
 			for place in layout.places:
 				if place.name == station.town:
-					_towns[station.town] = place.position
+					_towns[station.town] = layout.way_into(station.town)[-1]
 	next_tick = _gap()
 
 
@@ -232,18 +236,21 @@ func _watch(world: GameWorld) -> void:
 				finish(world, false)
 
 
-## Çetenin yolu doğudaki açıklıktan meydana çıkar. Meydandaki her yağmacı zarar verir; toplanan erzak zararı azaltır.
+## Çete yerleşimin kapısından meydana yürür. Meydandaki her yağmacı zarar verir; toplanan erzak zararı azaltır.
 func _march(world: GameWorld) -> void:
-	var square := _towns[now.town]
+	var way := _layout.way_into(now.town)
+	var square := way[-1]
 	var inside := 0
 	for foe: Foe in foes.values():
 		if foe.body_left > 0:
 			continue
 		var at := world.combat.fighters[foe.id].position
-		if at.distance_to(square + Vector3(17, 0, 0)) < 6.0 or at.distance_to(square) < 13.0:
-			foe.is_inside = true
-		foe.brain.home = square + Vector3(3.0, 0, 2.0) if foe.is_inside else square + Vector3(17, 0, 0)
-		inside += int(at.distance_to(square) < 13.0)
+		while foe.leg < way.size() - 1 and at.distance_to(way[foe.leg]) < 6.0:
+			foe.leg += 1
+		if at.distance_to(square) < SACK_RANGE:
+			foe.leg = way.size() - 1
+			inside += 1
+		foe.brain.home = way[foe.leg]
 	now.loss += inside / num("raid.sack_s") * (1.0 - 0.5 * minf(1.0, float(now.done) / now.needed))
 
 
@@ -489,11 +496,14 @@ func _wild_place(world: GameWorld) -> Vector3:
 	return best
 
 
+## Çete kapının dışında, yolun geldiği yönde toplanır.
 func _muster_place(town: String) -> Vector3:
+	var way := _layout.way_into(town)
+	var out := (way[0] - way[mini(1, way.size() - 1)]).slide(Vector3.UP).normalized()
+	var far := maxf(way[-1].distance_to(way[0]) + 25.0, num("raid.muster_range")) - way[-1].distance_to(way[0])
 	var best := _towns[town]
 	for i in 60:
-		var angle := _random.randf_range(-0.45, 0.45)
-		var at := _towns[town] + Vector3(cos(angle), 0, sin(angle)) * num("raid.muster_range")
+		var at := way[0] + out.rotated(Vector3.UP, _random.randf_range(-0.6, 0.6)) * far
 		at.y = _layout.arena.base_height(at.x, at.z)
 		best = at
 		if _layout.arena.push_out(at, 3.0, 2.0).distance_to(at) < 0.01:

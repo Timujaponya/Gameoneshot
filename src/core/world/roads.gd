@@ -29,29 +29,43 @@ class Wish:
 	## Yolun bilmezden geldiği engellerin sahibi: arabanın kendisi.
 	var except: RefCounted
 
-	func is_open(world: GameWorld, at: Vector2) -> bool:
-		return zones.is_empty() or zones[world.risk.at(Vector3(at.x, 0, at.y))] > 0.0
+	func is_open(risk: RiskZones, at: Vector2) -> bool:
+		return zones.is_empty() or zones[risk.at(Vector3(at.x, 0, at.y))] > 0.0
+
+
+## Yolun arandığı yer. Sunucu dünyasından, deneme botu istemcinin bildiklerinden kurar.
+class Land:
+	var layout: RegionLayout
+	var risk: RiskZones
+
+	func _init(of_layout: RegionLayout, of_risk: RiskZones) -> void:
+		layout = of_layout
+		risk = of_risk
 
 
 ## Yol bulunamazsa boş.
 static func path(world: GameWorld, from: Vector3, to: Vector3, wish: Wish) -> PackedVector2Array:
+	return find(Land.new(world.layout, world.risk), from, to, wish)
+
+
+static func find(land: Land, from: Vector3, to: Vector3, wish: Wish) -> PackedVector2Array:
 	var start := Vector2(from.x, from.z)
 	var goal := Vector2(to.x, to.z)
-	var half := world.layout.arena.half_extent
-	if world.layout.roads == null:
-		return _search(world, start, goal, wish, Rect2(-half, -half, half * 2.0, half * 2.0))
+	var half := land.layout.arena.half_extent
+	if land.layout.roads == null:
+		return _search(land, start, goal, wish, Rect2(-half, -half, half * 2.0, half * 2.0))
 	if start.distance_to(goal) < NEAR:
-		var near := _between(world, start, goal, wish)
+		var near := _between(land, start, goal, wish)
 		if not near.is_empty():
 			return near
-	return _by_road(world, start, goal, wish)
+	return _by_road(land, start, goal, wish)
 
 
-static func _by_road(world: GameWorld, start: Vector2, goal: Vector2, wish: Wish) -> PackedVector2Array:
-	var net := world.layout.roads
-	var graph := net.graph(world, wish)
+static func _by_road(land: Land, start: Vector2, goal: Vector2, wish: Wish) -> PackedVector2Array:
+	var net := land.layout.roads
+	var graph := net.graph(land, wish)
 	var shut: PackedInt32Array = []
-	var found := _through_doors(world, graph, start, goal, wish, shut)
+	var found := _through_doors(land, graph, start, goal, wish, shut)
 	# Ağ saklanır; yapı yarın yıkılabilir.
 	for id in shut:
 		graph.set_point_disabled(id, false)
@@ -59,8 +73,8 @@ static func _by_road(world: GameWorld, start: Vector2, goal: Vector2, wish: Wish
 
 
 ## Dolanılamayan yer shut'a yazılıp ağdan çıkarılır ve başka yol denenir.
-static func _through_doors(world: GameWorld, graph: AStar2D, start: Vector2, goal: Vector2, wish: Wish, shut: PackedInt32Array) -> PackedVector2Array:
-	var net := world.layout.roads
+static func _through_doors(land: Land, graph: AStar2D, start: Vector2, goal: Vector2, wish: Wish, shut: PackedInt32Array) -> PackedVector2Array:
+	var net := land.layout.roads
 	var ways_in: Dictionary[int, PackedVector2Array] = {}
 	var ways_out: Dictionary[int, PackedVector2Array] = {}
 	var tries := 0
@@ -71,14 +85,14 @@ static func _through_doors(world: GameWorld, graph: AStar2D, start: Vector2, goa
 				if ids.is_empty():
 					break
 				if not ways_in.has(door):
-					ways_in[door] = _between(world, start, net.points[door], wish)
+					ways_in[door] = _between(land, start, net.points[door], wish)
 				if not ways_out.has(exit):
-					ways_out[exit] = _between(world, net.points[exit], goal, wish)
+					ways_out[exit] = _between(land, net.points[exit], goal, wish)
 				if ways_in[door].is_empty() or ways_out[exit].is_empty():
 					break
 				tries += 1
 				var bad: PackedInt32Array = []
-				var road := _mend(world, graph, ids, wish, bad)
+				var road := _mend(land, graph, ids, wish, bad)
 				if bad.is_empty():
 					return ways_in[door] + road + ways_out[exit]
 				for id in bad:
@@ -88,7 +102,7 @@ static func _through_doors(world: GameWorld, graph: AStar2D, start: Vector2, goa
 
 
 ## bad: dolanılamayan yerin noktaları.
-static func _mend(world: GameWorld, graph: AStar2D, ids: PackedInt64Array, wish: Wish, bad: PackedInt32Array) -> PackedVector2Array:
+static func _mend(land: Land, graph: AStar2D, ids: PackedInt64Array, wish: Wish, bad: PackedInt32Array) -> PackedVector2Array:
 	var line: PackedVector2Array = []
 	for i in ids.size():
 		var at := graph.get_point_position(ids[i])
@@ -101,16 +115,16 @@ static func _mend(world: GameWorld, graph: AStar2D, ids: PackedInt64Array, wish:
 	var made: PackedVector2Array = []
 	var i := 0
 	while i < line.size():
-		if _is_clear(world, line, i, wish):
+		if _is_clear(land, line, i, wish):
 			made.append(line[i])
 			i += 1
 			continue
-		while i < line.size() and not _is_clear(world, line, i, wish):
+		while i < line.size() and not _is_clear(land, line, i, wish):
 			i += 1
 		# Kapanan yer yolun ucundaysa ucun kendisine en yakın boş kareye varılır.
 		var a := made[-1] if not made.is_empty() else line[0]
 		var b := line[mini(i, line.size() - 1)]
-		var round_it := _between(world, a, b, wish)
+		var round_it := _between(land, a, b, wish)
 		if round_it.is_empty():
 			for id in ids:
 				if graph.get_point_position(id).distance_to((a + b) * 0.5) <= a.distance_to(b) * 0.5 + STRIDE:
@@ -121,8 +135,8 @@ static func _mend(world: GameWorld, graph: AStar2D, ids: PackedInt64Array, wish:
 
 
 ## Noktada ve ondan sonrakine giderken engel var mı.
-static func _is_clear(world: GameWorld, line: PackedVector2Array, i: int, wish: Wish) -> bool:
-	var arena := world.layout.arena
+static func _is_clear(land: Land, line: PackedVector2Array, i: int, wish: Wish) -> bool:
+	var arena := land.layout.arena
 	var next := line[mini(i + 1, line.size() - 1)]
 	var way := next - line[i]
 	var middle := (line[i] + next) * 0.5
@@ -131,12 +145,12 @@ static func _is_clear(world: GameWorld, line: PackedVector2Array, i: int, wish: 
 			atan2(way.x, way.y), wish.except)
 
 
-static func _between(world: GameWorld, a: Vector2, b: Vector2, wish: Wish) -> PackedVector2Array:
-	return _search(world, a, b, wish, Rect2(a, Vector2.ZERO).expand(b).grow(WINDOW))
+static func _between(land: Land, a: Vector2, b: Vector2, wish: Wish) -> PackedVector2Array:
+	return _search(land, a, b, wish, Rect2(a, Vector2.ZERO).expand(b).grow(WINDOW))
 
 
-static func _search(world: GameWorld, from: Vector2, to: Vector2, wish: Wish, window: Rect2) -> PackedVector2Array:
-	var arena := world.layout.arena
+static func _search(land: Land, from: Vector2, to: Vector2, wish: Wish, window: Rect2) -> PackedVector2Array:
+	var arena := land.layout.arena
 	var half := arena.half_extent
 	var side := floori(half * 2.0 / CELL)
 	var cell_of := func(at: Vector2) -> Vector2i:
@@ -152,11 +166,11 @@ static func _search(world: GameWorld, from: Vector2, to: Vector2, wish: Wish, wi
 	if not wish.zones.is_empty():
 		for y in range(area.position.y, area.end.y):
 			for x in range(area.position.x, area.end.x):
-				if not wish.is_open(world, grid.get_point_position(Vector2i(x, y))):
+				if not wish.is_open(land.risk, grid.get_point_position(Vector2i(x, y))):
 					grid.set_point_solid(Vector2i(x, y))
 	if wish.climb > 0.0:
 		_shut_slopes(grid, arena, wish.climb)
-	for camp in world.layout.camps:
+	for camp in land.layout.camps:
 		_paint(grid, cell_of, camp.spots[0], wish.nest_gap, func(id: Vector2i) -> void: grid.set_point_weight_scale(id, NEST_WEIGHT))
 	for box in arena.boxes_in(window.grow(wish.margin)):
 		if box.is_overhead or box.top() - arena.base_height(box.center.x, box.center.z) < 0.4 or (wish.except != null and box.owner == wish.except):

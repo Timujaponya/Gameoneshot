@@ -145,13 +145,14 @@
   "townsfolk": {
     "_kural": "B18 NPC toplumu (ÖNERİ, V-94). shifts: [işe başlama, iş bitimi, meydandan ayrılma] saati. İlişki -100..100. hostile: konuşmadığı, friend: uyardığı ve yardım ettiği eşik; tells_secrets: gördüğü suçu anlattığı, shields_from: ele vermediği. discounts: [ilişki, tezgâhtarın indirimi]. wants: istediği [eşya, adet], need_price: değerinin kaç katını öder; istek need_every_s çevresinde rastgele doğar, need_life_s sonra söner. warm_every_s: küçük iyiliğin yeniden sayıldığı süre. retold: söylenti aktarılırken kalan güven; forgotten: altında unutulur; fade_days: tam güvenin unutulduğu gün. replace_s: ölenin yerine çırağının geçmesi",
     "names": ["Asena", "Bahri", "Cevza", "Dilruba", "Ekin", "Feray", "Gökmen", "Halide", "İlbey", "Jale", "Kerem", "Lamia", "Mirza", "Nehir", "Orçun", "Perihan", "Rüstem", "Selvi", "Tahir", "Umay", "Veysel", "Yonca", "Zühre", "Alaz", "Bengü", "Cihan", "Defne", "Emre", "Füruzan", "Haldun", "Ilgın", "Korkut"],
-    "shifts": { "elder": [8, 17, 21], "trader": [7, 19, 21], "smith": [6, 17, 22], "healer": [8, 18, 20], "hunter": [5, 14, 21] },
+    "shifts": { "elder": [8, 17, 21], "trader": [7, 19, 21], "smith": [6, 17, 22], "healer": [8, 18, 20], "hunter": [5, 14, 21], "innkeeper": [9, 23, 24] },
     "wants": {
       "elder": [["parchment", 2], ["wood", 8], ["stone", 10]],
       "trader": [["hide", 5], ["rope", 1], ["iron_ingot", 2]],
       "smith": [["iron_ore", 8], ["wood", 8], ["iron_ingot", 3]],
       "healer": [["herb", 8], ["bandage", 3], ["small_potion", 2]],
-      "hunter": [["hide", 4], ["wood_arrow", 20], ["warm_broth", 2]]
+      "hunter": [["hide", 4], ["wood_arrow", 20], ["warm_broth", 2]],
+      "innkeeper": [["fish", 6], ["wood", 8], ["warm_broth", 3]]
     },
     "discounts": [[20, 0.03], [45, 0.05], [75, 0.08]],
     "sight": 22.0,

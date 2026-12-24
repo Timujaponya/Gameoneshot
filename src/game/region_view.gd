@@ -64,6 +64,7 @@ const TORCHES: Array[Array] = [
 	[Vector3(-10, 2.4, 5.5), PI], [Vector3(6, 2.4, 5.5), PI], [Vector3(8, 2.4, -15.5), PI], [Vector3(-9, 2.4, -15.5), PI],
 	[Vector3(15.5, 2.4, -2), PI * 0.5], [Vector3(-6, 2.4, 15.5), 0.0],
 ]
+const TORCH_GAP := 9.0
 const DOMAIN_FLOOR := preload("res://assets/models/prop_domain_floor.glb")
 const DOMAIN_CRYSTAL := preload("res://assets/models/prop_domain_crystal.glb")
 ## Yataktaki bitkinin filiz ve olgun hâli.
@@ -93,6 +94,14 @@ const COLORS: Dictionary[String, Color] = {"stone": Color(0.25, 0.26, 0.26), "wo
 ## Ağaç ve kayalar bu genişlikte kareler hâlinde topluca çizilir; yalnızca oyuncunun çevresindeki kareler kurulur.
 const CHUNK := 48.0
 const FAR := 130.0
+## Sur ve ev uzaktan da görünür; bütün kalitelerde aynıdır.
+const FAR_TOWN := 190.0
+## Şehrin karesinde duran hazır modeller.
+const TOWN_MODELS: Array[String] = ["wood", "ruin", "pillar", "dungeon", "fire", "wagon"]
+const CAMPFIRE := preload("res://assets/models/prop_campfire.glb")
+const WAGON := preload("res://assets/models/prop_wagon.glb")
+## Tarlada başakların arası.
+const FURROW := 0.85
 ## Biyomun zemin, ağaç gövdesi, taç ve kaya rengi (B20 Palet: soğuk gölge, yosun, kömür, pas; kar yalnız dağda).
 const BIOMES: Dictionary[String, Array] = {
 	"forest": [Color(0.18, 0.2, 0.15), Color(0.14, 0.11, 0.09), Color(0.1, 0.14, 0.11), Color(1, 1, 1)],
@@ -121,6 +130,9 @@ var _beds: Dictionary[int, Node3D] = {}
 ## Kare -> {[ "rock" ya da "tree", biyom]: dönüşümler}.
 var _crowds: Dictionary[Vector2i, Dictionary] = {}
 var _woods: Patches
+## Kare -> şehrin o karedeki kutuları.
+var _town: Dictionary[Vector2i, Array] = {}
+var _houses: Patches
 var _ground: GroundView
 var _is_laid := true
 var _is_followed := false
@@ -140,10 +152,16 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	for box in layout.arena.boxes:
 		if box.look == "watchtower" or box.is_shell or box.look in AtlasLayout.FURNITURE:
 			continue
-		if box.look == "tree" or box.look == "rock":
+		if layout.stage > 0 and (TownKit.LOOKS.has(box.look) or TOWN_MODELS.has(box.look)) and not layout.arena.is_in_room(box.center):
+			_town.get_or_add(Patches.cell_of(box.center, CHUNK), []).append(box)
+		elif box.look == "tree" or box.look == "rock":
 			_add_to_crowd(box)
 		else:
 			_build_box(box)
+	for field in layout.fields:
+		_sow(field)
+	_houses = Patches.new(CHUNK, FAR_TOWN, _build_town)
+	add_child(_houses)
 	_woods = Patches.new(CHUNK, FAR + 24.0, _plant_crowd)
 	add_child(_woods)
 	enclosures = EnclosureViews.new(layout, _ground)
@@ -190,6 +208,8 @@ func follow(at: Vector3) -> void:
 	if _ground:
 		_ground.follow(at, is_whole)
 	_woods.follow(at, is_whole)
+	if _houses.follow(at, is_whole):
+		enclosures.lit.emit()
 	enclosures.follow(at, is_whole)
 
 
@@ -213,11 +233,56 @@ func show_works() -> void:
 		_add_light(ground + Vector3.UP * (RegionLayout.WORK_SIZE.y - 1.0), Color(1.0, 0.65, 0.35), 3.0, 20.0)
 
 
-func _build_box(box: CombatArena.Box) -> void:
+## Şehrin bir karesi: koddan kurulanlar tek ağ, hazır modeller ayrı düğüm.
+func _build_town(cell: Vector2i) -> Node3D:
+	if not _town.has(cell):
+		return null
+	var root := Node3D.new()
+	var kit := MeshKit.new()
+	var town := TownKit.new(kit)
+	for box: CombatArena.Box in _town[cell]:
+		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
+		match box.look:
+			"fire":
+				ModelPaint.light_up(_place(CAMPFIRE, ground, box.yaw, root), "mat_glow", 2.0)
+				_add_light(ground + Vector3.UP * 0.9, Color(1.0, 0.58, 0.3), 3.0, 13.0, root)
+			"wagon":
+				_place(WAGON, ground, box.yaw, root)
+			"bastion":
+				town.add(box)
+				_add_light(ground + Vector3.UP * (box.size.y + 0.4), Color(1.0, 0.65, 0.35), 2.2, 14.0, root)
+			_:
+				if TOWN_MODELS.has(box.look):
+					_build_box(box, root)
+				else:
+					town.add(box)
+	if not kit.is_empty():
+		root.add_child(kit.build())
+	LookPaint.dress(root)
+	return root
+
+
+## Tarlanın başakları; sıraları tarlanın yönündedir.
+func _sow(field: RegionLayout.Crop) -> void:
+	var turn := Basis(Vector3.UP, field.yaw)
+	var many := Vector2i((field.size / FURROW).floor())
+	for i in many.x * many.y:
+		var x := (i % many.x + 0.5) * FURROW - field.size.x * 0.5
+		var z := (i / many.x + 0.5) * FURROW - field.size.y * 0.5
+		var at := field.position + turn * Vector3(x + 0.2 * sin(i * 2.3), 0, z + 0.2 * sin(i * 3.7))
+		if sin(i * 12.9) > 0.8 or _layout.arena.is_taken(at + Vector3.UP * (_layout.arena.base_height(at.x, at.z) + 0.6), Vector3(0.5, 1.0, 0.5), 0.0, null):
+			continue
+		at.y = _layout.arena.base_height(at.x, at.z)
+		var cell: Dictionary = _crowds.get_or_add(Patches.cell_of(at, CHUNK), {})
+		cell.get_or_add(["barley", "steppe"], []).append(Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * (0.9 + 0.25 * sin(i * 5.1))), at))
+
+
+## parent verilmezse hep durur; verilirse onunla birlikte kalkar.
+func _build_box(box: CombatArena.Box, parent: Node3D = self) -> void:
 	var holder := Node3D.new()
 	holder.position = box.center
 	holder.rotation.y = box.yaw
-	add_child(holder)
+	parent.add_child(holder)
 	if MODELS.has(box.look):
 		var model: Node3D = (MODELS[box.look][0] as PackedScene).instantiate()
 		model.scale = box.size / (MODELS[box.look][1] as Vector3)
@@ -240,7 +305,7 @@ func _build_box(box: CombatArena.Box) -> void:
 				model.position.y = box.size.y * 0.5
 		if LIGHTS.has(box.look):
 			var light: Array = LIGHTS[box.look]
-			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3])
+			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3], parent)
 	elif box.look == "dungeon":
 		_build_dungeon_wall(holder, box.size)
 	else:
@@ -280,7 +345,7 @@ func _add_gems(holder: Node3D, at: Vector3) -> void:
 		var gem := _add(holder, _box(Vector3(0.14, 0.5, 0.14)), side * 0.15 + Vector3(0, 0.75, 0), Color.WHITE)
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = ZONE_COLORS[RiskZones.slice_at(_layout.slices, at + side * 2.0)]
+		glow.albedo_color = ZONE_COLORS[_layout.ground.zone_at(at + side * 3.0) if _layout.ground else RiskZones.slice_at(_layout.slices, at + side * 2.0)]
 		gem.material_override = glow
 
 
@@ -312,11 +377,11 @@ func show_garden(room: int, plots: Array) -> void:
 	LookPaint.dress(_beds[room])
 
 
-func _place(scene: PackedScene, at: Vector3, yaw: float) -> Node3D:
+func _place(scene: PackedScene, at: Vector3, yaw: float, parent: Node3D = self) -> Node3D:
 	var model: Node3D = scene.instantiate()
 	model.position = at
 	model.rotation.y = yaw
-	add_child(model)
+	parent.add_child(model)
 	return model
 
 
@@ -374,13 +439,15 @@ static func crowd_mesh(look: String, biome: String) -> Mesh:
 	if _crowd_meshes.has([look, biome]):
 		return _crowd_meshes[[look, biome]]
 	var colors := BIOMES[biome]
-	var model: Node3D = (ROCK if look == "rock" else TREES[biome]).instantiate()
+	var model: Node3D = (ROCK if look == "rock" else CROPS[look][1] if CROPS.has(look) else TREES[biome]).instantiate()
 	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var mesh: Mesh = part.mesh.duplicate()
 	model.free()
 	for i in mesh.get_surface_count():
 		var shared: StandardMaterial3D = mesh.surface_get_material(i)
 		var color: Color = shared.albedo_color
+		if CROPS.has(look):
+			break
 		if look == "rock":
 			color *= colors[3]
 		elif shared.resource_name == "mat_needles":
@@ -446,7 +513,7 @@ func _build_lair(lair: RegionLayout.Lair) -> void:
 	var center := lair.center if lair.is_closed() else lair.position
 	if lair.is_closed():
 		_pave(center)
-	for spot in TORCHES:
+	for spot in (TORCHES if _layout.stage == 0 else _torch_spots(center, CombatArena.HALL_HALF if lair.is_closed() else lair.radius)):
 		var torch := _place(TORCH, center + spot[0], spot[1])
 		if lair.is_closed():
 			ModelPaint.paint(torch, "mat_glow", Color(0.4, 0.85, 0.6), 2.0)
@@ -454,6 +521,26 @@ func _build_lair(lair: RegionLayout.Lair) -> void:
 			ModelPaint.light_up(torch, "mat_glow", 2.0)
 		_add_light(center + spot[0] + Vector3.FORWARD.rotated(Vector3.UP, spot[1]) * 0.6 + Vector3.UP * 0.5,
 				Color(0.5, 0.85, 0.65) if lair.is_closed() else Color(1.0, 0.58, 0.3), 4.0, 15.0)
+
+
+## Atlastaki zindanın meşaleleri: önü boş, uzun duvarlarda, birbirinden uzak. Biçim TORCHES'inkidir.
+func _torch_spots(center: Vector3, radius: float) -> Array[Array]:
+	var arena := _layout.arena
+	var spots: Array[Array] = []
+	for box in arena.boxes:
+		if box.look != "dungeon" or box.size.x < 2.4 or Vector2(box.center.x - center.x, box.center.z - center.z).length() > radius:
+			continue
+		for side: float in [1.0, -1.0]:
+			var way := Vector3(0, 0, side).rotated(Vector3.UP, box.yaw)
+			var at := box.center + way * (box.size.z * 0.5)
+			at.y = arena.base_height(at.x, at.z) + 2.4
+			var before := Vector3(at.x, at.y - 2.0, at.z) + way * 1.2
+			if arena.push_out(before, 0.9, 1.8).distance_to(before) > 0.01 \
+					or spots.any(func(other: Array) -> bool: return (center + other[0]).distance_to(at) < TORCH_GAP):
+				continue
+			spots.append([at - center, atan2(-way.x, -way.z)])
+			break
+	return spots
 
 
 func _pave(center: Vector3) -> void:
@@ -474,7 +561,7 @@ func _pave(center: Vector3) -> void:
 	add_child(floor_view)
 
 
-func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
+func _add_light(at: Vector3, color: Color, energy: float, reach: float, parent: Node3D = self) -> void:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.light_color = color
@@ -483,7 +570,7 @@ func _add_light(at: Vector3, color: Color, energy: float, reach: float) -> void:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 60.0
 	light.add_to_group(RichLook.LAMP_GROUP)
-	add_child(light)
+	parent.add_child(light)
 
 
 func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:

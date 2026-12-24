@@ -103,8 +103,8 @@ class Plan:
         out = []
         for a, b in zip(spots, spots[1:] + spots[:1]):
             out.append(a)
-            if math.dist(a, b) > 8 and not still:
-                k, deep = rnd.uniform(.35, .65), rnd.uniform(-.05, .4)
+            if math.dist(a, b) > 6 and not still:
+                k, deep = rnd.uniform(.3, .7), rnd.uniform(.12, .5)
                 px, pz = a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
                 out.append((px - math.copysign(deep, px), pz) if abs(a[0] - b[0]) < abs(a[1] - b[1]) else (px, pz - math.copysign(deep, pz)))
         return out
@@ -460,7 +460,7 @@ def kulkapi():
     for i, n in enumerate(("Ocak", "Örs", "Tezgâh")):
         p.station("forge" if i < 2 else "bench", 14 + i * 8, 2.4, n)
     for i in range(4):
-        p.box("stall", 12 + i * 6.4, 10.2, 3, 1.2)
+        p.box("stall", 12 + i * 6.4, 9.8, 3, 1.2)
     p.room(-15, -26, 15, 12, "s", "Yargı Evi", h=4.6, use="hall", hearth=(5.6, -1, 1, 2)); p.station("law", -15, -28.8, "Vadi Meclisi")
     p.room(-25, 13, 14, 11, "e", "Kül Ocağı", h=4.6, use="inn", hearth=(-1, -4.2, 2.4, 1)); p.box("counter", -29.5, 13, 1, 5, 0, 1.2); p.mark("npc", -26.6, 13, "Hancı", trade="innkeeper")
     p.station("trade", -4, -8.5, "Tüccar Mera"); p.station("terminal", 5, -3, "Pazar terminali", -90); p.station("board", -12.5, 7, "Görev panosu", 120)

@@ -62,7 +62,7 @@ func _init(balance: Node, layout: RegionLayout, risk: RiskZones, random_seed: in
 			_grounds.get_or_add(risk.at(site.position), []).append([site.position, layout.biome_at(site.position)])
 	for zone in _grounds:
 		for kind in kinds(balance):
-			for i in int(balance.num("wildlife.kinds.%s.count.%s" % [kind, RiskZones.KEYS[zone]])):
+			for i in roundi(balance.num("wildlife.kinds.%s.count.%s" % [kind, RiskZones.KEYS[zone]]) * float(balance.list("openings.wildlife")[layout.stage])):
 				var litter := Litter.new()
 				litter.kind = kind
 				litter.zone = zone
