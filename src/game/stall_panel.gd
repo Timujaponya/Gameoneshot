@@ -246,7 +246,7 @@ func _show_insurance() -> void:
 				not item.is_insured and fee <= _belongings.money)
 	var fund := UiKit.entry(_rows)
 	UiKit.row_label(fund, "Sigorta fonuna para koy")
-	_ask_button(fund, str(FUND_STEP), Op.FUND, FUND_STEP, 0, _belongings.money >= FUND_STEP)
+	_ask_button(fund, "%d para koy" % FUND_STEP, Op.FUND, FUND_STEP, 0, _belongings.money >= FUND_STEP)
 
 
 func _ask_button(parent: Node, text: String, op: GameWorld.Op, amount: int, target: int, enabled: bool = true) -> void:

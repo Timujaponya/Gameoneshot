@@ -49,6 +49,7 @@ func _ready() -> void:
 - Tuş harfi yazılmaz, `[interact]` gibi iş adı yazılır; `Keybinds.fill` oyuncunun tuşunu koyar.
 - Arayüz %125 iken görünüm 1024×576 birime iner. Her ekran orada da sığmalıdır.
 - Haberler ve tuş ipucu pencerenin düğmelerini örtmez.
+- Pencere açıkken yetenek çubuğu gizlidir; çanta ekranın altına kadar iner ve kese yazısı başlığına geçer.
 
 ## Denetim
 

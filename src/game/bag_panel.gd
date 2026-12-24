@@ -79,7 +79,8 @@ func refresh() -> void:
 	for item in _belongings.bag:
 		carried += item.kg()
 	var capacity := Balance.num("bag.capacity_kg")
-	set_note("%s%.1f / %d kg" % ["Fazla yük!  " if carried > capacity else "", carried, roundi(capacity)], UiKit.WARN if carried > capacity else UiKit.DIM)
+	# Çanta açıkken alt köşedeki kese gizlenir; para burada yazar.
+	set_note("%s%d para  ·  %.1f / %d kg" % ["Fazla yük!  " if carried > capacity else "", _belongings.money, carried, roundi(capacity)], UiKit.WARN if carried > capacity else UiKit.DIM)
 	_load.max_value = capacity
 	_load.value = carried
 	_load.modulate = UiKit.WARN if carried > capacity else Color.WHITE

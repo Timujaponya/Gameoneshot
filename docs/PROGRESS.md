@@ -32,6 +32,15 @@
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-124–V-126 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
+## Arayüz son rötuşu (24 Aralık 2026)
+
+- v0.20'den sonra eklenen ekranlar ortak görünümle gözden geçirildi (B19). Pencere açıkken yetenek çubuğu gizlenir, çanta ekranın
+  altına kadar iner; haberler pencerelere, menüye ve tuş listesine binmez. Tuş listesine bağlama/sürükleme tuşu eklendi.
+- Ana menüdeki sürüm artık paket alınırken verilir: `tools/export_windows.sh 0.24`.
+- `tools/ui_shots.sh` kayan ekranların alt kısmını, yakalama ve ceset inceleme durumlarını da çeker. 1002 test geçti.
+
+**Bilinen:** büyük haritada yakın yerlerin adları birbirine değebiliyor. **Denenmedi:** gerçek Windows ekranında okunaklılık.
+
 ## Eski sürümler
 
 Aşama 0–7, K.3–K.15, K.8 ve S.1 (v0.18'e kadar) ayrıntıları [archive/PROGRESS_v0_v18.md](archive/PROGRESS_v0_v18.md) içinde;

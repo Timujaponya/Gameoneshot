@@ -46,6 +46,7 @@ func _run() -> void:
 	await _shoot_hud()
 	await _shoot_panels()
 	await _shoot_stations()
+	await _shoot_custody()
 	await _shoot_crafts()
 	get_tree().quit()
 
@@ -118,7 +119,10 @@ func _shoot_panels() -> void:
 	_game._toggle_path(true)
 	for tab: int in PathPanel.Tab.size():
 		_game._hud.path.open_tab(tab)
+		# Profil sunucudan sonra gelir.
+		await _wait(0.4)
 		await _shoot("yolun-%d" % (tab + 1))
+		await _shoot_rest(_game._hud.path, "yolun-%d" % (tab + 1))
 	_game._toggle_path(false)
 	_game._toggle_map(true)
 	await _wait(0.3)
@@ -130,6 +134,7 @@ func _shoot_panels() -> void:
 		_game._hud.admin._tabs.current_tab = tab
 		_game._toggle_admin(true)
 		await _shoot("test-paneli-%d" % (tab + 1))
+		await _shoot_rest(_game._hud.admin, "test-paneli-%d" % (tab + 1))
 	_game._toggle_admin(false)
 	var trade := NetMessages.TradeView.new()
 	trade.partner = _game.player_id
@@ -165,16 +170,72 @@ func _shoot_stations() -> void:
 			print("AÇILMADI ", station.kind)
 			continue
 		await _shoot("yer-" + station.kind)
-		if station.kind == "registry":
-			await _scroll(_game._hud.stall, 100000)
-			await _shoot("yer-registry-asker")
+		await _shoot_rest(_game._hud.stall, "yer-" + station.kind)
 		var tabs := _tab_buttons(_game._hud.stall).size()
 		for tab in range(1, tabs):
 			_tab_buttons(_game._hud.stall)[tab].pressed.emit()
 			await _wait(0.2)
 			await _shoot("yer-%s-%d" % [station.kind, tab + 1])
+			await _shoot_rest(_game._hud.stall, "yer-%s-%d" % [station.kind, tab + 1])
 		_game._toggle_panels(false)
 		await _wait(0.2)
+
+
+## Yerdeki biri, bağlı esir, teslim masası, sürüklenen ve incelenen ceset (B9).
+func _shoot_custody() -> void:
+	var guard := _game.client.layout.stations.find_custom(func(one: RegionLayout.Station) -> bool: return one.kind == "guard")
+	await _order(Admin.Order.CLEAR_FOES)
+	await _order(Admin.Order.GO, guard, Admin.Spot.STATION)
+	await _wait(0.8)
+	await _order(Admin.Order.SPAWN, 1, 0, Admin.RIVAL)
+	await _wait(0.3)
+	var world := _server()
+	var me := world.combat.fighters[_game.player_id]
+	var foe := world.combat.fighters[Admin.FIRST_ID]
+	foe.position = me.position + me.forward() * 1.3
+	foe.health = 0.0
+	foe.blood_ticks = 100000
+	foe.start(FighterState.Action.DOWN, 0)
+	await _wait(0.6)
+	await _shoot("yerde-yarali")
+	world.custody.tie(world, _game.player_id, Admin.FIRST_ID)
+	await _wait(0.6)
+	await _shoot("esir")
+	world.custody.release(world, Admin.FIRST_ID)
+	await _order(Admin.Order.CLEAR_FOES)
+	# Haberler sönsün.
+	await _wait(5.5)
+	var items: Array[Item] = [Item.create(ItemCatalog.shared(Balance).by_key("herb"))]
+	var body := world.objects.leave_corpse(items, me.position + me.forward() * 1.2, 0.0, 0, world.combat.tick)
+	body.number = world.players[_game.player_id].number
+	body.wound_zone = BodyZones.Zone.HEAD
+	await _wait(0.6)
+	await _shoot("ceset")
+	world.custody.inspect(world, _game.player_id, body)
+	await _wait(0.6)
+	await _shoot("ceset-inceleme")
+	world.objects.all.erase(body.id)
+
+
+func _server() -> GameWorld:
+	var host: ServerHost = _game.get_children().filter(func(one: Node) -> bool: return one is ServerHost)[0]
+	return host.server.game
+
+
+## Kayan içeriğin altta kalanı: sonuna kadar kaydırılıp bir kez daha çekilir.
+func _shoot_rest(under: Node, title: String) -> void:
+	var hidden: Array[ScrollContainer] = []
+	for one: ScrollContainer in under.find_children("*", "ScrollContainer", true, false):
+		var bar := one.get_v_scroll_bar()
+		if one.is_visible_in_tree() and bar.max_value - bar.page > 8.0:
+			hidden.append(one)
+	if hidden.is_empty():
+		return
+	for one in hidden:
+		one.scroll_vertical = 100000
+	await _shoot(title + "-alt")
+	for one in hidden:
+		one.scroll_vertical = 0
 
 
 ## Tarifleri bilen ustanın ocağı, büyü işleme ve göl kıyısı.
@@ -219,8 +280,7 @@ func _shoot_crafts() -> void:
 	await _wait(0.6)
 	await _shoot("balik-tutuldu")
 	# Panel hayvanı kadrajın dışına koyar; burada yan yana görülsünler.
-	var host: ServerHost = _game.get_children().filter(func(one: Node) -> bool: return one is ServerHost)[0]
-	var world := host.server.game
+	var world := _server()
 	var kinds := Wildlife.kinds(Balance)
 	for i in kinds.size():
 		world.wildlife.place(world, kinds[i], world.combat.fighters[_game.player_id].position + Vector3(2.5 * i - 4.0, 0, -3.5))

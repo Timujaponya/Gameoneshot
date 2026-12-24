@@ -38,7 +38,8 @@ const HELP := """
 [quick_heal] [quick_stamina] | can ve soluk iksiri
 # Dünya
 [interact] | al, aç, konuş; basılı: topla, yardım et
-[finish] | basılı: bitir, onar, söndür
+[finish] | basılı: bitir, onar, söndür, cesedi incele
+[seize] | basılı: yerdekini bağla, cesedi sürükle
 [ritual] | basılı: Inner Domain ritüeli
 [sign] | işaret taşı koy
 [toggle_build] | inşa kipi (loncan varsa)
@@ -1032,7 +1033,7 @@ func _prompt(me: FighterState) -> String:
 			var object := client.objects[job.target]
 			var more := "  (cesette %d eşya)" % object.items.size() if object.kind == WorldObject.Kind.CORPSE else ""
 			var body := "     [seize] (basılı): sürükle     [finish] (basılı): incele" if object.kind == WorldObject.Kind.CORPSE else ""
-			return "[interact]: %s%s%s" % [object.items[0].def.name, more, body]
+			return "[interact]: %s al%s%s" % [object.items[0].def.name, more, body]
 		Interaction.Kind.BIND:
 			if client.belongings.bound != job.target:
 				return "[interact]: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name

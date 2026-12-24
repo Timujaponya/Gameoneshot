@@ -109,7 +109,7 @@ func _build() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.anchor_right = 0.62
 
-	_column.add_theme_constant_override("separation", 6)
+	_column.add_theme_constant_override("separation", 4)
 	add_child(_column)
 	var title := UiKit.label(_column, "Gameoneshot")
 	title.theme_type_variation = &"GameTitle"
@@ -117,7 +117,7 @@ func _build() -> void:
 	# CC BY 4.0 atfı (docs/ASSETS_TODO.md).
 	UiKit.hint(_column, "Bazı modeller Meshy (meshy.ai) ile üretildi, CC BY 4.0.")
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 14
+	gap.custom_minimum_size.y = 2
 	_column.add_child(gap)
 	_add_big("Dünyanı kur ve oyna", _show_card.bind(_host_card), _host_card).grab_focus.call_deferred()
 	_add_big("Sunucuya bağlan", _show_card.bind(_join_card), _join_card)

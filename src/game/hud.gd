@@ -56,6 +56,7 @@ var _skills := SkillBar.new()
 var _help := HelpCard.new()
 var _help_text := HELP
 var _is_help_wanted := false
+var _has_purse := false
 ## Üst ortadaki bölge şeridi: yer ve risk, hava, yön.
 var _strip := PanelContainer.new()
 var _region: Label
@@ -160,6 +161,7 @@ func _ready() -> void:
 	_center.add_theme_font_size_override("font_size", 30)
 	add_child(_center)
 	add_child(menu)
+	menu.visibility_changed.connect(refresh_help)
 	refresh_help()
 	get_viewport().size_changed.connect(_arrange)
 	for one: Control in [_corner, _shortcuts, _strip, _stack]:
@@ -286,25 +288,55 @@ func _arrange() -> void:
 	_center.size = Vector2(view.x, 0)
 	_center.position = Vector2(0, roundf(view.y * 0.5 - 150.0))
 	_fit_windows(view)
-	# Yanlardaki pencerelerin arasında yer varsa haberler oraya kayar.
+	_place_stack(view)
+
+
+## Haber, ipucu ve kanal çubuğu yığını. Pencere açıkken yetenek çubuğu gizlidir, yığın en alta iner.
+func _place_stack(view: Vector2) -> void:
+	if bag.visible:
+		# Çanta boydan boya iner: yığın solunda kalır, sığmayan haber alt satıra geçer.
+		var beside := not (stall.visible or trade.visible)
+		var from := EDGE if beside else _corner.position.x + _corner.size.x + GAP
+		var room := bag.position.x - GAP - from
+		_wrap_news(room)
+		_stack.size = _stack.get_combined_minimum_size()
+		var under := _corner.position.y - GAP if beside else view.y - 4.0
+		_stack.position = Vector2(from + maxf(0.0, room - _stack.size.x) * 0.5, under - _stack.size.y).round()
+		return
+	_wrap_news(view.x - EDGE * 2.0)
+	_stack.size = _stack.get_combined_minimum_size()
 	var middle := _skills.position.x + _skills.size.x * 0.5
 	if bag.visible and (stall.visible or trade.visible):
 		var left: GameWindow = stall if stall.visible else trade
 		if bag.position.x - left.position.x - left.size.x > 240.0:
 			middle = (bag.position.x + left.position.x + left.size.x) * 0.5
 	_stack.position = Vector2(clampf(middle - _stack.size.x * 0.5, EDGE, maxf(EDGE, view.x - EDGE - _stack.size.x)), _skills.position.y - GAP - _stack.size.y).round()
-	# Pencereye binecekse alt sıranın üstüne iner: düğmeler örtülmez, pencere açıkken yetenek zaten kullanılmaz.
+	# Pencereye binecekse en alta iner: düğmeler örtülmez.
 	var spot := Rect2(_stack.position, _stack.size)
-	for one: Control in _windows() + [_help]:
+	for one: Control in _windows():
 		if one.visible and spot.intersects(Rect2(one.position, one.size)):
 			_stack.position.y = view.y - 4.0 - _stack.size.y
+
+
+## Haber kartları en çok bu kadar geniş olur.
+func _wrap_news(most: float) -> void:
+	for line: Array in _news_lines:
+		var card: PanelContainer = line[0]
+		var label: Label = card.get_child(0)
+		var font := label.get_theme_font("font")
+		var wide := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		var room := most - card.get_theme_stylebox("panel").get_minimum_size().x
+		var is_long := wide > room
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if is_long else TextServer.AUTOWRAP_OFF
+		label.custom_minimum_size.x = room if is_long else 0.0
 
 
 func _fit_windows(view: Vector2) -> void:
 	var above := Rect2(EDGE, EDGE, view.x - EDGE * 2.0, _skills.position.y - GAP - EDGE)
 	for window in _windows():
 		var area := above
-		if window.side == GameWindow.Place.RIGHT and view.x - EDGE - window.wish.x >= _skills.position.x + _skills.size.x + GAP:
+		# Sağdaki pencerenin altında yalnızca kısayollar vardır; onlar da çanta açıkken gizlenir.
+		if window.side == GameWindow.Place.RIGHT:
 			area.size.y = view.y - EDGE * 2.0
 		window.fit(area)
 
@@ -348,7 +380,8 @@ func refresh_map(client: MatchClient) -> void:
 
 
 func show_purse(money: int) -> void:
-	_shortcuts.visible = true
+	_has_purse = true
+	_shortcuts.visible = not bag.visible
 	_list_shortcuts()
 	_purse.text = "%d para" % money
 
@@ -362,11 +395,13 @@ func add_news(text: String) -> void:
 	_news.add_child(card)
 	UiKit.label(card, text)
 	_news_lines.append([card, 5.0])
+	_arrange()
 
 
 func _process(delta: float) -> void:
-	# Pencere açıkken haberlere iki satır yer kalır.
-	while _news_lines.size() > (2 if has_open_panel() or _help.visible else 4):
+	# Pencere açıkken haberlere iki satır yer kalır; çanta ile iş yeri arasında bire iner.
+	var most := 1 if bag.visible and (stall.visible or trade.visible) else (2 if has_open_panel() or _help.visible else 4)
+	while _news_lines.size() > most:
 		_news_lines.pop_front()[0].queue_free()
 	for line: Array in _news_lines.duplicate():
 		line[1] -= delta
@@ -485,7 +520,7 @@ func _show_strip(text: String, color: Color, sky: String) -> void:
 
 
 func show_prompt(text: String) -> void:
-	_prompt_card.visible = text != "" and not has_open_panel()
+	_prompt_card.visible = text != "" and not has_open_panel() and not _help.visible
 	var filled := "[center]%s[/center]" % Keybinds.fill_rich(text) if text else ""
 	if _prompt.text != filled:
 		_prompt.text = filled
@@ -528,6 +563,12 @@ func show_help(is_wanted: bool) -> void:
 func refresh_help() -> void:
 	var is_free := not has_open_panel()
 	_help.visible = _is_help_wanted and is_free
+	_skills.visible = is_free
+	_shortcuts.visible = _has_purse and not bag.visible
+	# Tuş listesinin ya da menünün altında haber ve ipucu kalmasın.
+	var is_covered := _help.visible or menu.visible
+	_news.visible = not is_covered
+	_prompt_card.visible = _prompt_card.visible and not is_covered
 	if _help.visible:
 		_help.show_text(_help_text)
 	first_steps.forget()
