@@ -21,7 +21,8 @@ const WEAPONS: Dictionary[String, Array] = {
 	"longsword": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
 	"greatsword": [preload("res://assets/models/wpn_greatsword_warden.glb"), 1.35],
 	"claws": [preload("res://assets/models/wpn_ghoul_claws.glb"), 0.6],
-	"hatchet": [preload("res://assets/models/wpn_axe_iron.glb"), 0.61],
+	"hatchet": [preload("res://assets/models/wpn_axe_throwing.glb"), 0.55],
+	"branch": [preload("res://assets/models/wpn_branch.glb"), 0.72],
 	"sword_shield": [preload("res://assets/models/wpn_sword_iron.glb"), 1.05],
 }
 ## Üstündeki etkinin rengi; birkaçı birdense sıradaki ilki görünür (B2 Okunabilirlik).
