@@ -68,6 +68,9 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
   Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
   (`arena.rooms`): `is_in_room` ikisini, `is_haven` yalnızca güvenli olan Inner Domain'i söyler. `Dungeons` özleri ve açık zindanı tutar.
+- **Sakinler ve olaylar:** `Townsfolk` (4200–4299) ve `WorldEvents` (yaratıkları 4300–4399) sabit numaralı savaşçılardır. Evindeki sakinin
+  bedeni yoktur; kimse görmüyorsa yerine doğrudan geçer. Olayla yükselen yapı (`RegionLayout.works`) kayda yazılır, istemciye
+  `WORK_STANDS` haberiyle gider ve iki tarafta da `raise_work` ile dikilir; çarpışması tahminde de aynıdır.
 - `Climate` (gün, mevsim, hava, sıcaklık, üşüme), `Campsites` (kamp ömrü), `Cartography` (keşif), `MapDesk` (defter ve çizilmiş harita), `Navigation` (konum hatası, rota; istemci de kullanır) ve `Domains` ayrı kural sınıflarıdır;
   değerleri `world.json`'dadır. `Interaction.Scene` etkileşimin baktığı çevredir, iki taraf aynı hesabı yapar.
 - Hava ağdan gitmez: `Climate` onu tohumdan ve saatten hesaplar, `WELCOME` yalnızca gün ve tohumu taşır. Bir kural havayı

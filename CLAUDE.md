@@ -15,6 +15,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
 | Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |
 | Havayı ve mevsimi seçerek dene | `--host --world= --weather=storm --season=winter` (`net_try.sh` için `HAVA="..."`) |
+| Dünya olayı başlatarak dene | `--host --world= --event=raid` (drake, raid, shortage, tower) |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
@@ -25,9 +26,9 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/core/ability/`: yetenek, mermi, tuzak, etki, yay (`abilities.json`); `src/core/growth/`: beceri, seviye, puan. Test tabanı `tests/ability_case.gd`.
-- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
+- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan, dünya olayları; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
-- `src/core/society/`: pano, bounty, itibar, muhafız, lonca; `src/core/building/`: yapı ve kuşatma aracı.
+- `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri; `src/core/building/`: yapı ve kuşatma aracı.
 - `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.

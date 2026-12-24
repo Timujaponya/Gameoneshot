@@ -6,6 +6,8 @@ const Op := GameWorld.Op
 const About := Townsfolk.About
 const TRADES: Dictionary[String, String] = {"elder": "muhtar", "trader": "tezgâhtar", "smith": "demirci", "healer": "şifacı", "hunter": "avcı"}
 const CRIMES: Array[String] = ["birine saldırdı", "birini öldürdü", "hırsızlık yaptı", "bir yapıya zarar verdi", "muhafıza karşı geldi", "yalan söyledi"]
+## Karşısındakine anlatırken.
+const YOUR_CRIMES: Array[String] = ["birine saldırdın", "birini öldürdün", "hırsızlık yaptın", "bir yapıya zarar verdin", "muhafıza karşı geldin", "yalan söyledin"]
 const EVENTS: Array[String] = ["bir ejder inmiş", "yağmacılar toplanıyormuş", "erzak kalmamış", "gözcü kulesi yapılacakmış"]
 
 
@@ -70,9 +72,10 @@ static func tell(news: Dictionary) -> String:
 	var text := ""
 	match int(news.about):
 		About.CRIME:
-			text = "%s yakınında %s %s" % [news.place, who, CRIMES[int(news.detail)]]
+			text = "%s yakınında %s %s" % [news.place, who, (YOUR_CRIMES if news.me else CRIMES)[int(news.detail)]]
 		About.HELP:
-			text = "%s bize el uzattı" % who if int(news.detail) == 1 else "%s, %s yakınında bir canavarı devirdi" % [who, news.place]
+			var ending := "n" if news.me else ""
+			text = "%s bize el uzattı%s" % [who, ending] if int(news.detail) == 1 else "%s yakınında bir canavarı %s devirdi%s" % [news.place, who, ending]
 		About.DEATH:
 			text = "%s yakınında biri öldü" % news.place
 		About.EVENT:

@@ -103,7 +103,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
 | Binek, kervan | B17 | Sonra | ⬜ |
 | Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâye ve raid zindanı yok |
-| Dünya olayları, NPC toplumu | B7, B18 | K.14 | ⬜ |
+| NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94) |
+| Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95); kişisel hikâye yok |
 
 ## Karakter
 

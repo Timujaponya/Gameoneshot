@@ -29,6 +29,7 @@ func setup(zone: String, random_seed: int = 1) -> void:
 
 
 func furnish(layout: RegionLayout) -> void:
+	layout.add_biome("forest", 0, 0)
 	layout.add_place("Kasaba", TOWN, 15.0)
 	layout.add_station("guard", "Muhafız", TOWN + Vector3(0, 0, 12), "Kasaba")
 	layout.add_station("merchant", "Tüccar", TOWN + Vector3(4, 0, 4), "Kasaba")
@@ -68,6 +69,9 @@ func _was_told(id: int, note: Note) -> bool:
 
 
 func test_shift_follows_the_hour_and_the_weather() -> void:
+	place(A, TOWN + Vector3(9, 0, 0))
+	place(B, TOWN + Vector3(9, 0, 3))
+	run(700)
 	check_eq(smith.state, State.WORK, "öğlen işinde değil")
 	check(_body(smith).position.distance_to(smith.work) < 1.5, "iş yerinde değil")
 	_set_hour(18.0)
@@ -159,7 +163,7 @@ func test_memory_is_what_they_saw_and_gossip_fades_with_each_telling() -> void:
 	smith.gossip = 100.0
 	_body(healer).position = _body(smith).position + Vector3(1.5, 0, 0)
 	for one: Townsfolk.Person in [elder, _of("trader"), _of("hunter")]:
-		_body(one).position = one.home
+		_body(one).position = one.home + Vector3(0, 0, -30)
 		one.memory.clear()
 	folk._chat(world, smith)
 	check_eq(healer.memory.size(), 1, "söylenti yayılmadı")
