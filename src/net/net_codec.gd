@@ -710,6 +710,10 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
 	elif kind == "vault" or kind == "depot":
 		_put_items(out, Economy.chest_of(player, world).bag)
+	elif kind == "lease":
+		var chest := Economy.chest_of(player, world)
+		_put_items(out, chest.bag if chest else [] as Array[Item])
+		_put_view(out, world.society.view_at(kind, world, player))
 	elif WRITTEN.has(kind):
 		_put_view(out, world.society.view_at(kind, world, player))
 	elif kind == "gate" or kind == "door":
@@ -794,6 +798,10 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	elif message.kind == "vault" or message.kind == "depot":
 		if not _read_items(reader, catalog, message.chest):
 			return null
+	elif message.kind == "lease":
+		if not _read_items(reader, catalog, message.chest):
+			return null
+		message.view = _read_view(reader)
 	elif WRITTEN.has(message.kind):
 		message.view = _read_view(reader)
 	elif message.kind == "gate" or message.kind == "door":

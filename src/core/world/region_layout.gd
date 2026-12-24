@@ -155,6 +155,8 @@ var lairs: Array[Lair] = []
 var residents: Array[Resident] = []
 var works: Array[Work] = []
 var fields: Array[Crop] = []
+## Taş döşeli meydan ve avluların çevresi (yalnızca görünüş).
+var paved: Array[PackedVector2Array] = []
 ## Yerleşimin kapısının dışından meydanına giden yol; surun içine düz yürünmez (akın bunu izler).
 var approaches: Dictionary[String, PackedVector3Array] = {}
 ## Atlasın açılışı (1-3); öteki haritalarda 0.

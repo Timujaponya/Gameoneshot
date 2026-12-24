@@ -71,6 +71,7 @@ func _act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Str
 			if guilds.leave(guild, account):
 				# Son üye kasadakini alır; para yok olmaz.
 				world.pay(account, guild.purse, Note.GUILD_PAID)
+				world.leases.on_guild_gone(world, guild.id, account)
 				world.society.on_guild_gone(world, guild.id)
 			else:
 				_review(world, guild)

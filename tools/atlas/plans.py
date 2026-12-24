@@ -438,6 +438,9 @@ def akcapinar():
     for i, (x, z) in enumerate(((33, -37), (29, 28), (-42, -13))):
         p.room(x, z, 12, 10, "n" if z > 20 else "s", ("Çarşı konağı", "Zanaat konağı", "Batı konağı")[i], h=4.6, use="hall", hearth=(-4.4, 0, 1, 2)); p.station("guild", x + 1, z + (2.6 if z > 20 else -2.6), ("Çarşı konağı", "Zanaat konağı", "Batı konağı")[i], 180 if z > 20 else 0)
     p.station("board", -9, 10.5, "Görev panosu", 180); p.station("gate", 0, -13, "Öz kapısı"); p.mark("guard", 10, 11.5, "Muhafız"); p.station("guide", -11.5, -8.5, "Rehber", 45); p.station("registry", 11, -9, "Lonca kâtibi")
+    p.box("well", 7.4, -6, 1.8, 1.8, 15, 1)
+    for x, z, rot in ((5.4, 12.8, -157), (12.8, 6, -115), (-13.2, 5.4, 112), (-6.8, -12.4, 29)):
+        p.box("stall", x, z, 2.8, 1.5, rot, 1.2)
     p.stone(0, 0); p.mark("bind", 0, 2.4, "Ruh taşı")
     p.mark("entry", 92, 0, "Dörtyol Kapısı"); p.mark("exit", *at(62, 92), "Çay Kapısı"); p.mark("exit", -92, 0, "Değirmen Kapısı"); p.mark("exit", *at(268, 92), "Dağ Kapısı")
     p.station("stable", 67.4, 10.4, "Ahır", 180); p.keep.append((67.4, 8, 6))
@@ -488,6 +491,7 @@ def tozluhan():
         p.turned(x, z, w, d, rot, door, name, h=4, use=use, **({"hearth": (-2.4 if x < 0 else 2.6, -2.2, 1, 1.4)} if name in ("Yolcu odası", "Kervan konağı") else {}))
     p.station("bank", -23.6, 8.8, "Kiralık depo", 90); p.station("guild", 24.6, -8.4, "Kervan konağı", -90)
     p.box("wall", -13.5, 18.4, 15, 1.2, -7, 4.4); p.box("wall", 11, 17.8, 9, 1.2, 12, 4.4); p.box("shed", 20, 17.5, 6, 3, -20, 3)
+    p.box("wall", -21.4, 16, 6, 1.2, 84, 4.4); p.box("wall", 25, 15.6, 5.6, 1.2, 80, 4.4); p.box("tower", -5.4, 17.4, 2.8, 2.8, -7, 5.4); p.box("tower", 6, 18.8, 2.8, 2.8, 12, 5.4)
     p.street(9, (0, 20), (0, 40), (-6, 66)); p.street(8, (-66, 0), (-46, 4), (-32, 28), (0, 40)); p.street(8, (66, -5), (44, 2), (34, 28), (0, 40)); p.street(5, (-46, 4), (-42, -26), (-14, -44), (20, -44), (42, -26), (44, 2))
     p.area("plaza", 20, 50, 9, None, "Hayvan Pazarı")
     for x, z in ((13.5, 54), (18, 57), (23, 57), (27, 53)):

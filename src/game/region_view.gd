@@ -44,6 +44,7 @@ const MODELS: Dictionary[String, Array] = {
 	"board": [preload("res://assets/models/prop_board.glb"), Vector3(2.0, 2.2, 0.4)],
 	"guard": [preload("res://assets/models/prop_guard_desk.glb"), Vector3(1.8, 1.2, 0.8)],
 	"registry": [preload("res://assets/models/prop_registry_desk.glb"), Vector3(1.6, 1.1, 0.8)],
+	"lease": [preload("res://assets/models/prop_vault.glb"), Vector3(1.6, 1.5, 1.0)],
 	"guide": [preload("res://assets/models/prop_guide_post.glb"), Vector3(0.9, 1.5, 0.5)],
 	"garden": [preload("res://assets/models/prop_garden_bed.glb"), Vector3(3.4, 0.5, 1.4)],
 	"grandmaster": [preload("res://assets/models/prop_grand_anvil.glb"), Vector3(1.6, 1.1, 1.0)],
@@ -74,7 +75,7 @@ const CROPS: Dictionary[String, Array] = {
 }
 ## İş yeri modelinin önü -Z'dir, kutunun meydana bakan yüzü +Z; kutunun altı da bu kadar gömülüdür.
 const WORKPLACES: Array[String] = ["forge", "bench", "cauldron", "merchant", "terminal", "gate", "door", "rift", "vault", "depot", "board", "guard",
-	"registry", "guide", "garden", "grandmaster", "stable"]
+	"registry", "guide", "garden", "grandmaster", "stable", "lease"]
 const SUNK := 0.4
 ## Işık saçan modeller: [kutu merkezinden yükseklik, renk, güç, erim].
 const LIGHTS: Dictionary[String, Array] = {
@@ -85,6 +86,7 @@ const LIGHTS: Dictionary[String, Array] = {
 	"vault": [1.0, Color(0.95, 0.75, 0.45), 1.2, 6.0], "depot": [1.0, Color(0.95, 0.75, 0.45), 1.2, 6.0],
 	"board": [1.2, Color(1.0, 0.75, 0.45), 1.4, 6.0], "guide": [1.2, Color(1.0, 0.75, 0.45), 1.2, 6.0],
 	"guard": [1.4, Color(0.75, 0.8, 1.0), 1.5, 7.0], "registry": [1.2, Color(1.0, 0.75, 0.45), 1.2, 6.0],
+	"lease": [1.0, Color(0.95, 0.75, 0.45), 1.4, 7.0],
 	"garden": [1.4, Color(0.8, 0.9, 0.6), 1.2, 6.0], "grandmaster": [0.9, Color(1.0, 0.5, 0.25), 2.4, 8.0],
 	"stable": [1.4, Color(1.0, 0.75, 0.45), 1.4, 8.0], "tower": [6.0, Color(1.0, 0.65, 0.35), 3.0, 18.0],
 }
@@ -95,6 +97,8 @@ const COLORS: Dictionary[String, Color] = {"stone": Color(0.25, 0.26, 0.26), "wo
 const CHUNK := 48.0
 const FAR := 130.0
 ## Sur ve ev uzaktan da görünür; bütün kalitelerde aynıdır.
+## Döşeme taşının kenarı.
+const SLAB := 1.15
 const FAR_TOWN := 190.0
 ## Şehrin karesinde duran hazır modeller.
 const TOWN_MODELS: Array[String] = ["wood", "ruin", "pillar", "dungeon", "fire", "wagon"]
@@ -132,6 +136,8 @@ var _crowds: Dictionary[Vector2i, Dictionary] = {}
 var _woods: Patches
 ## Kare -> şehrin o karedeki kutuları.
 var _town: Dictionary[Vector2i, Array] = {}
+## Kare -> döşeme taşları.
+var _paving: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
 var _is_laid := true
@@ -160,6 +166,8 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_build_box(box)
 	for field in layout.fields:
 		_sow(field)
+	for ring in layout.paved:
+		_lay_stones(ring)
 	_houses = Patches.new(CHUNK, FAR_TOWN, _build_town)
 	add_child(_houses)
 	_woods = Patches.new(CHUNK, FAR + 24.0, _plant_crowd)
@@ -235,12 +243,14 @@ func show_works() -> void:
 
 ## Şehrin bir karesi: koddan kurulanlar tek ağ, hazır modeller ayrı düğüm.
 func _build_town(cell: Vector2i) -> Node3D:
-	if not _town.has(cell):
+	if not _town.has(cell) and not _paving.has(cell):
 		return null
 	var root := Node3D.new()
 	var kit := MeshKit.new()
 	var town := TownKit.new(kit)
-	for box: CombatArena.Box in _town[cell]:
+	for slab: Transform3D in _paving.get(cell, []):
+		kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+	for box: CombatArena.Box in _town.get(cell, []):
 		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
 		match box.look:
 			"fire":
@@ -263,6 +273,31 @@ func _build_town(cell: Vector2i) -> Node3D:
 
 
 ## Tarlanın başakları; sıraları tarlanın yönündedir.
+## Meydanın aşınmış döşeme taşları: kenara doğru seyrelir, aralarında toprak kalır. Yürümeyi etkilemez.
+func _lay_stones(ring: PackedVector2Array) -> void:
+	var arena := _layout.arena
+	var frame := Rect2(ring[0], Vector2.ZERO)
+	for point in ring:
+		frame = frame.expand(point)
+	var many := Vector2i((frame.size / SLAB).ceil())
+	for i in many.x * many.y:
+		var row := i / many.x
+		var at := frame.position + Vector2((i % many.x + 0.5 * (row % 2)) * SLAB, row * SLAB) + Vector2(sin(i * 2.3), sin(i * 3.7)) * 0.07
+		if not Geometry2D.is_point_in_polygon(at, ring):
+			continue
+		var edge := INF
+		for k in ring.size():
+			edge = minf(edge, at.distance_to(Geometry2D.get_closest_point_to_segment(at, ring[k], ring[(k + 1) % ring.size()])))
+		if absf(sin(i * 12.9898) * 43.7) - floorf(absf(sin(i * 12.9898) * 43.7)) > 0.35 + edge * 0.2:
+			continue
+		var here := arena.base_height(at.x, at.y)
+		var up := Vector3(here - arena.base_height(at.x + 0.5, at.y), 0.5, here - arena.base_height(at.x, at.y + 0.5)).normalized()
+		var side := up.cross(Vector3(sin(i * 5.1) * 0.08, 0, 1)).normalized()
+		var spot := Vector3(at.x, here - 0.05 + 0.02 * sin(i * 7.7), at.y)
+		var shape := Vector3(SLAB * (0.9 + 0.06 * sin(i * 4.1)), 0.2, SLAB * (0.9 + 0.06 * sin(i * 6.3)))
+		_paving.get_or_add(Patches.cell_of(spot, CHUNK), []).append(Transform3D(Basis(side, up, side.cross(up)).scaled_local(shape), spot))
+
+
 func _sow(field: RegionLayout.Crop) -> void:
 	var turn := Basis(Vector3.UP, field.yaw)
 	var many := Vector2i((field.size / FURROW).floor())
@@ -528,7 +563,7 @@ func _torch_spots(center: Vector3, radius: float) -> Array[Array]:
 	var arena := _layout.arena
 	var spots: Array[Array] = []
 	for box in arena.boxes:
-		if box.look != "dungeon" or box.size.x < 2.4 or Vector2(box.center.x - center.x, box.center.z - center.z).length() > radius:
+		if not box.look in ["dungeon", "broken_wall"] or box.size.x < 2.4 or Vector2(box.center.x - center.x, box.center.z - center.z).length() > radius:
 			continue
 		for side: float in [1.0, -1.0]:
 			var way := Vector3(0, 0, side).rotated(Vector3.UP, box.yaw)

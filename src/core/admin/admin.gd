@@ -47,6 +47,8 @@ enum Order {
 	COSMETICS,
 	## target: 0 kendi loncanın, 1 rakip loncanın askeri (Soldiers).
 	SOLDIER,
+	## En yakın kiralık binayı kendi loncana tut; target 1 ise rakip lonca tutar.
+	LEASE,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -210,6 +212,8 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			return _own_guild(world, player)
 		Order.SOLDIER:
 			return _soldier(world, id, target == 1)
+		Order.LEASE:
+			return _lease(world, id, target == 1)
 		Order.FORT:
 			return _face_fort(world, id)
 		Order.WANTED:
@@ -623,6 +627,18 @@ func _soldier(world: GameWorld, id: int, is_rival: bool) -> Answer:
 	one.is_following = not is_rival
 	world.economy.refresh_stalls(world, "registry")
 	return Answer.DONE
+
+
+## En yakın boş kiralık bina, depozitosu ve iki günlük kirası ödenmiş olarak.
+func _lease(world: GameWorld, id: int, is_rival: bool) -> Answer:
+	var player := world.players[id]
+	if world.leases.all.is_empty():
+		return Answer.NOT_NOW
+	var guild: Guilds.Guild = _rival_guild(world) if is_rival else world.society.hall.guilds.of(player.account)
+	if guild == null:
+		_own_guild(world, player)
+		guild = world.society.hall.guilds.of(player.account)
+	return Answer.DONE if world.leases.grant(world, guild, world.combat.fighters[id].position) else Answer.LIMIT
 
 
 ## En yakın yerleşim onu görülmüş bir cinayetten arar.

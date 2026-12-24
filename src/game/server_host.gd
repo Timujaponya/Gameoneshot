@@ -7,6 +7,8 @@ var server: MatchServer
 
 ## Dolu sunucuda bile karşılanabilen bağlantı sayısı: dönen oyuncu ve sertifika soran için.
 const SPARE_PEERS := 8
+## Yeni haritaya geçerken saklanan eski kaydın son eki.
+const OLD_MAP := ".eski-harita"
 
 ## Oyuncuların sunucuyu tanıdığı kod; arkadaşa adresle birlikte verilir.
 var code := ""
@@ -62,6 +64,10 @@ func open(options: LaunchOptions) -> bool:
 			problem = "%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % options.port
 			return false
 	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
+	# Kayıt eski haritadansa yeni hâli yazılmadan önce eskisinin eşi ayrılır.
+	if save and save.state == WorldStore.Load.OK and save.data.get("map", "vale") != server.game.layout.key and not save.keep_copy(OLD_MAP):
+		problem = "Eski haritanın kaydı yedeklenemedi: %s" % ProjectSettings.globalize_path(save.path)
+		return false
 	server.max_players = max_players(options)
 	server.password = options.server_password
 	# Test dünyasında kazanılan gerçek profile geçmez.

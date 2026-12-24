@@ -54,6 +54,15 @@ const TEXTS: Dictionary[int, String] = {
 	Note.SOLDIER_NOT_HERE: "Yerleşimde nöbet tutulmaz",
 	Note.SOLDIER_DIED: "Loncanın bir askeri öldü",
 	Note.SOLDIER_UNPAID: "Kasa maaşa yetmedi, bir asker ayrıldı",
+	Note.LEASE_TAKEN: "Lonca binası kiralandı; muhafızı kapıda",
+	Note.LEASE_LIMIT: "Loncanın zaten kiralık binası var",
+	Note.LEASE_NOT_EMPTY: "Önce ortak sandığı boşaltın",
+	Note.LEASE_ENDED: "Lonca binası bırakıldı, depozito kasada",
+	Note.LEASE_ALARM: "Alarm: biri lonca binasının kilidini zorluyor",
+	Note.LEASE_BROKEN: "Lonca binasının kilidi kırıldı",
+	Note.LEASE_FORCE_STOPPED: "Kilit açılamadı",
+	Note.LEASE_UNPAID: "Kasa kiraya yetmedi; {amount} dakikada ödenmezse bina boşaltılır",
+	Note.LEASE_EVICTED: "Lonca binası boşaltıldı; sandıktakiler liderin teslimatında",
 	Note.ESCORT_HIRED: "Yol muhafızı {amount} dakika seninle",
 	Note.ESCORT_LIMIT: "Daha çok muhafız tutamazsın",
 	Note.ESCORT_DIED: "Muhafızın öldü",
@@ -324,7 +333,7 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
-	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "soldier": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
+	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "soldier": "insan", "house_guard": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "deer": "geyik", "hare": "tavşan", "boar": "yaban domuzu", "wolf": "kurt", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]

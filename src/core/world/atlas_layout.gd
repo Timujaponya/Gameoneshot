@@ -135,7 +135,7 @@ static func _raise_boxes(layout: RegionLayout, town: String, plan: Dictionary, m
 			continue
 		var look: String = LOOKS.get(box.kind, box.kind)
 		if plan.has("floor") and box.kind == "wall":
-			look = "dungeon"
+			look = "broken_wall"
 		if look in ALONG_Z:
 			arena.add_on_ground(at.x, at.y, Vector3(box.d, box.h, box.w), yaw + PI * 0.5, look)
 		else:
@@ -147,6 +147,15 @@ static func _raise_boxes(layout: RegionLayout, town: String, plan: Dictionary, m
 			field.size = Vector2(area.w, area.d)
 			field.yaw = deg_to_rad(area.get("rot", 0.0))
 			layout.fields.append(field)
+		elif area.kind in ["plaza", "court"] and not area.has("shell"):
+			var ring: PackedVector2Array = []
+			for point: Array in area.get("points", []):
+				ring.append(middle + Vector2(point[0], point[1]))
+			if ring.is_empty():
+				var turn := -deg_to_rad(area.get("rot", 0.0))
+				for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+					ring.append(middle + Vector2(area.x, area.z) + (corner * Vector2(area.w, area.d)).rotated(turn))
+			layout.paved.append(ring)
 
 
 static func _add_station(layout: RegionLayout, town: String, box: Dictionary, at: Vector3, yaw: float) -> void:

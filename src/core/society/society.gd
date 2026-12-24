@@ -604,6 +604,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return justice.view(world, player)
 		"registry":
 			return hall.view(world, player)
+		"lease":
+			return world.leases.view(world, player)
 		"banner":
 			return world.buildings.view(world, player)
 		"rift":

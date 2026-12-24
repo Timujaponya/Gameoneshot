@@ -8,7 +8,7 @@ extends RefCounted
 ## Özetler bir öncekine zincirlenir; araya giren ya da eksilen işlem fark edilir. Gövde zstd ile sıkıştırılmış JSON'dur.
 
 ## Kaydın içerik sürümü: WorldSave'in yazdığı alanlar değişince artar.
-const VERSION := 29
+const VERSION := 30
 const MAGIC := "GOSKAYIT1\n"
 const ENDING := ".kayit"
 const HEADER := 16
@@ -79,6 +79,11 @@ func accept_damage() -> bool:
 	_forget()
 	state = Load.OK
 	return true
+
+
+## Harita değişirken eski kaydın bir eşi kalıcı olarak saklanır; `.yedek` sonraki yazışlarda yenilenir, bu durur.
+func keep_copy(ending: String) -> bool:
+	return not FileAccess.file_exists(path) or FileAccess.file_exists(path + ending) or DirAccess.copy_absolute(path, path + ending) == OK
 
 
 ## Kaydeder ve bitmesini bekler. Yazılamazsa false; diskteki son sağlam hâl durur.
