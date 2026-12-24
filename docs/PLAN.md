@@ -160,3 +160,27 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 - [x] K.13 NPC işçi, usta imzası, sipariş sözleşmesi (B12); Inner Domain'de tarım (B7)
 - [x] K.14 Zindan ve özü, dünya olayları, NPC toplumu (B7, B18); binek ve kervan (B17); efsanevi öz ve rün (B10), özel sipariş alan efsanevi NPC usta (B12)
 - [x] K.15 Ölçek: parola ve şifreleme, veritabanı, birden çok sunucu süreci (TECH.md, Bilinen sınırlar)
+
+## Sonraki işler
+
+v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım çıktı. Sıra yukarıdan aşağıyadır. K.1 ve K.2, S.2'nin içindedir.
+İLERİ AŞAMA ve Bölüm 23 kapsam dışıdır.
+
+- [ ] S.1 Rahat oynanabilirlik: ses, tuş ve görüntü ayarları ekranı; zorunlu olmayan ilk otuz dakika akışı (B19); ekranda portre ve
+  seviye, mini haritada lonca üyeleri (B19)
+- [ ] S.2 His ve denge (K.1, K.2): Arda'nın denemesi gerekir. Hız, hasar, zorluk, gelişim hızı, sesler; Windows'ta açılış, iki
+  bilgisayar ve gerçek internet, gerçek ekran kartında kare hızı
+- [ ] S.3 Üretim derinliği (B12, B10): tarif öğrenme, atölye itibarı, avcılık ve balıkçılık, gizli kaynak, eşyaya büyü işleme
+- [ ] S.4 Dünya içeriği (B17, B18): 480×480 m'den büyük harita (öneri 6–9 km²), kırmızıda 3–4 karakol, yürüyerek girilen ev ve
+  mağara, hikâye ve raid zindanı, kişisel hikâye, yaratık nüfusu ve göçü, sıcağın etkisi
+- [ ] S.5 Toplum ve ölüm (B8, B9, B13, B15): canlı yakalama, ceset taşıma ve inceleme, kiralık lonca binası, maaşlı NPC asker, genel
+  profil ve kozmetik
+- [ ] S.6 Büyük ölçek (B1): 32 oyuncunun üstü. Kurallar tek süreçte işler, mimari değişikliği ister (TECH.md, Bilinen sınırlar)
+
+**Asset kalitesi** (dosyası eksik olan yok; üretim kuralı [ASSETS_TODO.md](ASSETS_TODO.md) içinde)
+
+- [ ] S.A1 Büyü efektleri: `magic_views.gd` çoğunu basit şekille çizer
+- [ ] S.A2 Müzik
+- [ ] S.A3 Hareketler: şu an kodla verilen pozlar, hazır animasyon yok
+- [ ] S.A4 Sıradan düşman çeşitliliği: çoğu aynı gulyabaninin boyanmış hâli
+- [ ] S.A5 Seslerin kulakla denenmesi ve düzeltilmesi (S.2 ile birlikte)
