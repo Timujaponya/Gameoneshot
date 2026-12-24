@@ -2,6 +2,8 @@ extends TestCase
 ## Test dünyasının paneli ve menüden girişi (V-106): yetki, düğmeler, sahnede açılıp kapanma.
 
 const PORT := 24997
+## Dünya tek karede kurulur; yavaş makinede bu kare net.timeout_s'yi aşınca oyuncu düşer. Burada denenen o değil.
+const PATIENT_S := 60.0
 const Order := Admin.Order
 
 var game: OnlineGame
@@ -16,6 +18,7 @@ func _open(is_test: bool) -> MatchServer:
 		options.is_host = true
 		options.character_name = "Sıradan"
 	LaunchOptions.current = options
+	Balance._values.net.timeout_s = PATIENT_S
 	game = (load(LaunchOptions.ONLINE_SCENE) as PackedScene).instantiate()
 	tree.root.add_child(game)
 	check(await _wait(func() -> bool: return game._views.has(game.player_id), 10.0), "oyuncu dünyaya girmedi")
@@ -34,6 +37,7 @@ func _close() -> void:
 	game.queue_free()
 	await tree.process_frame
 	LaunchOptions.current = LaunchOptions.new()
+	Balance.reload()
 
 
 func _press_admin_key() -> void:
