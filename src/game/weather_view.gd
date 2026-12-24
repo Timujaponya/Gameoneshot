@@ -1,8 +1,11 @@
 class_name WeatherView
 extends Node3D
 ## Oyuncunun çevresindeki yağmur, kar, toz ve rüzgâr sesi (B17 yağış). Biyom sınırında hava birkaç saniyede geçer.
-## Sesler ve parçacıklar geçicidir (ASSETS_TODO.md).
+## Sesler geçicidir (ASSETS_TODO.md).
 
+const FLAKE := preload("res://assets/textures/tex_snowflake.png")
+const ASH_FLAKE := preload("res://assets/textures/tex_ash_flake.png")
+const PUFF := preload("res://assets/textures/tex_dust_puff.png")
 const AREA := Vector3(16, 5, 16)
 const HEIGHT := 7.0
 ## Biyomdan biyoma geçişte saniyede kapanan pay.
@@ -25,14 +28,14 @@ var _has_sky := false
 func _ready() -> void:
 	var drop := BoxMesh.new()
 	drop.size = Vector3(0.012, 0.42, 0.012)
-	_set_up(_rain, drop, Color(0.72, 0.78, 0.86, 0.4), 1800, 0.9, Vector2(17, 21), false)
+	_set_up(_rain, drop, Color(0.72, 0.78, 0.86, 0.4), 1800, 0.9, Vector2(17, 21), null)
 	var flake := QuadMesh.new()
 	flake.size = Vector2(0.11, 0.11)
-	_set_up(_snow, flake, Color(0.93, 0.95, 1.0, 0.9), 2200, 5.0, Vector2(1.6, 2.4), true)
-	_set_up(_ash, flake, ASH, 500, 6.0, Vector2(0.9, 1.5), true)
+	_set_up(_snow, flake, Color(0.93, 0.95, 1.0, 0.9), 2200, 5.0, Vector2(1.6, 2.4), FLAKE)
+	_set_up(_ash, flake, ASH, 500, 6.0, Vector2(0.9, 1.5), ASH_FLAKE)
 	var cloud := QuadMesh.new()
 	cloud.size = Vector2(1.7, 1.1)
-	_set_up(_dust, cloud, DUST, 170, 3.0, Vector2(0.1, 0.5), true)
+	_set_up(_dust, cloud, DUST, 170, 3.0, Vector2(0.1, 0.5), PUFF)
 	for pair: Array in [[_wind_sound, SoundBank.loop(6.0, 0.035, 0.55)], [_rain_sound, SoundBank.loop(4.0, 0.6, 0.1)]]:
 		pair[0].stream = pair[1]
 		pair[0].volume_db = -80.0
@@ -79,7 +82,7 @@ func _pour(what: GPUParticles3D, amount: float) -> void:
 	flow.initial_velocity_max = way.length() * 1.1
 
 
-func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: int, life: float, fall: Vector2, faces_camera: bool) -> void:
+func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: int, life: float, fall: Vector2, texture: Texture2D) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -88,9 +91,9 @@ func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: in
 	paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	paint.distance_fade_min_distance = 1.5
 	paint.distance_fade_max_distance = 6.0
-	if faces_camera:
+	if texture:
 		paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		paint.albedo_texture = _puff()
+		paint.albedo_texture = texture
 	mesh = mesh.duplicate()
 	mesh.material = paint
 	what.draw_pass_1 = mesh
@@ -98,7 +101,7 @@ func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: in
 	flow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	flow.emission_box_extents = AREA
 	flow.spread = 3.0
-	flow.particle_flag_align_y = not faces_camera
+	flow.particle_flag_align_y = texture == null
 	what.process_material = flow
 	what.set_meta(&"fall", fall)
 	what.amount = amount
@@ -109,16 +112,3 @@ func _set_up(what: GPUParticles3D, mesh: PrimitiveMesh, color: Color, amount: in
 	what.visibility_aabb = AABB(-Vector3.ONE * 40.0, Vector3.ONE * 80.0)
 	what.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(what)
-
-
-## Kenarı yumuşak tane.
-static func _puff() -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color.WHITE)
-	gradient.set_color(1, Color(1, 1, 1, 0))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	return texture

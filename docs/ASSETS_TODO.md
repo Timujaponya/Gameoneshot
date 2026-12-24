@@ -35,7 +35,6 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
-1. Biyom: karlı çam, bozkır çalısı, yanık ağaç, bataklık ağacı; kar, bozkır, volkanik ve bataklık zemin dokuları.
 2. Kamp: tamam ve oyunda (`prop_tent`, `prop_tent_ruined`, `prop_bedroll`, `prop_camp_chest`, `prop_campfire`).
 3. Yaratık: yeşil, donmuş ve kül gulyabani, Kor Bekçi. Mevcut modellerin renk değişimi; düğüm adları aynı.
 7. Eşya: kürklü başlık, kürklü yelek, kamp takımı (sırt yükü), sıcak et suyu kâsesi.
@@ -56,15 +55,14 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 18. Silah, kabza sıfır noktasında, uç -Z: `wpn_crossbow_light` 0,72 × 0,15 × 0,8; `wpn_crossbow_heavy` 0,9 × 0,19 × 1 (kiriş ve cıvata modelde yok, kod çizer); `wpn_bolt` 0,45 uzun; `wpn_axe_throwing` 0,55 uzun (şimdi `wpn_axe_iron`); `wpn_branch` 0,85 uzun. Yumruk kaya için `prop_rock` yeter.
 19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
 
-**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/fighter_view.gd`, `object_views.gd`, `track_views.gd`)
+**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/fighter_view.gd`, `object_views.gd`)
 
 23. Rehber takımı `gear_guide`: yol pelerini, sırt çantası; düğüm adları `chr_wanderer` ile aynı.
 24. Yerdeki ve çantadaki eşya: parşömen, çizilmiş harita, pusula, halat, taşınır köprü (katlı), iz takımı.
-25. İz dokusu `tex_tracks_atlas`: saydam, 512 × 128, yan yana ayak izi, pençe izi, kan, boğuşma, kül.
 
-**Hava (K.10)** (geçici hâli `src/game/weather_view.gd`, sesler `src/game/sound_bank.gd`)
+**Hava (K.10)** (geçici hâli `src/game/sound_bank.gd`)
 
-26. Saydam tane dokuları, 128 × 128: `tex_snowflake` (yumuşak kar tanesi), `tex_ash_flake`, `tex_dust_puff`. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
+26. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
 
 **Kuşatma ve yangın (K.11)** (geçici hâli `src/game/fighter_view.gd`)
 
@@ -192,3 +190,15 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `textures/tex_flame_sheet.png` | Claude | İstenirse |
 | `textures/tex_smoke_puff.png` | Claude | İstenirse |
 | `textures/tex_ward_ring.png` | Claude | İstenirse |
+| `models/prop_tree_burnt.glb` | Claude | İstenirse |
+| `models/prop_tree_snow.glb` | Claude | İstenirse |
+| `models/prop_tree_steppe.glb` | Claude | İstenirse |
+| `models/prop_tree_swamp.glb` | Claude | İstenirse |
+| `textures/tex_ash_flake.png` | Claude | İstenirse |
+| `textures/tex_dust_puff.png` | Claude | İstenirse |
+| `textures/tex_ground_snow_albedo.png` | Claude | İstenirse |
+| `textures/tex_ground_steppe_albedo.png` | Claude | İstenirse |
+| `textures/tex_ground_swamp_albedo.png` | Claude | İstenirse |
+| `textures/tex_ground_volcanic_albedo.png` | Claude | İstenirse |
+| `textures/tex_snowflake.png` | Claude | İstenirse |
+| `textures/tex_tracks_atlas.png` | Claude | İstenirse |
