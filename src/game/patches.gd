@@ -22,18 +22,22 @@ func _init(size: float, reach: float, make: Callable) -> void:
 
 
 ## is_whole ya da yeni varılmış bir yer: eksiklerin hepsi hemen kurulur.
-func follow(at: Vector3, is_whole: bool = false) -> void:
+## Yeni bir şey kurulduysa true.
+func follow(at: Vector3, is_whole: bool = false) -> bool:
 	var middle := cell_of(at, _size)
 	if middle != _middle:
 		_middle = middle
 		_look_around()
 	var count := _queue.size() if is_whole or not _made.has(middle) else mini(PER_FRAME, _queue.size())
+	var is_built := false
 	for i in count:
 		var cell: Vector2i = _queue.pop_front()
 		var one: Node3D = _make.call(cell)
 		_made[cell] = one
 		if one:
 			add_child(one)
+			is_built = true
+	return is_built
 
 
 static func cell_of(at: Vector3, size: float) -> Vector2i:

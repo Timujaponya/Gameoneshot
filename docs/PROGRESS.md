@@ -29,6 +29,7 @@
 | S.5 Global profil ve kozmetik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | PR 104, V-120 |
 | S.5 Maaşlı lonca askeri | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-121 |
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
+| S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
@@ -86,13 +87,23 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 **Denenmedi:** insan eliyle oyun ve gerçek ekran kartı; kareler bulutta yazılımla çizildi. Mağara tepesinin kenarı, saman damın mahyası ve
 ocağın közü kaba. Binekle kapıdan geçiş elle denenmedi. Orta kalitede lamba duvarın dışına da ışık vurur.
 
-**D.4 için:**
-- Bütün planlar `AtlasLayout.build_shells(arena, plan, yer)` ile kurulur; `TRIALS` kalkar, `ev_icleri` Akçapınar'dan silinir. Sur, kule,
-  çit, iş yeri ve işaretler (`marks`) henüz okunmaz.
-- Handaki ruh taşı (Dörtyol) kapının karşısında duruyor; plandaki `bind` işareti yerine yerin ortası kullanılıyor.
-- Eski Maden ve öteki oyulmuş yerler `p.cover(h)` bekliyor; damı olan yerin tepesine ağaç ve yuva konmamalı.
-- Yapı sayısı artınca `EnclosureViews` kuruluşu arka plana alınmalı: yapı başına bir düğüm kümesi, karede en çok bir yapı.
-- Şehir evleri için ocaklı ve ocaksız oranı ısınma dengesini belirler. Tüccar gibi işler içeri girince `station_near` duvarı bilmez.
+## S.4 D.4 Birinci açılış
+
+- Oyunun haritası artık 1,2 km'lik yeni dünya: üç surlu yerleşim, köy, karakol, kervan hanı, kamplar, mezarlık, iki açık zindan, maden, iki kapalı
+  zindan ve boss alanları (B17, B18). Yapılar `plans.py`'dan gelir; çatı, sur, burç, tezgâh ve çadırı `TownKit` çizer.
+- Kiralık lonca binası (B15, V-125): kira, ortak sandık, bina muhafızı, alarm, kilidi zorlama. F10 > Toplum'dan da kiralanır.
+- Eski kayıt ilk açılışta yeni haritaya taşınır, eşi saklanır (V-126). Paket sürümü 46, kayıt sürümü 30.
+- Akıncılar kapıdan girer; duvarın arkasındaki iş yeri dışarıdan açılmaz; yeni sakin türü hancı.
+
+**Denenmedi:** insan eliyle oyun, gerçek ekran kartı, gerçek bir oyuncu kaydıyla taşıma (yalnızca testteki kayıtla), kira ve depozitonun dengesi.
+
+**D.5 için:**
+- `AtlasLayout.OPEN_STAGE` 2 yapılınca ikinci açılış kurulur; planlar hazır. `world.json` openings değerleri 2 ve 3 için de var.
+  `test_cities.gd` ilk açılışın yer sayısını sınar, değişmeli.
+- Demirkapı, Kara Sırt Geçidi, Kül Kapanı ve Kum Kapısı'na rehber gitmez: yolları yalnızca kapalı riskten geçer. Araba yolu isteniyorsa atlasta
+  yol eklenmeli.
+- Sakin numaraları 100 ile sınırlı; üç açılışın toplamı buna yaklaşırsa aralık büyümeli.
+- Açılış büyüyünce kayıt adlarla eşleşir, taşıma gerekmez; keşif karesi sayısı değiştiğinden kişisel sis yeniden başlar (düzeltilebilir).
 
 ## Sonraki thread için
 

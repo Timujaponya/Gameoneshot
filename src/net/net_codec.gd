@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 45
+const VERSION := 46
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 48
@@ -719,6 +719,13 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 			out.put_u32(economy.market.insurance_fee(item) if item else 0)
 	elif kind == "vault" or kind == "depot":
 		_put_items(out, Economy.chest_of(player, world).bag)
+	elif kind == "lease":
+		var items: Array[Item] = []
+		var chest := Economy.chest_of(player, world)
+		if chest:
+			items = chest.bag
+		_put_items(out, items)
+		_put_view(out, world.society.view_at(kind, world, player))
 	elif WRITTEN.has(kind):
 		_put_view(out, world.society.view_at(kind, world, player))
 	elif kind == "gate" or kind == "door":
@@ -803,6 +810,10 @@ static func read_stall(data: PackedByteArray, layout: RegionLayout, catalog: Ite
 	elif message.kind == "vault" or message.kind == "depot":
 		if not _read_items(reader, catalog, message.chest):
 			return null
+	elif message.kind == "lease":
+		if not _read_items(reader, catalog, message.chest):
+			return null
+		message.view = _read_view(reader)
 	elif WRITTEN.has(message.kind):
 		message.view = _read_view(reader)
 	elif message.kind == "gate" or message.kind == "door":

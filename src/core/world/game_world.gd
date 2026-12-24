@@ -47,6 +47,8 @@ enum Op {
 	HIRE_WORKER, SET_WORK, PAY_WORKER, DISMISS_WORKER,
 	## -; -; target: asker; target: asker (Soldiers).
 	HIRE_SOLDIER, LEAD_SOLDIERS, DISMISS_SOLDIER, ORDER_SOLDIER,
+	## - (Leases).
+	RENT_HALL, END_LEASE, FORCE_HALL,
 	## target: eşya türü, amount: yatak sayısı; - (Garden).
 	SOW, REAP,
 	## Kâtibe siparişteki eşyayı bırak; target: sözleşme (Notary).
@@ -139,6 +141,7 @@ var engines: Engines
 var crews: Crews
 var workers: Workers
 var soldiers: Soldiers
+var leases: Leases
 var folk: Townsfolk
 var world_events: WorldEvents
 var mounts: Mounts
@@ -236,6 +239,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	crews = Crews.new(balance)
 	workers = Workers.new(balance)
 	soldiers = Soldiers.new(balance, random_seed)
+	leases = Leases.new(balance, region)
 	folk = Townsfolk.new(balance, region, random_seed)
 	world_events = WorldEvents.new(balance, region, random_seed)
 	mounts = Mounts.new(balance)
@@ -480,6 +484,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	crews.after_step(self, events)
 	workers.after_step(self, events)
 	soldiers.after_step(self, events)
+	leases.step(self, events)
 	folk.after_step(self, events)
 	world_events.step(self, events)
 	mounts.after_step(self, events)
@@ -568,6 +573,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return crews.hire(self, id)
 		Op.HIRE_SOLDIER, Op.LEAD_SOLDIERS, Op.DISMISS_SOLDIER, Op.ORDER_SOLDIER:
 			return soldiers.act(self, id, op, target)
+		Op.RENT_HALL, Op.END_LEASE, Op.FORCE_HALL:
+			return leases.act(self, id, op)
 		Op.HIRE_WORKER, Op.SET_WORK, Op.PAY_WORKER, Op.DISMISS_WORKER:
 			return workers.act(self, id, op, amount, target)
 		Op.FOLK_GIFT, Op.FOLK_NEED, Op.FOLK_AID:

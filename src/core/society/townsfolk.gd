@@ -11,7 +11,7 @@ const FIRST_ID := 4200
 const LAST_ID := 4299
 const KIND := "townsman"
 const SECOND := 60
-const TRADES: Array[String] = ["elder", "trader", "smith", "healer", "hunter"]
+const TRADES: Array[String] = ["elder", "trader", "smith", "healer", "hunter", "innkeeper"]
 ## Evindeyken dünyada bedeni yoktur; BEGGING teslim olmuştur.
 enum State { HOME, WORK, SQUARE, HOMEWARD, FLEEING, BEGGING, DEAD }
 enum About { CRIME, FIGHT, BEAST, HELP, DEATH, EVENT }

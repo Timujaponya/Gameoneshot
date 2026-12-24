@@ -38,7 +38,7 @@ const ATLAS_SHOTS: Array[Array] = [
 	["#çay", 9.0, 40.0, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["Dörtyol Kulesi", 4.0, 0.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["Demirkapı", 6.0, 30.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
-	["Ak Baş Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
+	["Buzul Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
 	["Kızılkum", 6.0, -40.0, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["Uyuyan Ocak", 2.0, 60.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 ]
@@ -181,6 +181,30 @@ func _atlas_shots() -> Array[Array]:
 			shots.append([name, at, entry[2], mode, entry[3], entry[4], entry[5]])
 	for shell in _layout.arena.enclosures:
 		shots.append_array(_shell_shots(shell))
+	for i in _layout.places.size():
+		shots.append_array(_place_shots(i))
+	return shots
+
+
+## Planı olan yerin kareleri: havadan, kapısından ve meydanından. Adı "yer-3-kapi-arkadan" gibidir; sıra RegionLayout.places'inkidir.
+func _place_shots(i: int) -> Array[Array]:
+	var shots: Array[Array] = []
+	var place := _layout.places[i]
+	print("yer-%d: %s" % [i, place.name])
+	var middle := place.position
+	middle.y = _layout.arena.base_height(middle.x, middle.z)
+	var eye := middle + Vector3(0, 0.75, 0.8) * maxf(24.0, place.radius)
+	shots.append(["yer-%d-havadan" % i, middle, 0.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SPRING,
+			Transform3D(Basis.IDENTITY, eye).looking_at(middle)])
+	var way: PackedVector3Array = _layout.approaches.get(place.name, PackedVector3Array())
+	var spots: Dictionary[String, Vector3] = {"orta": middle}
+	if not way.is_empty():
+		spots = {"kapi": way[0] + (way[0] - way[1]).normalized() * 6.0, "meydan": way[-1]}
+	for name in spots:
+		var ahead := (way[1] - way[0]) if name == "kapi" else (way[-1] - way[-2]) if name == "meydan" else Vector3.FORWARD
+		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
+			shots.append(["yer-%d-%s-%s" % [i, name, "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"], spots[name],
+					rad_to_deg(atan2(-ahead.x, -ahead.z)), mode, 1, Climate.Kind.CLEAR, Climate.Season.SPRING])
 	return shots
 
 

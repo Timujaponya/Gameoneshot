@@ -28,7 +28,9 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 Girilebilen yapılar şimdilik koddan çizilir (`src/game/enclosure_view.gd`, `MeshKit`); duvar eğri olduğundan hazır ev modeli değil, kısa
 ve yinelenebilen parça gerekir. İstenenler: 2 m duvar parçası (taş dip, sıva, dikme), kapı kasası, pencere, ocak, tezgâh, masa ve tabure,
-raf, yatak, fener, mağara kayası (en az üç değişik), mağara ağzı; ayrıca sur parçası ve kapı kulesi. Kaya ve tahta malzeme adları
+raf, yatak, fener, mağara kayası (en az üç değişik), mağara ağzı. Şehir (`src/game/town_kit.gd` koddan çizer): sur parçası, burç, kapı
+kemeri, üç ev, kulübe, tezgâh, sundurma, otağ, kuyu, mezar taşı, devrik araba, sunak; ayrıca kiralık binanın sandığı (şimdi `prop_vault`) ve
+bina muhafızının takımı (şimdi `gear_guard`). Kaya ve tahta malzeme adları
 `MeshKit.COLORS`'taki gibi olmalı.
 
 ## Simgeler

@@ -38,7 +38,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
 		"engines": world.engines.to_data(world.wagons.stabled), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
-		"workers": world.workers.to_data(), "soldiers": world.soldiers.to_data(world), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
+		"workers": world.workers.to_data(), "soldiers": world.soldiers.to_data(world), "leases": world.leases.to_data(world.layout), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
 		"legends": world.legends.to_data(tick), "grandmaster": world.grandmaster.to_data(tick),
 		"workshops": world.workshops.to_data(tick),
@@ -49,6 +49,8 @@ static func write(world: GameWorld) -> Dictionary:
 ## eşyaları, paraları ve ilanlarıyla gelir; yere bağlı olanlar (konum, ruh bağı, damarlar, yerdeki eşya) yeniden kurulur.
 static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	LegendMark.pool = {}
+	if MapMove.can_move(data.get("map", "vale"), world.layout):
+		data = MapMove.moved(data, world, balance)
 	_apply(world, data, balance)
 	LegendMark.pool = null
 
@@ -98,7 +100,8 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		if data.creatures[i] > 0 and world.creatures.spots[i].born_at < Creatures.NEVER:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
 	world.dungeons.apply_data(data.get("lairs", {}))
-	world.nodes.apply_data(data.nodes, tick)
+	if data.has("nodes"):
+		world.nodes.apply_data(data.nodes, tick)
 	world.workshops.apply_data(data.get("workshops", []), tick)
 	for i in world.layout.places.size():
 		var row: Dictionary = data.get("firsts", {}).get(world.layout.places[i].name, {})
@@ -113,6 +116,7 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.rigs.apply_data(data.get("rigs", []))
 	world.workers.apply_data(data.get("workers", []), world, true)
 	world.soldiers.apply_data(data.get("soldiers", []), world)
+	world.leases.apply_data(data.get("leases", []), world, catalog)
 	world.folk.apply_data(data.get("folk", []), tick)
 	world.world_events.apply_data(data.get("events", {}), world)
 	world.mounts.apply_data(data.get("mounts", []), world, true)
@@ -263,7 +267,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		ready[category] = player.potion_ready[category] - tick
 	var data := {
 		"worn": ItemData.write_all(player.inventory.worn), "bag": ItemData.write_all(player.inventory.bag),
-		"number": player.number, "money": player.money, "fund": player.fund, "bound": player.bound, "practice": player.practice,
+		"number": player.number, "money": player.money, "fund": player.fund, "bound": world.layout.bind_points[player.bound].name, "practice": player.practice,
 		"tolerance": player.tolerance, "potion_ready": ready, "income_away": player.income_away,
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
@@ -339,7 +343,11 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 	player.steps = int(data.get("steps", FirstSteps.ALL))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
-	player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)
+	# Sürüm 29'a dek sırasıyla yazılırdı; harita büyüyünce sıra kayar.
+	if data.bound is String:
+		player.bound = maxi(0, world.layout.bind_points.find_custom(func(one: RegionLayout.BindPoint) -> bool: return one.name == data.bound))
+	else:
+		player.bound = clampi(int(data.bound), 0, world.layout.bind_points.size() - 1)
 	player.income_away = int(data.income_away)
 	for trade: String in data.practice:
 		player.practice[trade] = int(data.practice[trade])

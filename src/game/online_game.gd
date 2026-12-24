@@ -604,6 +604,7 @@ func _on_joined() -> void:
 		_zone = -1
 		if _options.is_bot and not client.layout.camps.is_empty():
 			_explorer = ExplorerBot.new(Balance, _bot_route())
+			_explorer.pilot = Pilot.new(client.layout, client.risk)
 			_trader = TraderBot.new(Balance, _explorer) if _options.is_trader else null
 	_hud.admin.view = {}
 	_hud.admin.set_up(client.layout, client.id)

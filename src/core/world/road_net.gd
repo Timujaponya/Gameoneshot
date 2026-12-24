@@ -35,9 +35,9 @@ func add_road(line: PackedVector3Array, for_carts: bool) -> void:
 					_links.append(Vector2i(other, id))
 			near.append(id)
 			_by_cell[_cell(at)] = near
-		if last >= 0:
+		if last >= 0 and last != id:
 			_links.append(Vector2i(last, id))
-		if last >= 0 and not for_carts:
+		if last >= 0 and last != id and not for_carts:
 			var rise := absf(line[i].y - line[i - 1].y) / maxf(at.distance_to(points[last]), 0.1)
 			steep[last] = maxf(steep[last], rise)
 			steep[id] = maxf(steep[id], rise)
@@ -45,7 +45,7 @@ func add_road(line: PackedVector3Array, for_carts: bool) -> void:
 
 
 ## Bu yolcuya açık ağ. Yuva ve risk bölgesi yer değiştirmediği için aynı istekte yeniden kurulmaz.
-func graph(world: GameWorld, wish: Roads.Wish) -> AStar2D:
+func graph(land: Roads.Land, wish: Roads.Wish) -> AStar2D:
 	var key := var_to_str([wish.nest_gap, wish.climb, wish.zones])
 	if _graphs.has(key):
 		return _graphs[key]
@@ -53,11 +53,11 @@ func graph(world: GameWorld, wish: Roads.Wish) -> AStar2D:
 	made.reserve_space(points.size())
 	for i in points.size():
 		made.add_point(i, points[i])
-		if not wish.is_open(world, points[i]) or (wish.climb > 0.0 and steep[i] * Roads.CELL * 2.0 > wish.climb):
+		if not wish.is_open(land.risk, points[i]) or (wish.climb > 0.0 and steep[i] * Roads.CELL * 2.0 > wish.climb):
 			made.set_point_disabled(i)
 	for link in _links:
 		made.connect_points(link.x, link.y)
-	for camp in world.layout.camps:
+	for camp in land.layout.camps:
 		for i in _around(Vector2(camp.spots[0].x, camp.spots[0].z), wish.nest_gap):
 			made.set_point_weight_scale(i, Roads.NEST_WEIGHT)
 	_graphs[key] = made

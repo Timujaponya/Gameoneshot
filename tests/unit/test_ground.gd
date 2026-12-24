@@ -24,7 +24,7 @@ func test_server_and_client_stand_on_the_same_ground() -> void:
 	check_eq(client.phase, MatchClient.Phase.PLAYING, "giremedi")
 	var here := server.game.layout
 	var there := client.layout
-	check(here != there and here.arena.half_extent == 1250.0, "aynı bölge nesnesi")
+	check(here != there and here.arena.half_extent == 600.0, "aynı bölge nesnesi")
 	var wrong := 0
 	for i in 10000:
 		var at := Vector3(_spot(i).x, 0, _spot(i).y)
@@ -126,8 +126,9 @@ func test_patches_follow_the_player() -> void:
 
 func test_the_wide_world_opens_in_time() -> void:
 	Settings.current.quality = 2
-	var options := LaunchOptions.parse(["--host", "--map=atlas", "--port=24878", "--name=Deneme", "--profile="], 24878)
-	check_eq(options.world, "", "deneme haritası oyuncunun kaydına yazılıyor")
+	var options := LaunchOptions.parse(["--host", "--world=", "--port=24878", "--name=Deneme", "--profile="], 24878)
+	check_eq([options.map, LaunchOptions.parse(["--host"], 1).world], [RegionLayouts.Map.ATLAS, LaunchOptions.DEFAULT_WORLD], "oyunun haritası")
+	check_eq(LaunchOptions.parse(["--host", "--map=world"], 1).world, "", "eski harita oyuncunun kaydına yazılıyor")
 	LaunchOptions.current = options
 	var saved := Settings.current
 	var from := Time.get_ticks_msec()
@@ -141,12 +142,12 @@ func test_the_wide_world_opens_in_time() -> void:
 		longest = maxi(longest, Time.get_ticks_msec() - last)
 		last = Time.get_ticks_msec()
 	var spent := Time.get_ticks_msec() - from
-	print("         2,5 km: %d ms'de açıldı, en uzun kare %d ms" % [spent, longest])
+	print("         ilk açılış: %d ms'de açıldı, en uzun kare %d ms" % [spent, longest])
 	check(game._views.has(game.player_id), "dünya açılmadı")
 	# Hedef 5 saniyedir (docs/WORLD.md); paylaşılan deneme makinesine pay bırakılır.
 	check(spent < 15000, "%d ms sürdü" % spent)
 	check_eq(game._retries, 0, "bağlantı koptu")
-	check(game._region.map_image.get_width() == 1275 and game._hud.has_map(), "harita yok")
+	check(game._region.map_image.get_width() > 600 and game._hud.has_map(), "harita yok")
 	game.queue_free()
 	await tree.process_frame
 	LaunchOptions.current = LaunchOptions.new()
@@ -156,7 +157,7 @@ func test_the_wide_world_opens_in_time() -> void:
 
 func test_running_downhill_on_a_road_keeps_the_feet_down() -> void:
 	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AtlasLayout.PATH))
-	var layout := AtlasLayout.build()
+	var layout := AtlasLayout.build(AtlasLayout.LAST_STAGE)
 	var world := GameWorld.new(balance, layout, "yellow", 1)
 	var s := world.add_player(1)
 	# Yolların en dik on yeri, aşağı doğru.

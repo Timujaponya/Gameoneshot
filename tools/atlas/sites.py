@@ -54,6 +54,9 @@ BBBYYYYGGGYYRRRRRBBY
 BBBYYYYYGGYYRRRRRYYY
 """
 
+# Yerin içindeki gölet: yer -> (x, z kayması, yarıçap), m
+PONDS = {"aglayan": (0, 0, 9)}
+
 # kimlik, ad, tür, risk, x, z, yarıçap, aşama, tek cümle, yaratıklar
 SITES = [
     # --- Yeşil ---
@@ -107,7 +110,7 @@ SITES = [
     ("kurt_kanyonu", "Kurt Kanyonu", "camp", "yellow", 970, 580, 24, 3, "İki ağızlı dar kanyon; sırttan taş yuvarlanabilir.", "wolf x5"),
     ("vaha", "Son Kuyu Vahası", "nature", "red", -1150, -330, 22, 3, "Bozkırın tek gölgesi: kuyu, on ağaç, ruh taşı.", "deer"),
     ("sinirkoy", "Sınırköy", "village", "yellow", 160, 1140, 28, 3, "Çayın doğu yakasında, orman ile bozkır halkının alışveriş yaptığı köprü köyü.", ""),
-    ("ruzgar_kemeri", "Rüzgâr Kemeri", "nature", "red", -1130, -180, 14, 3, "Rüzgârın oyduğu kaya kemer; uzaktan yön buldurur.", ""),
+    ("ruzgar_kemeri", "Rüzgâr Ovası", "nature", "red", -1130, -180, 14, 3, "Rüzgârın oyduğu kaya kemerin durduğu düzlük; uzaktan yön buldurur.", ""),
     ("kum_kapisi", "Kum Kapısı", "nature", "yellow", 1170, 1180, 14, 3, "Yarısı kuma gömülü anıt kapı; keşif yeri.", ""),
     ("akbaba", "Akbaba Kayası", "camp", "yellow", -800, 1110, 20, 3, "Kervan artıklarıyla kurulu harami tuzağı.", "raider x5"),
     # --- Kırmızı ---
@@ -128,7 +131,7 @@ SITES = [
     ("dev_kemikleri", "Dev Kemikleri", "nature", "red", -800, -1100, 34, 3, "Bir devin göğüs kafesi; kaburgaların arasından yürünür.", "wolf"),
     ("firtina", "Fırtına Geçidi", "camp", "red", 1130, -70, 20, 3, "En sert rüzgârın estiği doğu geçidi.", "frost_ghoul x5"),
     ("ikiz_kayalar", "İkiz Kayalar", "nature", "black", -1150, -1150, 18, 3, "Biri halatla, öteki köprüyle çıkılan iki sarp kaya.", ""),
-    ("ak_bas", "Ak Baş Doruğu", "lookout", "black", -1060, -930, 16, 3, "Dünyanın tepesi ve karın siyah riskli yüzü; açık havada her yer görünür.", ""),
+    ("ak_bas", "Buzul Doruğu", "lookout", "black", -1060, -930, 16, 3, "Dünyanın tepesi ve karın siyah riskli yüzü; açık havada her yer görünür.", ""),
     ("son_ates", "Son Ateş", "outpost", "red", 700, 1060, 24, 3, "En uzak karakol; raid kapısından önceki son onarım.", ""),
     ("dipsiz_kale", "Dipsiz Kale", "raid", "red", 460, 1090, 52, 3, "Raid alanı: dağa oyulmuş kale, üç kat, üç boss.", "frost_ghoul, Kale Beyi (yeni)"),
     ("don_ormani", "Don Ormanı", "camp", "red", -590, -1080, 22, 3, "Buzdan ağaçlar; görüş 20 metreye iner.", "frost_ghoul x6"),

@@ -25,6 +25,10 @@ func is_open(a: Vector3, b: Vector3) -> bool:
 	var other := _arena.enclosure_at(b)
 	if mine == other:
 		return true
+	# Yana kayan çizgiler de ortadakinden bu kadar uzaklaşır; yakınında kapı yoksa hiçbiri geçmez.
+	for shell: Enclosure in [mine, other]:
+		if shell and not shell.is_door_near(a, b, LEANS[2]):
+			return false
 	var from := a + Vector3.UP * EYE
 	var to := b + Vector3.UP * EYE
 	var side := (to - from).cross(Vector3.UP).normalized()

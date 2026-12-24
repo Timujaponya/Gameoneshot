@@ -1,6 +1,6 @@
 extends WorldCase
-## Büyük haritanın yükü (docs/WORLD.md D.2): 2,5 km'lik zeminde D.4 sonrasına benzer yoğunluk. Yuvalar, muhafızlar ve
-## sakinler burada uydurulur; oyunun kendi yerleşimi AtlasLayout'a D.4'te girer.
+## Büyük haritanın yükü (docs/WORLD.md D.2): 2,5 km'lik zeminin son hâline benzer yoğunluk. Yuvalar, muhafızlar ve
+## sakinler burada uydurulur.
 
 const NESTS := 93
 const PLAYERS := 8
@@ -13,7 +13,10 @@ func setup(_zone: String, _random_seed: int = 1) -> void:
 
 ## Atlasın 105 yerinden kurulan kalabalık dünya.
 func crowded() -> RegionLayout:
-	var layout := AtlasLayout.build()
+	var layout := AtlasLayout.build(AtlasLayout.LAST_STAGE)
+	layout.camps.clear()
+	layout.residents.clear()
+	layout.posts.clear()
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AtlasLayout.PATH))

@@ -89,6 +89,16 @@
     "lost_range": 80.0,
     "body_s": 20.0
   },
+  "lease": {
+    "_kural": "B15 kiralık lonca binası (ÖNERİ, V-125). Kasadan deposit + ilk günün rent'i ile tutulur, her oyun günü rent alır; kasa yetmezse grace_s sonra boşaltılır. chest: ortak sandık; force_s: kilidi zorlama süresi, vurulan bırakır; open_s: kırılan kilidin açık kaldığı süre; grudge_s: bina muhafızının zorlayana kini",
+    "deposit": 200,
+    "rent": 60,
+    "grace_s": 1800.0,
+    "chest": [10, 8],
+    "force_s": 25.0,
+    "open_s": 60.0,
+    "grudge_s": 60.0
+  },
   "guild": {
     "_kural": "B15 Yönetim (ÖNERİ, V-68). fee: kuruluş ücreti. proposal_s: önergenin oylamada kaldığı süre",
     "fee": 100,
@@ -145,13 +155,14 @@
   "townsfolk": {
     "_kural": "B18 NPC toplumu (ÖNERİ, V-94). shifts: [işe başlama, iş bitimi, meydandan ayrılma] saati. İlişki -100..100. hostile: konuşmadığı, friend: uyardığı ve yardım ettiği eşik; tells_secrets: gördüğü suçu anlattığı, shields_from: ele vermediği. discounts: [ilişki, tezgâhtarın indirimi]. wants: istediği [eşya, adet], need_price: değerinin kaç katını öder; istek need_every_s çevresinde rastgele doğar, need_life_s sonra söner. warm_every_s: küçük iyiliğin yeniden sayıldığı süre. retold: söylenti aktarılırken kalan güven; forgotten: altında unutulur; fade_days: tam güvenin unutulduğu gün. replace_s: ölenin yerine çırağının geçmesi",
     "names": ["Asena", "Bahri", "Cevza", "Dilruba", "Ekin", "Feray", "Gökmen", "Halide", "İlbey", "Jale", "Kerem", "Lamia", "Mirza", "Nehir", "Orçun", "Perihan", "Rüstem", "Selvi", "Tahir", "Umay", "Veysel", "Yonca", "Zühre", "Alaz", "Bengü", "Cihan", "Defne", "Emre", "Füruzan", "Haldun", "Ilgın", "Korkut"],
-    "shifts": { "elder": [8, 17, 21], "trader": [7, 19, 21], "smith": [6, 17, 22], "healer": [8, 18, 20], "hunter": [5, 14, 21] },
+    "shifts": { "elder": [8, 17, 21], "trader": [7, 19, 21], "smith": [6, 17, 22], "healer": [8, 18, 20], "hunter": [5, 14, 21], "innkeeper": [9, 23, 24] },
     "wants": {
       "elder": [["parchment", 2], ["wood", 8], ["stone", 10]],
       "trader": [["hide", 5], ["rope", 1], ["iron_ingot", 2]],
       "smith": [["iron_ore", 8], ["wood", 8], ["iron_ingot", 3]],
       "healer": [["herb", 8], ["bandage", 3], ["small_potion", 2]],
-      "hunter": [["hide", 4], ["wood_arrow", 20], ["warm_broth", 2]]
+      "hunter": [["hide", 4], ["wood_arrow", 20], ["warm_broth", 2]],
+      "innkeeper": [["fish", 6], ["wood", 8], ["warm_broth", 3]]
     },
     "discounts": [[20, 0.03], [45, 0.05], [75, 0.08]],
     "sight": 22.0,

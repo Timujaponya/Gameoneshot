@@ -79,6 +79,17 @@ func is_through_door(from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+## Bir kapının boşluğu bu çizgiye, yandan en çok slack kadar uzak mı. Ucuz ön eleme; geçip geçmediğini söylemez.
+func is_door_near(from: Vector3, to: Vector3, slack: float) -> bool:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	for door in doors:
+		var at := Vector2(door.position.x, door.position.z)
+		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) <= door.width * 0.5 + slack:
+			return true
+	return false
+
+
 ## Kabuk bu çizgiyi kesiyor mu; eşya ve dışarıdaki engeller sayılmaz.
 func is_blocked(from: Vector3, to: Vector3) -> bool:
 	for box in boxes:

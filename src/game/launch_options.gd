@@ -10,10 +10,11 @@ extends RefCounted
 ##                        numaralar. Hepsi aynı dünyaya açılır; güvenlik duvarında hepsi açık olmalıdır
 ##   --max-players=32     bu sunucunun oyuncu sınırı; --per-address=8 aynı ağ adresinden en çok bağlantı
 ##   --port=24555  --party (herkes aynı partide)
-##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı; atlas: 2,5 km'lik yeni
-##                        haritanın zemini (yapı ve yaratık yok, adı verilmedikçe kaydedilmez)
+##   --map=atlas|world|vale|training  dünya (verilmezse bu), eski dört bölgeli dünya, yalnız eski Kül Vadisi ya da küçük
+##                        dövüş alanı; atlas dışındakiler --world ile ad verilmedikçe kaydedilmez
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
-##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi"; antrenman haritası kaydedilmez
+##   --world=ad           kalıcı dünyanın adı; --world= (boş) kaydetmez. Verilmezse "kul-vadisi". Eski haritanın kaydı
+##                        yeni haritaya taşınır, eskisi .eski-harita adıyla durur
 ##   --repair             ortası bozulmuş dünya kaydını, bozulmadan önceki son sağlam hâliyle açar
 ##   --profile=ad         kaydedilen karakter; aynı bilgisayarda ikinci oyuncu için
 ##   --weather=storm      havayı sabitler (clear, overcast, fog, rain, storm, dust, ash); --season=winter takvimi o mevsime alır.
@@ -67,7 +68,7 @@ var server_code := ""
 var is_code_wrong := false
 var server_password := ""
 var zone := "yellow"
-var map := RegionLayouts.Map.WORLD
+var map := RegionLayouts.Map.ATLAS
 var same_party := false
 ## Climate.Kind ve Climate.Season; verilmezse Climate.FREE.
 var weather := Climate.FREE
@@ -177,7 +178,7 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.path = value
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
-	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map in [RegionLayouts.Map.WORLD, RegionLayouts.Map.VALE] else "")
+	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map == RegionLayouts.Map.ATLAS else "")
 	if options.is_test:
 		options.be_test(options.world.is_empty())
 	return options
@@ -190,7 +191,7 @@ func be_test(is_forgotten: bool = false) -> void:
 	is_host = true
 	address = ""
 	server_password = ""
-	map = RegionLayouts.Map.WORLD
+	map = RegionLayouts.Map.ATLAS
 	world = "" if is_forgotten else TEST_WORLD
 	if character_name.is_empty():
 		character_name = TEST_NAME if slot == 1 else "%s %s" % [TEST_NAME, char(64 + slot)]

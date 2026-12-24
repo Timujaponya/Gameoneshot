@@ -92,7 +92,7 @@ func test_bad_packets_are_refused() -> void:
 
 func test_test_world_is_kept_apart() -> void:
 	var options := LaunchOptions.parse(["--test", "--world=kul-vadisi", "--server", "--map=training"], 24555)
-	check_eq([options.world, options.is_host, options.is_server, options.map], [LaunchOptions.TEST_WORLD, true, false, RegionLayouts.Map.WORLD], "test dünyası")
+	check_eq([options.world, options.is_host, options.is_server, options.map], [LaunchOptions.TEST_WORLD, true, false, RegionLayouts.Map.ATLAS], "test dünyası")
 	check(LaunchOptions.parse(["--test", "--world="], 24555).save_path().is_empty(), "boş ad kaydedildi")
 	var ordinary := LaunchOptions.parse(["--host"], 24555)
 	check(not ordinary.is_test, "sıradan dünya test sayıldı")

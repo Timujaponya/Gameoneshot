@@ -118,6 +118,15 @@ class Work:
 	var is_raised := false
 
 
+class Crop:
+	## Ekili tarla; yalnızca görünür, toplanmaz.
+	var position := Vector3.ZERO
+	var size := Vector2.ZERO
+	var yaw := 0.0
+
+
+## İş yerine elle uzanılan en büyük uzaklık (stations.reach bunun altındadır); ötesi "yakınında mı" sorusudur.
+const ARM := 6.0
 const WORK_SIZE := Vector3(2.8, 7.5, 2.8)
 ## İş yeri dizininin karesi; bundan uzağı arayan bütün listeye bakar.
 const STATION_CELL := 64.0
@@ -147,6 +156,13 @@ var posts: Array[Post] = []
 var lairs: Array[Lair] = []
 var residents: Array[Resident] = []
 var works: Array[Work] = []
+var fields: Array[Crop] = []
+## Taş döşeli meydan ve avluların çevresi (yalnızca görünüş).
+var paved: Array[PackedVector2Array] = []
+## Yerleşimin kapısının dışından meydanına giden yol; surun içine düz yürünmez (akın bunu izler).
+var approaches: Dictionary[String, PackedVector3Array] = {}
+## Atlasın açılışı (1-3); öteki haritalarda 0.
+var stage := 0
 ## Inner Domain'lerin açıldığı odalar; arena.rooms'un başındadırlar, ardından kapalı zindanlar gelir.
 var rooms: Array[Vector3] = []
 
@@ -263,7 +279,7 @@ func raise_work(index: int) -> void:
 		arena.add_on_ground(work.position.x, work.position.z, WORK_SIZE, work.yaw, "watchtower")
 
 
-## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1.
+## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1. El erişiminde duvarın öte yanındaki sayılmaz.
 func station_near(at: Vector3, reach: float, kinds: Array[String] = []) -> int:
 	if reach > STATION_CELL:
 		return _nearest_of(range(stations.size()), at, reach, kinds)
@@ -288,10 +304,24 @@ func _nearest_of(candidates: Array, at: Vector3, reach: float, kinds: Array[Stri
 	var best_distance := reach
 	for i: int in candidates:
 		var distance := at.distance_to(stations[i].position)
-		if distance < best_distance and (kinds.is_empty() or kinds.has(stations[i].kind)):
+		if distance < best_distance and (kinds.is_empty() or kinds.has(stations[i].kind)) and (reach > ARM or is_same_side(at, i)):
 			best = i
 			best_distance = distance
 	return best
+
+
+## Yerleşimin dışından meydanına giden yol. Kapısı yazılmamış haritalarda açıklık doğudadır.
+func way_into(town: String) -> PackedVector3Array:
+	if approaches.has(town):
+		return approaches[town]
+	var place := places.find_custom(func(one: Place) -> bool: return one.name == town)
+	var square := places[place].position if place >= 0 else Vector3.ZERO
+	return [square + Vector3(17, 0, 0), square + Vector3(3.0, 0, 2.0)]
+
+
+## İkisi de aynı yapının içinde ya da ikisi de açıkta mı.
+func is_same_side(at: Vector3, station: int) -> bool:
+	return arena.enclosures.is_empty() or arena.enclosure_at(at + Vector3.UP * 0.3) == arena.enclosure_at(stations[station].position + Vector3.UP * 0.3)
 
 
 ## Terminali olan ilk yerleşim; hiç yoksa boş.

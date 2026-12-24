@@ -22,6 +22,11 @@ class Guard:
 	var back_at := 0
 	## Bir sese bakmaya gittiği süre.
 	var curious_until := 0
+	## Kiralık binanın muhafızı (B15): iş yeri; yerleşiminkilerde -1. Yalnızca bina kiradayken görevdedir.
+	var house := -1
+	var is_hired := true
+	## Kilidi zorlayanlar -> kinin bittiği adım.
+	var grudges: Dictionary[int, int] = {}
 
 
 var all: Array[Guard] = []
@@ -53,6 +58,52 @@ func _init(balance: Node, layout: RegionLayout, random_seed: int) -> void:
 		guard.kind = "holy_guard" if post.is_holy else "guard"
 		guard.post = post.position
 		all.append(guard)
+	for i in layout.stations.size():
+		if layout.stations[i].kind == "lease":
+			all.append(_house_guard(layout, i))
+
+
+## Binanın muhafızı sandığın yanında, kapıya dönük durur.
+func _house_guard(layout: RegionLayout, station: int) -> Guard:
+	var one := layout.stations[station]
+	var guard := Guard.new()
+	guard.id = FIRST_ID + all.size()
+	guard.town = one.town
+	guard.kind = "house_guard"
+	guard.house = station
+	guard.is_hired = false
+	guard.post = layout.arena.push_out(one.position + one.facing * 1.4 + one.facing.cross(Vector3.UP) * 1.6, BodyZones.RADIUS, BodyZones.HEIGHT)
+	return guard
+
+
+func of_house(station: int) -> Guard:
+	for guard in all:
+		if guard.house == station:
+			return guard
+	return null
+
+
+func hire(world: GameWorld, station: int) -> void:
+	var guard := of_house(station)
+	guard.is_hired = true
+	guard.back_at = world.combat.tick
+
+
+func dismiss(world: GameWorld, station: int) -> void:
+	var guard := of_house(station)
+	guard.is_hired = false
+	guard.is_alive = false
+	guard.is_awake = false
+	guard.hurt = null
+	guard.grudges.clear()
+	world.combat.sworn.erase(guard.id)
+	if world.combat.fighters.has(guard.id):
+		world.combat.remove_fighter(guard.id)
+
+
+## Bina muhafızı kilidi zorlayana, aranmasını beklemeden karşı çıkar.
+func resist(world: GameWorld, station: int, id: int) -> void:
+	of_house(station).grudges[id] = world.combat.tick + CombatRules.to_ticks(_balance.num("lease.grudge_s"))
 
 
 func by_id(id: int) -> Guard:
@@ -77,6 +128,8 @@ func towns_seeing(world: GameWorld, s: FighterState) -> Array[String]:
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 	var combat := world.combat
 	for guard in all:
+		if not guard.is_hired:
+			continue
 		if not guard.is_alive and combat.tick >= guard.back_at:
 			_take_post(world, guard)
 		if guard.is_alive and combat.tick % Creatures.TEND_EVERY == 0:
@@ -91,10 +144,12 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 		var caught: FighterState = null
 		for id in world.players:
 			var s := combat.fighters[id]
-			if s.position.distance_to(guard.post) > _leash or not world.society.justice.is_wanted(world, guard.town, id):
+			var is_wanted := world.society.justice.is_wanted(world, guard.town, id)
+			var is_foe: bool = guard.grudges.get(id, 0) > combat.tick and not combat.held.has(id)
+			if s.position.distance_to(guard.post) > _leash or not (is_wanted or is_foe):
 				continue
 			if s.is_down() or s.mark & FighterState.Mark.SURRENDERED:
-				if not s.is_dead() and (caught == null or me.position.distance_to(s.position) < me.position.distance_to(caught.position)):
+				if is_wanted and not s.is_dead() and (caught == null or me.position.distance_to(s.position) < me.position.distance_to(caught.position)):
 					caught = s
 			elif not combat.is_hidden(s):
 				foes.append(s)

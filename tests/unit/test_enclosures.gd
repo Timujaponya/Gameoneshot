@@ -148,9 +148,12 @@ func test_indoors_is_dry_and_warmer() -> void:
 	world.climate.hold(Climate.Kind.STORM)
 	world.climate.set_season(Climate.Season.WINTER)
 	world.climate.day = 0.0
-	var house := named("house")
-	var shop := named("shop")
+	var house := shells().filter(func(one: Enclosure) -> bool: return one.kind == "house" and one.has_hearth)[0] as Enclosure
+	var shop := shells().filter(func(one: Enclosure) -> bool: return one.kind == "shop" and not one.has_hearth)[0] as Enclosure
 	var cave := named("cave")
+	# Yerleşimin ocakları karışmasın: yalnızca yapının kendisi ölçülür.
+	for station in _layout.stations:
+		station.position.y += 1000.0
 	var outside := house.doors[0].position - inward(house, house.doors[0]) * 4.0
 	place(B, outside)
 	check(world.climate.sky_at(_layout, outside).rain > 0.9, "atlasta hava yok")
@@ -175,6 +178,8 @@ func test_indoors_is_dry_and_warmer() -> void:
 		chills.append(a.chill)
 	check_eq(chills[0], 0.0, "ocak başında üşüdü")
 	check(chills[1] > 0.0 and chills[1] < b.chill, "dam soğuğu kırmadı: %.3f, dışarıda %.3f" % [chills[1], b.chill])
+	for station in _layout.stations:
+		station.position.y -= 1000.0
 
 
 func test_a_cave_is_dark_at_noon_and_a_hearth_lights_the_night() -> void:
@@ -182,7 +187,7 @@ func test_a_cave_is_dark_at_noon_and_a_hearth_lights_the_night() -> void:
 	var cave := inner_points(named("cave"))[0]
 	check(world.senses.gloom(_layout, world.climate, cave) > 0.5, "mağara gündüz aydınlık")
 	world.climate.day = 0.0
-	check_eq(world.senses.gloom(_layout, world.climate, inner_points(named("house"))[0]), 0.0, "ocaklı ev karanlık")
+	check_eq(world.senses.gloom(_layout, world.climate, inner_points(shells().filter(func(one: Enclosure) -> bool: return one.has_hearth)[0])[0]), 0.0, "ocaklı ev karanlık")
 
 
 func test_sight_passes_only_through_the_door_and_is_mutual() -> void:

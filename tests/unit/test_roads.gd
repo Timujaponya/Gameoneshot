@@ -8,8 +8,8 @@ func setup(_zone: String, _random_seed: int = 1) -> void:
 	pass
 
 
-func atlas() -> void:
-	world = GameWorld.new(balance, AtlasLayout.build(), "yellow", 1)
+func atlas(stage: int = AtlasLayout.OPEN_STAGE) -> void:
+	world = GameWorld.new(balance, AtlasLayout.build(stage), "yellow", 1)
 
 
 func wagon() -> Roads.Wish:
@@ -91,7 +91,7 @@ func test_a_walled_goal_ends_quickly_without_a_way() -> void:
 
 ## Rehber yasasız bölgeye girmez (10.16). Yolu yalnızca oradan geçen dört yere götürmez (V-122).
 func test_guides_keep_out_of_closed_zones() -> void:
-	atlas()
+	atlas(AtlasLayout.LAST_STAGE)
 	var wish := guide()
 	var town := world.layout.bind_points[0].position
 	var found := 0
@@ -103,7 +103,7 @@ func test_guides_keep_out_of_closed_zones() -> void:
 		if world.risk.at(place.position) == 3:
 			continue
 		found += int(way.size() > 1)
-		check(not Array(way).any(func(p: Vector2) -> bool: return not wish.is_open(world, p)), "%s: yasasız bölgeden geçti" % place.name)
+		check(not Array(way).any(func(p: Vector2) -> bool: return not wish.is_open(world.risk, p)), "%s: yasasız bölgeden geçti" % place.name)
 	print("         rehberin bulduğu %d, en yavaş %.1f ms" % [found, slowest / 1000.0])
 	check(found >= 75, "rehber yalnızca %d yere gidebiliyor" % found)
 

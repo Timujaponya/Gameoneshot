@@ -35,6 +35,7 @@ Yeni satır bu tabloya eklenir (sıradaki numara, arşiv dâhil en büyüğün b
 | V-119 | Pişmiş zeminin ölçüleri | Çayın geçilmesi, yol kesiti ve su belgede yok (ÖNERİ) | Yol eni taş 6, toprak 4,5, patika 2 m. Köprü modeli gelene dek yol çayı 35 cm derinlikte sığ geçitle aşar; çay her yerinden yürünür. Yeni harita denemedir: varsayılan değildir, adı verilmedikçe kaydedilmez, yapı ve yaratık içermez | `tools/atlas/ground.py`, `atlas_layout.gd` |
 | V-121 | Oyuncudan uzak dünya | B1 ve B18 yaratığın kimse yokken ne yaptığını söylemez (ÖNERİ) | Yuva 64 m'den yakında oyuncu varken ayaktadır, 80 m'de uyur (görüş 48 m). Uyuyan yaratık yuvasına döner, yarası süresince iyileşir; doğuş penceresi işler. Yanan, dövüşen ya da oyuncunun peşindeki uyumaz. Muhafız ve sakin de uzakta bedensizdir | `creatures.json` wake_range, `creatures.gd`, `slumber.gd` |
 | V-122 | Büyük haritada rehber ve araba yolu | 10.16 ve B17 yolun nasıl seçildiğini söylemez (ÖNERİ) | 100 m'den uzun yol atlasın yollarından gider; ağa 160 m'den uzaktan çıkılmaz. Araba taş ve toprak yolu, bir de az eğimli patikayı kullanır. Yolu yalnızca kapalı risk bölgesinden geçen yere rehber götürmez | `roads.gd`, `road_net.gd` |
+| V-127 | Açılışa göre kaynak | B12 ve B17 sayı vermez (ÖNERİ) | Etkin damar ve av hayvanı sayısı açılan alanla büyür: 1,2 km'de damar 3, hayvan 1,8 katı | `world.json` openings |
 
 ## Arşivdeki varsayımlar (V-01 – V-92)
 
@@ -114,3 +115,23 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   (`net.near_range`, `near_least`, `near_count`). İsabet kuralı ve gecikme telafisi değişmedi.
 - Sunucu yetişemezse oyuncu atmak yerine dünya yavaşlar.
 - Isınma ve üşüme hedefi saniyede 10 kez hesaplanır; sıcaklık yine her adımda değişir.
+
+## V-125 Kiralık lonca binası (B15)
+
+- Akçapınar'da üç, Tozluhan'da bir konak kiralanır; bir lonca tek bina tutar. Kiralama ve bırakma, inşa yetkisi ister. Depozito 200, kira
+  oyun günü başına 60 para, lonca kasasından (`society.json` lease).
+- Bina ortak bir sandık (10×8), içeride duran ve yerleşiminkinden dayanıklı bir muhafız ve alarm verir. Muhafız suçluyu da kovalar.
+- Kilidi herkes zorlayabilir: 25 sn sürer, başlayınca loncaya haber gider ve muhafızlar gelir; vurulan ya da uzaklaşan bırakır. Açılan kilit
+  60 sn sonra kapanır. Zorlamak sabotaj, sandıktan almak hırsızlıktır (B14).
+- Kasa kiraya yetmezse 30 dakika süre tanınır, sonra bina boşalır: sandıktakiler liderin teslimatına gider, depozito borca sayılır.
+  Bina boş sandıkla bırakılırsa ya da lonca dağılırsa depozito geri döner.
+
+## V-126 Eski kaydın yeni haritaya taşınması (docs/WORLD.md D.4)
+
+- Herkes bağlı olduğu yerleşimde uyanır; adı olmayan yerleşim yerine Akçapınar. Keşif karesi ve haritaya çizdikleri silinir; bulduğu yerlerin
+  aşaması ve haritacılığı adlarıyla kalır.
+- Kamp (kitiyle), gerili halat ve köprü sahibinin deposuna gider; yerleşimde depo yoksa terminalden teslim alınır. Yerdeki eşya ve ceset,
+  yakın olduğu yerleşimin deposunun önünde bekler; süresi baştan başlar.
+- Lonca yapısı liderine sağlamlığı kadar malzeme olur, bakım parası kasaya döner. Moloz ve süren kuşatma kalmaz.
+- Kuşatma aracı, araba, asker, mürettebat ve yol muhafızı yerleşimin kapısının dışında bekler; binek ahıra döner. Süren dünya olayı biter.
+- Eski kayıt `.eski-harita` ekiyle silinmeden saklanır.

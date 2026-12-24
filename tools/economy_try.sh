@@ -29,7 +29,7 @@ players() {
 
 server
 echo "== Birinci açılış"
-players "${1:-170}"
+players "${1:-440}"
 # Kayıt aralığı dolsun, sonra elektrik kesilmiş gibi öldür.
 sleep 21
 kill -9 "$server_pid"

@@ -77,6 +77,10 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_chest("Kasası: %d / %d kg" % [_cargo_kg(), int(stall.view.limit)])
 		"registry":
 			_rows.add_child(GuildRows.new(stall.view, _drafts, asked_in_writing.emit, belongings.money))
+		"lease":
+			_rows.add_child(LeaseRows.new(stall.view, asked.emit))
+			if stall.view.open:
+				_show_chest("Loncanın ortak sandığı" if stall.view.mine else "Kilidi kırık sandık: aldığın hırsızlıktır")
 		"banner":
 			_rows.add_child(BannerRows.new(stall.view, _drafts, asked_in_writing.emit))
 		"worker":

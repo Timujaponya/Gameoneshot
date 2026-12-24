@@ -19,6 +19,7 @@ const FUR_GEAR := preload("res://assets/models/gear_fur.glb")
 ## Bedenin üstüne giyilen kıyafetler (docs/ASSETS_TODO.md, Takım bağlama).
 const OUTFITS: Dictionary[String, PackedScene] = {
 	"guard": preload("res://assets/models/gear_guard.glb"), "holy_guard": preload("res://assets/models/gear_holy_guard.glb"),
+	"house_guard": preload("res://assets/models/gear_guard.glb"),
 	"guide": preload("res://assets/models/gear_guide.glb"), "crewman": preload("res://assets/models/gear_crew.glb"),
 	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
 	"dummy": preload("res://assets/models/gear_dummy.glb"), "grandmaster": preload("res://assets/models/gear_grandmaster.glb"),
@@ -212,6 +213,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"holy_guard":
 			view.cloth = Color(0.42, 0.4, 0.34)
 			view.accent = Color(0.66, 0.56, 0.3)
+		"house_guard":
+			view.cloth = Color(0.24, 0.08, 0.09)
+			view.accent = Color(0.62, 0.5, 0.26)
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)

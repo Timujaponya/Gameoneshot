@@ -417,6 +417,8 @@ static func chest_of(player: WorldPlayer, world: GameWorld) -> Inventory:
 		return player.vault
 	if station.kind == "depot":
 		return player.depots.get_or_add(station.town, world.new_chest("domain.depot"))
+	if station.kind == "lease":
+		return world.leases.chest_for(world, player.open_station, player)
 	return null
 
 
@@ -448,6 +450,7 @@ func _fetch(world: GameWorld, id: int, index: int, seen: int) -> bool:
 		return false
 	chest.remove_from_bag(index)
 	_refresh_chest(world, chest)
+	world.leases.on_taken(world, id)
 	return true
 
 
@@ -676,7 +679,8 @@ func refresh_stalls(world: GameWorld, kind: String) -> void:
 
 
 func _is_at(world: GameWorld, id: int, station: int) -> bool:
-	return world.combat.fighters[id].position.distance_to(world.layout.stations[station].position) <= _reach
+	var at := world.combat.fighters[id].position
+	return at.distance_to(world.layout.stations[station].position) <= _reach and world.layout.is_same_side(at, station)
 
 
 ## Yerleşimdeki dostluğun açık tezgâhtaki payı (B18).
