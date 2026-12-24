@@ -7,11 +7,22 @@ extends Node3D
 const LEGEND_COLORS: Array[Color] = [Color(1.0, 0.42, 0.15), Color(0.45, 0.75, 1.0), Color(0.9, 0.8, 0.5), Color(0.75, 0.75, 0.95), Color(0.5, 0.9, 0.6)]
 const Action := FighterState.Action
 const Zone := BodyZones.Zone
-const HIP := 0.8
 const BODY_MODEL := preload("res://assets/models/chr_wanderer.glb")
 const BEAST_MODEL := preload("res://assets/models/chr_ghoul.glb")
 const WRAITH_MODEL := preload("res://assets/models/chr_wraith.glb")
 const TURRET_MODEL := preload("res://assets/models/prop_turret.glb")
+const HOUND_MODEL := preload("res://assets/models/chr_hound.glb")
+const HERALD_MODEL := preload("res://assets/models/chr_herald.glb")
+const DEMON_MODEL := preload("res://assets/models/chr_demon.glb")
+const DRAKE_MODEL := preload("res://assets/models/chr_drake.glb")
+const FUR_GEAR := preload("res://assets/models/gear_fur.glb")
+## Bedenin üstüne giyilen kıyafetler (docs/ASSETS_TODO.md, Takım bağlama).
+const OUTFITS: Dictionary[String, PackedScene] = {
+	"guard": preload("res://assets/models/gear_guard.glb"), "holy_guard": preload("res://assets/models/gear_holy_guard.glb"),
+	"guide": preload("res://assets/models/gear_guide.glb"), "crewman": preload("res://assets/models/gear_crew.glb"),
+	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
+	"dummy": preload("res://assets/models/gear_dummy.glb"), "grandmaster": preload("res://assets/models/gear_grandmaster.glb"),
+}
 const BARRICADE_MODEL := preload("res://assets/models/prop_barricade.glb")
 ## Zırh modeli kumaş ve deri ya da plaka takımından gelir; Bekçi'nin takımı da plakadır.
 const LEATHER_GEAR := preload("res://assets/models/gear_leather.glb")
@@ -47,13 +58,14 @@ const IDLE_BLADE := Vector3(-0.12, 0.72, -0.55)
 
 var cloth := Color(0.2, 0.23, 0.26)
 var skin := Color(0.55, 0.45, 0.38)
-var plate := Color(0.33, 0.35, 0.37)
 var accent := Color(0.42, 0.2, 0.13)
 ## Oyuncunun seçtiği görünüş (CharacterSheet.look); boşsa hazır model.
 var look: PackedByteArray = []
 ## Başının üstünde okunan ad; boşsa yazılmaz.
 var title := ""
 var is_wooden := false
+## Türün kıyafeti; yoksa null.
+var outfit: PackedScene
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
 var beast_model := BEAST_MODEL
@@ -66,7 +78,6 @@ var is_barricade := false
 var steed := -1
 var _mount: MountShape
 var _mounted := 0
-var is_winged := false
 ## 1 altında yarı saydam (hayalet).
 var solidity := 1.0
 ## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
@@ -77,7 +88,6 @@ var def: FighterDef
 
 var _body := Node3D.new()
 var _legs: Array[Node3D] = []
-var _arms: Array[MeshInstance3D] = []
 ## İnsan modelinin kolları: [üst kol, ön kol], solda ve sağda.
 var _model_arms: Array[Array] = []
 var _sword := Node3D.new()
@@ -112,6 +122,7 @@ var _sign := Label3D.new()
 static func for_kind(kind: int, cloak: Color) -> FighterView:
 	var view := FighterView.new()
 	view.accent = cloak
+	view.outfit = OUTFITS.get(FighterDef.KINDS[kind])
 	match FighterDef.KINDS[kind]:
 		"ghoul":
 			view.is_beast = true
@@ -130,12 +141,10 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 		"ember_warden":
 			view.cloth = Color(0.1, 0.08, 0.08)
 			view.skin = Color(0.35, 0.2, 0.16)
-			view.plate = Color(0.2, 0.14, 0.13)
 			view.accent = Color(0.7, 0.26, 0.06)
 		"crypt_keeper":
 			view.cloth = Color(0.2, 0.2, 0.14)
 			view.skin = Color(0.46, 0.45, 0.36)
-			view.plate = Color(0.44, 0.42, 0.33)
 			view.accent = Color(0.16, 0.3, 0.2)
 		"wraith":
 			view.is_beast = true
@@ -152,16 +161,14 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.is_barricade = true
 		"hound":
 			view.is_beast = true
-			view.tint = Color(0.55, 0.45, 0.35)
+			view.beast_model = HOUND_MODEL
 		"herald":
 			view.is_beast = true
-			view.beast_model = WRAITH_MODEL
+			view.beast_model = HERALD_MODEL
 			view.has_skirt = true
-			view.solidity = 0.8
-			view.tint = Color(2.4, 2.1, 1.3)
 		"demon":
 			view.is_beast = true
-			view.tint = Color(1.5, 0.25, 0.2)
+			view.beast_model = DEMON_MODEL
 		"guard":
 			view.cloth = Color(0.16, 0.2, 0.28)
 			view.accent = Color(0.18, 0.28, 0.46)
@@ -190,15 +197,13 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.accent = Color(0.36, 0.38, 0.22)
 		"drake":
 			view.is_beast = true
-			view.is_winged = true
-			view.tint = Color(0.9, 0.22, 0.12)
+			view.beast_model = DRAKE_MODEL
 		"holy_guard":
 			view.cloth = Color(0.42, 0.4, 0.34)
 			view.accent = Color(0.66, 0.56, 0.3)
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)
-			view.plate = Color(0.24, 0.24, 0.27)
 			view.accent = Color(0.4, 0.07, 0.06)
 	return view
 
@@ -228,8 +233,6 @@ func setup(new_def: FighterDef) -> void:
 		_build_barricade()
 	elif is_machine:
 		_build_turret()
-	elif is_wooden:
-		_build_body(def)
 	else:
 		_build_model(def)
 	_build_weapon(def)
@@ -583,15 +586,7 @@ func _pose_arms() -> void:
 		# Yayı sol el tutar, sağ el kirişi çeker; ötekilerde boştaki el soldur.
 		if _off_hand != null and (i == 1) == (_bow != null):
 			grip = _off_hand
-		if not _model_arms.is_empty():
-			_pose_model_arm(_model_arms[i], shoulder, grip, side)
-			continue
-		var length := maxf(0.05, shoulder.distance_to(grip))
-		var direction := (grip - shoulder) / length
-		var arm := _arms[i]
-		var hint := Vector3.RIGHT if absf(direction.y) > 0.9 else Vector3.UP
-		arm.transform = Transform3D(Basis.looking_at(direction, hint) * Basis.from_scale(Vector3(1, 1, length)),
-				(shoulder + grip) * 0.5)
+		_pose_model_arm(_model_arms[i], shoulder, grip, side)
 
 
 ## İki parçalı kol: dirsek aşağı ve dışa bükülür. El kabzaya yetişmezse kol uzatılır, kılıç kaymaz.
@@ -648,67 +643,6 @@ func _fade_flash(delta: float, health_left: float, status: Color) -> void:
 
 
 ## Antrenman kuklası.
-func _build_body(def: FighterDef) -> void:
-	var head := SphereMesh.new()
-	head.radius = 0.15
-	head.height = 0.32
-	_add(_body, head, Vector3(0, 1.68, 0), skin, Zone.HEAD)
-	# Yüzün yönü uzaktan okunsun diye başlık siperi.
-	_add(_body, _box(0.2, 0.07, 0.12), Vector3(0, 1.7, -0.13), accent, Zone.HEAD)
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.22
-	torso.height = 0.74
-	_add(_body, torso, Vector3(0, 1.17, 0), cloth, Zone.TORSO)
-	_add(_body, _box(0.46, 0.12, 0.34), Vector3(0, 0.86, 0), accent, Zone.TORSO)
-	for i in 2:
-		var side := -1.0 if i == 0 else 1.0
-		var leg := Node3D.new()
-		leg.position = Vector3(0.135 * side, HIP, 0)
-		_body.add_child(leg)
-		_legs.append(leg)
-		var limb := CapsuleMesh.new()
-		limb.radius = 0.1
-		limb.height = HIP
-		_add(leg, limb, Vector3(0, -HIP / 2, 0), cloth.darkened(0.15), Zone.LEGS)
-		_add(leg, _box(0.17, 0.1, 0.3), Vector3(0, -HIP + 0.05, -0.05), accent.darkened(0.4), Zone.LEGS)
-		if def.armor[Zone.LEGS] > 0:
-			_add(leg, _box(0.2, 0.3, 0.2), Vector3(0, -0.5, -0.02), _armor_color(def, Zone.LEGS), Zone.LEGS)
-		var arm := CylinderMesh.new()
-		arm.top_radius = 0.06
-		arm.bottom_radius = 0.075
-		arm.height = 1.0
-		var arm_view := _add(self, arm, Vector3.ZERO, skin if def.armor[Zone.ARMS] <= 0 else cloth, Zone.ARMS)
-		# Silindir ekseni Y'dir; kol -Z boyunca uzatılacağı için ağ bir kez yatırılır.
-		arm_view.mesh = _laid_down(arm)
-		_arms.append(arm_view)
-		if def.armor[Zone.ARMS] > 0:
-			_add(_body, _box(0.2, 0.12, 0.26), Vector3(0.3 * side, 1.44, 0), _armor_color(def, Zone.ARMS), Zone.ARMS)
-	if def.armor[Zone.TORSO] > 0:
-		_add(_body, _box(0.42, 0.42, 0.42), Vector3(0, 1.2, 0), _armor_color(def, Zone.TORSO), Zone.TORSO)
-	if def.armor[Zone.HEAD] > 0:
-		_add(_body, _box(0.33, 0.24, 0.34), Vector3(0, 1.76, 0.02), _armor_color(def, Zone.HEAD), Zone.HEAD)
-
-
-## Ejderin geçici kanadı, kuyruğu ve boynuzu (ASSETS_TODO).
-func _add_wings() -> void:
-	var hide := StandardMaterial3D.new()
-	hide.albedo_color = Color(0.34, 0.36, 0.38)
-	hide.roughness = 0.9
-	for entry: Array in [
-		[Vector3(1.5, 0.9, 0.05), Vector3(0.95, 1.45, 0.3), Vector3(-0.5, -0.35, 0.35)], [Vector3(1.5, 0.9, 0.05), Vector3(-0.95, 1.45, 0.3), Vector3(-0.5, 0.35, -0.35)],
-		[Vector3(0.2, 0.2, 1.0), Vector3(0, 0.75, 0.65), Vector3(0.35, 0, 0)], [Vector3(0.12, 0.12, 0.8), Vector3(0, 0.45, 1.4), Vector3(0.15, 0, 0)],
-		[Vector3(0.06, 0.06, 0.35), Vector3(0.1, 1.78, 0.12), Vector3(0.6, 0.2, 0)], [Vector3(0.06, 0.06, 0.35), Vector3(-0.1, 1.78, 0.12), Vector3(0.6, -0.2, 0)],
-	]:
-		var part := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = entry[0]
-		part.mesh = mesh
-		mesh.material = hide
-		part.position = entry[1]
-		part.rotation = entry[2]
-		_body.add_child(part)
-
-
 func _build_model(def: FighterDef) -> void:
 	var model: Node3D = (beast_model if is_beast else BODY_MODEL).instantiate()
 	add_child(model)
@@ -719,8 +653,8 @@ func _build_model(def: FighterDef) -> void:
 		_model_arms.append([model.get_node("UpperArm_" + side), model.get_node("Forearm_" + side)])
 	if not is_beast:
 		_dress(def)
-	if is_winged:
-		_add_wings()
+		if outfit:
+			wear(model, outfit)
 	if not look.is_empty():
 		var width := Face.BODIES[mini(look[CharacterSheet.Trait.BODY], Face.BODIES.size() - 1)]
 		_body.scale = Vector3(width.x, 1.0, width.y)
@@ -730,7 +664,7 @@ func _build_model(def: FighterDef) -> void:
 		for i in part.mesh.get_surface_count():
 			var material: StandardMaterial3D = part.mesh.surface_get_material(i).duplicate()
 			part.set_surface_override_material(i, material)
-			if part.name == "Cape":
+			if part.name == "Cape" and material.resource_name.ends_with("_rust"):
 				material.albedo_color = accent
 			elif not is_armor and not is_beast and material.resource_name.ends_with("_skin"):
 				material.albedo_color = skin
@@ -749,25 +683,26 @@ func _build_model(def: FighterDef) -> void:
 ## Başı açık oyuncunun yüzü; miğfer ve başlık takınca modelin kapalı başı görünür.
 func _show_face() -> void:
 	(_body.get_node("Head") as MeshInstance3D).visible = false
-	var face := Node3D.new()
+	var holder := Node3D.new()
 	# Baş, gövdeyle birlikte genişlemez.
-	face.scale = Vector3.ONE / _body.scale
-	_body.add_child(face)
-	for part in Face.build(look, Balance):
-		var material := StandardMaterial3D.new()
-		material.albedo_color = part[1]
-		material.roughness = 0.8
-		(part[0] as MeshInstance3D).material_override = material
-		face.add_child(part[0])
-		_track_zone(material, Zone.HEAD)
+	holder.scale = Vector3.ONE / _body.scale
+	_body.add_child(holder)
+	var face := Face.build(look)
+	holder.add_child(face)
+	for part: MeshInstance3D in face.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var material: StandardMaterial3D = part.mesh.surface_get_material(i).duplicate()
+			material.albedo_color = Face.tint(material, look, Balance)
+			part.set_surface_override_material(i, material)
+			_track_zone(material, Zone.HEAD)
 
 
 ## Bedenin kendi zırhı yerine kuşanılan takımın ağını koyar. Zırhı eksik bölge modelde görünür (B2 Fiziksel isabet).
 func _dress(def: FighterDef) -> void:
-	var sets: Array[Node3D] = [LEATHER_GEAR.instantiate(), PLATE_GEAR.instantiate()]
+	var sets: Array[Node3D] = [LEATHER_GEAR.instantiate(), PLATE_GEAR.instantiate(), FUR_GEAR.instantiate()]
 	for zone in GEAR_PARTS:
 		var item := ItemCatalog.shared(Balance).by_id(Item.id_in(def.gear[zone + ItemDef.Slot.HEAD]))
-		var gear := sets[1 if item == null or item.material == "plate" else 0]
+		var gear := sets[1 if item == null or item.material == "plate" else (2 if item.key.begins_with("fur_") else 0)]
 		for path: String in GEAR_PARTS[zone]:
 			var own: MeshInstance3D = _body.get_node(path)
 			if def.armor[zone] <= 0:
@@ -777,6 +712,24 @@ func _dress(def: FighterDef) -> void:
 				own.mesh = (gear.get_node("Body").get_node(path) as MeshInstance3D).mesh
 	for one in sets:
 		one.free()
+
+
+## Kıyafetin ağlarını bedene geçirir: adı olan ağ değişir, olmayan eklenir. Kırık bölgede zırh ağı durmadığından takılmaz
+## (B2 Fiziksel isabet).
+static func wear(model: Node3D, scene: PackedScene) -> void:
+	var clothes: Node3D = scene.instantiate()
+	for part: MeshInstance3D in clothes.find_children("*", "MeshInstance3D", true, false):
+		var path := clothes.get_path_to(part)
+		if model.has_node(path):
+			(model.get_node(path) as MeshInstance3D).mesh = part.mesh
+		elif not (part.name.begins_with("Armor_") or part.name.begins_with("Shoulder_")):
+			var added := MeshInstance3D.new()
+			added.name = part.name
+			added.mesh = part.mesh
+			model.get_node(clothes.get_path_to(part.get_parent())).add_child(added)
+	if clothes.find_child("NoCape"):
+		(model.get_node("Body/Cape") as MeshInstance3D).visible = false
+	clothes.free()
 
 
 ## Savaşmayan bedenin kolları yanına iner; modelde ayrı parçadırlar.
@@ -797,13 +750,7 @@ static func _model_zone(part: String) -> BodyZones.Zone:
 	return Zone.LEGS if "Leg" in part else Zone.TORSO
 
 
-## Zırhı eksik bölge modelde görünür (B2 Fiziksel isabet); deri ile metal uzaktan ayrılır (B20).
-func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
-	var item := ItemCatalog.shared(Balance).by_id(Item.id_in(def.gear[zone + ItemDef.Slot.HEAD]))
-	return plate.lightened(0.1) if item and item.material == "plate" else (plate if item == null else Color(0.36, 0.25, 0.16))
-
-
-## Sivri kazıklar ve kuşak; geçici şekil (ASSETS_TODO.md).
+## Sivri kazıklar ve kuşak.
 func _build_barricade() -> void:
 	_add_machine(BARRICADE_MODEL)
 
@@ -881,22 +828,6 @@ func _build_stowed(def: FighterDef) -> void:
 	_body.add_child(model)
 
 
-func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, zone: int = -1, roughness: float = 0.85,
-		metallic: float = 0.0) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = roughness
-	material.metallic = metallic
-	part.mesh = mesh
-	part.material_override = material
-	part.position = at
-	parent.add_child(part)
-	if zone >= 0:
-		_track_zone(material, zone)
-	return part
-
-
 ## Vurulma parlaması ve yara rengi bölge bölge verilir.
 func _track_zone(material: StandardMaterial3D, zone: int) -> void:
 	material.set_meta(&"base", material.albedo_color)
@@ -905,15 +836,3 @@ func _track_zone(material: StandardMaterial3D, zone: int) -> void:
 	if not _zone_materials.has(zone):
 		_zone_materials[zone] = []
 	_zone_materials[zone].append(material)
-
-
-static func _box(x: float, y: float, z: float) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(x, y, z)
-	return mesh
-
-
-static func _laid_down(mesh: PrimitiveMesh) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.append_from(mesh, 0, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO))
-	return tool.commit()

@@ -4,17 +4,9 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| Antrenman kuklası modeli | `src/game/fighter_view.gd` | Karakterin ahşap renkli hâli | Sonra |
-| Duvar, sütun, ateş kaynağı | `src/game/training_ground.gd`, `scenes/main.tscn` | Düz kutular; ateş yalnızca ışık | Sonra |
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
-| Baş, 6 saç, 5 sakal (`chr_head_*`, `chr_hair_*`, `chr_beard_*`) | `src/game/face.gd` | Kodla kurulan küre ve kutular | K.7 |
-| Ejder (`chr_drake`, kanatlı, gulyabani iskelet adlarıyla) | `src/game/fighter_view.gd` | Boyanmış gulyabani ve kutular | K.14 |
-| Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm) | `src/game/mount_shape.gd` | Kutulardan kurulu şekiller | K.14 |
-| Usta takımı (`gear_grandmaster`: demirci önlüğü, tek omuz plakası) | `src/game/fighter_view.gd` | Kutular ve insan modeli | K.14 |
-| Mahzen Bekçisi (`chr_crypt_keeper`) | `src/game/fighter_view.gd` | İnsan modeli, kemik rengi zırh | K.14 |
-| İşçi önlüğü (`gear_worker_apron`) | `src/game/fighter_view.gd` | Deri takımlı insan | K.13 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
 
 ## Takım bağlama
@@ -23,7 +15,11 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 1. Bedenin o bölgedeki `Armor_*` (kolda ayrıca `Shoulder_*`) düğümünü gizle.
 2. Takımdaki aynı adlı ağı, bedendeki aynı adlı üst düğümün (`Head`, `Torso`, `Body`, `Leg_*`, `Forearm_*`) altına yerel dönüşümüyle ekle.
-3. Takımın malzeme rengini koru; `_armor_color` ile boyama. Parlama ve yara için malzemeyi yine kopyala.
+3. Takımın malzeme rengini koru; Parlama ve yara için malzemeyi yine kopyala.
+
+Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `FighterView.OUTFITS`.
+
+Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Donmuş, kül ve aç gulyabani ile Kor Bekçi mevcut modellerin kodda boyanmış hâlidir.
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
@@ -34,33 +30,18 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 **Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
 
 2. Kamp: tamam ve oyunda (`prop_tent`, `prop_tent_ruined`, `prop_bedroll`, `prop_camp_chest`, `prop_campfire`).
-3. Yaratık: yeşil, donmuş ve kül gulyabani, Kor Bekçi. Mevcut modellerin renk değişimi; düğüm adları aynı.
-7. Eşya: kürklü başlık, kürklü yelek.
 
 **Aşama 6** 
 
 9. Yetenek simgeleri: `data/balance/abilities.json` içindeki her yetenek anahtarı için bir `icon_<anahtar>`, 64 px (41 adet).
 10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
 
-**Aşama 7** (hepsinin geçici şekli oyunda çalışıyor)
-
-12. Zırh takımı, düğüm adları `chr_wanderer` ile aynı: `gear_guard`, `gear_holy_guard`.
-
-**Mastery ve silah seçenekleri** (geçici hâli `src/game/fighter_view.gd`)
-
-19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
-
-**Harita, iz ve rehberlik (K.9)** (geçici hâli `src/game/fighter_view.gd`)
-
-23. Rehber takımı `gear_guide`: yol pelerini, sırt çantası; düğüm adları `chr_wanderer` ile aynı.
-
 **Hava (K.10)** (geçici hâli `src/game/sound_bank.gd`)
 
 26. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
 
-**Kuşatma ve yangın (K.11)** (geçici hâli `src/game/fighter_view.gd`)
+**Kuşatma ve yangın (K.11)** (geçici hâli `src/game/sound_bank.gd`)
 
-28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. 
 29. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
 
 ## Üreten kaydı
@@ -218,3 +199,35 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/wpn_crossbow_heavy.glb` | Claude | İstenirse |
 | `models/wpn_crossbow_light.glb` | Claude | İstenirse |
 | `models/wpn_spear_hunting.glb` | Claude | İstenirse |
+| `models/chr_beard_goatee.glb` | Claude | İstenirse |
+| `models/chr_beard_long.glb` | Claude | İstenirse |
+| `models/chr_beard_moustache.glb` | Claude | İstenirse |
+| `models/chr_beard_short.glb` | Claude | İstenirse |
+| `models/chr_beard_stubble.glb` | Claude | İstenirse |
+| `models/chr_demon.glb` | Claude | İstenirse |
+| `models/chr_drake.glb` | Claude | İstenirse |
+| `models/chr_hair_braid.glb` | Claude | İstenirse |
+| `models/chr_hair_bun.glb` | Claude | İstenirse |
+| `models/chr_hair_crest.glb` | Claude | İstenirse |
+| `models/chr_hair_long.glb` | Claude | İstenirse |
+| `models/chr_hair_shaved.glb` | Claude | İstenirse |
+| `models/chr_hair_short.glb` | Claude | İstenirse |
+| `models/chr_head_gaunt.glb` | Claude | İstenirse |
+| `models/chr_head_long.glb` | Claude | İstenirse |
+| `models/chr_head_round.glb` | Claude | İstenirse |
+| `models/chr_head_square.glb` | Claude | İstenirse |
+| `models/chr_herald.glb` | Claude | İstenirse |
+| `models/chr_horse.glb` | Claude | İstenirse |
+| `models/chr_hound.glb` | Claude | İstenirse |
+| `models/chr_marsh_strider.glb` | Claude | İstenirse |
+| `models/chr_mountain_goat.glb` | Claude | İstenirse |
+| `models/chr_mule.glb` | Claude | İstenirse |
+| `models/gear_crew.glb` | Claude | İstenirse |
+| `models/gear_crypt_keeper.glb` | Claude | İstenirse |
+| `models/gear_dummy.glb` | Claude | İstenirse |
+| `models/gear_fur.glb` | Claude | İstenirse |
+| `models/gear_grandmaster.glb` | Claude | İstenirse |
+| `models/gear_guard.glb` | Claude | İstenirse |
+| `models/gear_guide.glb` | Claude | İstenirse |
+| `models/gear_holy_guard.glb` | Claude | İstenirse |
+| `models/gear_worker_apron.glb` | Claude | İstenirse |

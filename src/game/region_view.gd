@@ -48,6 +48,7 @@ const MODELS: Dictionary[String, Array] = {
 	"wood": [preload("res://assets/models/prop_palisade.glb"), Vector3(0.4, 2.4, 6.0)],
 	"pillar": [preload("res://assets/models/prop_ruin_pillar.glb"), Vector3(1.3, 4.5, 1.3)],
 	"ruin": [preload("res://assets/models/prop_ruin_wall.glb"), Vector3(0.9, 3.0, 5.2)],
+	"slab": [preload("res://assets/models/prop_dungeon_floor.glb"), Vector3(4.0, 0.24, 4.0)],
 	"bind": [preload("res://assets/models/prop_soulstone.glb"), Vector3(0.8, 2.6, 0.8)],
 	"forge": [preload("res://assets/models/prop_forge.glb"), Vector3(1.5, 1.4, 1.0)],
 	"bench": [preload("res://assets/models/prop_bench.glb"), Vector3(1.8, 1.35, 0.9)],
@@ -191,13 +192,16 @@ func _build_box(box: CombatArena.Box) -> void:
 			model.position.y = SUNK
 		match box.look:
 			"merchant", "grandmaster":
-				_add_merchant(holder, -box.size.y * 0.5 + SUNK)
+				_add_merchant(holder, -box.size.y * 0.5 + SUNK, box.look == "grandmaster")
 			"gate", "door", "rift":
 				_veil(model)
 			"border":
 				_add_gems(holder, box.center)
 			"garden":
 				_add_crops(holder)
+			"slab":
+				# Döşemenin başlangıç noktası üst yüzündedir.
+				model.position.y = box.size.y * 0.5
 		if LIGHTS.has(box.look):
 			var light: Array = LIGHTS[box.look]
 			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3])
@@ -280,12 +284,14 @@ func _place(scene: PackedScene, at: Vector3, yaw: float) -> Node3D:
 
 
 ## Tezgâhın arkasında, meydana bakar.
-func _add_merchant(holder: Node3D, ground: float) -> void:
+func _add_merchant(holder: Node3D, ground: float, is_master: bool) -> void:
 	var person: Node3D = PERSON.instantiate()
 	person.position = Vector3(0, ground, -0.85)
 	person.rotation.y = PI
+	if is_master:
+		FighterView.wear(person, FighterView.OUTFITS["grandmaster"])
 	for part in person.find_children("Armor_*", "MeshInstance3D") + person.find_children("Shoulder_*", "MeshInstance3D"):
-		part.visible = false
+		part.visible = is_master and not ("Head" in part.name or "Legs" in part.name)
 	FighterView.hang_arms(person)
 	holder.add_child(person)
 
