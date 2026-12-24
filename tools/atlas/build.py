@@ -6,6 +6,9 @@ import heapq, json, math, sys
 from pathlib import Path
 import numpy as np
 from sites import *
+import plans
+
+sys.modules.setdefault("build", sys.modules[__name__])     # ground ve draw bu modülü ikinci kez kurmasın
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL = 10                       # yol aramasının ızgarası, m
@@ -132,16 +135,20 @@ for name, (width, pts) in STREAMS.items():
 
 
 SEAT = {k: float(land(s["x"], s["z"])) for k, s in S.items()}     # yerin ortasındaki yükseklik
+PLANS = plans.all_plans(lambda x, z: biome_share(np.array(float(x)), np.array(float(z))))
+SITED = {p.d["id"]: p for p in PLANS if p.d["id"] in S}     # haritada yeri olan planlar
+# Göller ve göletler: (x, z, yarıçap, aşama)
+LAKES = [(s["x"], s["z"], s["r"], s["stage"]) for s in S.values() if s["kind"] == "lake"] + [(S[k]["x"] + dx, S[k]["z"] + dz, r, S[k]["stage"]) for k, (dx, dz, r) in PONDS.items()]
 
 
 def height(x, z):
     h = land(x, z)
     for s in S.values():
-        if s["kind"] not in ("nature", "lookout", "camp"):
+        if s["kind"] not in ("nature", "lookout", "camp") or s["id"] in SITED or s["id"] in PONDS:
             far = np.hypot(x - s["x"], z - s["z"]) - s["r"]
             h = np.where(far < 24, SEAT[s["id"]] + (h - SEAT[s["id"]]) * smooth(0, 24, far), h)
-        if s["kind"] == "lake":
-            h = h - 1.4 * (1 - smooth(.7 * s["r"], s["r"], np.hypot(x - s["x"], z - s["z"])))
+    for cx, cz, r, _ in LAKES:
+        h = h - 1.4 * (1 - smooth(.7 * r, r, np.hypot(x - cx, z - cz)))
     for width, line, level in STREAM.values():
         far, near = to_line(x, z, line)
         bed = np.interp(near, np.arange(len(level)), level) - 1.2 * (1 - smooth(width * .3, width * .7, far))
@@ -155,15 +162,22 @@ def lay_roads():
     axis = np.arange(n) * CELL - HALF[3]
     gx, gz = np.meshgrid(axis, axis)
     h = height(gx, gz)
-    import plans
-    # Mağaraya yol, tepesine değil ağzına varır; kendi yolu da tepeyi dolanır.
-    spot = {k: (s["x"], s["z"]) for k, s in S.items()}
-    caves = plans.caves()
-    for k, plan in caves.items():
-        dx, dz = plans.doorstep(plan)
-        spot[k] = (S[k]["x"] + dx, S[k]["z"] + dz)
+    # Yol yapının içinden geçmez: surlu yere en yakın kapısından girer ve sokağından ruh taşına varır; zindan, kamp ve
+    # mağara girişinde biter. Birden çok yolu olan yuvada hepsi aynı girişte buluşur.
+    ways = {k: [[(s["x"], s["z"])]] for k, s in S.items()}
+    walls = np.zeros((n, n))
+    for k, p in SITED.items():
+        x, z = S[k]["x"], S[k]["z"]
+        found = p.d["ways"] or [[(0, 0)]]
+        if p.d.get("cave"):
+            found = [[plans.doorstep(p)]]
+        elif len(found[0]) == 1:
+            found = found[:1]
+        ways[k] = [[(x + u, z + v) for u, v in way] for way in found]
+        walls[np.hypot(gx - x, gz - z) < min(math.hypot(*way[0]) for way in found) - 4] = 60
     slope = np.hypot(np.gradient(h, CELL, axis=0), np.gradient(h, CELL, axis=1))
     cost = 1 + 14 * np.clip(slope - .06, 0, None) + 90 * np.clip(slope - .24, 0, None)
+    cost += walls
     river = to_line(gx, gz, STREAM["Ağca Çayı"][1])[0]
     cost += np.where(river < 14, 9, 0)
     avoid = {}
@@ -173,14 +187,15 @@ def lay_roads():
     paved = np.ones((n, n))
     out = []
     for grade, a, b in sorted(ROADS, key=lambda r: r[0]):
-        c = cost + sum(v for k, v in avoid.items() if k not in (a, b) or k in caves)
+        c = cost + sum(v for k, v in avoid.items() if k not in (a, b) or k in SITED)
         c = c * paved
-        cell = lambda s: (round((spot[s][1] + HALF[3]) / CELL), round((spot[s][0] + HALF[3]) / CELL))
-        start, goal = cell(a), cell(b)
-        seen, came, heap = {start: 0}, {}, [(0, start)]
+        cells = lambda s: {(round((way[0][1] + HALF[3]) / CELL), round((way[0][0] + HALF[3]) / CELL)): way for way in ways[s]}
+        starts, goals = cells(a), cells(b)
+        seen, came, heap = {c: 0 for c in starts}, {}, [(0, c) for c in starts]
+        away = lambda c: min(math.dist(c, goal) for goal in goals)
         while heap:
             f, at = heapq.heappop(heap)
-            if at == goal:
+            if at in goals:
                 break
             for dz, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
                 to = (at[0] + dz, at[1] + dx)
@@ -189,18 +204,20 @@ def lay_roads():
                 g = seen[at] + math.hypot(dz, dx) * (c[to] + c[at]) / 2
                 if g < seen.get(to, 1e18):
                     seen[to], came[to] = g, at
-                    heapq.heappush(heap, (g + .45 * math.dist(to, goal), to))
-        path = [goal]
-        while path[-1] != start:
+                    heapq.heappush(heap, (g + .45 * away(to), to))
+        path = [at]
+        while path[-1] in came:
             path.append(came[path[-1]])
         path.reverse()
         for p in path:
             paved[p] = min(paved[p], .45)
         pts = [(p[1] * CELL - HALF[3], p[0] * CELL - HALF[3]) for p in path]
-        pts[0], pts[-1] = spot[a], spot[b]
+        way_out, way_in = starts[path[0]], goals[path[-1]]
+        pts[0], pts[-1] = way_out[0], way_in[0]
         line = np.array(pts, float)
         for _ in range(3):
             line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+        line = np.concatenate([np.array(way_out[:0:-1], float).reshape(-1, 2), line, np.array(way_in[1:], float).reshape(-1, 2)])
         length = float(np.hypot(*np.diff(line, axis=0).T).sum())
         near = to_line(line[:, 0], line[:, 1], STREAM["Ağca Çayı"][1])[0]
         wet = [i for i in range(1, len(line) - 1) if near[i] < 7 and near[i] <= near[i - 1] and near[i] < near[i + 1]]
@@ -261,6 +278,8 @@ def check(roads):
     if any(count("black", k) for k in ("city", "town", "village", "outpost", "hub", "stone")):
         say("siyahta yerleşim var (B17)")
     for r in roads:
+        if r["steep"] > r["grade"] + .08 and r["class"] < 3:
+            say(f"yol {r['from']}-{r['to']}: eğimi {r['steep']:.2f}, araba için en çok {r['grade'] + .06:.2f}")
         if r["cut"] > MAX_CUT:
             say(f"yol {r['from']}-{r['to']}: {r['cut']} m yarma, en çok {MAX_CUT}")
         for s in all_sites:
@@ -304,8 +323,8 @@ if __name__ == "__main__":
     roads = lay_roads()
     head, blocks = ground.bake(roads)
     dens, mix = check(roads)
-    import plans, draw
-    drawn = plans.all_plans(lambda x, z: biome_share(np.array(float(x)), np.array(float(z))))
+    import draw
+    drawn = PLANS
     errors += plans.check(drawn)
     far = travel(roads)
     for e in errors:
@@ -323,6 +342,6 @@ if __name__ == "__main__":
     if "--check" not in sys.argv:
         atlas = {"_not": "tools/atlas/build.py üretir; elle değiştirme.", "half": HALF, "paint": {"cell": PAINT, "biome": BIOME_MAP.split(), "risk": RISK_MAP.split(), "biome_key": BIOME_KEY, "risk_key": RISK_KEY}, "hills": HILLS,
                  "streams": [{"name": n, "width": w, "water": n in ground.WATER, "points": [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(l) - ground.WATER_DROP, 2)] for p, l in zip(line, lv)]} for n, (w, line, lv) in STREAM.items()],
-                 "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "mix": mix, "plans": [p.d for p in drawn]}
+                 "ponds": [dict(zip(("x", "z", "r", "stage"), lake)) for lake in LAKES], "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "mix": mix, "plans": [p.d for p in drawn]}
         draw.write(ROOT, atlas)
         ground.write(ROOT / "data/world/ground.bin", head, blocks)

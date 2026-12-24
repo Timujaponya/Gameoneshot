@@ -5,7 +5,7 @@ import io, json, zlib
 import numpy as np
 from PIL import Image
 import plans
-from build import GRADE, S, SEAT, STREAM, biome_share, height, to_line, zone_index
+from build import GRADE, LAKES, S, SEAT, SITED, STREAM, biome_share, height, to_line, zone_index
 from carve import far, to_path
 from sites import *
 
@@ -17,6 +17,7 @@ SHOULDER = {1: 9.0, 2: 7.0, 3: 5.0}  # yolun kenarından araziye geçiş, m; der
 WATER_DROP, FORD = .35, .35     # su yüzü yatağın kıyısından, sığ geçit su yüzünden bu kadar alçak
 WATER = ["Ağca Çayı"]           # suyu olan yataklar; ötekiler kurudur
 ROAD_WIDTH = {1: 6.0, 2: 4.5, 3: 2.0}   # yol sınıfının eni, m
+CAVES = {k: p for k, p in SITED.items() if "cave" in p.d}
 KINDS_OF_GROUND = ["forest", "swamp", "steppe", "mountain", "volcanic"]   # payların sırası; ilki kalan paydır
 TONES = {"forest": (74, 84, 56), "swamp": (66, 76, 66), "steppe": (128, 109, 74), "mountain": (112, 120, 122), "volcanic": (62, 54, 52)}
 
@@ -60,8 +61,20 @@ def sample(grid, p):
 
 
 def grade_roads(h, roads):
+    """Kavşakta sonraki yolun omzu öncekinin kesitine basar; araba yolları düzelene dek birkaç kez geçilir."""
+    lines = [resample(np.array(r["points"], float)[:, :2])[0] for r in roads]
+    raw = [sample(h, line) for line in lines]
+    for _ in range(4):
+        level_roads(h, roads)
+    for r, line, was in zip(roads, lines, raw):
+        now = sample(h, line)
+        r["cut"] = round(float(np.abs(now - was).max()), 1)
+        r["steep"] = round(float((np.abs(np.diff(now)) / np.maximum(.1, np.hypot(*np.diff(line, axis=0).T))).max()), 2)
+
+
+def level_roads(h, roads):
     """Yolları sınıf sırasıyla zemine işler: eğimi sınırı geçmeyen, araziye en yakın kesit. Sonraki yol öncekinin üstüne
-    oturur, böylece kavşakta basamak kalmaz. Yolun kesiti ve en derin yarması (cut) roads içine yazılır."""
+    oturur, böylece kavşakta basamak kalmaz. Yolun kesiti roads içine yazılır."""
     for r in sorted(roads, key=lambda r: r["class"]):
         line, along = resample(np.array(r["points"], float)[:, :2])
         was = sample(h, line)
@@ -81,7 +94,6 @@ def grade_roads(h, roads):
         at = np.arange(len(line))
         t = np.clip((far - half) / np.interp(near, at, shoulder), 0, 1)
         h[part] += (np.interp(near, at, level) - h[part]) * (1 - t * t * (3 - 2 * t))
-        r["cut"] = round(float(cut.max()), 1)
         r["width"] = ROAD_WIDTH[r["class"]]
     for r in roads:         # atlas.json'un yol noktaları, işlenmiş zeminin yüksekliğiyle
         points = np.array(r["points"], float)[:, :2]
@@ -104,7 +116,7 @@ def dig_caves(h, gx, gz):
     """Mağaranın çevresini dam boyunca yükseltir, içini yerin düzlüğünde bırakır: yarık kazılmış, üstü örtülmüş olur.
     Yamaç duvar kayalarının ardında, zeminden bir kare (2 m) ötede başlar; yoksa ara değer içeriyi de eğer."""
     rise = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
-    for key, plan in plans.caves().items():
+    for key, plan in CAVES.items():
         half, seat = plan.d["half"], float(SEAT[key])
         away = np.hypot(gx - S[key]["x"], gz - S[key]["z"])
         near = away < half + 26
@@ -118,18 +130,37 @@ def paint_wear(roads):
     wear = np.full((side, side), -WEAR)
     lines = [(resample(np.array(r["points"], float)[:, :2])[0], r["width"] / 2) for r in roads] + [(STREAM[n][1], STREAM[n][0] * .56) for n in WATER]
     for line, half in lines:
-        part, far, _ = nearby(line, .5 - EDGE, 1, side, half + WEAR)
-        wear[part] = np.maximum(wear[part], half - far)
-    for s in S.values():
-        if s["kind"] == "lake":
-            part, far, _ = nearby(np.array([[s["x"], s["z"]]] * 2, float), .5 - EDGE, 1, side, s["r"] + WEAR)
-            wear[part] = np.maximum(wear[part], s["r"] - 1 - far)
+        part, gap, _ = nearby(line, .5 - EDGE, 1, side, half + WEAR)
+        wear[part] = np.maximum(wear[part], half - gap)
+    for x, z, r, _ in LAKES:
+        part, gap, _ = nearby(np.array([[x, z]] * 2, float), .5 - EDGE, 1, side, r + WEAR)
+        wear[part] = np.maximum(wear[part], r - 1 - gap)
     axis = np.arange(side) + .5 - EDGE
-    for key, plan in plans.caves().items():
+    for key, plan in CAVES.items():
         half = plan.d["half"] + 3
         i, j = (np.abs(axis - S[key][k]) < half for k in "xz")
         x, z = np.meshgrid(axis[i], axis[j])
         wear[np.ix_(j, i)] = np.maximum(wear[np.ix_(j, i)], 1 - cave_span(key, plan, x, z))
+    for key, plan in SITED.items():     # sokak, meydan, avlu ve damsız zindanın zemini
+        d = plan.d
+        half = d["half"] + 10
+        i, j = (np.abs(axis - S[key][k]) < half for k in "xz")
+        x, z = np.meshgrid(axis[i] - S[key]["x"], axis[j] - S[key]["z"])
+        bare = np.full(x.shape, -WEAR)
+        for st in d["streets"]:
+            bare = np.maximum(bare, st["w"] / 2 - .4 - to_path(x, z, st["points"]))
+        for a in d["areas"]:
+            if a["kind"] in ("plaza", "court", "arena"):
+                ring = a.get("points") or plans.corners(a)[0]
+                bare = np.maximum(bare, (-.2 if a["kind"] != "arena" else -2.5) - far(("poly", ring), x, z))
+        if "floor" in d and "cave" not in d:
+            inside = np.zeros(x.shape, bool)
+            edge = np.full(x.shape, 1e9)
+            for ring in d["floor"]:
+                edge = np.minimum(edge, to_path(x, z, ring + ring[:1]))
+                inside ^= far(("poly", ring), x, z) < 0
+            bare = np.maximum(bare, np.where(inside, edge, -edge))
+        wear[np.ix_(j, i)] = np.maximum(wear[np.ix_(j, i)], bare)
     return np.round((np.clip(wear, -WEAR, WEAR) + WEAR) / (2 * WEAR) * 255).astype("u1")
 
 
@@ -138,9 +169,8 @@ def paint_water(gx, gz):
     for name in WATER:
         width, line, _ = STREAM[name]
         water = np.maximum(water, np.clip((width * .56 - to_line(gx, gz, line)[0]) / STEP + .5, 0, 1))
-    for s in S.values():
-        if s["kind"] == "lake":
-            water = np.maximum(water, np.clip((s["r"] - np.hypot(gx - s["x"], gz - s["z"])) / STEP + .5, 0, 1))
+    for x, z, r, _ in LAKES:
+        water = np.maximum(water, np.clip((r - np.hypot(gx - x, gz - z)) / STEP + .5, 0, 1))
     return np.round(water * 255).astype("u1")
 
 

@@ -54,6 +54,9 @@ BBBYYYYGGGYYRRRRRBBY
 BBBYYYYYGGYYRRRRRYYY
 """
 
+# Yerin içindeki gölet: yer -> (x, z kayması, yarıçap), m
+PONDS = {"aglayan": (0, 0, 9)}
+
 # kimlik, ad, tür, risk, x, z, yarıçap, aşama, tek cümle, yaratıklar
 SITES = [
     # --- Yeşil ---
