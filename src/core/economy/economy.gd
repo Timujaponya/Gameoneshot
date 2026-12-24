@@ -221,6 +221,7 @@ func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
 	player.practice[recipe.trade] = player.practice.get(recipe.trade, 0) + 1
 	world.experience.crafted(world, id, recipe.trade)
 	player.tell(Note.CRAFTED, recipe.output, recipe.count)
+	world.first_steps.mark(player, FirstSteps.Step.CRAFT)
 	world.sync_gear(id)
 	return true
 

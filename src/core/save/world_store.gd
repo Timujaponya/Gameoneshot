@@ -8,7 +8,7 @@ extends RefCounted
 ## Özetler bir öncekine zincirlenir; araya giren ya da eksilen işlem fark edilir. Gövde zstd ile sıkıştırılmış JSON'dur.
 
 ## Kaydın içerik sürümü: WorldSave'in yazdığı alanlar değişince artar.
-const VERSION := 24
+const VERSION := 25
 const MAGIC := "GOSKAYIT1\n"
 const ENDING := ".kayit"
 const HEADER := 16
