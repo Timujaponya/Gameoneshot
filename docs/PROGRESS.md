@@ -27,6 +27,7 @@
 | S.3 Üretim derinliği | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.21, PR 93 |
 | Yeni görünüm | Bitti (24 Aralık 2026), beğeni Arda'da | v0.22, PR 96 |
 | S.5 Global profil ve kozmetik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | PR 104, V-120 |
+| v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Eski sürümler
 
