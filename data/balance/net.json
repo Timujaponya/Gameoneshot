@@ -2,7 +2,7 @@
   "net": {
     "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. takeover_s: bağlı istemci bu kadar susunca aynı kimlikle gelen onun yerini alır. view_range: bu uzaklıktan ötesi istemciye gönderilmez. greet_wait_s: bağlanıp kendini tanıtmayan bu kadar sonra bırakılır. password_*: V-41; rounds PBKDF2 tur sayısı, tries beklemesiz yanlış deneme",
     "port": 24555,
-    "max_players": 4,
+    "max_players": 32,
     "snapshot_every_ticks": 2,
     "max_rewind_s": 0.25,
     "input_repeat_s": 0.25,

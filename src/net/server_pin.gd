@@ -6,6 +6,8 @@ extends RefCounted
 var text := ""
 ## Kullanıcının yazdığı kod; boşsa ilk görülen sertifikaya güvenilir.
 var code := ""
+## Sunucunun önerdiği öteki kapıya ulaşılamadı; bundan sonra yazılan kapıda kalınır.
+var is_staying := false
 
 
 func _init(known_text: String = "", wanted_code: String = "") -> void:

@@ -63,7 +63,8 @@ var _same_party := false
 var _events: Array[NetMessages.NumberedEvent] = []
 var _event_number := 0
 
-var _max_players := 0
+## Aynı anda en çok oyuncu.
+var max_players := 0
 var _snapshot_every := 1
 var _repeat_ticks := 0
 var _linger_ticks := 0
@@ -90,7 +91,7 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_map = map
 	_zone = RiskZones.KEYS.find(zone)
 	_same_party = same_party
-	_max_players = int(balance.num("net.max_players"))
+	max_players = int(balance.num("net.max_players"))
 	_snapshot_every = int(balance.num("net.snapshot_every_ticks"))
 	_repeat_ticks = CombatRules.to_ticks(balance.num("net.input_repeat_s"))
 	_linger_ticks = CombatRules.to_ticks(balance.num("net.linger_s"))
@@ -161,6 +162,11 @@ func _saved_world() -> Dictionary:
 	var data := WorldSave.write(game)
 	data.accounts = accounts.to_data()
 	return data
+
+
+## Adımın yanıtlarını, taşıyıcı biriktiriyorsa hemen yola çıkarır.
+func flush() -> void:
+	_transport.flush()
 
 
 func player_count() -> int:
@@ -361,7 +367,7 @@ func _admit(peer: int, account: String, token: PackedByteArray, sheet: Character
 		session.commands = CommandQueue.new()
 		if old != 0:
 			_transport.drop(old)
-	elif _sessions.size() >= _max_players or _id_for(account) == 0:
+	elif _sessions.size() >= max_players or _id_for(account) == 0:
 		_refuse(peer, NetMessages.Reject.FULL)
 		return
 	elif sheet == null and not Census.has_character(game, account):

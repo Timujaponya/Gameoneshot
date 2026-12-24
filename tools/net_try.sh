@@ -4,6 +4,7 @@
 # HARITA=world ya da vale verilirse o harita, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
 # (son yarım saniyedeki olaylar dışında); ötekilerde istemci yalnızca çevresindekileri görür.
 # HAVA="--weather=storm --season=winter" sunucuya havayı ve mevsimi söyler (yalnızca world ve vale'de hava vardır).
+# KAPILAR=2 sunucuyu iki kapı süreciyle açar (kapı numarası ve bir fazlası kullanılır).
 # SINIF="mage rogue" iki istemcinin sınıflarını seçer; botlar yeteneklerini kullanır.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,7 +13,7 @@ seconds="${1:-30}"
 port="${5:-24555}"
 logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
-"$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --quit-after-s="$((seconds + 10))" ${HAVA:-} > "$logs/server.txt" 2>&1 &
+"$godot" --headless --path . -- --server --world= --map="${HARITA:-training}" --port="$port" --gates="${KAPILAR:-0}" --quit-after-s="$((seconds + 10))" ${HAVA:-} > "$logs/server.txt" 2>&1 &
 sleep 1
 read -r -a classes <<< "${SINIF:-}"
 for i in 1 2; do

@@ -7,7 +7,7 @@ enum Map { TRAINING, VALE, WORLD }
 const PEAK := Vector3(-135, 0, -150)
 const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
 const SITES_PER_KIND := 24
-const ROOMS := 8
+const ROOMS := 32
 ## Kapalı zindanlar: adı, dünyadaki kapısı, olağan yaratığı, bossu (B18). Bölge kuralları kapının yerinden gelir.
 const HALLS: Array[Array] = [
 	["Unutulmuş Mahzen", Vector3(110, 0, 22), "ghoul", "crypt_keeper"],
