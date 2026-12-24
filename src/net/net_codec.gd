@@ -711,8 +711,11 @@ static func stall(player: WorldPlayer, world: GameWorld, catalog: ItemCatalog) -
 	elif kind == "vault" or kind == "depot":
 		_put_items(out, Economy.chest_of(player, world).bag)
 	elif kind == "lease":
+		var items: Array[Item] = []
 		var chest := Economy.chest_of(player, world)
-		_put_items(out, chest.bag if chest else [] as Array[Item])
+		if chest:
+			items = chest.bag
+		_put_items(out, items)
 		_put_view(out, world.society.view_at(kind, world, player))
 	elif WRITTEN.has(kind):
 		_put_view(out, world.society.view_at(kind, world, player))

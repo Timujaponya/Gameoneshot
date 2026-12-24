@@ -13,9 +13,10 @@ port="${4:-24560}"
 logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
 "$godot" --headless --path . -- --server --world= --port="$port" --gates="$gates" --max-players="$count" \
-	--per-address=$((count * 2)) --quit-after-s="$((seconds + 5))" > "$logs/server.txt" 2>&1 &
+	--per-address=$((count * 2)) --quit-after-s="$((seconds + 12))" > "$logs/server.txt" 2>&1 &
 server=$!
-sleep 3
+# Dünya ve kapı süreçleri kurulmadan gelen oyuncu bağlanamaz.
+sleep 8
 crowds=()
 for i in 1 2; do
 	"$godot" --headless --path . -s res://tests/crowd.gd -- --port="$port" --count="$((count / 2))" --seconds="$seconds" --seed="$i" \
