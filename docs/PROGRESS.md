@@ -345,7 +345,7 @@ sınandı), `.exe`'nin Windows'ta açılması.
 **Bilinen sınır:** kurallar tek süreçte işler; 32 oyuncu aynı yerdeyken bulut makinesinde adım bütçesi dolar. Sunucu kodu yazılmadan yapılan
 ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 
-## Kalan iş K.8: modeller, simgeler ve sesler
+## Kalan iş K.8 (v0.17): modeller, simgeler ve sesler
 
 - Codex'in kullanım hakkı 27 Aralık'a kadar bitince kalan assetleri Claude üretti (Arda'nın kuralı). Hepsi [ASSETS_TODO.md](ASSETS_TODO.md)
   kaydında `Claude` diye işaretli; üreten betikler `assets/*/source/claude_*.py`.
