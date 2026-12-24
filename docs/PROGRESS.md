@@ -38,7 +38,7 @@
   68 ms'den yaklaşık 30 ms'ye indi. Dünya tek kaldı.
 - Yayın `Broadcast`'a taşındı: uzaktakiler seyrek gelir, kimse kaybolmaz. Kişi başı trafik 193 KB/sn'den 152 KB/sn'ye indi.
 - Dünyada 999 karakter sınırı 23.767'ye çıktı; aynı anda 64 Inner Domain açılabilir. Paket sürümü 45, kayıt sürümü değişmedi.
-- `tools/crowd_try.sh` kapıların açılmasını bekler; 64 yapay oyuncunun hepsi girdi, kapı öldürülünce hepsi döndü.
+- `tools/crowd_try.sh` kapıların açılmasını bekler; 64 yapay oyuncunun hepsi girdi, kapı öldürülünce hepsi döndü. 1011 test geçti.
 
 **Bilinen:** 64 oyuncu tek yerde aynı anda dövüşürse dünya yavaşlar (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet, ayrı
 sunucu makinesi ve 64 karakteri aynı anda çizen gerçek ekran kartı.
