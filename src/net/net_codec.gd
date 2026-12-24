@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, ADMIN, ADMIN_VIEW, SKY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 34
+const VERSION := 35
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -473,6 +473,57 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Growth:
 		one.weapon = reader.u8()
 		one.spare = reader.u8()
 	return message if reader.is_done() else null
+
+
+## Test dünyasının paneli (Admin). Yetkiyi sunucu her emirde denetler.
+static func admin(order: Admin.Order, amount: int, target: int, text: String) -> PackedByteArray:
+	var out := _start(Kind.ADMIN)
+	out.put_u8(order)
+	out.put_u32(maxi(0, amount))
+	out.put_u32(maxi(0, target))
+	out.put_data(text.to_utf8_buffer().slice(0, MAX_TEXT_BYTES))
+	return out.data_array
+
+
+## [emir, amount, target, text]; bozuksa boş.
+static func read_admin(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var message := [reader.u8(), reader.u32(), reader.u32()]
+	if reader.broken or message[0] >= Admin.Order.size():
+		return []
+	var written := data.slice(reader.buffer.get_position())
+	if written.size() > MAX_TEXT_BYTES or not _is_plain(written):
+		return []
+	return message + [written.get_string_from_utf8()]
+
+
+static func admin_view(view: Dictionary) -> PackedByteArray:
+	var out := _start(Kind.ADMIN_VIEW)
+	_put_view(out, view)
+	return out.data_array
+
+
+static func read_admin_view(data: PackedByteArray) -> Dictionary:
+	var reader := _reader(data)
+	var view := _read_view(reader)
+	return view if reader.is_done() else {}
+
+
+## Panelden değişen saat, takvim ve hava; olağan akışı istemci kendisi hesaplar.
+static func sky(climate: Climate, tick: int) -> PackedByteArray:
+	var out := _start(Kind.SKY)
+	out.put_u32(tick)
+	out.put_float(climate.day)
+	out.put_u32(climate.days)
+	out.put_8(climate.held)
+	return out.data_array
+
+
+## [adım, günün saati, gün, sabit hava]; bozuksa boş.
+static func read_sky(data: PackedByteArray) -> Array:
+	var reader := _reader(data)
+	var message := [reader.u32(), reader.real(), reader.u32(), reader.s8()]
+	return message if reader.is_done() and message[1] >= 0.0 and message[1] < 1.0 else []
 
 
 static func action(message: NetMessages.Action) -> PackedByteArray:

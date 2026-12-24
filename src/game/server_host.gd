@@ -14,6 +14,8 @@ var certificate_text := ""
 
 ## open() false dönerse nedeni.
 var problem := ""
+## Test dünyasında kuranın istemcisinin panel anahtarı; ağa ya da diske yazılmaz.
+var admin_key := ""
 
 var _gates: GateProcesses
 var _players := 0
@@ -25,6 +27,10 @@ var _steps: PackedFloat32Array = []
 ## Kapı açılamazsa ya da kayıt okunamıyorsa false. Okunamayan kaydın üstüne yeni dünya yazılmaz.
 func open(options: LaunchOptions) -> bool:
 	var save: WorldStore = null
+	if options.is_test and options.is_reset and options.save_path() and not WorldStore.erase(options.save_path()):
+		problem = "Eski test dünyası silinemedi: %s" % ProjectSettings.globalize_path(options.save_path())
+		return false
+	options.is_reset = false
 	if options.save_path():
 		save = WorldStore.new(options.save_path())
 		var state := save.read()
@@ -59,6 +65,9 @@ func open(options: LaunchOptions) -> bool:
 	server.max_players = max_players(options)
 	server.password = options.server_password
 	server.game.society.moderators = options.moderators
+	if options.is_test:
+		admin_key = Admin.new_key()
+		server.game.admin = Admin.new(Balance, admin_key)
 	server.game.climate.hold(options.weather)
 	if options.event >= 0:
 		server.game.world_events.next_tick = 0

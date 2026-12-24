@@ -34,7 +34,7 @@ static func last_name(slot: int) -> String:
 
 
 static func remember_name(options: LaunchOptions, name: String) -> void:
-	if key_for(options):
+	if key_for(options) and not options.is_test:
 		_write("ad#%d" % options.slot, name)
 
 

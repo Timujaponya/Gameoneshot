@@ -132,6 +132,8 @@ var grandmaster: Grandmaster
 var fires: Fires
 var flying: FlyingWeapons
 var scatter: Scatter
+## Yalnızca test dünyasında (Admin); başka her dünyada null.
+var admin: Admin
 var players: Dictionary[int, WorldPlayer] = {}
 ## Hesabı olan ama şu an bağlı olmayan oyuncular (B1 Dünya modeli).
 var away: Dictionary[String, WorldPlayer] = {}
@@ -395,6 +397,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	mounts.think(self, all_inputs)
 	escorts.think(self, all_inputs)
 	servants.think(all_inputs)
+	if admin:
+		admin.think(self, all_inputs)
 	var events := _queued.duplicate()
 	_queued.clear()
 	events.append_array(combat.step(all_inputs, seen_ticks))
@@ -446,6 +450,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
 	dungeons.step(self)
+	if admin:
+		admin.after_step(self, events)
 	objects.clean(combat.tick, people)
 	return events
 
@@ -726,7 +732,7 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 		Interaction.Kind.SURVEY:
 			_survey(id, job.target)
 		Interaction.Kind.PREPARE:
-			_take_up(id, players[id].preparing)
+			take_up(id, players[id].preparing)
 		Interaction.Kind.BREAK:
 			buildings.break_lock(self, id)
 		Interaction.Kind.CLEAR:
@@ -1083,7 +1089,7 @@ func _choose(id: int, wanted: Vector2i) -> bool:
 		player.tell(WorldPlayer.Note.MASTERY_CLOSED)
 		return false
 	if player.growth.path == 0 or is_in_town(s.position) or is_home(player):
-		_take_up(id, wanted)
+		take_up(id, wanted)
 		return true
 	player.preparing = wanted
 	player.tell(WorldPlayer.Note.PREPARING)
@@ -1123,7 +1129,7 @@ func is_in_town(at: Vector3) -> bool:
 	return climate.is_sheltered(layout, at)
 
 
-func _take_up(id: int, wanted: Vector2i) -> void:
+func take_up(id: int, wanted: Vector2i) -> void:
 	var player := players[id]
 	var s := combat.fighters[id]
 	var is_first := player.growth.path == 0

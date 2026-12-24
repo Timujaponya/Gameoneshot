@@ -142,6 +142,13 @@ func is_nest_alive(nest: int) -> bool:
 	return spots.slice(_nests[nest], _nests[nest + 1]).any(func(spot: Spot) -> bool: return spot.is_alive)
 
 
+## Ölü yuva yaratıkları beklemeden doğar (Admin); zindanlarınki Dungeons'a kalır.
+func wake_all() -> void:
+	for spot in spots:
+		if not spot.is_alive and spot.lair < 0:
+			_give_birth(spot)
+
+
 ## Kayıttan dönen dünyada bu yuva yerinin yaratığı ölüdür; born_at'te doğar.
 func keep_dead(index: int, born_at: int) -> void:
 	var spot := spots[index]

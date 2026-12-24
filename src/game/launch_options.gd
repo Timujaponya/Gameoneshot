@@ -18,6 +18,8 @@ extends RefCounted
 ##   --weather=storm      havayı sabitler (clear, overcast, fog, rain, storm, dust, ash); --season=winter takvimi o mevsime alır.
 ##                        Deneme içindir; --season kayıtlı dünyada kalıcıdır
 ##   --event=raid         ilk oyuncu girince bu dünya olayı başlar (drake, raid, shortage, tower); deneme içindir
+##   --test               test dünyası: ayrı kayıt, hazır hesap ve admin paneli (F10). Kendi bilgisayarında kurulur; --world= ile
+##                        kaydedilmez, başka dünya adı verilemez. --test --reset önce eski test dünyasını siler
 ##   --slot=2             aynı bilgisayardaki ikinci kişinin karakteri (menüdeki "Oynayan")
 ##   --name=Ada           yeni karakterin adı; yaratım ekranı açılmaz. Bot ad verilmezse kendine ad uydurur
 ##   --moderators=1,4     serbest işlerin şikâyetine karar verebilen oyuncu numaraları (sunucuyu açan belirler)
@@ -35,6 +37,8 @@ const MAPS: Dictionary[String, RegionLayouts.Map] = {
 	"world": RegionLayouts.Map.WORLD, "vale": RegionLayouts.Map.VALE, "training": RegionLayouts.Map.TRAINING,
 }
 const DEFAULT_WORLD := "kul-vadisi"
+const TEST_WORLD := "test-dunyasi"
+const TEST_NAME := "Deneme"
 const DEFAULT_PROFILE := "oyuncu"
 ## Bir bilgisayarda kaç kişinin ayrı karakteri olabilir.
 const SLOTS := 4
@@ -44,6 +48,9 @@ static var current := LaunchOptions.new()
 
 var is_server := false
 var is_host := false
+## Admin paneli olan test dünyası; her zaman bu pencerede kurulur.
+var is_test := false
+var is_reset := false
 ## Ayrı süreçteki kapılar; 0 ise oyuncular doğrudan dünya sürecine bağlanır.
 var gates := 0
 ## Bu süreç bir kapıysa dünya sürecinin yerel hattı; değilse 0. Bunu yalnızca dünya süreci yazar.
@@ -142,6 +149,10 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 				options.is_repairing = true
 			"--profile":
 				options.profile = value.validate_filename()
+			"--test":
+				options.is_test = true
+			"--reset":
+				options.is_reset = true
 			"--slot":
 				options.slot = clampi(value.to_int(), 1, SLOTS)
 			"--name":
@@ -165,7 +176,22 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 			"--quit-after-s":
 				options.quit_after_s = value.to_float()
 	options.world = world_name if world_name != null else (DEFAULT_WORLD if options.map != RegionLayouts.Map.TRAINING else "")
+	if options.is_test:
+		options.be_test(options.world.is_empty())
 	return options
+
+
+## Test dünyası olağan dünyayla ne kaydı ne hesabı paylaşır.
+func be_test(is_forgotten: bool = false) -> void:
+	is_test = true
+	is_server = false
+	is_host = true
+	address = ""
+	server_password = ""
+	map = RegionLayouts.Map.WORLD
+	world = "" if is_forgotten else TEST_WORLD
+	if character_name.is_empty():
+		character_name = TEST_NAME if slot == 1 else "%s %s" % [TEST_NAME, char(64 + slot)]
 
 
 ## Kayıt dosyasının yolu; dünya kaydedilmiyorsa boş.

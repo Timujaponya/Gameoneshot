@@ -606,6 +606,9 @@ func _create_unasked(problem: CharacterSheet.Refusal) -> void:
 	var sheet := CharacterSheet.random(Balance, dice)
 	if _options.character_name and problem == CharacterSheet.Refusal.NONE:
 		sheet.name = _options.character_name
+	elif _options.is_test:
+		# Hesap kaydı silinmiş ama test dünyası duruyor: yanına yenisi açılır.
+		sheet.name = "%s %s" % [LaunchOptions.TEST_NAME, char(dice.randi_range(97, 122)) + char(dice.randi_range(97, 122))]
 	elif not _options.is_bot:
 		_leave("Bu ad alınmış ya da kurala uymuyor: %s" % _options.character_name)
 		return

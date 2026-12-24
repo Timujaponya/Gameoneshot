@@ -133,13 +133,59 @@ func build(world: GameWorld, id: int, kind: Kind, stuff: Stuff) -> Refusal:
 	if kind == Kind.CHEST:
 		piece.chest = world.new_chest("building.chest")
 	if is_new:
-		building.id = _next_id
-		_next_id += 1
-		building.guild = guild.id
-		_note_owner(building, guild.id, world.climate.days)
-		all[building.id] = building
+		_settle(world, building, guild.id)
 	building.add(piece, _arena)
 	return Refusal.NONE
+
+
+func _settle(world: GameWorld, building: Building, guild: int) -> void:
+	building.id = _next_id
+	_next_id += 1
+	building.guild = guild
+	_note_owner(building, guild, world.climate.days)
+	all[building.id] = building
+
+
+## Önündeki ilk uygun düzlüğe o loncanın taş kalesini kurar (Admin): 3x3 temel, çevre duvarı, ona bakan kapı, sancak ve
+## sandık. Yer yoksa null.
+func raise_fort(world: GameWorld, id: int, guild: int) -> Building:
+	const SIDE := [-1, 0, 1]
+	const DEPTH := [-2, -1, 0]
+	var from := world.combat.fighters[id].copy()
+	for distance in range(12, 72, 6):
+		for turn: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+			var stand := from.copy()
+			stand.position += from.forward().rotated(Vector3.UP, turn) * distance
+			var building := plan(stand)
+			var slots: Array[Vector4i] = []
+			for x: int in SIDE:
+				for z: int in DEPTH:
+					slots.append(Vector4i(x, z, 0, Piece.Side.BASE))
+			if not _may_settle(world, building.origin) or not slots.all(func(slot: Vector4i) -> bool: return _is_level(building, slot)):
+				continue
+			_settle(world, building, guild)
+			for slot in slots:
+				_put(building, Kind.FOUNDATION, Stuff.STONE, slot)
+			for x: int in SIDE:
+				_put(building, Kind.WALL, Stuff.STONE, Vector4i(x, DEPTH[0], 0, Piece.Side.NORTH))
+				_put(building, Kind.GATE if x == 0 else Kind.WALL, Stuff.WOOD if x == 0 else Stuff.STONE, Vector4i(x, 1, 0, Piece.Side.NORTH))
+			for z: int in DEPTH:
+				_put(building, Kind.WALL, Stuff.STONE, Vector4i(-1, z, 0, Piece.Side.WEST))
+				_put(building, Kind.WALL, Stuff.STONE, Vector4i(2, z, 0, Piece.Side.WEST))
+			_put(building, Kind.BANNER, Stuff.WOOD, Vector4i(0, -1, 0, Piece.Side.INSIDE))
+			_put(building, Kind.CHEST, Stuff.WOOD, Vector4i(1, -2, 0, Piece.Side.INSIDE)).chest = world.new_chest("building.chest")
+			building.funds = upkeep(building) * 30.0
+			return building
+	return null
+
+
+func _put(building: Building, kind: Kind, stuff: Stuff, slot: Vector4i) -> Piece:
+	var piece := Piece.new()
+	piece.kind = kind
+	piece.stuff = stuff
+	piece.slot = slot
+	building.add(piece, _arena)
+	return piece
 
 
 ## Sahibi önündeki parçayı söker; malzemenin yarısı döner.

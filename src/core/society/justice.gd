@@ -102,7 +102,7 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int) -> bool:
 			for victim in sentence.owed:
 				world.pay(victim, sentence.owed[victim], Note.COMPENSATED)
 			law.coffers[town] = law.coffers.get(town, 0) + sentence.fine
-			_release(world, player.account)
+			release(world, player.account)
 			return true
 		Op.EXILE:
 			if sentence == null:
@@ -341,10 +341,10 @@ func _settle(world: GameWorld, account: String) -> void:
 			var amount := mini(player.money, law.sentences[account].owed[victim])
 			if player.pay(amount):
 				world.pay(victim, amount, Note.COMPENSATED)
-	_release(world, account)
+	release(world, account)
 
 
-func _release(world: GameWorld, account: String) -> void:
+func release(world: GameWorld, account: String) -> void:
 	law.sentences.erase(account)
 	world.tell_account(account, Note.RELEASED)
 	for id in world.players:
