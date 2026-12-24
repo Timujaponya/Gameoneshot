@@ -318,6 +318,8 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `icons/item_wood_arrow.png` | Claude | İstenirse |
 | `icons/item_worn_bow.png` | Claude | İstenirse |
 | `icons/item_worn_sword.png` | Claude | İstenirse |
+| `icons/ui_check_on.png` | Claude | İstenirse |
+| `icons/ui_check_off.png` | Claude | İstenirse |
 | `audio/sfx_block_1.wav` | Claude | İstenirse |
 | `audio/sfx_block_2.wav` | Claude | İstenirse |
 | `audio/sfx_block_3.wav` | Claude | İstenirse |

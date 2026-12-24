@@ -118,9 +118,9 @@ func _show_details() -> void:
 	if item.def.warmth > 0.0:
 		facts.append("sıcaklık +%d" % roundi(item.def.warmth))
 	if item.def.hides_trail:
-		facts.append("8: izini sil ya da ters bas")
+		facts.append("[gait]: izini sil ya da ters bas")
 	if item.def.is_parchment:
-		facts.append("M: haritanı çiz")
+		facts.append("[toggle_map]: haritanı çiz")
 	if item.is_starter:
 		facts.append("ücretsiz, satılamaz")
 	if item.is_insured:

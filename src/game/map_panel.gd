@@ -33,7 +33,7 @@ var _members: PackedInt32Array = []
 var _mark_form := HBoxContainer.new()
 var _icon := OptionButton.new()
 var _text := LineEdit.new()
-var _is_open := CheckBox.new()
+var _is_open := UiKit.check_box()
 var _draw_form := VBoxContainer.new()
 var _name := LineEdit.new()
 var _slice := OptionButton.new()
@@ -115,7 +115,7 @@ func _build_draw_form(parent: Node) -> void:
 	var flow := HFlowContainer.new()
 	_draw_form.add_child(flow)
 	for part in PART_NAMES:
-		var box := CheckBox.new()
+		var box := UiKit.check_box()
 		box.text = PART_NAMES[part]
 		box.focus_mode = Control.FOCUS_NONE
 		box.add_theme_font_size_override("font_size", 12)

@@ -12,7 +12,7 @@ const BLURBS: Array[String] = ["Düz yolda en hızlısı; yamaçta yavaşlar, az
 func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 5)
-	UiKit.row_label(self, "Binek sırtında dövüşülmez. 1'in solundaki tuşla bin, in ya da çağır. Yaralanan binek buraya döner, kaybolmaz.", UiKit.DIM)
+	UiKit.row_label(self, "Binek sırtında dövüşülmez. [ride] tuşuyla bin, in ya da çağır. Yaralanan binek buraya döner, kaybolmaz.", UiKit.DIM)
 	var beasts: Array = view.get("beasts", [])
 	if not beasts.is_empty():
 		UiKit.label(self, "Bineklerin", UiKit.TITLE)

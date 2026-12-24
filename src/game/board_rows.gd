@@ -132,7 +132,7 @@ func _show_reputation() -> void:
 	for proof: Dictionary in _view.get("evidence", []):
 		UiKit.row_label(self, "Kanıt %d: %s" % [int(proof.id), _proof(proof)], UiKit.DIM)
 	if _view.get("evidence", []).is_empty():
-		UiKit.row_label(self, "Kanıtın yok. J tuşu baktığın yönün görüntüsünü alır.", UiKit.DIM)
+		UiKit.row_label(self, "Kanıtın yok. [evidence] tuşu baktığın yönün görüntüsünü alır.", UiKit.DIM)
 	for one: Dictionary in _view.get("complaints", []):
 		var line := UiKit.row(self)
 		var reply := "\n    Açıklama: “%s”" % one.reply if one.reply else ""

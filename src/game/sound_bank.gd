@@ -59,6 +59,10 @@ const WIND := preload("res://assets/audio/sfx_wind.wav")
 const RAIN := preload("res://assets/audio/sfx_rain.wav")
 const FIRE := preload("res://assets/audio/sfx_fire.wav")
 const WHEEL := preload("res://assets/audio/sfx_wheel.wav")
+## Ses yolları (default_bus_layout.tres); her birinin düzeyi ayarlardadır.
+const EFFECTS := &"Effects"
+const VOICE := &"Voices"
+const AMBIENCE := &"Ambience"
 ## Ses setleri, traits.voice sırasıyla: tok, derin, kısık, ince (B8).
 const VOICES: Array[StringName] = [&"voice_full", &"voice_deep", &"voice_hoarse", &"voice_thin"]
 
@@ -76,6 +80,7 @@ static func add_loop(parent: Node3D, stream: AudioStreamWAV, volume_db: float, r
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
+	player.bus = AMBIENCE
 	player.unit_size = reach * 0.25
 	player.max_distance = reach
 	player.ready.connect(func() -> void: player.play(randf() * stream.get_length()))
