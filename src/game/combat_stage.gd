@@ -80,7 +80,7 @@ func _leave_warning() -> String:
 	return ""
 
 
-func _set_up_stage(layout: RegionLayout) -> void:
+func _set_up_stage(layout: RegionLayout, is_waiting: bool = true) -> void:
 	if not _magic.is_inside_tree():
 		add_child(_magic)
 	_camera.arena = layout.arena
@@ -91,7 +91,7 @@ func _set_up_stage(layout: RegionLayout) -> void:
 		_region.queue_free()
 	_region = RegionView.new()
 	$Obstacles.add_child(_region)
-	_region.build(layout)
+	_region.build(layout, is_waiting)
 	if layout.arena.terrain:
 		# Antrenman alanının düz zemini ve ateşleri araziye uymaz.
 		for part: Node3D in [$Ground, $FireLeft, $FireRight]:
