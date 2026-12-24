@@ -135,9 +135,9 @@ func _build_form() -> void:
 	panel.anchor_left = 0.58
 	add_child(panel)
 	var column := UiKit.scroll(panel)
-	column.add_theme_constant_override("separation", 3)
+	column.add_theme_constant_override("separation", 1)
 	UiKit.label(column, "Karakterini yarat").theme_type_variation = &"WindowTitle"
-	UiKit.hint(column, "Bu dünyada tek karakterin olur. Adın ve görünüşün sonradan değişmez, ünün onunla yürür. Görünüş güç vermez.")
+	UiKit.hint(column, "Tek karakterin olur; adın ve görünüşün değişmez. Görünüş güç vermez.")
 	_name.placeholder_text = "Adın"
 	_name.max_length = int(Balance.num("character.name_max"))
 	_name.add_theme_font_size_override("font_size", 20)
@@ -150,10 +150,10 @@ func _build_form() -> void:
 	var line := UiKit.row(column)
 	UiKit.button(line, "Rastgele görünüş", _shuffle)
 	UiKit.button(line, "Yakın / uzak", func() -> void: _is_near = not _is_near)
-	UiKit.hint(line, "Döndürmek için karakteri sürükle")
+	UiKit.hint(line, "Sürükle: döndür")
 	_problem = UiKit.row_label(column, "", UiKit.WARN)
 	_enter = UiKit.primary(column, "", _confirm)
-	_enter.custom_minimum_size.y = 40
+	_enter.custom_minimum_size.y = 34
 	_be_unsure()
 	UiKit.heading(column, "Bu dünyada zaten karakterin var mı?")
 	UiKit.hint(column, "Hesap kodunu ya da adını ve parolanı yaz. İkisi de oyunda [toggle_path] ekranında, Hesabım altında.")

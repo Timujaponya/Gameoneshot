@@ -20,7 +20,7 @@ static func show_in(column: Control, view: Dictionary, wear: Callable) -> void:
 	UiKit.heading(column, "İstatistik ve itibar")
 	UiKit.row_label(column, "Toplam" + UiKit.DETAIL + _stats(view.stats))
 	for row: Dictionary in view.worlds:
-		var name: String = row.name if row.name else "bu dünya"
+		var name: String = row.name if row.name else "Bu dünya"
 		var here := " (buradasın)" if row.is_here and row.name else ""
 		var text := _stats(row.stats)
 		for one: Array in row.complaints:

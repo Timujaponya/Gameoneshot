@@ -32,7 +32,7 @@ const TEXTS: Dictionary[int, String] = {
 	Note.WAGON_TAKEN: "Dizginler sende",
 	Note.WAGON_ARRIVED: "Araba vardı",
 	Note.WAGON_BLOCKED: "Arabanın önü kapalı. Dizginler sende",
-	Note.CAPTIVE_TAKEN: "{who} bağlandı. Muhafız masasına götür ya da bırak",
+	Note.CAPTIVE_TAKEN: "{who} elinde bağlı. Muhafız masasına götür ya da bırak",
 	Note.CAPTIVE_YOU: "{who} seni bağladı. [finish] (basılı): vazgeç",
 	Note.CAPTIVE_FREED: "Bağ çözüldü",
 	Note.CAPTIVE_DELIVERED: "{who} muhafıza teslim edildi",
@@ -368,7 +368,7 @@ static func track_text(code: int) -> String:
 static func danger_text(code: int) -> String:
 	var text := OMENS[mini(code >> 13, OMENS.size() - 1)]
 	if code & Danger.Known.KIND:
-		text += ". Yakında bir %s yuvası olmalı" % SPECIES.get(FighterDef.KINDS[mini(code >> 5 & 255, FighterDef.KINDS.size() - 1)], "yaratık")
+		text += ". Yakında %s yuvası olmalı" % SPECIES.get(FighterDef.KINDS[mini(code >> 5 & 255, FighterDef.KINDS.size() - 1)], "yaratık")
 	else:
 		text += ". Yakında bir şey var"
 	return text + (", %s yönünde" % Navigation.NORTH[code >> 2 & 7] if code & Danger.Known.DIRECTION else "")
@@ -381,6 +381,8 @@ static func _imbued(all: Array[Imbuement], number: int) -> String:
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
 	if message.note == Note.GUIDE_HIRED and message.amount == 0:
 		return "Rehber: \"Yeni gelmişsin, bu seferki benden. %s, gel peşimden.\"" % layout.places[message.place].name
+	if message.note == Note.BODY_AGE and message.amount == 0:
+		return "Az önce ölmüş"
 	var def := ItemCatalog.shared(Balance).by_id(message.item)
 	var book := AbilityBook.shared(Balance)
 	var path := book.path_of(message.amount)
