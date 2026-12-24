@@ -95,6 +95,11 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Ortalama parlaklık (sRGB) %18–32, standart sapma %10'un altında: karakter üzerinde kaybolmaz.
 - Tam tepeden bakış; perspektif, gölge yönü ve ufuk yok.
 
+## Arayüz
+
+Çerçeve, düğme ve pencere görsel dosyası değildir, `scenes/ui_theme.tres` içinde renk ve kenarla çizilir; kuralları [UI.md](UI.md).
+Üretilen arayüz görseli yalnızca simgedir (`assets/icons/`). Yazı tipleri `assets/fonts/` içindedir, yalnızca açık lisanslı olanı eklenir.
+
 ## Codex'e iş verme
 
 Tek istekte tek asset. İstek beş şeyi söyler: amaç, boyut, biçim, kayıt yolu, stil. Kalıp:

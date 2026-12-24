@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
-## Giriş ekranı: antrenman, sunucu kurma, sunucuya bağlanma. Komut satırı seçeneği varsa
-## ekran atlanır (LaunchOptions).
+## Giriş ekranı: solda seçenekler, seçilenin ayrıntısı sağındaki pencerede, arkada MenuScene. Komut satırı seçeneği
+## varsa ekran atlanır (LaunchOptions).
 
 ## Silmeden önce ikinci basış istenir.
 const SURE := "Silinsin mi?"
@@ -10,10 +10,16 @@ static var _started := false
 
 var _address := LineEdit.new()
 var _password := LineEdit.new()
-var _party := UiKit.check_box()
-var _notice := Label.new()
+var _party: CheckBox
+var _notice: Label
 var _who := OptionButton.new()
+var _column := VBoxContainer.new()
+## Yan pencere -> onu açan düğme.
+var _cards: Dictionary[GameWindow, Button] = {}
 var _settings := SettingsPanel.new()
+var _host_card := GameWindow.new()
+var _join_card := GameWindow.new()
+var _test_card := GameWindow.new()
 
 
 func _ready() -> void:
@@ -56,10 +62,12 @@ func join() -> void:
 	options.set_address(_address.text)
 	if options.address.is_empty():
 		_notice.text = "Önce sunucunun adresini yaz. Aynı bilgisayar için 127.0.0.1"
+		_show_card(_join_card)
 		_address.grab_focus()
 		return
 	if options.is_code_wrong:
 		_notice.text = "Sunucu kodu yanlış yazılmış. Biçimi: adres#kod"
+		_show_card(_join_card)
 		_address.grab_focus()
 		return
 	_open(LaunchOptions.ONLINE_SCENE)
@@ -86,76 +94,141 @@ func _open(scene: String) -> void:
 
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var back := ColorRect.new()
-	back.color = Color(0.055, 0.067, 0.078)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 380
-	column.add_theme_constant_override("separation", 12)
-	center.add_child(column)
+	if DisplayServer.get_name() != "headless" and not LaunchOptions.current.is_server:
+		add_child(MenuScene.new())
+	# Yazıların arkası soldan sağa açılan gölge.
+	var shade := TextureRect.new()
+	var fade := GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.set_color(0, Color(0.03, 0.035, 0.04, 0.95))
+	fade.gradient.set_color(1, Color(0.03, 0.035, 0.04, 0.0))
+	shade.texture = fade
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.anchor_right = 0.62
 
-	var title := Label.new()
-	title.text = "Gameoneshot"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	column.add_child(title)
-	_add_button(column, "Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE)).grab_focus.call_deferred()
-	var tests := HBoxContainer.new()
-	column.add_child(tests)
-	var test := _add_button(tests, "Test dünyası", open_test.bind(false))
-	test.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	test.tooltip_text = Keybinds.fill("Hazır hesap ve [toggle_admin] ile açılan panel: eşya, seviye, yer, hava, düşman, olay. Öteki dünyalara dokunmaz")
-	var fresh := _add_button(tests, "Baştan kur", func() -> void: pass)
-	fresh.tooltip_text = "Eski test dünyasını siler, yenisini açar"
-	fresh.pressed.connect(func() -> void:
-		if fresh.text == SURE:
-			open_test(true)
-		fresh.text = SURE)
-	column.add_child(HSeparator.new())
-	var line := HBoxContainer.new()
-	column.add_child(line)
-	UiKit.row_label(line, "Oynayan")
+	_column.add_theme_constant_override("separation", 6)
+	add_child(_column)
+	var title := UiKit.label(_column, "Gameoneshot")
+	title.theme_type_variation = &"GameTitle"
+	UiKit.hint(_column, "Sürüm %s" % ProjectSettings.get_setting("application/config/version"))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	_column.add_child(gap)
+	_add_big("Dünyanı kur ve oyna", _show_card.bind(_host_card), _host_card).grab_focus.call_deferred()
+	_add_big("Sunucuya bağlan", _show_card.bind(_join_card), _join_card)
+	_add_big("Antrenman", _open.bind(LaunchOptions.TRAINING_SCENE))
+	_add_big("Test dünyası", _show_card.bind(_test_card), _test_card)
+	_add_big("Ayarlar", _show_card.bind(_settings), _settings)
+	_add_big("Çıkış", func() -> void: get_tree().quit())
+	_notice = UiKit.row_label(_column, "", UiKit.WARN)
+	_build_who()
+	_build_host_card()
+	_build_join_card()
+	_build_test_card()
+	add_child(_settings)
+	for card in _cards:
+		card.closed.connect(_show_card.bind(null))
+	get_viewport().size_changed.connect(_arrange)
+	_column.minimum_size_changed.connect(_arrange)
+	_arrange()
+
+
+func _build_who() -> void:
+	UiKit.heading(_column, "Oynayan")
 	for slot in range(1, LaunchOptions.SLOTS + 1):
 		var last := Identity.last_name(slot)
 		_who.add_item("%d. kişi%s" % [slot, ": " + last if last else ""])
 	_who.selected = LaunchOptions.current.slot - 1
 	_who.tooltip_text = "Bu bilgisayardaki her kişinin kendi karakteri vardır"
-	line.add_child(_who)
+	_column.add_child(_who)
+
+
+func _build_host_card() -> void:
+	add_child(_host_card)
+	_host_card.build("Dünyanı kur ve oyna", GameWindow.Place.MIDDLE, Vector2(420, 0))
+	var column := _host_card.body
+	UiKit.hint(column, "Dünya bu bilgisayarda kurulur ve kaydedilir. Arkadaşların adresinle bağlanır; tek başına da oynarsın.")
+	_party = UiKit.check_box("Herkes aynı partide (dost ateşi bölgeye göre)")
+	column.add_child(_party)
 	_password.placeholder_text = "Sunucu parolası (isteğe bağlı)"
-	_password.tooltip_text = "Kurarken yazarsan yalnızca bilenler girer. Bağlanırken sunucuyu açanın verdiğini yaz"
 	_password.secret = true
 	_password.max_length = 64
 	column.add_child(_password)
-	_add_button(column, "Sunucu kur ve oyna", host)
-	_party.text = "Herkes aynı partide (dost ateşi bölgeye göre)"
-	column.add_child(_party)
-	column.add_child(HSeparator.new())
+	UiKit.hint(column, "Parola yazarsan yalnızca bilenler girer.")
+	UiKit.primary(column, "Kur ve oyna", host).custom_minimum_size.y = 42
+
+
+func _build_join_card() -> void:
+	add_child(_join_card)
+	_join_card.build("Sunucuya bağlan", GameWindow.Place.MIDDLE, Vector2(420, 0))
+	var column := _join_card.body
 	_address.placeholder_text = "Adres: 192.168.1.20 ya da adres#sunucu kodu"
 	_address.text_submitted.connect(func(_text: String) -> void: join())
 	column.add_child(_address)
-	_add_button(column, "Bağlan", join)
-	column.add_child(HSeparator.new())
-	_add_button(column, "Ayarlar", func() -> void:
-		column.visible = false
-		_settings.open())
-	_add_button(column, "Çıkış", func() -> void: get_tree().quit())
-	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notice.add_theme_color_override("font_color", Color(0.9, 0.7, 0.45))
-	column.add_child(_notice)
-	_settings.visible = false
-	_settings.closed.connect(func() -> void: column.visible = true)
-	center.add_child(_settings)
+	var password := LineEdit.new()
+	password.placeholder_text = "Sunucu parolası (varsa)"
+	password.secret = true
+	password.max_length = 64
+	# İki pencerede de aynı paroladır.
+	password.text_changed.connect(func(text: String) -> void: _password.text = text)
+	_join_card.visibility_changed.connect(func() -> void: password.text = _password.text)
+	password.text_submitted.connect(func(_text: String) -> void: join())
+	column.add_child(password)
+	UiKit.hint(column, "Sunucuyu açan kişi adresi, varsa parolayı ve sunucu kodunu verir. Kod, doğru sunucuya bağlandığını kesinleştirir.")
+	UiKit.primary(column, "Bağlan", join).custom_minimum_size.y = 42
 
 
-func _add_button(parent: Control, text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size.y = 40
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
+func _build_test_card() -> void:
+	add_child(_test_card)
+	_test_card.build("Test dünyası", GameWindow.Place.MIDDLE, Vector2(420, 0))
+	var column := _test_card.body
+	UiKit.hint(column, "Hazır hesap ve [toggle_admin] ile açılan panel: eşya, seviye, yer, hava, düşman, olay. Öteki dünyalara dokunmaz.")
+	UiKit.primary(column, "Aç", open_test.bind(false)).custom_minimum_size.y = 42
+	var fresh := UiKit.button(column, "Baştan kur", func() -> void: pass)
+	fresh.size_flags_vertical = SIZE_FILL
+	fresh.tooltip_text = "Eski test dünyasını siler, yenisini açar"
+	fresh.pressed.connect(func() -> void:
+		if fresh.text == SURE:
+			open_test(true)
+		fresh.text = SURE)
+	_test_card.visibility_changed.connect(func() -> void: fresh.text = "Baştan kur")
+
+
+## Yan pencerelerden birini açar, ötekileri kapatır; açık olana basmak ya da null kapatır.
+func _show_card(card: GameWindow) -> void:
+	var is_opening := card != null and not card.visible
+	for one: GameWindow in _cards:
+		if one == _settings and one.visible:
+			# Kapanışı kaydeder ve bu işlevi yeniden çağırır; önce gizlenir ki dönmesin.
+			one.visible = false
+			Settings.current.save_to(_settings.path)
+		one.visible = one == card and is_opening
+		_cards[one].set_pressed_no_signal(one.visible)
+	if is_opening and card == _settings:
+		_settings.open()
+	_arrange()
+
+
+func _arrange() -> void:
+	var view := get_viewport_rect().size
+	_column.size = Vector2(320, 0)
+	_column.position = Vector2(roundf(view.x * 0.07), roundf((view.y - _column.size.y) * 0.5))
+	var left := _column.position.x + _column.size.x + 32.0
+	for card: GameWindow in _cards:
+		var wide := minf(card.wish.x, view.x - left - 16.0)
+		card.fit(Rect2(left, 16, wide, view.y - 32))
+
+
+## Soldaki büyük seçenek. card verilirse düğme o pencere açıkken basılı durur.
+func _add_big(text: String, action: Callable, card: GameWindow = null) -> Button:
+	var made := UiKit.button(_column, text, action)
+	made.theme_type_variation = &"Big"
+	made.focus_mode = FOCUS_ALL
+	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if card:
+		made.toggle_mode = true
+		_cards[card] = made
+	return made

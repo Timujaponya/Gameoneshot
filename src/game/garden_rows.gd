@@ -7,8 +7,8 @@ const Op := GameWorld.Op
 
 func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 5)
-	UiKit.row_label(self, "Ektiğin sen yokken de büyür, bakım istemez, çürümez. Açık dünyada toplamaktan yavaştır; ürünü sıradan kalitededir.", UiKit.DIM)
+	add_theme_constant_override("separation", 6)
+	UiKit.hint(self, "Ektiğin sen yokken de büyür, bakım istemez, çürümez. Açık dünyada toplamaktan yavaştır; ürünü sıradan kalitededir.")
 	var free := 0
 	var ripe := 0
 	for plot: Array in view.plots:
@@ -19,16 +19,16 @@ func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) 
 			var crop := ItemCatalog.shared(Balance).by_id(int(plot[0]))
 			UiKit.row_label(self, "%s: %s" % [crop.name, "olgun" if left == 0 else "%d dakika sonra olgun" % ceili(left / 60.0)],
 					UiKit.TEXT if left == 0 else UiKit.DIM)
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	UiKit.row_label(line, "%d yatak boş" % free if free > 0 else "Boş yatak yok")
 	UiKit.button(line, "Olgunları topla", func() -> void: ask.call(Op.REAP, 0, 0, ""), ripe > 0)
-	UiKit.label(self, "Ek", UiKit.TITLE)
+	UiKit.heading(self, "Ek")
 	for crop in Garden.crops(Balance):
 		var have := 0
 		for item in belongings.bag:
 			have += item.count if item.def == crop else 0
 		var path := "garden.crops.%s." % crop.key
-		line = UiKit.row(self)
+		line = UiKit.entry(self)
 		UiKit.row_label(line, "%s   (çantanda %d)\n    yatak başına 1 eker, %d dakikada %d alırsın" % [crop.name, have,
 				roundi(Balance.num(path + "grow_s") / 60.0), int(Balance.num(path + "yield"))], UiKit.TEXT if have > 0 else UiKit.DIM)
 		var many := mini(free, have)

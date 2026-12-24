@@ -11,13 +11,13 @@ const BLURBS: Array[String] = ["Düz yolda en hızlısı; yamaçta yavaşlar, az
 ## ask: (op, amount, target, text).
 func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 5)
-	UiKit.row_label(self, "Binek sırtında dövüşülmez. [ride] tuşuyla bin, in ya da çağır. Yaralanan binek buraya döner, kaybolmaz.", UiKit.DIM)
+	add_theme_constant_override("separation", 6)
+	UiKit.hint(self, "Binek sırtında dövüşülmez. [ride] tuşuyla bin, in ya da çağır. Yaralanan binek buraya döner, kaybolmaz.")
 	var beasts: Array = view.get("beasts", [])
 	if not beasts.is_empty():
-		UiKit.label(self, "Bineklerin", UiKit.TITLE)
+		UiKit.heading(self, "Bineklerin")
 	for row: Dictionary in beasts:
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var id := int(row.id)
 		var load := ", heybesinde %d kg" % int(row.kg) if int(row.kg) > 0 else ""
 		UiKit.row_label(line, "%s\n    %s%s" % [Mounts.NAMES[int(row.kind)], _state_of(row), load], UiKit.WARN if row.hurt else UiKit.TEXT)
@@ -30,11 +30,11 @@ func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) 
 		elif row.near:
 			UiKit.button(line, "Bırak", func() -> void: ask.call(Op.STABLE_LEAVE, 0, id, ""))
 	var wagons: Array = view.get("wagons", [])
-	UiKit.label(self, "Arabalar", UiKit.TITLE)
+	UiKit.heading(self, "Arabalar")
 	if wagons.is_empty():
-		UiKit.row_label(self, "Yük arabası takımı tezgâhta yapılır, çantadan önüne kurulur. Ahıra bırakılan araba ve yükü güvendedir.", UiKit.DIM)
+		UiKit.hint(self, "Yük arabası takımı tezgâhta yapılır, çantadan önüne kurulur. Ahıra bırakılan araba ve yükü güvendedir.")
 	for row: Dictionary in wagons:
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var id := int(row.id)
 		UiKit.row_label(line, "Yük arabası, %d kg yük\n    %s, %s" % [int(row.kg), ["sağlam", "hasarlı", "dağılmak üzere"][int(row.band)],
 				"%s ahırında" % row.town if row.in else "dışarıda"])
@@ -42,18 +42,18 @@ func _init(view: Dictionary, belongings: NetMessages.Belongings, ask: Callable) 
 			UiKit.button(line, "Çıkar", func() -> void: ask.call(Op.WAGON_OUT, 0, id, ""), row.town == view.town)
 		else:
 			UiKit.button(line, "Ahıra teslim et", func() -> void: ask.call(Op.WAGON_IN, 0, id, ""))
-	UiKit.label(self, "Yol muhafızı", UiKit.TITLE)
-	var hire := UiKit.row(self)
+	UiKit.heading(self, "Yol muhafızı")
+	var hire := UiKit.entry(self)
 	var wage := int(Balance.num("escorts.price"))
 	var most := int(Balance.num("escorts.per_player"))
 	UiKit.row_label(hire, "%d para, %d dakika. Yanında %d / %d\n    Sana, bineğine ve arabana saldırana karşı çıkar" % [wage,
 			roundi(Balance.num("escorts.contract_s") / 60.0), int(view.escorts), most])
 	UiKit.button(hire, "Tut", func() -> void: ask.call(Op.HIRE_ESCORT, 0, 0, ""), belongings.money >= wage and int(view.escorts) < most)
-	UiKit.label(self, "Satılık binekler", UiKit.TITLE)
+	UiKit.heading(self, "Satılık binekler")
 	var has_room := beasts.size() < int(Balance.num("mounts.per_player"))
 	for kind in Mounts.KEYS.size():
 		var path := "mounts.kinds.%s." % Mounts.KEYS[kind]
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		var goods: PackedStringArray = []
 		var has_goods := true
 		for key: String in Balance.keys(path + "goods"):

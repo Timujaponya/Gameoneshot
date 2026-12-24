@@ -18,7 +18,7 @@ func _init(view: Dictionary, drafts: Dictionary, asked: Callable) -> void:
 	if view.abandoned:
 		UiKit.row_label(self, "Terk edilmiş. Kapıları ve sandıkları herkese açık.", UiKit.WARN)
 	if view.mine:
-		UiKit.label(self, "Bakım", UiKit.TITLE)
+		UiKit.heading(self, "Bakım")
 		UiKit.row_label(self, "%d parça, günde %d para. Yatırılan %d. Bakım parçadan hızlı büyür; ödenmezse yapı yıpranır." % [
 				int(view.size), int(view.upkeep), int(view.funds)], UiKit.WARN if view.unpaid > 0.0 else UiKit.TEXT)
 		var line := UiKit.row(self)
@@ -27,11 +27,11 @@ func _init(view: Dictionary, drafts: Dictionary, asked: Callable) -> void:
 		UiKit.button(line, "Kendinden öde", func() -> void: _ask.call(Op.UPKEEP, int(money.value), 0, ""))
 		UiKit.button(line, "Kasadan öde (%d)" % int(view.purse), func() -> void: _ask.call(Op.UPKEEP, int(money.value), 1, ""))
 	elif view.guild and not view.claiming:
-		UiKit.row_label(self, "Bu yapı loncanın değil. El koymak için sancağın yanında %d sn, savunan olmadan kalmalısın. Bedeli geri dönmez."
-				% int(view.left), UiKit.DIM)
+		UiKit.hint(self, "Bu yapı loncanın değil. El koymak için sancağın yanında %d sn, savunan olmadan kalmalısın. Bedeli geri dönmez."
+				% int(view.left))
 		UiKit.button(self, "El koy (%d para)" % int(view.cost), func() -> void: _ask.call(Op.CLAIM, 0, 0, ""))
 	elif not view.guild:
-		UiKit.row_label(self, "El koymak için bir loncan olmalı.", UiKit.DIM)
-	UiKit.label(self, "Sahiplik kaydı", UiKit.TITLE)
+		UiKit.hint(self, "El koymak için bir loncan olmalı.")
+	UiKit.heading(self, "Sahiplik kaydı")
 	for row: Array in view.history:
-		UiKit.row_label(self, "Gün %d: %s" % [int(row[0]) + 1, "loncan" if row[1] else "başka bir lonca"], UiKit.DIM)
+		UiKit.hint(self, "Gün %d: %s" % [int(row[0]) + 1, "loncan" if row[1] else "başka bir lonca"])

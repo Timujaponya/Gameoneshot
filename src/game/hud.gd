@@ -1,52 +1,82 @@
 class_name Hud
 extends CanvasLayer
 ## Sol altta portre, seviye, can, stamina ve öz enerjisi (B19). Hedef çubuğu yoktur; kuklanın durumu dünyadan okunur.
-## Üst köşelerdeki yazılar yalnızca antrenman alanı içindir.
+## Pencere açılınca üstteki öğeler (bölge şeridi, mini harita, ilk adımlar) yerini ona bırakır; can ve yetenekler hep görünür.
 
-const HELP := """[walk]  yürü        [sprint]  koş
-Fare  bakış yönü        [toggle_camera]  kamera değiştir
-[attack_light]  hafif saldırı (3'lü zincir)
-[attack_heavy]  ağır saldırı        [block] (basılı)  block
-[parry]  parry        [dodge]  kaçış
-[kick]  tekme (block'tayken itme)
-[grapple]  kap; tutarken [attack_light] vur, [attack_heavy] fırlat, [parry] silahını düşür
-[throw_weapon]  elindeki silahı fırlat, [swap_weapon]  silah değiştir
-[jump]  zıpla        [focus] (basılı)  odaklan
-[skill_1] [skill_2] [skill_3] [skill_4]  yetenek, [skill_5]  silkin
-
-[next_class]  sınıf   [next_mastery]  mastery   [next_weapon]  silah
-[dummy_fight] [dummy_still] [dummy_guard] [dummy_swing]  kukla kipi
-[reset_training]  sıfırla
-
-[zoom_in], [zoom_out]  yakınlaştır
-[toggle_help]  bu listeyi aç, kapa        [release_mouse]  menü"""
+## Biçimi HelpCard'dadır.
+const HELP := """
+# Hareket
+[walk] | yürü, fareyle bakış yönü
+[sprint] | koş
+[jump] | zıpla
+[focus] | basılı: odaklan
+[toggle_camera] | kamera değiştir
+[zoom_in] | yakınlaştır, uzaklaştır
+# Dövüş
+[attack_light] | hafif saldırı, üçlü zincir
+[attack_heavy] | ağır saldırı
+[block] | basılı: block
+[parry] | parry
+[dodge] | kaçış
+[kick] | tekme, block'tayken itme
+[grapple] | kap; tutarken hafif vur, ağır fırlat, parry silah düşür
+[throw_weapon] | elindeki silahı fırlat
+[swap_weapon] | silah değiştir
+[skill_1] [skill_2] [skill_3] [skill_4] | yetenek
+[skill_5] | silkin
+# Antrenman
+[next_class] | sınıf değiştir
+[next_mastery] | mastery değiştir
+[next_weapon] | silah takımı
+[dummy_fight] | kukla dövüşür
+[dummy_still] | kukla durur
+[dummy_guard] | kukla savunur
+[dummy_swing] | kukla savurur
+[reset_training] | sıfırla
+# Ekran
+[toggle_help] | bu liste
+[release_mouse] | menü"""
 const ZONES: Array[String] = ["baş", "gövde", "kol", "bacak"]
 const RISKS: Array[String] = ["Yeşil Bölge — Düşük Risk", "Sarı Bölge — Orta Risk", "Kırmızı Bölge — Yüksek Risk",
 		"Siyah Bölge — En Yüksek Risk"]
-const RISK_COLORS: Array[Color] = [Color(0.55, 0.68, 0.42), Color(0.85, 0.72, 0.36), Color(0.82, 0.32, 0.24), Color(0.6, 0.55, 0.62)]
+const RISK_COLORS: Array[Color] = [Color(0.62, 0.76, 0.48), Color(0.88, 0.74, 0.38), Color(0.92, 0.42, 0.33), Color(0.7, 0.64, 0.73)]
 const SAFE := Color(0.72, 0.68, 0.86)
 const MINI_MAP := 176.0
+## Ekranın kenarında bırakılan boşluk.
+const EDGE := 16.0
+const GAP := 12.0
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
 var portrait := Portrait.new()
 var _corner := HBoxContainer.new()
-var _health := _Bar.new(Color(0.55, 0.13, 0.11))
-var _stamina := _Bar.new(Color(0.42, 0.5, 0.27))
-var _essence := _Bar.new(Color(0.42, 0.34, 0.66))
+var _health := _Bar.new(Color("9c2f28"), 20.0)
+var _stamina := _Bar.new(Color("74894a"), 12.0)
+var _essence := _Bar.new(Color("6f5cad"), 12.0)
 var _skills := SkillBar.new()
-var _status := Label.new()
-var _help := Label.new()
+var _help := HelpCard.new()
 var _help_text := HELP
 var _is_help_wanted := false
+## Üst ortadaki bölge şeridi: yer ve risk, hava, yön.
+var _strip := PanelContainer.new()
+var _region: Label
+var _sky: Label
+var _route: Label
+## Mini haritanın altındaki küçük yazılar.
 var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
 var _hurt := ColorRect.new()
-var _region := Label.new()
-var _prompt := Label.new()
-var _route := Label.new()
+## Yetenek çubuğunun üstünde yukarı doğru dizilenler: haberler, istem, süren iş, etkiler.
+var _stack := VBoxContainer.new()
+var _news := VBoxContainer.new()
+var _prompt_card := PanelContainer.new()
+var _prompt := RichTextLabel.new()
+var _channel := _Bar.new(Color("b8994f"), 8.0)
+var _status := Label.new()
 var _wounds := Label.new()
-var _channel := _Bar.new(Color(0.72, 0.6, 0.32))
+var _shortcuts := PanelContainer.new()
+var _shortcut_rows := VBoxContainer.new()
+var _purse: Label
 var _message_left := 0.0
 var bag := BagPanel.new()
 var stall := StallPanel.new()
@@ -60,9 +90,7 @@ var fall := FallCard.new()
 var admin := AdminPanel.new()
 var mini_map := MapView.new(false)
 var _has_map := false
-var _purse := Label.new()
-var _news := Label.new()
-## [metin, kalan saniye]
+## [satır, kalan saniye]
 var _news_lines: Array[Array] = []
 var _notice := ""
 var _foe := "Kukla"
@@ -76,24 +104,35 @@ class _Bar extends Control:
 	var mark := -1.0
 	var warn := 0.0
 	var dimmed := false
+	var text := ""
 
-	func _init(color: Color) -> void:
+	func _init(color: Color, height: float) -> void:
 		fill = color
-		custom_minimum_size = Vector2(280, 14)
+		custom_minimum_size = Vector2(240, height)
+		mouse_filter = MOUSE_FILTER_IGNORE
 
 	func update(new_value: float, delta: float) -> void:
-		value = new_value
+		value = clampf(new_value, 0.0, 1.0)
 		ghost = maxf(value, ghost - delta * 0.45)
 		warn = maxf(0.0, warn - delta * 3.0)
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.05, 0.05, 0.7))
-		draw_rect(Rect2(0, 0, size.x * ghost, size.y), Color(0.75, 0.68, 0.5, 0.45))
-		draw_rect(Rect2(0, 0, size.x * value, size.y), fill.darkened(0.45) if dimmed else fill)
+		var inside := Rect2(Vector2.ZERO, size).grow(-1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UiKit.PIT, 0.88))
+		draw_rect(Rect2(inside.position, Vector2(inside.size.x * ghost, inside.size.y)), Color(0.75, 0.68, 0.5, 0.45))
+		var color := fill.darkened(0.45) if dimmed else fill
+		draw_rect(Rect2(inside.position, Vector2(inside.size.x * value, inside.size.y)), color)
+		# Üst yarı hafif açık: çubuk zeminden ayrılsın.
+		draw_rect(Rect2(inside.position, Vector2(inside.size.x * value, inside.size.y * 0.45)), color.lightened(0.12))
 		if mark > 0.0:
-			draw_line(Vector2(size.x * mark, 2), Vector2(size.x * mark, size.y - 2), Color(1, 1, 1, 0.3))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.28, 0.18).lerp(Color(0.95, 0.3, 0.2), warn), false, 1.5)
+			draw_line(Vector2(size.x * mark, 2), Vector2(size.x * mark, size.y - 2), Color(1, 1, 1, 0.35))
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.IRON.lerp(Color(0.95, 0.3, 0.2), warn), false, 1.0 + warn)
+		if text:
+			var font := get_theme_default_font()
+			var at := Vector2(0, size.y * 0.5 + 5)
+			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 4, Color(0, 0, 0, 0.7))
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UiKit.TEXT)
 
 
 func _ready() -> void:
@@ -101,98 +140,173 @@ func _ready() -> void:
 	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hurt)
+	_build_corner()
+	add_child(_skills)
+	_build_shortcuts()
+	_build_strip()
+	add_child(mini_map)
+	mini_map.visible = false
+	mini_map.size = Vector2(MINI_MAP, MINI_MAP)
+	for one: Label in [_training, _last]:
+		_float(one, HORIZONTAL_ALIGNMENT_RIGHT)
+		add_child(one)
+	add_child(first_steps)
+	add_child(_help)
+	for window: GameWindow in _windows():
+		add_child(window)
+	_build_stack()
+	_float(_center, HORIZONTAL_ALIGNMENT_CENTER)
+	_center.theme_type_variation = &"WindowTitle"
+	_center.add_theme_font_size_override("font_size", 30)
+	add_child(_center)
+	add_child(menu)
+	refresh_help()
+	get_viewport().size_changed.connect(_arrange)
+	for one: Control in [_corner, _shortcuts, _strip, _stack]:
+		one.minimum_size_changed.connect(_arrange)
+
+
+func _build_corner() -> void:
 	var bars := VBoxContainer.new()
-	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars.alignment = BoxContainer.ALIGNMENT_END
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bars.add_theme_constant_override("separation", 6)
-	bars.add_child(_health)
-	bars.add_child(_stamina)
-	bars.add_child(_essence)
-	for bar: _Bar in [_health, _stamina, _essence]:
-		bar.custom_minimum_size.x = 240.0
-	_corner.alignment = BoxContainer.ALIGNMENT_END
+	bars.add_theme_constant_override("separation", 4)
+	_float(_wounds, HORIZONTAL_ALIGNMENT_LEFT)
+	_wounds.add_theme_color_override("font_color", UiKit.WARN)
+	_wounds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for one: Control in [_wounds, _health, _stamina, _essence]:
+		bars.add_child(one)
 	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corner.add_theme_constant_override("separation", 18)
+	_corner.add_theme_constant_override("separation", 14)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_END
 	_corner.add_child(portrait)
 	_corner.add_child(bars)
 	add_child(_corner)
-	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	add_child(_skills)
-	_skills.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_skills.position = Vector2(_skills.position.x - _skills.size.x * 0.5, _skills.position.y - _skills.size.y - 18.0)
-	_place(_status, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -104), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_help, Control.PRESET_TOP_LEFT, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
-	_help.add_theme_stylebox_override("normal", UiKit.panel_style())
-	_help.add_theme_font_size_override("font_size", 13)
-	add_child(first_steps)
-	first_steps.position = Vector2(20, 16)
-	_place(_training, Control.PRESET_TOP_RIGHT, Vector2(-340, 16), HORIZONTAL_ALIGNMENT_RIGHT)
-	_place(_last, Control.PRESET_TOP_RIGHT, Vector2(-340, 42), HORIZONTAL_ALIGNMENT_RIGHT)
-	_place(_center, Control.PRESET_CENTER, Vector2(-160, -130), HORIZONTAL_ALIGNMENT_CENTER)
-	_center.add_theme_font_size_override("font_size", 26)
-	_place(_region, Control.PRESET_CENTER_TOP, Vector2(0, 14), HORIZONTAL_ALIGNMENT_CENTER)
-	_region.add_theme_font_size_override("font_size", 16)
-	_place(_route, Control.PRESET_CENTER_TOP, Vector2(0, 120), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -256), HORIZONTAL_ALIGNMENT_CENTER)
-	_prompt.add_theme_font_size_override("font_size", 18)
-	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -134), HORIZONTAL_ALIGNMENT_LEFT)
-	_channel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_channel.position += Vector2(-140, -124)
-	_channel.size = Vector2(280, 10)
+
+
+## Sağ alt: para ve ekranların kısayolları (B19).
+func _build_shortcuts() -> void:
+	_shortcuts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shortcuts.visible = false
+	_shortcuts.theme_type_variation = &"Strip"
+	add_child(_shortcuts)
+	_shortcut_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shortcut_rows.add_theme_constant_override("separation", 4)
+	_shortcuts.add_child(_shortcut_rows)
+
+
+func _list_shortcuts() -> void:
+	UiKit.clear(_shortcut_rows)
+	_purse = UiKit.label(_shortcut_rows, "")
+	_purse.theme_type_variation = &"Strong"
+	_float(_purse, HORIZONTAL_ALIGNMENT_RIGHT, false)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shortcut_rows.add_child(grid)
+	for one: Array in [["toggle_bag", "Çanta"], ["toggle_path", "Yolun"], ["toggle_map", "Harita"], ["toggle_help", "Tuşlar"]]:
+		UiKit.key_cap(grid, "[%s]" % one[0])
+		_float(UiKit.label(grid, one[1]), HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func _build_strip() -> void:
+	_strip.theme_type_variation = &"Strip"
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.visible = false
+	add_child(_strip)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", -1)
+	_strip.add_child(column)
+	_region = UiKit.label(column, "")
+	_region.theme_type_variation = &"Strong"
+	_sky = UiKit.label(column, "")
+	_sky.theme_type_variation = &"Small"
+	_route = UiKit.label(column, "")
+	_route.add_theme_color_override("font_color", UiKit.TITLE)
+	for one: Label in [_region, _sky, _route]:
+		one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _build_stack() -> void:
+	_stack.alignment = BoxContainer.ALIGNMENT_END
+	_stack.add_theme_constant_override("separation", 6)
+	_news.add_theme_constant_override("separation", 3)
+	_prompt_card.theme_type_variation = &"Note"
+	_prompt.bbcode_enabled = true
+	_prompt.fit_content = true
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_prompt.scroll_active = false
+	_prompt_card.add_child(_prompt)
+	_channel.custom_minimum_size.x = 280.0
 	_channel.visible = false
-	add_child(_channel)
-	_place(_purse, Control.PRESET_BOTTOM_RIGHT, Vector2(-344, -56), HORIZONTAL_ALIGNMENT_RIGHT)
-	_place(_news, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -150), HORIZONTAL_ALIGNMENT_CENTER)
-	_news.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	for panel: Control in [bag, stall, trade]:
-		add_child(panel)
-		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(path)
-	path.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	path.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	path.grow_vertical = Control.GROW_DIRECTION_BOTH
-	# İçeriği kısalınca panel de kısalsın diye ortalayan kabın içinde.
-	var middle := CenterContainer.new()
-	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(middle)
-	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	middle.add_child(map)
-	middle.add_child(fall)
-	add_child(mini_map)
-	mini_map.visible = false
-	mini_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	mini_map.offset_left = -MINI_MAP - 16.0
-	mini_map.offset_right = -16.0
-	mini_map.offset_top = 16.0
-	mini_map.offset_bottom = MINI_MAP + 16.0
-	bag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
-	bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	add_child(admin)
-	admin.grow_vertical = Control.GROW_DIRECTION_BOTH
-	for panel: Control in [stall, trade, admin]:
-		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 24)
-	add_child(menu)
-	refresh_help()
-	get_viewport().size_changed.connect(_arrange_corner)
-	_corner.minimum_size_changed.connect(_arrange_corner)
-	_arrange_corner()
+	_float(_status, HORIZONTAL_ALIGNMENT_CENTER)
+	for one: Control in [_news, _prompt_card, _channel, _status]:
+		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_stack.add_child(one)
+	for one: Control in [_stack, _news, _prompt_card, _prompt]:
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_card.visible = false
+	add_child(_stack)
 
 
-## Dar ekranda ya da büyütülmüş arayüzde sol köşe yetenek çubuğunun üstüne çıkar.
-func _arrange_corner() -> void:
-	var needed := _corner.get_combined_minimum_size()
-	var skills := _skills.get_combined_minimum_size()
-	var fits := 24.0 + needed.x + 12.0 <= (get_viewport().get_visible_rect().size.x - skills.x) * 0.5
-	_corner.size = needed
-	_corner.offset_left = 24.0
-	_corner.offset_bottom = -20.0 if fits else -skills.y - 30.0
-	_corner.offset_top = _corner.offset_bottom - needed.y
-	_corner.offset_right = 24.0 + needed.x
-	_purse.offset_bottom = -12.0 if fits else _corner.offset_bottom
-	_purse.offset_top = _purse.offset_bottom - 44.0
-	_wounds.offset_bottom = _corner.offset_top - 6.0
-	_wounds.offset_top = _wounds.offset_bottom - 20.0
+func _windows() -> Array[GameWindow]:
+	return [stall, trade, admin, bag, path, map, fall]
+
+
+## Zeminsiz, dünyanın üstüne yazılan yazı.
+func _float(made: Label, align: HorizontalAlignment, is_small: bool = true) -> void:
+	made.horizontal_alignment = align
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_small:
+		made.theme_type_variation = &"Small"
+		made.add_theme_color_override("font_color", UiKit.TEXT)
+	made.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	made.add_theme_constant_override("outline_size", 5)
+
+
+## Her şeyin yeri buradan çıkar: alt sıra, üst sıra ve pencerelere kalan alan. En dar ekran 1024 birimdir (arayüz %125).
+func _arrange() -> void:
+	var view := get_viewport().get_visible_rect().size
+	for one: Control in [_corner, _shortcuts, _strip, _stack]:
+		one.size = one.get_combined_minimum_size()
+	_corner.position = Vector2(EDGE, view.y - EDGE - _corner.size.y)
+	_shortcuts.position = view - Vector2.ONE * EDGE - _shortcuts.size
+	# Yetenekler ortadadır; dar ekranda can çubuklarına binmeyecek kadar sağa kayar.
+	_skills.position = Vector2(maxf((view.x - _skills.size.x) * 0.5, _corner.position.x + _corner.size.x + GAP), view.y - EDGE - _skills.size.y).round()
+	_strip.position = Vector2(roundf((view.x - _strip.size.x) * 0.5), 0)
+	mini_map.position = Vector2(view.x - MINI_MAP - EDGE, EDGE)
+	var below := EDGE + (MINI_MAP + 6.0 if _has_map else 0.0)
+	for one: Label in [_training, _last]:
+		one.size = Vector2(320, 0)
+		one.position = Vector2(view.x - 320 - EDGE, below)
+		below += one.get_combined_minimum_size().y + 2.0
+	first_steps.position = Vector2(EDGE, EDGE if view.x >= 1200.0 else _strip.size.y + GAP)
+	_help.position = Vector2(EDGE, EDGE)
+	_center.size = Vector2(view.x, 0)
+	_center.position = Vector2(0, roundf(view.y * 0.5 - 150.0))
+	_fit_windows(view)
+	# Yanlardaki pencerelerin arasında yer varsa haberler oraya kayar.
+	var middle := _skills.position.x + _skills.size.x * 0.5
+	if bag.visible and (stall.visible or trade.visible):
+		var left: GameWindow = stall if stall.visible else trade
+		if bag.position.x - left.position.x - left.size.x > 240.0:
+			middle = (bag.position.x + left.position.x + left.size.x) * 0.5
+	_stack.position = Vector2(clampf(middle - _stack.size.x * 0.5, EDGE, maxf(EDGE, view.x - EDGE - _stack.size.x)), _skills.position.y - GAP - _stack.size.y).round()
+	# Pencereye binecekse alt sıranın üstüne iner: düğmeler örtülmez, pencere açıkken yetenek zaten kullanılmaz.
+	var spot := Rect2(_stack.position, _stack.size)
+	for one: Control in _windows() + [_help]:
+		if one.visible and spot.intersects(Rect2(one.position, one.size)):
+			_stack.position.y = view.y - 4.0 - _stack.size.y
+
+
+func _fit_windows(view: Vector2) -> void:
+	var above := Rect2(EDGE, EDGE, view.x - EDGE * 2.0, _skills.position.y - GAP - EDGE)
+	for window in _windows():
+		var area := above
+		if window.side == GameWindow.Place.RIGHT and view.x - EDGE - window.wish.x >= _skills.position.x + _skills.size.x + GAP:
+			area.size.y = view.y - EDGE * 2.0
+		window.fit(area)
 
 
 ## Açık panel varken fare onundur.
@@ -213,13 +327,13 @@ func set_up_map(client: MatchClient, region: RegionView) -> void:
 		return
 	for view: MapView in [map.map, mini_map]:
 		view.set_up(client, region.map_image, region.map_across)
-	_training.position.y = MINI_MAP + 24.0
-	_last.position.y = MINI_MAP + 50.0
+	_arrange()
 
 
 ## Yönün ve rotan; üst ortadaki bölge yazısının altında (10.3, 10.4).
 func show_route(text: String) -> void:
 	_route.text = text
+	_route.visible = text != ""
 
 
 func has_map() -> bool:
@@ -232,25 +346,34 @@ func refresh_map(client: MatchClient) -> void:
 
 
 func show_purse(money: int) -> void:
-	_purse.text = "Para: %d\n%s" % [money, Keybinds.fill("[toggle_bag]: çanta   [toggle_path]: yolun   [toggle_map]: harita   [toggle_help]: tuşlar")]
+	_shortcuts.visible = true
+	_list_shortcuts()
+	_purse.text = "%d para" % money
 
 
-## Alt ortada birkaç saniye duran kısa haber; en çok dördü birden görünür.
+## Birkaç saniye duran kısa haber; en çok dördü birden görünür.
 func add_news(text: String) -> void:
-	_news_lines.append([text, 5.0])
-	if _news_lines.size() > 4:
-		_news_lines.pop_front()
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Note"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_news.add_child(card)
+	UiKit.label(card, text)
+	_news_lines.append([card, 5.0])
+	while _news_lines.size() > (2 if has_open_panel() else 4):
+		_news_lines.pop_front()[0].queue_free()
 
 
 func _process(delta: float) -> void:
 	for line: Array in _news_lines.duplicate():
 		line[1] -= delta
 		if line[1] <= 0.0:
+			line[0].queue_free()
 			_news_lines.erase(line)
-	_news.text = "\n".join(_news_lines.map(func(line: Array) -> String: return line[0]))
 
 
 func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: float) -> void:
+	_health.text = "%d / %d" % [ceili(s.health), roundi(def.health)]
 	_health.update(s.health / def.health, delta)
 	_stamina.mark = rules.exhausted_until
 	_stamina.dimmed = s.exhausted
@@ -289,6 +412,7 @@ func _show_status(s: FighterState, def: FighterDef, rules: CombatRules) -> void:
 		if not def.load_ticks.is_empty():
 			parts.append("Kurulu" if Archery.is_loaded(s, def) else "Kurma %d/%d" % [s.loaded, def.load_ticks.size()])
 	_status.text = "   ".join(parts)
+	_status.visible = _status.text != ""
 	if s.action == FighterState.Action.DRAW:
 		_channel.visible = true
 		_channel.ghost = 0.0
@@ -325,6 +449,7 @@ func _show_wounds(s: FighterState, rules: CombatRules) -> void:
 	elif s.chill > 0.15:
 		parts.append("üşüyorsun")
 	_wounds.text = ", ".join(parts)
+	_wounds.visible = _wounds.text != ""
 
 
 ## Dilim sınırı aşılınca (B2 Okunabilirlik).
@@ -333,19 +458,32 @@ func announce_zone(zone: int) -> void:
 
 
 func show_safe_place(place: String) -> void:
-	_region.text = "%s\nTam güvenli alan" % place
-	_region.add_theme_color_override("font_color", SAFE)
+	_show_strip("%s  ·  Tam güvenli alan" % place, SAFE, "")
 	mini_map.visible = false
 
 
+## weather: tek satırda hava ve ne kadar göründüğün.
 func show_region(place: String, zone: int, weather: String = "") -> void:
+	var risk := clampi(zone, 0, RISKS.size() - 1)
+	_show_strip("%s  ·  %s" % [place, RISKS[risk]], RISK_COLORS[risk], weather)
+
+
+func _show_strip(text: String, color: Color, sky: String) -> void:
+	_strip.visible = not has_open_panel() and not _help.visible
 	mini_map.visible = _has_map and not has_open_panel()
-	_region.text = "%s\n%s\n%s" % [place, RISKS[clampi(zone, 0, RISKS.size() - 1)], weather]
-	_region.add_theme_color_override("font_color", RISK_COLORS[clampi(zone, 0, RISKS.size() - 1)])
+	if _region.text == text and _sky.text == sky:
+		return
+	_region.text = text
+	_region.add_theme_color_override("font_color", color)
+	_sky.text = sky
+	_sky.visible = sky != ""
 
 
 func show_prompt(text: String) -> void:
-	_prompt.text = Keybinds.fill(text)
+	_prompt_card.visible = text != "" and not has_open_panel()
+	var filled := "[center]%s[/center]" % Keybinds.fill_rich(text) if text else ""
+	if _prompt.text != filled:
+		_prompt.text = filled
 
 
 ## Ekran ortasında birkaç saniye duran kısa haber.
@@ -381,13 +519,20 @@ func show_help(is_wanted: bool) -> void:
 	refresh_help()
 
 
-## Açık panel yardım yazısının ve küçük haritanın üstüne biner; o sırada ikisi gizlenir.
+## Pencere açılıp kapanınca, tuşlar değişince: üst öğeler gizlenir ya da döner, her şey yerine oturur.
 func refresh_help() -> void:
-	_help.text = Keybinds.fill(_help_text)
-	_help.visible = _is_help_wanted and not has_open_panel()
+	var is_free := not has_open_panel()
+	_help.visible = _is_help_wanted and is_free
+	if _help.visible:
+		_help.show_text(_help_text)
 	first_steps.forget()
-	first_steps.visible = first_steps.visible and not _help.visible and not has_open_panel()
-	mini_map.visible = _has_map and not has_open_panel()
+	first_steps.visible = first_steps.visible and is_free and not _help.visible
+	mini_map.visible = _has_map and is_free
+	_strip.visible = _region.text != "" and is_free and not _help.visible
+	_center.visible = is_free
+	_training.visible = is_free
+	_last.visible = is_free
+	_arrange()
 
 
 ## İlk otuz dakikanın sıradaki işi; NONE ise kalkar. Tuş listesiyle aynı yerdedir, ikisi birden durmaz.
@@ -469,18 +614,3 @@ func _show_lack(lack: int) -> void:
 		_:
 			_stamina.warn = 1.0
 
-
-func _place(label: Label, preset: Control.LayoutPreset, offset: Vector2, align: HorizontalAlignment) -> void:
-	label.set_anchors_and_offsets_preset(preset)
-	label.position += offset
-	if preset == Control.PRESET_CENTER_TOP:
-		# Uzun satır iki yana birden büyür.
-		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.custom_minimum_size.x = 320
-	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color(0.8, 0.78, 0.7, 0.85))
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	label.add_theme_constant_override("outline_size", 4)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)

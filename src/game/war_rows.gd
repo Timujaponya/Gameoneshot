@@ -19,38 +19,38 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
 	if not _view.has("authority"):
-		UiKit.row_label(self, "Bu yerleşim savaş tanıyan bir otoriteye bağlı değil.", UiKit.DIM)
+		UiKit.hint(self, "Bu yerleşim savaş tanıyan bir otoriteye bağlı değil.")
 		return
 	_may_move = _view.has("name") and int(_view.rank) >= Guilds.Charter.from_code(int(_view.charter)).move
 	show_law(self, _view.authority)
-	UiKit.label(self, "Tanınan savaşlar", UiKit.TITLE)
+	UiKit.heading(self, "Tanınan savaşlar")
 	for war: Dictionary in _view.wars:
 		_show_war(war)
 	if _view.wars.is_empty():
-		UiKit.row_label(self, "Yok.", UiKit.DIM)
+		UiKit.hint(self, "Yok.")
 	if not _view.has("name"):
-		UiKit.row_label(self, "Savaş ve ittifak istemek için loncan olmalı.", UiKit.DIM)
+		UiKit.hint(self, "Savaş ve ittifak istemek için loncan olmalı.")
 		return
-	UiKit.label(self, "İttifaklar", UiKit.TITLE)
+	UiKit.heading(self, "İttifaklar")
 	for pact: Dictionary in _view.pacts:
 		_show_pact(pact)
 	if _view.pacts.is_empty():
-		UiKit.row_label(self, "Yok.", UiKit.DIM)
+		UiKit.hint(self, "Yok.")
 	if _may_move:
 		_show_form()
 
 
 ## Otoritenin yasası tek paragrafta; muhafız masası da bunu yazar.
 static func show_law(parent: Node, law: Dictionary) -> void:
-	UiKit.label(parent, law.name, UiKit.TITLE)
+	UiKit.heading(parent, law.name)
 	var who := "loncaların üyeleri"
 	if law.allies:
 		who += ", katılan müttefikler"
 	if law.mercenaries:
 		who += ", sözleşmeli askerler"
 	var crimes := ", ".join(law.excuses.map(func(one: float) -> String: return GuardRows.CRIMES[int(one)]))
-	UiKit.row_label(parent, "Tanıdığı savaşta %s birbirine karşı şunlardan suçlanmaz: %s.%s%s Tanıması başka otoriteyi bağlamaz." % [who, crimes,
-			" Yerleşimin içinde savaş tanımaz." if law.peace else "", " Savaşı ancak iki taraf da isterse tanır." if law.consent else ""], UiKit.DIM)
+	UiKit.hint(parent, "Tanıdığı savaşta %s birbirine karşı şunlardan suçlanmaz: %s.%s%s Tanıması başka otoriteyi bağlamaz." % [who, crimes,
+			" Yerleşimin içinde savaş tanımaz." if law.peace else "", " Savaşı ancak iki taraf da isterse tanır." if law.consent else ""])
 
 
 static func war_text(war: Dictionary) -> String:
@@ -67,7 +67,7 @@ static func war_text(war: Dictionary) -> String:
 
 
 func _show_war(war: Dictionary) -> void:
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	UiKit.row_label(line, war_text(war), UiKit.TEXT if int(war.side) == Diplomacy.NOBODY else UiKit.WARN)
 	if not _may_move:
 		return
@@ -88,7 +88,7 @@ func _show_war(war: Dictionary) -> void:
 
 
 func _show_pact(pact: Dictionary) -> void:
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	var state := "müttefik" if pact.signed else "yanıtını bekliyorsun" if pact.asked else "ittifak öneriyor"
 	var past := ", şimdiye dek %d ittifak bozdu" % int(pact.broken) if int(pact.broken) > 0 else ""
 	UiKit.row_label(line, "%s (%s%s)" % [pact.name, state, past])
@@ -100,16 +100,15 @@ func _show_pact(pact: Dictionary) -> void:
 
 
 func _show_form() -> void:
-	UiKit.label(self, "Önerge ver", UiKit.TITLE)
-	UiKit.row_label(self, "Savaş harcı %d para, kasadan çıkar. Tanınmadan da savaşabilirsin, ama gören muhafız suç sayar. Başka loncanın adını kendin öğrenmelisin."
-			% int(_view.authority.fee), UiKit.DIM)
+	UiKit.heading(self, "Önerge ver")
+	UiKit.hint(self, "Savaş harcı %d para, kasadan çıkar. Tanınmadan da savaşabilirsin, ama gören muhafız suç sayar. Başka loncanın adını kendin öğrenmelisin."
+			% int(_view.authority.fee))
 	var line := UiKit.row(self)
 	var name := LineEdit.new()
 	name.placeholder_text = "Karşı loncanın adı"
 	name.max_length = int(Balance.num("guild.name_length"))
 	name.text = drafts.get("foe", "")
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.add_theme_font_size_override("font_size", 13)
 	name.text_changed.connect(func(now: String) -> void: drafts["foe"] = now)
 	line.add_child(name)
 	UiKit.button(line, "Savaş iste", func() -> void: _move(Motion.WAR, 0, name.text))

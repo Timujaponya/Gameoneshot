@@ -19,7 +19,8 @@ const TEXTS: Dictionary[int, Array] = {
 	Step.BORDER: ["Sarı bölgenin sınırını gör", "Sınırın ötesinde ölen, kuşandıklarının yarısına kadarını bırakır. Geçip geçmemek sana kalmış."],
 }
 
-var _title := Label.new()
+var _count: Label
+var _title: Label
 var _way: Label
 var _hint: Label
 var _shown := -2
@@ -31,16 +32,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", UiKit.panel_style())
 	var column := VBoxContainer.new()
 	column.mouse_filter = MOUSE_FILTER_IGNORE
 	column.custom_minimum_size.x = 290
 	add_child(column)
+	_count = UiKit.hint(column, "")
 	_title = UiKit.row_label(column, "", UiKit.TITLE)
-	_title.add_theme_font_size_override("font_size", 16)
+	_title.theme_type_variation = &"Strong"
 	_way = UiKit.row_label(column, "")
-	_hint = UiKit.row_label(column, "", UiKit.DIM)
-	_hint.add_theme_font_size_override("font_size", 13)
+	_hint = UiKit.hint(column, "")
 
 
 ## way: işin yerine giden kaba yön; boşsa yazılmaz.
@@ -48,7 +48,8 @@ func show_step(step: int, way: String) -> void:
 	_way.text = way.left(1).to_upper() + way.substr(1)
 	_way.visible = way != ""
 	if step != _shown and step != FirstSteps.NONE:
-		_title.text = "%d/%d  %s" % [step + 1, Step.size(), TEXTS[step][0]]
+		_count.text = "İlk adımlar  ·  %d / %d" % [step + 1, Step.size()]
+		_title.text = TEXTS[step][0]
 		_hint.text = Keybinds.fill(TEXTS[step][1])
 	_shown = step
 	# İçerik kısalınca panel de kısalsın.

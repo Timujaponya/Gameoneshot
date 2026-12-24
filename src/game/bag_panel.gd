@@ -1,5 +1,5 @@
 class_name BagPanel
-extends PanelContainer
+extends GameWindow
 ## Kuşanılanlar, ızgara çanta ve seçilen eşyayla yapılabilecekler (I). İsteği yalnızca bildirir; sonucu sunucu söyler.
 
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
@@ -8,7 +8,14 @@ signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 signal map_opened(bag_index: int)
 
 const Op := GameWorld.Op
-const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacaklar", "Yedek silah"]
+const SLOT_NAMES: Array[String] = ["Silah", "Baş", "Gövde", "Kollar", "Bacaklar", "Yedek"]
+## Yan yana yuvaların sırası: iki silah yan yana.
+const SHOWN_ORDER: Array[int] = [0, 5, 1, 2, 3, 4]
+const WIDTH := 402.0
+## Yer darsa kareler küçülür ki seçilen eşyanın bilgisi de sığsın.
+const CELL := 46.0
+const SMALL_CELL := 34.0
+const ROOMY := 560.0
 
 ## Açık iş yeri ve takas; eylemler buna göre değişir.
 var stall := NetMessages.Stall.new()
@@ -19,31 +26,39 @@ var _belongings := NetMessages.Belongings.new()
 ## GameWorld.item_at biçiminde; -1 seçim yok.
 var _selected := -1
 var _selected_cell := Vector2i(-1, -1)
-var _worn := GridContainer.new()
+var _slots: Array[ItemSlot] = []
 var _grid := BagGrid.new()
-var _title: Label
-var _details := VBoxContainer.new()
+var _load := ProgressBar.new()
+var _details: VBoxContainer
 
 
 func _ready() -> void:
-	visible = false
-	add_theme_stylebox_override("panel", UiKit.panel_style())
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	add_child(column)
-	UiKit.label(column, "Kuşanılan", UiKit.TITLE)
-	_worn.columns = 2
-	column.add_child(_worn)
-	_title = UiKit.label(column, "", UiKit.TITLE)
-	var size: Array = Balance.list("bag.grid")
-	_grid.grid = Vector2i(size[0], size[1])
-	column.add_child(_grid)
-	_details.custom_minimum_size.y = 112
-	column.add_child(_details)
+	build("Çanta", Place.RIGHT, Vector2(WIDTH, 0))
+	var worn := UiKit.row(body)
+	worn.add_theme_constant_override("separation", 6)
+	_slots.resize(SLOT_NAMES.size())
+	for slot in SHOWN_ORDER:
+		var made := ItemSlot.new(SLOT_NAMES[slot])
+		made.pressed.connect(_select.bind(GameWorld.WORN_PLACE + slot))
+		worn.add_child(made)
+		_slots[slot] = made
+	var grid_size: Array = Balance.list("bag.grid")
+	_grid.grid = Vector2i(grid_size[0], grid_size[1])
+	_grid.size_flags_horizontal = SIZE_SHRINK_CENTER
+	body.add_child(_grid)
+	_load.show_percentage = false
+	_load.custom_minimum_size.y = 4
+	body.add_child(_load)
+	_details = UiKit.scroll(body)
 	_grid.picked.connect(_select)
 	_grid.used.connect(_use)
 	_grid.moved.connect(func(index: int, cell: Vector2i) -> void: asked.emit(Op.MOVE, index, 0, cell.x + cell.y * _grid.grid.x))
 	refresh()
+
+
+func fit(area: Rect2) -> void:
+	_grid.resize_cells(CELL if area.size.y >= ROOMY else SMALL_CELL)
+	super(area)
 
 
 func show_belongings(belongings: NetMessages.Belongings) -> void:
@@ -56,25 +71,18 @@ func show_belongings(belongings: NetMessages.Belongings) -> void:
 func refresh() -> void:
 	if not is_node_ready():
 		return
-	UiKit.clear(_worn)
 	var carried := 0.0
 	for slot in _belongings.worn.size():
 		var item := _belongings.worn[slot]
-		var text := "%s: %s" % [SLOT_NAMES[slot], UiKit.item_name(item) if item else "boş"]
-		var place := GameWorld.WORN_PLACE + slot
-		var made := UiKit.button(_worn, text, _select.bind(place), item != null)
-		made.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		made.custom_minimum_size.x = 198
-		made.clip_text = true
-		if item:
-			carried += item.kg()
-			made.add_theme_color_override("font_color", UiKit.WARN if item.durability < Balance.num("condition.damaged_below")
-					else UiKit.QUALITY[item.quality])
+		_slots[slot].show_item(item, _selected == GameWorld.WORN_PLACE + slot)
+		carried += item.kg() if item else 0.0
 	for item in _belongings.bag:
 		carried += item.kg()
 	var capacity := Balance.num("bag.capacity_kg")
-	_title.text = "Çanta   %.1f / %d kg%s" % [carried, roundi(capacity), "   Fazla yük!" if carried > capacity else ""]
-	_title.add_theme_color_override("font_color", UiKit.WARN if carried > capacity else UiKit.TITLE)
+	set_note("%s%.1f / %d kg" % ["Fazla yük!  " if carried > capacity else "", carried, roundi(capacity)], UiKit.WARN if carried > capacity else UiKit.DIM)
+	_load.max_value = capacity
+	_load.value = carried
+	_load.modulate = UiKit.WARN if carried > capacity else Color.WHITE
 	_grid.items = _belongings.bag
 	_grid.selected = _selected
 	_grid.offered = trade.my_items if trade.partner != 0 else PackedInt32Array()
@@ -109,9 +117,11 @@ func _show_details() -> void:
 	UiKit.clear(_details)
 	var item := _item()
 	if item == null:
-		UiKit.label(_details, "Bir eşya seç. Sürükleyerek taşı, çift tıklayarak kullan.\nÖlünce çantanın tamamı cesedinde kalır.", UiKit.DIM, 13)
+		UiKit.hint(_details, "Bir eşya seç. Sürükleyerek taşı, çift tıklayarak kullan.")
+		UiKit.hint(_details, "Ölünce çantanın tamamı cesedinde kalır.")
 		return
-	var facts: PackedStringArray = [UiKit.item_name(item)]
+	UiKit.row_label(_details, UiKit.item_name(item), UiKit.QUALITY[item.quality]).theme_type_variation = &"Strong"
+	var facts: PackedStringArray = []
 	if item.def.wears_out() or item.def.opens_dungeon or item.def.is_legend:
 		facts.append_array(UiKit.facts_of(item))
 	facts.append("%.1f kg" % item.kg())
@@ -125,11 +135,10 @@ func _show_details() -> void:
 		facts.append("ücretsiz, satılamaz")
 	if item.is_insured:
 		facts.append("sigortalı")
-	UiKit.row_label(_details, ", ".join(facts), UiKit.QUALITY[item.quality])
+	UiKit.hint(_details, "  ·  ".join(facts))
 	if item.legend:
-		UiKit.row_label(_details, UiKit.story_of(item), UiKit.DIM)
-	var actions := HFlowContainer.new()
-	_details.add_child(actions)
+		UiKit.hint(_details, UiKit.story_of(item))
+	var actions := UiKit.flow(_details)
 	if trade.partner != 0:
 		_offer_trade(actions, item)
 	elif _selected >= GameWorld.WORN_PLACE:
@@ -213,8 +222,8 @@ func _offer_care(actions: Node, item: Item) -> void:
 		_ask_button(actions, "%s (%d %s)" % ["Kritik geliştir" if is_critical else "Kaliteyi artır", needed, material.name.to_lower()],
 				Op.UPGRADE, _selected)
 		if is_critical:
-			UiKit.label(_details, "Kritik geliştirme %%%d olasılıkla eşyayı yok eder." % roundi(100.0 * (1.0 - Balance.num("quality.critical_success"))),
-					UiKit.WARN, 13)
+			UiKit.row_label(_details, "Kritik geliştirme %%%d olasılıkla eşyayı yok eder." % roundi(100.0 * (1.0 - Balance.num("quality.critical_success"))),
+					UiKit.WARN)
 	if stall.kind == item.def.station and stall.kind:
 		_offer_imbue(actions, item)
 
@@ -229,7 +238,7 @@ func _offer_imbue(actions: Node, item: Item) -> void:
 			is_offered = true
 			_ask_button(actions, "%s rünü" % kinds[i].name, Op.CARVE, -1, i + 1, _selected, cost.y <= _belongings.money)
 	if is_offered:
-		UiKit.label(_details, "Rün: %d öz kırığı ve %d para. Bir eşya tek rün tutar%s." % [cost.x, cost.y, ", eskisi silinir" if item.rune else ""], UiKit.DIM, 13)
+		UiKit.hint(_details, "Rün: %d öz kırığı ve %d para. Bir eşya tek rün tutar%s." % [cost.x, cost.y, ", eskisi silinir" if item.rune else ""])
 	for i in _belongings.bag.size():
 		var essence := _belongings.bag[i]
 		if not Legends.takes_legend(item, essence, Balance):

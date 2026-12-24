@@ -23,6 +23,7 @@
 | Kalan iş K.8 | Bitti (24 Aralık 2026), sesler ve görünüm Arda'da | v0.17, commit `88a1bb9` |
 | S.1 Rahat oynanabilirlik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.18, commit `03685eb` |
 | Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
+| Arayüz ana revizyonu | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.20, PR_NO |
 
 ## Aşama 0
 
@@ -368,6 +369,15 @@ ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
   Linux'ta sunucu olarak açıldı.
 
 **Denenmedi:** akışın baştan sona insan eliyle oynanması ve gerçekten yarım saat sürmesi; ayarların gerçek Windows ekranında etkisi.
+
+## Arayüz ana revizyonu (v0.20)
+
+- Bütün menü, çanta, harita ve iş yeri ekranları aynı pencere iskeletinde ve aynı temada; uzun ekranlar sekmeli (B19, V-107).
+- Oyun ekranı B19'daki yerlere göre yeniden dizildi; giriş ekranı yenilendi. Yeni ekran için rehber: [UI.md](UI.md).
+- Kural, denge, paket ve kayıt biçimi değişmedi.
+- `tools/ui_shots.sh` 54 ekranı açar; 1280×720, 1920×1080 ve arayüz boyu %125 iken görüntülerine bakıldı. 875 test geçti.
+
+**Denenmedi:** gerçek Windows ekranında okunaklılık ve insan eliyle kullanım.
 
 ## Sonraki thread için
 

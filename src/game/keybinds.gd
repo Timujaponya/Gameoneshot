@@ -214,8 +214,13 @@ static func walk_keys() -> String:
 	return ("" if names.all(func(one: String) -> bool: return one.length() == 1) else ", ").join(names)
 
 
+## fill'in RichTextLabel için olanı: tuşlar vurgulanır, metindeki öteki köşeli ayraçlar biçim sayılmaz.
+static func fill_rich(text: String) -> String:
+	return fill(text, true)
+
+
 ## Metindeki [iş] yerlerine oyuncunun o iş için kullandığı tuşu koyar; [walk] yürüme tuşlarıdır.
-static func fill(text: String) -> String:
+static func fill(text: String, is_rich: bool = false) -> String:
 	if not text.contains("["):
 		return text
 	_prepare()
@@ -225,9 +230,17 @@ static func fill(text: String) -> String:
 		var action := StringName(found.get_string(1))
 		if action != &"walk" and action != MENU and not _slots.has(action):
 			continue
-		out += text.substr(from, found.get_start() - from) + (walk_keys() if action == &"walk" else key(action))
+		var keys := walk_keys() if action == &"walk" else key(action)
+		if is_rich:
+			out += _plain(text.substr(from, found.get_start() - from)) + "[b][color=#f0dcb4]%s[/color][/b]" % _plain(keys)
+		else:
+			out += text.substr(from, found.get_start() - from) + keys
 		from = found.get_end()
-	return out + text.substr(from)
+	return out + (_plain(text.substr(from)) if is_rich else text.substr(from))
+
+
+static func _plain(text: String) -> String:
+	return text.replace("[", "[lb]")
 
 
 static func _prepare() -> void:
