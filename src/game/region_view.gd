@@ -146,7 +146,7 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_build_box(box)
 	_woods = Patches.new(CHUNK, FAR + 24.0, _plant_crowd)
 	add_child(_woods)
-	enclosures = EnclosureViews.new(layout)
+	enclosures = EnclosureViews.new(layout, _ground)
 	add_child(enclosures)
 	for room in layout.rooms:
 		_build_room(room)

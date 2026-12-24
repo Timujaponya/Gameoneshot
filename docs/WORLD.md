@@ -1,6 +1,6 @@
 # Dünya atlası
 
-Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda yalnızca zemini var (`--map=atlas`, D.1; sunucu yükü D.2'de hazırlandı):** oyun bugün
+Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda zemini ve deneme yapıları var (`--map=atlas`, D.1–D.3):** oyun bugün
 `RegionLayouts.world()` içindeki 480 m'lik haritayı kullanır.
 
 ![Dünya haritası](world/map.jpg)
@@ -53,6 +53,11 @@ durur, bir bölümü L biçimlidir. Bir odanın dört duvarı birlikte döner. Z
 geçitlerden oyulur; `floor` ve `shapes` zemini ve suyu çokgen olarak verir. İlk Inner Domain odası bilerek düzgündür. Denetim: her işaretli yere
 yürünür, araba ahıra girer, yapılar iç içe geçmez, sokağın üstünde yapı yoktur.
 
+**Girilebilen yapı** (D.3): `Plan.room(..., use=, h=, doors=, hearth=, ring=)`. `ring` dış çizgidir ve her çokgen olabilir: çarpık, L,
+eğri kanatlı (`limb(orta çizgi, en)`), yuvarlak uçlu. Verilmezse dikdörtgen çarpıtılır. Duvar kutuları, kapı boşluğu, dam ve içerideki
+gözler bu çizgiden çıkar; `atlas.json`'da alanın `points` ve `shell` alanlarıdır, duvarı `of` ile alanına bağlıdır. Kapı en az 2,6 m.
+Oyulmuş plan `p.cover(h)` ile mağara olur: `ground.py` çevresine tepe yığar, zeminini yerin düzlüğünde bırakır, `mouths` ağızlarıdır.
+
 ## Yer türleri
 
 | Tür | Kural |
@@ -94,9 +99,10 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
 - [x] **D.2 Yük.** Kimsenin yakınında olmayan yuva savaşçı üretmez (`Wildlife` gibi); doğuş penceresi işlemeyi sürdürür. `Roads.path` önce
   atlasın yol ağında, yalnızca uçlarda ızgarada arar. İz paketi konumu bakana göre yazar (`NetCodec.VERSION`). Keşif haritası değişen
   parçalarıyla gider. Odalar sabit bir uzaklığa taşınır. Bitti: 93 yuvada 8 oyuncuyla adım ortancası 8 ms'nin altında.
-- [ ] **D.3 Girilebilen yapı.** Duvar, kapı boşluğu ve dam kutuları; istemci içeri girince damı ve kameraya bakan duvarı saydamlaştırır,
+- [x] **D.3 Girilebilen yapı.** Duvar, kapı boşluğu ve dam kutuları; istemci içeri girince damı ve kameraya bakan duvarı saydamlaştırır,
   içi görünmeyenin içini sunucu da göndermez. Barınma ve sıcaklık içeride geçer. Mağara, kazılmış yarığın üstüne konmuş damdır: arazi tek
   yüksekliklidir, üst üste iki zemin yalnızca kutularla olur. Ev, han ve Kaçakçı İni ile denenir.
+  Denendiği yerler (`AtlasLayout.TRIALS`): Dörtyol Hanı, Kaçakçı İni ve geçici olarak Akçapınar'ın ortasındaki dört yapılık örnek sokak.
 - [ ] **D.4 Birinci açılış, 1,2 km.** 30 yer. Atlas okuyucusu planlardan kutu, iş yeri, muhafız ve sakin yeri kurar. Bugünkü bütün adlar
   korunur; `first_steps` yerleri (Kuru Dere, Unutulmuş Mezarlık, Söğüt Taşı) başkentin çevresindedir. `WorldStore.VERSION` artar: karakter
   bağlı olduğu yerleşimde uyanır, yerdeki eşya ve kamp yerleşimin deposuna, lonca yapısı sahibine malzeme olarak döner; kayıt önce

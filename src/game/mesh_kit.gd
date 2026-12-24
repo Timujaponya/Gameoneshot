@@ -5,12 +5,12 @@ extends RefCounted
 
 const COLORS: Dictionary[String, Color] = {
 	"mat_wood": Color(0.2, 0.145, 0.1), "mat_wood_dark": Color(0.115, 0.085, 0.062), "mat_stone": Color(0.27, 0.275, 0.27),
-	"mat_plaster": Color(0.37, 0.335, 0.275), "mat_roof": Color(0.16, 0.135, 0.12), "mat_roof_straw": Color(0.27, 0.215, 0.125),
+	"mat_plaster": Color(0.37, 0.335, 0.275), "mat_shingle": Color(0.16, 0.135, 0.12), "mat_straw": Color(0.27, 0.215, 0.125),
 	"mat_cloth": Color(0.3, 0.12, 0.1), "mat_cloth_pale": Color(0.42, 0.39, 0.33), "mat_iron": Color(0.13, 0.13, 0.14),
-	"mat_glow": Color(1.0, 0.62, 0.28), "mat_pane": Color(0.75, 0.47, 0.2),
+	"mat_glow": Color(1.0, 0.62, 0.28), "mat_pane": Color(0.75, 0.47, 0.2), "mat_ember": Color(0.34, 0.075, 0.02),
 }
 ## Kendi ışıyanlar.
-const GLOWS: Dictionary[String, float] = {"mat_glow": 2.4, "mat_pane": 0.55}
+const GLOWS: Dictionary[String, float] = {"mat_glow": 1.1, "mat_pane": 0.35, "mat_ember": 0.9}
 
 class Heap:
 	var points: PackedVector3Array = []

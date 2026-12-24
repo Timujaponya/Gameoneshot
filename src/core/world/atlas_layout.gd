@@ -78,6 +78,9 @@ static func build(stage: int = LAST_STAGE) -> RegionLayout:
 			if site.id == trial[0]:
 				build_shells(arena, plan, Vector2(site.x, site.z) + trial[1])
 	for shell in arena.enclosures:
+		if shell.is_cave():
+			# Mağaranın yeri ağzıdır: ortası kaya olabilir, rehber kapıya götürür.
+			layout.places[layout.places.find_custom(func(one: RegionLayout.Place) -> bool: return one.name == shell.name)].position = shell.doors[0].position
 		var middle := shell.bounds.get_center()
 		clear.keep(Vector3(middle.x, 0, middle.y), shell.bounds.size.length() * 0.5 + 2.0)
 	_scatter(layout, clear)

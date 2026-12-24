@@ -5,6 +5,8 @@ shader_type spatial;
 uniform sampler2D maps[5] : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tones[5] : source_color;
 uniform sampler2D paint : filter_linear_mipmap_anisotropic, repeat_enable;
+// Mağaranın üstündeki örtü: altındaki basılmış zemin ona geçmez.
+instance uniform float covered = 0.0;
 varying vec3 at;
 varying vec4 share;
 varying float up;
@@ -47,7 +49,7 @@ void fragment() {
 	mat2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	vec2 near_x = dFdx(p);
 	vec2 near_y = dFdy(p);
-	float tread = trodden_at(p);
+	float tread = mix(trodden_at(p), -5.0, covered);
 	// Dik yamaçta örtü tutunmaz.
 	float steep = smoothstep(0.86, 0.70, up + (mid.g - 0.5) * 0.25);
 	float loose = smoothstep(-1.6, 2.2, tread + (mid.g - 0.5) * 7.0 + (fine.g - 0.5) * 2.0);

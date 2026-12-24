@@ -97,6 +97,40 @@ func finish() -> void:
 	_far_shapes.clear()
 
 
+## Zeminin renginde ek yüzey: points saat yönünde dizilmiş üçgenlerdir. Ölçüm bitmiş olmalıdır.
+func skin(points: PackedVector3Array) -> MeshInstance3D:
+	var sums: Dictionary[Vector3, Vector3] = {}
+	for i in range(0, points.size(), 3):
+		var normal := (points[i + 2] - points[i]).cross(points[i + 1] - points[i])
+		for k in 3:
+			sums[points[i + k]] = sums.get(points[i + k], Vector3.ZERO) + normal
+	var normals: PackedVector3Array = []
+	var colors: PackedColorArray = []
+	var uvs: PackedVector2Array = []
+	var custom: PackedByteArray = []
+	var none: Array[RegionLayout.Place] = []
+	for at in points:
+		var i := clampi(roundi((at.z + _edge) / STEP), 0, _side - 1) * _side + clampi(roundi((at.x + _edge) / STEP), 0, _side - 1)
+		normals.append(sums[at].normalized())
+		colors.append(_tint(i, at.x, at.z, at.y, none, false))
+		uvs.append(Vector2(at.x, at.z) / TILE)
+		for k in 4:
+			custom.append(_shares[i * 4 + k])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_CUSTOM0] = custom
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = _material
+	return part
+
+
 func share_image() -> Image:
 	return Image.create_from_data(_side, _side, false, Image.FORMAT_RGBA8, _shares)
 
@@ -235,7 +269,7 @@ func _measure() -> void:
 
 
 ## Sade görünümün köşe rengi.
-func _tint(i: int, x: float, z: float, y: float, places: Array[RegionLayout.Place]) -> Color:
+func _tint(i: int, x: float, z: float, y: float, places: Array[RegionLayout.Place], has_wear: bool = true) -> Color:
 	if maxf(absf(x), absf(z)) > _layout.arena.half_extent:
 		return Color(0.16, 0.17, 0.17)
 	var rest := 255
@@ -248,7 +282,7 @@ func _tint(i: int, x: float, z: float, y: float, places: Array[RegionLayout.Plac
 	tint += _tones[0] * (rest / 255.0)
 	tint.a = 1.0
 	if _layout.ground:
-		return tint.lerp(DIRT, 0.15).lerp(PATH.lerp(RUT, smoothstep(0.2, 0.28, tint.get_luminance())), 0.75 * smoothstep(-1.5, 0.8, _layout.ground.worn_at(x, z)))
+		return tint.lerp(DIRT, 0.15).lerp(PATH.lerp(RUT, smoothstep(0.2, 0.28, tint.get_luminance())), 0.75 * (smoothstep(-1.5, 0.8, _layout.ground.worn_at(x, z)) if has_wear else 0.0))
 	tint = tint.lerp(Color(0.23, 0.21, 0.18), 0.35 * clampf(y * 0.18 + 0.4, 0.0, 1.0))
 	for place in places:
 		if absf(x - place.position.x) <= place.radius and absf(z - place.position.z) <= place.radius:

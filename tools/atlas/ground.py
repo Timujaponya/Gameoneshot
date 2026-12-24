@@ -109,7 +109,7 @@ def dig_caves(h, gx, gz):
         away = np.hypot(gx - S[key]["x"], gz - S[key]["z"])
         near = away < half + 26
         span = cave_span(key, plan, gx[near], gz[near])
-        want = seat + (plan.d["cave"] + .7) * rise(2, 4.8, span) * (1 - rise(8, 22, span))
+        want = seat + (plan.d["cave"] + .5) * rise(2, 4.8, span) * (1 - rise(8, 22, span))
         h[near] += (want - h[near]) * (1 - rise(half + 2, half + 24, away[near]))
 
 
@@ -182,8 +182,8 @@ def bake(roads):
     axis = np.arange(side) * float(STEP) - EDGE
     gx, gz = np.meshgrid(axis, axis)
     h = height(gx, gz)
-    grade_roads(h, roads)
     dig_caves(h, gx, gz)
+    grade_roads(h, roads)
     if np.abs(h).max() * UNIT > 32767:
         raise SystemExit("yükseklik 16 bite sığmıyor: %.0f m" % np.abs(h).max())
     tall = np.round(h * UNIT).astype("<i2")

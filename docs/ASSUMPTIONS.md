@@ -97,3 +97,12 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Asker geçene saldırmaz: loncaya, üyesine, yapısına vurana; savaşta olunan ve sancağa el koyan tarafa; yaklaşan yaratığa
   karşı çıkar. Sancağın yanında oyuncu gibi sayılır (savunur ya da hâkimiyeti sürdürür).
 - Askerin üstü yağmalanmaz (yol muhafızı gibi). Kiralık lonca binası D.4'ü bekler.
+
+## V-123 Girilebilen yapı ve mağara (B17, docs/WORLD.md D.3)
+
+- İçerideki dışarıdakini, dışarıdaki içeridekini yalnızca açık kapıdan görür. Pencere ışık saçar ama arkası görünmez. Kapıdan görülen,
+  görüşten çıkınca 0,4 sn daha gönderilir (`net.sight_keep_s`). Açılıp kapanan kapı yoktur; boşluk hep açıktır.
+- Ocağı yanan yapıda üşünmez. Ocaksız yapı ve mağara 8 °C ılıtır (`exposure.indoors`). İçeride yağmur, çamur ve iz yok; kamp kurulmaz.
+- Mağara gündüz de loştur (`senses.cave`), ocaklı yapı gece de aydınlık sayılır; ikisi de yalnızca yaratık ve muhafızın algısını etkiler.
+- Yapı duvarına ve mağara kayasına tırmanılmaz. Tepeden yürüyüp mağaranın damına çıkılır; dam delinmez.
+- Atlas haritasında artık hava var; önceki adımlarda gökyüzü hep açıktı.

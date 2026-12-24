@@ -45,7 +45,21 @@ static func plan(layout: RegionLayout) -> LookLand:
 	for box in layout.arena.boxes:
 		if not box.is_overhead and not box.look in ["tree", "rock", "border"]:
 			made.tread(box.center, minf(5.0, Vector2(box.size.x, box.size.z).length() * 0.5 + 0.3))
+	for shell in layout.arena.enclosures:
+		made._pave(shell)
 	return made
+
+
+## Döşemede ve mağara zemininde ot bitmez.
+func _pave(shell: Enclosure) -> void:
+	_is_stale = true
+	var area := shell.bounds.grow(1.0)
+	for z in range(floori(area.position.y), ceili(area.end.y)):
+		for x in range(floori(area.position.x), ceili(area.end.x)):
+			var at := Vector2(x + 0.5, z + 0.5)
+			var is_near := [Vector2.ZERO, Vector2(0.8, 0), Vector2(-0.8, 0), Vector2(0, 0.8), Vector2(0, -0.8)].any(func(step: Vector2) -> bool: return shell.covers(at + step))
+			if is_near:
+				wear[int(z + edge) * side + int(x + edge)] = 255
 
 
 ## Dairenin içinde ot bitmez, toprak görünür.

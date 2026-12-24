@@ -551,6 +551,7 @@ def dortyol():
            ring=limb([(-15.6, 1.1), (-7, -.5), (2, -1.0), (9, -.2), (15.8, 2.2)], 10.6)); p.box("counter", 8, -17, 1, 5.6, 0, 1.2); p.mark("npc", 3, -17, "Hancı: söylenti")
     for x in (-15, -9, -3):
         p.box("counter", x, -18, 2, 2, 0, .9)
+    p.box("counter", -6, -13.6, 2, 1.2, 8, .9); p.box("shed", 2.5, -21.2, 4, .9, 2, 2)
     p.mark("npc", -12, -14, "Paralı asker masası")
     p.box("shed", 21, 5, 5, 14, 0, 3.4); p.mark("stable", 16.5, 5, "Ahır")
     p.station("trade", -14, 6, "Tüccar", 3, 1.2, 90); p.station("guide", -14, -3, "Rehber", 1.2, .6, 90); p.station("board", -6, 14.5, "Görev panosu", 3, .5, 180); p.station("cauldron", 7, 13, "Ortak ocak", 1.6, 1.6, 180); p.station("repair", 9, -4, "Onarım örsü", 1.8, 1)

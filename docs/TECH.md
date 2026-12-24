@@ -99,6 +99,13 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   kurulur. Kurallar ve sık ağ aynı üçgenleri kullanır, ayak çizilen zemine tam basar. Ağaç, kaya ve taşlar `Patches` ile yalnızca
   çevrede kurulur. Uzaklıklar kaliteye bağlı değildir. Yapılar ve ışıklar hâlâ topluca kurulur; sayıları artınca onlar da
   `Patches`'e alınmalıdır.
+- **Kapalı yer** (`Enclosure`, V-123): ev, han, mağara. Dış çizgi serbest çokgendir; duvar, kapı üstü ve dam arenanın kutularıdır
+  (`is_shell`). Dam `Enclosure.strips` ile şeritlere bölünür, `is_overhead` olduğu için gövdeyi yana itmez, yol aramasını kapatmaz;
+  başı `CombatArena.ceiling` durdurur. İçeride mi sorusu `arena.enclosure_at(yer)`'dir; hava, üşüme, iz, kamp ve algı buna bakar.
+  İçeride `climate.sky_at` durgundur, damın üstündeki gök `sky_over`'dır (yalnızca çizim için).
+- **İçerisi gönderilmez** (`Sightlines`): biri içeride, öteki dışarıdaysa ancak kapıdan geçen açık bir çizgi varsa savaşçı, olay, eşya,
+  damar, çadır, mermi ve alan pakete girer. Kural kamerayı bilmez, iki yönde aynıdır. Kuşatma aracı, grup ve lonca konumu süzülmez.
+- `EnclosureView` aynı çizgiden çizer; üstten bakışta dam ve kameraya bakan duvarın üstü kalkar. `MeshKit` koddan ağ kurar.
 - Orta ve üstü kalitede `CombatStage`, `RichLook`'u kurar: `LookAir` göğü, güneşi ve sisi, `LookLand` arazi haritalarını (biyom,
   yükseklik, basılmış yer) genel gölgelendirici değişkenlerine yazar; zemin, ot ve malzeme gölgelendiricileri oradan okur. Çevre
   arka planda serpilir, `is_ready()` beklenir. Kalite oyun sürerken değişir, sade kalite eski görünümü geri koyar (V-114).
