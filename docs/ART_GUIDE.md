@@ -51,7 +51,7 @@ Roughness ailesi: kumaş 0,9 · deri 0,75 · taş ve toprak 0,95 · zırh demiri
 |---|---|---|
 | Doku | PNG, 1024×1024, 8 bit RGB, 4 kenardan kesintisiz | `assets/textures/` |
 | Model | GLB, tek dosya, doku gömülü değil | `assets/models/` |
-| Model kaynağı | Modeli üreten Blender Python betiği, aynı adla | `assets/models/source/` |
+| Model kaynağı | Modeli üreten Blender Python betiği, aynı adla. Claude'unkiler konuya göre toplu: `claude_*.py`, ortak şekiller `kit.py` | `assets/models/source/` |
 
 - Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. İlk aşamada yalnızca `_albedo` istenir.
 - PNG ve GLB Git LFS'e gider. Tek dosya 5 MB'ı geçmez.

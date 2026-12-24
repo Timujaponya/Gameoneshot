@@ -23,3 +23,4 @@ export_credentials.cfg
 # Derleme çıktısı ve yerel test çıktıları
 build/
 out/
+__pycache__/
