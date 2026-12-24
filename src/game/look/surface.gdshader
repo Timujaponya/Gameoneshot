@@ -74,7 +74,7 @@ void fragment() {
 	float grown = moss * smoothstep(0.35, 0.85, up.y + (broad.g - 0.5) * 0.9) * smoothstep(0.38, 0.62, broad.g * 0.6 + fine.b * 0.4);
 	vec3 cap = mix(vec3(0.045, 0.058, 0.024), vec3(0.036, 0.046, 0.018), share.r);
 	cap = mix(cap, vec3(0.140, 0.108, 0.066), share.g);
-	cap = mix(cap, vec3(0.040, 0.036, 0.035), share.a);
+	cap = mix(cap, vec3(0.062, 0.060, 0.060), share.a);
 	color = mix(color, cap * mix(0.6, 1.6, fine.g), grown * (1.0 - share.b));
 	float white = share.b * open_sky * smoothstep(0.45, 0.8, up.y + (broad.g - 0.5) * 0.5) * smoothstep(0.0, 0.35, look_snow * 1.2 - 0.25 + (broad.g - 0.5) * 0.8);
 	color = mix(color, vec3(0.44, 0.47, 0.51) * mix(0.85, 1.1, fine.g), white);

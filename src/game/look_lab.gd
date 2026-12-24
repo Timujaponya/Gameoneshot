@@ -10,8 +10,8 @@ const HOURS: Array[Array] = [["Akşam", 0.735], ["Gündüz", 0.5], ["Gece", 0.98
 const WEATHERS: Array[Climate.Kind] = [Climate.Kind.CLEAR, Climate.Kind.OVERCAST, Climate.Kind.FOG, Climate.Kind.RAIN, Climate.Kind.STORM,
 	Climate.Kind.DUST, Climate.Kind.ASH]
 ## Yerinde duran kişiler: tür, oyuncuya göre yeri (-Z önü), yönü (derece).
-const CROWD: Array[Array] = [["guard", Vector3(-2.2, 0, -5.0), 160.0], ["townsman", Vector3(2.6, 0, -7.0), -150.0], ["ghoul", Vector3(-5.0, 0, -13.0), 190.0],
-	["ghoul", Vector3(4.5, 0, -17.0), 170.0], ["wolf", Vector3(7.0, 0, -11.0), 100.0]]
+const CROWD: Array[Array] = [["guard", Vector3(-2.2, 0, -5.0), 160.0], ["townsman", Vector3(2.6, 0, -7.0), -150.0], ["ghoul", Vector3(-7.0, 0, -13.0), 190.0],
+	["ghoul", Vector3(0.6, 0, -16.0), 170.0], ["wolf", Vector3(7.0, 0, -11.0), 100.0]]
 ## Kareler: adı, oyuncunun yeri, bakışı (derece), kamera, saat sırası, hava, mevsim.
 const SHOTS: Array[Array] = [
 	["kasaba-aksam", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
@@ -25,7 +25,7 @@ const SHOTS: Array[Array] = [
 	["dag-tipi", Vector3(-150, 0, -72), 20.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.STORM, Climate.Season.WINTER],
 	["volkanik-gunduz", Vector3(150, 0, -78), 10.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["volkanik-gece", Vector3(66, 0, -76), 10.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.ASH, Climate.Season.SUMMER],
-	["sinir-ustten", Vector3(2, 0, 14), 0.0, CameraRig.Mode.ISOMETRIC, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
+	["sinir-ustten", Vector3(92, 0, 81), 0.0, CameraRig.Mode.ISOMETRIC, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["golet-gunduz", Vector3(98, 0, 145), 5.0, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["zindan", Vector3.INF, 0.0, CameraRig.Mode.THIRD_PERSON, 0, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["kasaba-gece", Vector3(79.6, 0, 183.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2, Climate.Kind.CLEAR, Climate.Season.SUMMER],
@@ -179,7 +179,6 @@ func _put(id: int, at: Vector3, yaw: float) -> void:
 func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringArray) -> void:
 	_is_posing = true
 	DirAccess.make_dir_recursive_absolute(folder)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	$Facing.scale = Vector3.ZERO
 	_hud.visible = false
@@ -193,6 +192,8 @@ func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringAr
 		_pose(shot)
 		for quality in wanted:
 			_choose(int(quality))
+			# Ayarlar dikey eşitlemeyi geri açar; açıkken ölçüm ekranın hızında kalır.
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			while not _look.is_ready():
 				await get_tree().process_frame
 			# Sis ve ortam ışığı birkaç karede oturur; ilk kareler gölgelendiricileri derler.

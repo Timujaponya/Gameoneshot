@@ -11,7 +11,7 @@ varying float tall;
 varying vec3 mixed;
 
 // Sıra: orman, bataklık, bozkır, dağ, volkanik. Sıklık, boy, dip, uç, kuruyken uç.
-const float DENSITY[5] = float[](1.0, 0.85, 0.95, 0.22, 0.10);
+const float DENSITY[5] = float[](1.0, 0.5, 0.95, 0.22, 0.08);
 const float SIZE[5] = float[](1.0, 1.08, 0.95, 0.75, 0.7);
 const vec3 ROOT[5] = vec3[](vec3(0.016, 0.021, 0.010), vec3(0.014, 0.018, 0.009), vec3(0.050, 0.037, 0.016), vec3(0.060, 0.062, 0.055), vec3(0.012, 0.010, 0.010));
 const vec3 TIP[5] = vec3[](vec3(0.055, 0.082, 0.030), vec3(0.060, 0.072, 0.026), vec3(0.200, 0.150, 0.062), vec3(0.200, 0.210, 0.190), vec3(0.052, 0.040, 0.036));
@@ -50,8 +50,10 @@ void vertex() {
 	VERTEX = vec3(root.x, height_at(root.xz), root.z) + local;
 	float dry = textureLod(paint, root.xz * 0.045, 0.0).g + (look_dry - 0.3) * 0.5;
 	tip = mix(tip, dry_tip, smoothstep(0.48, 0.78, dry + INSTANCE_CUSTOM.r * 0.15));
+	// Islak ot sarı kalmaz.
+	tip = mix(tip, deep * 3.0, look_wet * 0.35);
 	tip = mix(tip, vec3(0.42, 0.45, 0.48), share.b * look_snow * 0.6);
-	mixed = mix(deep, tip, tall) * mix(0.7, 1.3, INSTANCE_CUSTOM.r) * mix(1.0, 0.8, look_wet);
+	mixed = mix(deep, tip, tall) * mix(0.7, 1.3, INSTANCE_CUSTOM.r) * mix(1.0, 0.62, look_wet);
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.35);
 }
 
@@ -59,6 +61,6 @@ void fragment() {
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	ALBEDO = mixed;
 	BACKLIGHT = mixed * 0.9;
-	ROUGHNESS = mix(0.85, 0.55, look_wet);
-	SPECULAR = 0.15;
+	ROUGHNESS = mix(0.85, 0.38, look_wet);
+	SPECULAR = mix(0.15, 0.4, look_wet);
 }

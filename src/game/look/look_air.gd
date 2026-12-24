@@ -61,7 +61,6 @@ func _init() -> void:
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	environment.fog_enabled = true
 	environment.fog_sun_scatter = 0.25
-	environment.fog_sky_affect = 0.15
 	environment.volumetric_fog_density = VOLUME_FOG
 	environment.volumetric_fog_anisotropy = 0.55
 	environment.volumetric_fog_length = 80.0
@@ -81,26 +80,30 @@ func set_quality(quality: int) -> void:
 
 func light(sun: DirectionalLight3D, dark: float, air: Climate.Air) -> void:
 	# Hava göğü kapatır, güneşi yumuşatır; en kötüsünde bile yakındaki rakip seçilir (B20 Okunabilirlik).
-	var cover := clampf((1.0 - air.sight) * 1.6, 0.0, 1.0)
+	var cover := clampf(sqrt((1.0 - air.sight) / 0.3), 0.0, 1.0)
 	var veil := (at_hour(OVERCAST, dark) as Color).lerp(at_hour(DUST, dark), air.grit)
 	_hold(sun)
 	var from: Vector3 = at_hour(SUN_FROM, dark)
 	sun.transform = Transform3D(Basis.looking_at(-from.normalized()), sun.position)
 	sun.light_color = (at_hour(SUN_COLOR, dark) as Color).lerp(veil.lightened(0.5), cover * 0.7)
-	sun.light_energy = at_hour(SUN_ENERGY, dark) * lerpf(1.0, lerpf(0.35, 0.8, dark), cover)
-	sun.shadow_opacity = lerpf(1.0, 0.6, cover)
+	sun.light_energy = at_hour(SUN_ENERGY, dark) * lerpf(1.0, lerpf(0.35, 0.95, dark), cover)
+	sun.shadow_opacity = lerpf(1.0, 0.35, cover)
+	# Kapalı havada su göğü yansıtır; güneş parıltısı zemini kırağı gibi gösterir.
+	sun.light_specular = 1.0 - cover
 	sun.light_volumetric_fog_energy = lerpf(0.9, 1.3, 1.0 - absf(dark * 2.0 - 1.0)) * lerpf(1.0, 0.5, cover)
 	var top := (at_hour(SKY_TOP, dark) as Color).lerp(veil * 0.8, cover)
 	var rim := (at_hour(SKY_RIM, dark) as Color).lerp(veil, cover)
 	_show_sky(top, rim, (at_hour(CLOUD, dark) as Color).lerp(veil * 0.75, cover), (at_hour(SKY_GLOW, dark) as Color) * (1.0 - cover), cover)
 	environment.ambient_light_color = (at_hour(AMBIENT, dark) as Color).lerp(veil.lightened(0.3), cover * 0.4)
-	# Kapalı gecede ay ışığının yerini göğün donuk ışığı tutar.
-	environment.ambient_light_energy = at_hour(AMBIENT_ENERGY, dark) * (1.0 + 0.9 * dark * cover)
+	# Kapalı havada güneşin, gecede ayın yerini göğün donuk ışığı tutar; savaşçılar sade görünümdeki kadar seçilir.
+	environment.ambient_light_energy = at_hour(AMBIENT_ENERGY, dark) * (1.0 + lerpf(0.35, 1.3, dark) * cover)
 	environment.tonemap_exposure = at_hour(EXPOSURE, dark)
-	environment.fog_light_color = rim.lerp(top, 0.35)
+	environment.fog_light_color = rim.lerp(top, 0.35 * (1.0 - cover))
+	# Gök de sisin rengine döner; yoksa sisli tepe gökten parlak durur.
+	environment.fog_sky_affect = lerpf(0.3, 0.95, cover)
 	environment.volumetric_fog_albedo = (at_hour(MIST, dark) as Color).lerp(veil.lightened(0.3), cover * 0.6)
 	_thicken(DaySky.THICKEST * (1.0 - air.sight))
-	_tell(&"look_wet", maxf(air.mud, air.rain))
+	_tell(&"look_wet", minf(1.0, maxf(air.mud, air.rain) * 1.4))
 	_tell(&"look_wind", air.wind if air.wind.length() > 0.5 else Vector2(0.5, 0.2))
 
 
@@ -110,11 +113,13 @@ func light_inside(sun: DirectionalLight3D) -> void:
 	sun.light_color = Color(0.7, 0.7, 0.9)
 	sun.light_energy = 0.9
 	sun.shadow_opacity = 1.0
+	sun.light_specular = 1.0
 	sun.light_volumetric_fog_energy = 0.6
 	_show_sky(Color(0.035, 0.025, 0.06), Color(0.09, 0.065, 0.14), Color(0.07, 0.05, 0.12), Color(0.2, 0.16, 0.34), 0.0)
 	environment.ambient_light_color = Color(0.42, 0.4, 0.55)
-	environment.ambient_light_energy = 1.1
+	environment.ambient_light_energy = 1.4
 	environment.tonemap_exposure = 1.25
+	environment.fog_sky_affect = 0.3
 	environment.fog_light_color = Color(0.07, 0.05, 0.11)
 	environment.volumetric_fog_albedo = Color(0.5, 0.46, 0.62)
 	_thicken(0.0)
@@ -142,7 +147,7 @@ func _hold(sun: DirectionalLight3D) -> void:
 	if not _rest.is_empty():
 		return
 	for field: StringName in [&"transform", &"light_color", &"light_energy", &"light_angular_distance", &"directional_shadow_max_distance",
-			&"light_volumetric_fog_energy", &"shadow_blur", &"shadow_opacity"]:
+			&"light_volumetric_fog_energy", &"light_specular", &"shadow_blur", &"shadow_opacity"]:
 		_rest[field] = sun.get(field)
 	sun.light_angular_distance = 0.35
 	sun.shadow_blur = 1.0

@@ -388,7 +388,8 @@ func _add_sign(station: RegionLayout.Station) -> void:
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.modulate = Color(0.85, 0.78, 0.62)
 	sign.outline_size = 10
-	sign.position = station.position + Vector3.UP * 3.1
+	# Geçitlerin kemeri yüksektir; yazı modelin arkasında kalmasın.
+	sign.position = station.position + Vector3.UP * (4.2 if station.kind in ["gate", "door", "rift"] else 3.1)
 	sign.visibility_range_end = 22.0
 	add_child(sign)
 

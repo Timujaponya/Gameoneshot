@@ -32,8 +32,10 @@ func test_separate_pieces_get_their_own_tone_and_axis() -> void:
 
 
 func test_quality_follows_the_graphics_card() -> void:
-	check_eq([Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU), Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU),
-			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_CPU)], [2, 1, 0], "kart ve kalite")
+	check_eq([Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "NVIDIA GeForce RTX 5070"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "NVIDIA GeForce GTX 1060"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, "AMD Radeon Graphics"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_CPU, "llvmpipe")], [2, 1, 1, 0], "kart ve kalite")
 
 
 func test_quality_changes_while_playing_and_comes_back() -> void:

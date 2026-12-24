@@ -225,7 +225,9 @@ func tune_lamps() -> void:
 		lamp.light_color = Color(1.0, 0.64, 0.34) if is_fire and quality > 0 else color
 		lamp.light_size = 0.12 if quality > 0 else 0.0
 		lamp.light_volumetric_fog_energy = 0.6 if quality > 0 else 1.0
-		lamp.shadow_enabled = quality >= 3 or (quality == 2 and is_fire)
+		# Zindanda ışık duvardan geçip öteki odayı aydınlatmaz.
+		var is_indoors := _land != null and maxf(absf(lamp.global_position.x), absf(lamp.global_position.z)) > _land.edge
+		lamp.shadow_enabled = quality >= 3 or (quality == 2 and (is_fire or is_indoors))
 		lamp.distance_fade_shadow = 32.0 if quality >= 3 else 20.0
 		lamp.distance_fade_length = 12.0
 		if is_fire and quality > 0:

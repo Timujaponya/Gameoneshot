@@ -38,7 +38,7 @@ var is_synced := true
 ## Saniyede en çok kare; 0 sınırsız.
 var frame_limit := 0
 ## Görünümün zenginliği: 0 sade, 1 orta, 2 yüksek, 3 en yüksek (RichLook). Görüş uzaklığı hepsinde aynıdır.
-var quality := fitting_quality(RenderingServer.get_video_adapter_type())
+var quality := fitting_quality(RenderingServer.get_video_adapter_type(), RenderingServer.get_video_adapter_name())
 ## Dünyanın çizildiği çözünürlüğün ekrana oranı; yazılar etkilenmez.
 var sharpness := 1.0
 ## SHADOW_SIZES sırası.
@@ -133,11 +133,12 @@ func _apply_screen(window: Window) -> void:
 		RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZES[shadows], true)
 
 
-## İlk açılışta ekran kartına uyan kalite; oyuncu ayarlardan değiştirir.
-static func fitting_quality(adapter: RenderingDevice.DeviceType) -> int:
+## İlk açılışta ekran kartına uyan kalite; oyuncu ayarlardan değiştirir. Yüksek yalnızca yeni nesil kartta seçilir: eski ayrı
+## kart ölçülmedi, ortanın yükü yükseğin yaklaşık yarısıdır (V-114).
+static func fitting_quality(adapter: RenderingDevice.DeviceType, card: String) -> int:
 	match adapter:
 		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
-			return 2
+			return 2 if card.contains("RTX") or card.contains("RX 6") or card.contains("RX 7") or card.contains("RX 9") else 1
 		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU:
 			return 1
 	return 0
