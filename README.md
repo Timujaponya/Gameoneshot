@@ -94,7 +94,8 @@ sürer. Sıfırdan başlamak için o klasördeki `dunyalar` klasörünü sil.
 Sunucu kurarken **Sunucu parolası** yazarsan yalnızca bilenler girer. Bağlantı şifrelidir; arkadaşının ilk girişte de senin sunucuna
 bağlandığından emin olması için adresi `adres#sunucu-kodu` diye yazmasını iste (kod **K**, **Hesabım** altında ya da sunucu penceresinde).
 
-Ayrı sunucu: `Gameoneshot.exe --headless -- --server`. Kötü bağlantı denemesi:
+Ayrı sunucu: `Gameoneshot.exe --headless -- --server`. Kalabalık için `--gates=2` eklenir: bağlantıları iki ayrı süreç karşılar,
+UDP 24555 ve 24556 açık olmalıdır. En çok 32 oyuncu (`--max-players`). Kötü bağlantı denemesi:
 `Gameoneshot.exe -- --connect=127.0.0.1 --lag=100 --jitter=20 --loss=2`. Bütün seçenekler
 `src/game/launch_options.gd` başındadır.
 

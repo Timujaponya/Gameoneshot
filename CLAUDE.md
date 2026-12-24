@@ -16,6 +16,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |
 | Havayı ve mevsimi seçerek dene | `--host --world= --weather=storm --season=winter` (`net_try.sh` için `HAVA="..."`) |
 | Dünya olayı başlatarak dene | `--host --world= --event=raid` (drake, raid, shortage, tower) |
+| 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
@@ -29,7 +30,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan, dünya olayları, binekler, efsanevi özler, yol arama; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
 - `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
 - `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri, efsanevi usta; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
-- `src/net/`: sunucu, istemci, paket biçimi. Sahne bilmez; test tabanı `tests/net_case.gd`.
+- `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya).
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.

@@ -159,11 +159,28 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   Adres `adres#sunucu-kodu` yazılırsa ilk bağlanış da sınanır. Kodsuz ilk bağlanışta araya giren biri fark edilmez.
 - **Giriş (`Accounts`, V-41):** hesap adı ilk anahtarın özetidir ve değişmez. Ek anahtar, parola (PBKDF2, 600.000 tur, ayrı iş
   parçacığında) ve geçersiz kılınanlar kayıttaki `accounts` bölümündedir. `Throttle` yanlış denemeyi ad ve adres başına bekletir.
-- Kendini tanıtmayan bağlantı 10 saniyede kesilir, bir adresten en çok 8 bağlantı kabul edilir.
+- Kendini tanıtmayan bağlantı 10 saniyede kesilir, bir adresten (bütün kapılarda birlikte) en çok 8 bağlantı kabul edilir.
+
+### Süreçler
+
+- `--server` tek süreçtir. `--server --gates=N` ayrıca N **kapı süreci** açar: her biri `--port`'tan başlayan bir numarayı dinler,
+  şifrelemeyi, el sıkışmayı ve paket selini üstlenir (`GateKeeper`, `GateHost`). Kural, hesap ve kayıt yalnızca **dünya
+  sürecindedir** (`MatchServer`); o, kapıları tek bir `NetTransport` olarak görür (`GateHub`).
+- Aradaki hat 127.0.0.1 üzerinden TCP'dir (`GateLink`). Kapı, ortam değişkeniyle aldığı gizli anahtarla kendini tanıtır.
+- Kapılar arasında iki kişilik fark olunca yeni gelene boş olan önerilir (`GO`); istemci oraya aynı sertifikayla geçer, ulaşamazsa
+  (güvenlik duvarı) ilk kapıda kalır.
+- Ölen kapı 2 saniye sonra yeniden açılır; oyuncuları kopar, öteki kapıdan karakterlerine döner. Dünya süreci ölürse kapılar da
+  kapanır; `kill -9` sonrası kayıttan açılış `tools/economy_try.sh` ile sınanır. Dünya sürecini yeniden başlatmak işletim
+  sisteminin işidir (systemd, görev zamanlayıcı).
+- **Neden dünya bölünmedi:** B1 tek ortak dünya ister; pazar, lonca, hukuk, sakinler ve dünya olayları aynı durumu paylaşır.
+  Dünyayı süreçlere bölmek bu sistemlerin hepsine süreçler arası işlem getirirdi.
 
 ## Bilinen sınırlar
 
-- Bu mimari prototip ölçeğindedir: tek sunucu süreci. Binlerce oyunculu ortak dünya ayrı bir ölçekleme işidir.
+- Oyun kuralları tek süreçte işler, kapasiteyi o belirler. 4 çekirdekli bulut makinesinde, sunucu ve yapay oyuncular aynı makinedeyken,
+  herkes aynı yerde dövüşürken adımın ortancası 16 oyuncuda 10 ms, 32 oyuncuda 15 ms (bütçe 16,7 ms); en yavaş yüzde bir 41 ms.
+  32 oyuncuda 150 ms'yi aşan sessizlik kapı süreçleriyle hiç, tek süreçte 27 kez görüldü (`tools/crowd_try.sh`). Oyuncu
+  sınırı bu yüzden 32'dir (`net.json`). Yüzlerce ve binlerce oyunculu dünya bu mimariyle taşınmaz.
 - Kaydın diske inişi işletim sisteminin tamponuna bağlıdır (Godot `fsync` vermez): elektrik kesilirse son saniyeler yitebilir.
 - Bulut ortamında ekran kartı yoktur. Görüntü yazılımsal Vulkan ile alınır; gerçek kare hızı orada ölçülemez.
 
