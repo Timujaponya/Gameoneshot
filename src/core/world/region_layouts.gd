@@ -7,7 +7,10 @@ enum Map { TRAINING, VALE, WORLD, ATLAS }
 const PEAK := Vector3(-135, 0, -150)
 const STONE_SIZE := Vector3(0.8, 2.6, 0.8)
 const SITES_PER_KIND := 24
-const ROOMS := 32
+const ROOMS := 64
+## Odalar yan yana bu kadarlık sıralar hâlinde durur; kapalı zindanlar ilk sıranın devamındadır.
+const ROOM_COLUMNS := 32
+const ROOM_GAP := 120.0
 ## Kapalı zindanlar: adı, dünyadaki kapısı, olağan yaratığı, bossu (B18). Bölge kuralları kapının yerinden gelir.
 const HALLS: Array[Array] = [
 	["Unutulmuş Mahzen", Vector3(110, 0, 22), "ghoul", "crypt_keeper"],
@@ -19,7 +22,6 @@ const VALE_POND := Vector3(-34, 7.0, 4)
 const PONDS: Array[Vector3] = [Vector3(96, 7.0, 134), Vector3(216, 7.5, 152), Vector3(-128, 7.0, 168), Vector3(-168, 9.0, 96), Vector3(-84, 7.0, -30), Vector3(88, 7.0, -24)]
 const POND_DEPTH := 1.35
 const FISHING_SPOTS := 5
-const HALL_GAP := 120.0
 ## Ahır çitin dışındadır ki araba yanaşabilsin (B17).
 const STABLE_AT := Vector3(23.0, 0, -9.0)
 const HOUSES: Array[Vector3] = [Vector3(-9, 0, -4), Vector3(-7, 0, 7), Vector3(4, 0, 10), Vector3(-2, 0, -10)]
@@ -163,7 +165,7 @@ static func _start(key: String, name: String, half_extent: float) -> RegionLayou
 ## En son çağrılır: yerleşimlerin iş yerleri listede önce gelir. Inner Domain odaları haritanın çok uzağındadır; aynı anda bu kadar oyuncunun alanı açık olabilir.
 static func _dig_rooms(layout: RegionLayout) -> void:
 	for i in ROOMS:
-		layout.rooms.append(Vector3(CombatArena.ROOMS_AT + i * 120.0, 0, 0))
+		layout.rooms.append(Vector3(CombatArena.ROOMS_AT + i % ROOM_COLUMNS * ROOM_GAP, 0, i / ROOM_COLUMNS * ROOM_GAP))
 	layout.arena.rooms = layout.rooms.duplicate()
 	layout.arena.haven_count = ROOMS
 	for i in ROOMS:
@@ -223,7 +225,7 @@ static func _warren_camps(layout: RegionLayout, at: Vector3, common: String, bos
 ## Zindan özüyle açılan kapalı zindan ve dünyadaki kapısı. İçi, Inner Domain odalarının ötesindedir.
 static func _dig_hall(layout: RegionLayout, name: String, gate: Vector3, common: String, boss: String) -> void:
 	var arena := layout.arena
-	var center := arena.rooms[-1] + Vector3(HALL_GAP, 0, 0)
+	var center := Vector3(CombatArena.ROOMS_AT + (ROOM_COLUMNS + arena.rooms.size() - arena.haven_count) * ROOM_GAP, 0, 0)
 	arena.rooms.append(center)
 	gate.y = arena.base_height(gate.x, gate.z)
 	var lair := RegionLayout.Lair.new()

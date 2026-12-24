@@ -177,6 +177,10 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - **Ara değer:** rakipler biraz geçmişte çizilir; pay bağlantının oynamasına göre 4-14 adımdır.
 - **Gecikme telafisi:** isabet, saldıranın rakibi gördüğü ana göre sınanır (en çok 0,25 sn geri). Block ve parry şimdiki
   durumdan okunur; kaçış iki andan birinde sürüyorsa geçerlidir.
+- **Kalabalık (`Broadcast`, V-124):** oyuncuların yarısına bir adımda, yarısına ötekinde yayınlanır. Yakındaki savaşçılar her durumda,
+  ötekiler iki durumda bir gider; aradaki pakette yalnızca numaraları vardır (`held`), kimse eksik görünmez. Tam gösterilen alan
+  kalabalıkta 24 m'den 8 m'ye daralır. Uzaktakiler 8 m'lik karelerde bir kez yazılır, herkesin paketine aynı bayt eklenir.
+  Olaylar yer yetmeyince oyuncunun kendisininkilerden başlar. Paketleri iş parçacıklarına bölmek denendi, daha yavaştı.
 - **Görüş:** istemciye 48 m içindeki savaşçılar ve 40 m içindeki en yakın 24 nesne gider. Çanta içeriği yalnızca
   sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
 - **İz (`TRACKS`):** yarım saniyede bir, güvenilmez paketle, yalnızca o oyuncunun seçebildiği izler gider. İzin sahibi
@@ -209,10 +213,13 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 
 ## Bilinen sınırlar
 
-- Oyun kuralları tek süreçte işler, kapasiteyi o belirler. 4 çekirdekli bulut makinesinde, sunucu ve yapay oyuncular aynı makinedeyken,
-  herkes aynı yerde dövüşürken adımın ortancası 16 oyuncuda 10 ms, 32 oyuncuda 15 ms (bütçe 16,7 ms); en yavaş yüzde bir 41 ms.
-  32 oyuncuda 150 ms'yi aşan sessizlik kapı süreçleriyle hiç, tek süreçte 27 kez görüldü (`tools/crowd_try.sh`). Oyuncu
-  sınırı bu yüzden 32'dir (`net.json`). Yüzlerce ve binlerce oyunculu dünya bu mimariyle taşınmaz.
+- Oyun kuralları tek süreçte işler, kapasiteyi o belirler; adım bütçesi 16,7 ms'dir. Oyuncu sınırı 64'tür (`net.json`). 2,3 GHz bulut
+  makinesinde adımın ortancası (`tests/crowd_bench.tscn`, dışa aktarılmış ikili): 32 oyuncu tek yerde 7 ms, 64 oyuncu dört yerde 14 ms,
+  64 oyuncu tek yerde 22 ms, 96 oyuncu sekiz yerde 18 ms. 128 oyuncu 16 yerde 26–40 ms sürdü, bu makinede sığmıyor.
+- Sınır aşılınca kimse atılmaz, dünya herkes için yavaşlar. Sunucu, iki kapı ve yapay oyuncular aynı 4 çekirdeği paylaşırken herkes tek
+  yerde dövüşürse saniyede 60 yerine 32 oyuncuda 52, 48'de 41, 64'te 27 adım atıldı (`tools/crowd_try.sh`, editör ikilisi).
+  Yüzlerce ve binlerce oyunculu dünya bu mimariyle taşınmaz.
+- Dünyaya en çok 23.767 karakter kaydolur: numaralar 1–999 ve 10000–32767 aralığındadır (`Census`), aradakiler kurulan savaşçılarındır.
 - Kaydın diske inişi işletim sisteminin tamponuna bağlıdır (Godot `fsync` vermez): elektrik kesilirse son saniyeler yitebilir.
 - Bulut ortamında ekran kartı yoktur. Görüntü yazılımsal Vulkan ile alınır; gerçek kare hızı orada ölçülemez.
 

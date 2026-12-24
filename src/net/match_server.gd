@@ -7,6 +7,8 @@ extends RefCounted
 const PACKETS_PER_TICK := 12
 const EVENT_KEEP_TICKS := 90
 const RENEW_EVERY_S := 10.0
+## Oyuncunun çevresindeki yapılar bu kadar adımda bir yeniden aranır (yayın sıklığının katı).
+const BUILDINGS_EVERY := 30
 
 class Session:
 	var fighter_id := 0
@@ -18,8 +20,13 @@ class Session:
 	var mates: Dictionary[int, Vector2] = {}
 	## Bu bağlantıya gönderilen yapılar -> sürümü; işaret, sahibinin gözünden mi gönderildiği.
 	var buildings: Dictionary[int, int] = {}
+	## Çevresindeki yapılar ve sayıldıkları andaki yapı sayısı.
+	var near_buildings: Array[Building] = []
+	var counted_buildings := -1
 	## Gördüğü savaşçılar -> gönderilmeye devam ettiği son adım (Sightlines).
 	var seen: Dictionary[int, int] = {}
+	## Bundan yakındaki savaşçılar her yayında, ötekiler iki yayında bir gider (Broadcast).
+	var clear_range := INF
 	## Bağlı değilse 0.
 	var peer := 0
 	var account := ""
@@ -55,6 +62,8 @@ var _now := 0.0
 var _map: RegionLayouts.Map
 var _zone := 0
 var _sessions: Array[Session] = []
+## Bağlı olanlar, bağlantı numarasıyla.
+var _by_peer: Dictionary[int, Session] = {}
 ## Karakterini yaratmakta olan bağlantı -> başladığı an.
 var _newcomers: Dictionary[int, float] = {}
 ## Henüz kendini tanıtmamış ya da geri çevrilmiş bağlantı -> o an. Beklerse kesilir.
@@ -75,17 +84,11 @@ var max_players := 0
 var _snapshot_every := 1
 var _repeat_ticks := 0
 var _linger_ticks := 0
-var _view_range := 0.0
-var _object_range := 0.0
-var _max_objects := 0
-var _camp_range := 0.0
-var _max_camps := 0
 var _building_range := 0.0
 var _create_wait_s := 0.0
 var _greet_wait_s := 0.0
 var _balance: Node
-var _sight: Sightlines
-var _site_cells: Dictionary[Vector2i, PackedInt32Array] = {}
+var _composer: Broadcast
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
@@ -104,15 +107,10 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_snapshot_every = int(balance.num("net.snapshot_every_ticks"))
 	_repeat_ticks = CombatRules.to_ticks(balance.num("net.input_repeat_s"))
 	_linger_ticks = CombatRules.to_ticks(balance.num("net.linger_s"))
-	_view_range = balance.num("net.view_range")
-	_object_range = balance.num("net.object_range")
-	_max_objects = int(balance.num("net.max_objects"))
-	_camp_range = balance.num("camp.seen_range")
-	_max_camps = int(balance.num("camp.max_seen"))
 	_building_range = balance.num("building.seen_range")
 	game = GameWorld.new(balance, RegionLayouts.build(map), zone, random_seed)
 	world = game.combat
-	_sight = Sightlines.new(game.layout.arena, CombatRules.to_ticks(balance.num("net.sight_keep_s")))
+	_composer = Broadcast.new(balance, game)
 	_save = save
 	_catalog = ItemCatalog.shared(balance)
 	_save_ticks = CombatRules.to_ticks(balance.num("save.every_s"))
@@ -149,8 +147,7 @@ func tick(now: float) -> void:
 		_log(event)
 	_remove_lingering()
 	_drop_idle()
-	if world.tick % _snapshot_every == 0:
-		_broadcast()
+	_broadcast()
 	if world.tick % _save_ticks == 0 and _save:
 		if not _save.finish():
 			push_warning("Dünya kaydedilemedi: %s" % _save.path)
@@ -258,15 +255,7 @@ func _is_current(id: int, request: NetMessages.Action) -> bool:
 ## kalmadıysa 0.
 func _id_for(account: String) -> int:
 	var known := game.number_of(account)
-	if known != 0:
-		return known
-	var taken: Dictionary[int, bool] = {}
-	for player: WorldPlayer in game.players.values() + game.away.values():
-		taken[player.number] = true
-	for id in range(1, Creatures.FIRST_ID):
-		if not taken.has(id):
-			return id
-	return 0
+	return known if known != 0 else Census.free_number(game)
 
 
 func _greet(peer: int, hello: Array) -> void:
@@ -386,7 +375,9 @@ func _admit(peer: int, account: String, token: PackedByteArray, sheet: Character
 	if session:
 		# Kopan oyuncu karakterine döner; eski bağlantı hâlâ açık görünüyorsa kapatılır.
 		var old := session.peer
+		_by_peer.erase(old)
 		session.peer = peer
+		_by_peer[peer] = session
 		session.commands = CommandQueue.new()
 		if old != 0:
 			_transport.drop(old)
@@ -406,6 +397,7 @@ func _admit(peer: int, account: String, token: PackedByteArray, sheet: Character
 		session.account = account
 		session.fighter_id = _id_for(account)
 		_sessions.append(session)
+		_by_peer[peer] = session
 		game.add_player(session.fighter_id, account)
 		if game.players[session.fighter_id].sheet == null:
 			game.players[session.fighter_id].sheet = sheet
@@ -484,6 +476,7 @@ func _on_peer_left(peer: int) -> void:
 	_checking.erase(peer)
 	var session := _session_of(peer)
 	if session:
+		_by_peer.erase(peer)
 		session.peer = 0
 		# Savaşta güvenli çıkış yoktur; savaş dışında karakter hemen ayrılır (B9).
 		var s := world.fighters[session.fighter_id]
@@ -512,69 +505,28 @@ func _log(event: CombatEvent) -> void:
 
 
 func _broadcast() -> void:
-	var written: Dictionary[RefCounted, PackedByteArray] = {}
-	if game.admin:
+	if game.admin and world.tick % _snapshot_every == 0:
 		_send_admin()
-	# Herkesin kapalı yeri bir kez bulunur; her bakan için yeniden aranmaz.
-	var inside: Dictionary[int, Enclosure] = {}
-	for id in world.fighters:
-		inside[id] = game.layout.arena.enclosure_at(world.fighters[id].position)
+	# Yarısı bu adımda, yarısı sonrakinde: yük adımlara eşit yayılır, herkes yine saniyede 30 durum alır.
+	var due: Array[Session] = []
 	for session in _sessions:
-		if session.peer == 0:
-			continue
-		var message := NetMessages.Snapshot.new()
-		message.tick = world.tick
-		message.last_command = session.commands.last_number
-		message.own = world.fighters[session.fighter_id]
-		var here := message.own.position
-		for id in world.fighters:
-			var there := world.fighters[id].position
-			if id != session.fighter_id and there.distance_to(here) < _view_range \
-					and _sight.keeps_seeing(session.seen, id, here, there, inside[session.fighter_id], inside[id], world.tick):
-				message.others.append(world.fighters[id])
-		# Numaralar ardışıktır: istemcinin bildiklerine hiç bakılmaz.
-		for i in range(maxi(0, session.last_event + 1 - _events[0].number) if not _events.is_empty() else 0, _events.size()):
-			var numbered := _events[i]
-			# Reddedilen tuş rakibin staminasını ele verir; yalnızca sahibine gider.
-			var is_private := numbered.event.type == CombatEvent.Type.DENIED \
-					and numbered.event.source != session.fighter_id
-			var is_near := numbered.event.position.distance_to(here) < _view_range
-			if not is_private and is_near and _is_witnessed(session, numbered.event, here):
-				message.events.append(numbered)
-		message.objects = _near_objects(here)
-		for site in _sites_near(here):
-			if game.nodes.active.has(site) and game.nodes.active[site].is_open_to(session.fighter_id) \
-					and game.layout.sites[site].position.distance_to(here) < _object_range and _sight.is_open(here, game.layout.sites[site].position):
-				message.veins[site] = game.nodes.active[site]
-		message.tents = _near_tents(here)
-		for engine: SiegeEngine in game.engines.all.values():
-			if message.engines.size() < 16 and engine.position.distance_to(here) < _camp_range:
-				message.engines.append(engine)
-				message.owned_engines.append(game.engines.is_owner(game, engine, session.fighter_id))
-		for rig: Rigs.Rig in game.rigs.all.values():
-			if message.rigs.size() < 24 and rig.position.distance_to(here) < _object_range and _sight.is_open(here, rig.position):
-				message.rigs.append(rig)
-		for shot: Projectile in world.projectiles.values():
-			if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(here) < _view_range \
-					and (shot.source == session.fighter_id or _sight.is_open(here, shot.position - Vector3.UP * Sightlines.EYE)):
-				message.shots.append(shot)
-		for field: Field in world.fields.values():
-			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(here) < _object_range and _sight.is_open(here, field.position) \
-					and game.danger.is_field_seen(game, session.fighter_id, field):
-				message.fields.append(field)
-		_transport.send(session.peer, NetCodec.snapshot(message, written), false)
-		_send_buildings(session, here)
+		if session.peer != 0 and _turn_of(session) % _snapshot_every == 0:
+			due.append(session)
+	var packets := _composer.compose(due, _events)
+	for i in due.size():
+		var session := due[i]
+		_transport.send(session.peer, packets[i], false)
+		_send_buildings(session, world.fighters[session.fighter_id].position)
 		_send_news(session)
-		if world.tick % Tracks.SEND_EVERY == 0:
+		if _turn_of(session) % Tracks.SEND_EVERY == 0:
 			_send_tracks(session)
 			_send_party(session)
 			_send_mates(session)
 
 
-## Kapalı yerin içindeki olay dışarıdan duyulmaz; oyuncunun kendi yaptığı ve kendine yapılan hep gider.
-func _is_witnessed(session: Session, event: CombatEvent, here: Vector3) -> bool:
-	return event.source == session.fighter_id or event.target == session.fighter_id \
-			or session.seen.get(event.target, -1) >= world.tick or _sight.is_open(here, event.position)
+## Oyuncunun kendi yayın saati.
+func _turn_of(session: Session) -> int:
+	return world.tick + session.fighter_id % _snapshot_every
 
 
 ## Test dünyasında: panelden değişen gökyüzü herkese, panelin durumu saniyede bir yetkililere gider.
@@ -621,9 +573,14 @@ func _send_tracks(session: Session) -> void:
 
 ## Yakındaki değişmiş yapılar. Uzaklaşan oyuncunun bildiği eski hâli durur, dönünce yenilenir.
 func _send_buildings(session: Session, at: Vector3) -> void:
+	var all := game.buildings.all
+	if session.counted_buildings != all.size() or _turn_of(session) % BUILDINGS_EVERY == 0:
+		session.counted_buildings = all.size()
+		session.near_buildings.assign(all.values().filter(func(one: Building) -> bool:
+			return one.origin.distance_to(at) <= _building_range))
 	var mine := game.buildings.guild_id(game, session.fighter_id)
-	for building: Building in game.buildings.all.values():
-		if building.origin.distance_to(at) > _building_range:
+	for building in session.near_buildings:
+		if not all.has(building.id):
 			continue
 		var is_mine := mine != 0 and building.guild == mine
 		var version := building.revision * 2 + int(is_mine)
@@ -631,7 +588,7 @@ func _send_buildings(session: Session, at: Vector3) -> void:
 			session.buildings[building.id] = version
 			_transport.send(session.peer, NetCodec.building(building, is_mine), true)
 	for id: int in session.buildings.keys():
-		if not game.buildings.all.has(id):
+		if not all.has(id):
 			session.buildings.erase(id)
 			var gone := Building.new()
 			gone.id = id
@@ -686,53 +643,8 @@ func _send_news(session: Session) -> void:
 		player.messages.clear()
 
 
-## Yatakların yeri değişmez: büyük haritada her oyuncu için hepsi değil, çevresindeki dokuz karedekiler bakılır.
-func _sites_near(at: Vector3) -> PackedInt32Array:
-	if _site_cells.is_empty():
-		for i in game.layout.sites.size():
-			var of := _site_cell(game.layout.sites[i].position)
-			if not _site_cells.has(of):
-				_site_cells[of] = PackedInt32Array()
-			_site_cells[of].append(i)
-	var near := PackedInt32Array()
-	var middle := _site_cell(at)
-	for x in range(-1, 2):
-		for z in range(-1, 2):
-			near.append_array(_site_cells.get(middle + Vector2i(x, z), PackedInt32Array()))
-	return near
-
-
-func _site_cell(at: Vector3) -> Vector2i:
-	return Vector2i(floori(at.x / _object_range), floori(at.z / _object_range))
-
-
-func _near_objects(at: Vector3) -> Array[WorldObject]:
-	var near: Array[WorldObject] = []
-	for object: WorldObject in game.objects.all.values():
-		if object.position.distance_to(at) < _object_range and _sight.is_open(at, object.position):
-			near.append(object)
-	near.sort_custom(func(a: WorldObject, b: WorldObject) -> bool:
-		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
-	return near.slice(0, _max_objects)
-
-
-## Yanan ateş ve dumanı uzaktan görünür (B17 Sıcaklık: ateş konumu ele verir).
-func _near_tents(at: Vector3) -> Array[Campsites.Tent]:
-	var near: Array[Campsites.Tent] = []
-	for tent: Campsites.Tent in game.camps.all.values():
-		if tent.position.distance_to(at) < (maxf(_object_range, _camp_range * game.climate.sky_at(game.layout, tent.position).sight) if tent.is_burning() else _object_range) \
-				and _sight.is_open(at, tent.position):
-			near.append(tent)
-	near.sort_custom(func(a: Campsites.Tent, b: Campsites.Tent) -> bool:
-		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
-	return near.slice(0, _max_camps)
-
-
 func _session_of(peer: int) -> Session:
-	for session in _sessions:
-		if session.peer == peer:
-			return session
-	return null
+	return _by_peer.get(peer)
 
 
 func _session_with_account(account: String) -> Session:

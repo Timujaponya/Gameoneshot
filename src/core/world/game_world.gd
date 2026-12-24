@@ -1350,6 +1350,8 @@ func _count_arrows(player: WorldPlayer, s: FighterState) -> void:
 
 
 func _wear_down(events: Array[CombatEvent]) -> void:
+	if not events.any(func(e: CombatEvent) -> bool: return WearRules.WEARING.has(e.type)):
+		return
 	var inventories: Dictionary[int, Inventory] = {}
 	for id in players:
 		inventories[id] = players[id].inventory

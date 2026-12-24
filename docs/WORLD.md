@@ -93,7 +93,7 @@ yinelenir, büyük haritada çizgi çizgi görünür. Kapalı odaların yeri `ha
 
 ## Haritaya giriş planı
 
-Her satır ayrı dal ve PR'dır; sıra değişmez, çünkü her biri öncekine dayanır. Sunucu 32 oyuncu taşıdığı için dünya bir anda değil
+Her satır ayrı dal ve PR'dır; sıra değişmez, çünkü her biri öncekine dayanır. Sunucu 64 oyuncu taşıdığı için dünya bir anda değil
 ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atlasın koordinatları açılışlar arasında değişmez.
 
 - [x] **D.1 Zemin.** `build.py` 2 m ızgarada yükseklik (16 bit), biyom payı ve yol/su izini pişirir; sunucu ve istemci aynı dosyayı

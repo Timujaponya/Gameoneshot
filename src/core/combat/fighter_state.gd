@@ -138,7 +138,40 @@ func apply_array(values: Array) -> void:
 		set(FIELDS[i], _own(values[i]))
 
 
-## Sunucu her adımda herkesi kopyalar (CombatHistory); adla okumak burada on kat yavaştır. Yeni alan buraya da yazılır.
+## Dışarıdan görülen hâlinin kopyası: başkasına da yalnızca bunlar gider (NetCodec.OTHERS). Sunucu her adımda herkesi
+## böyle kaydeder (CombatHistory); bütün alanları kopyalamak kalabalıkta adımın onda birini yiyordu.
+func shadow() -> FighterState:
+	var other := FighterState.new()
+	other.id = id
+	other.position = position
+	other.velocity = velocity
+	other.yaw = yaw
+	other.health = health
+	other.action = action
+	other.action_tick = action_tick
+	other.action_length = action_length
+	other.attack_index = attack_index
+	other.dodge_direction = dodge_direction
+	other.sprinting = sprinting
+	other.grounded = grounded
+	other.kind = kind
+	# Kuşam yerinde değişmez, hep yenisiyle değiştirilir.
+	other.gear = gear
+	other.blood_ticks = blood_ticks
+	other.drinking = drinking
+	other.line = line
+	other.party = party
+	other.master = master
+	other.focusing = focusing
+	other.cast_id = cast_id
+	other.effects = effects.duplicate()
+	other.mark = mark
+	other.crew = crew
+	other.mount = mount
+	return other
+
+
+## Adla okumak burada on kat yavaştır. Yeni alan buraya da yazılır.
 func copy() -> FighterState:
 	var other := FighterState.new()
 	other.id = id

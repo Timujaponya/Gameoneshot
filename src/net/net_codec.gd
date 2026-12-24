@@ -6,10 +6,10 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 45
+const VERSION := 46
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
-const MAX_EVENTS := 24
+const MAX_EVENTS := 48
 const MAX_LISTINGS := 200
 const COMMAND_SIZE := 14
 const MAX_SHOTS := 60
@@ -387,22 +387,31 @@ static func read_input_batch(data: PackedByteArray) -> NetMessages.InputBatch:
 	return batch
 
 
-## written: aynı adımda başka alıcılar için yazılmış savaşçı, olay ve nesne parçaları; herkes için bir kez hesaplanır.
+## written: önceden yazılmış parçalar (part). Yayında onları Broadcast yazar.
 static func snapshot(message: NetMessages.Snapshot, written: Dictionary[RefCounted, PackedByteArray] = {}) -> PackedByteArray:
 	var out := _start(Kind.SNAPSHOT)
 	out.put_u32(message.tick)
 	out.put_u32(message.last_command)
-	_put_state(out, message.own, OWN.keys())
-	out.put_u8(message.others.size())
-	for other in message.others:
-		_put_once(out, other, written, _put_state.bind(OTHERS))
+	_put_own(out, message.own)
+	if message.crowd:
+		out.put_u16(message.crowd.count)
+		out.put_data(message.crowd.states)
+		out.put_u16(message.crowd.held_count)
+		out.put_data(message.crowd.held)
+	else:
+		out.put_u16(message.others.size())
+		for other in message.others:
+			_put_part(out, other, written)
+		out.put_u16(message.held.size())
+		for id in message.held:
+			out.put_u16(id)
 	var count := mini(message.events.size(), MAX_EVENTS)
 	out.put_u8(count)
 	for i in count:
-		_put_once(out, message.events[i], written, _put_event)
+		_put_part(out, message.events[i], written)
 	out.put_u8(message.objects.size())
 	for object in message.objects:
-		_put_once(out, object, written, _put_object)
+		_put_part(out, object, written)
 	out.put_u8(message.veins.size())
 	for site in message.veins:
 		out.put_u16(site)
@@ -984,8 +993,12 @@ static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: Abi
 	message.tick = reader.u32()
 	message.last_command = reader.u32()
 	message.own = _read_state(reader, OWN.keys())
-	for i in reader.u8():
+	for i in reader.u16():
+		if reader.broken:
+			return null
 		message.others.append(_read_state(reader, OTHERS))
+	for i in reader.u16():
+		message.held.append(reader.u16())
 	for i in reader.u8():
 		message.events.append(_read_event(reader))
 	for i in reader.u8():
@@ -1397,55 +1410,139 @@ static func _angle(code: int) -> float:
 	return wrapf(code / 65536.0 * TAU, -PI, PI)
 
 
-static func _put_once(out: StreamPeerBuffer, what: RefCounted, written: Dictionary[RefCounted, PackedByteArray], put: Callable) -> void:
-	if not written.has(what):
-		var part := StreamPeerBuffer.new()
-		put.call(part, what)
-		written[what] = part.data_array
-	out.put_data(written[what])
+## Birçok pakete aynen giren parça: başka bir savaşçı, olay ya da yerdeki nesne.
+static func part(what: RefCounted) -> PackedByteArray:
+	var out := StreamPeerBuffer.new()
+	if what is FighterState:
+		_put_other(out, what)
+	elif what is NetMessages.NumberedEvent:
+		_put_event(out, what)
+	else:
+		_put_object(out, what)
+	return out.data_array
 
 
-static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) -> void:
-	for field: StringName in fields:
-		var value: Variant = s.get(field)
-		match OWN[field]:
-			As.U8:
-				out.put_u8(int(value))
-			As.U16:
-				out.put_u16(clampi(value, 0, 65535))
-			As.S16:
-				out.put_16(value)
-			As.U32:
-				out.put_u32(value)
-			As.FLOAT:
-				out.put_float(value)
-			As.VECTOR2:
-				out.put_float(value.x)
-				out.put_float(value.y)
-			As.VECTOR3:
-				_put_vector3(out, value)
-			As.IDS:
-				out.put_u8(value.size())
-				for id: int in value:
-					out.put_u16(id)
-			As.GEAR:
-				for code: int in value:
-					out.put_u32(code)
-			As.WOUNDS:
-				for wound: float in value:
-					out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
-			As.TIMERS:
-				# Çoğu sayaç sıfırdır; yalnızca çalışanlar gider.
-				var mask := 0
-				for i: int in value.size():
-					mask |= int(value[i] > 0) << i
-				out.put_u16(mask)
-				for ticks: int in value:
-					if ticks > 0:
-						out.put_u16(mini(ticks, 65535))
-			As.EDGES:
-				for share: float in value:
-					out.put_float(share)
+static func _put_part(out: StreamPeerBuffer, what: RefCounted, written: Dictionary[RefCounted, PackedByteArray]) -> void:
+	out.put_data(written[what] if written.has(what) else part(what))
+
+
+## OTHERS'taki her alan, o sırayla. Yayının en çok yaptığı iş olduğu için alanlar adla aranmaz, elle yazılır.
+static func _put_other(out: StreamPeerBuffer, s: FighterState) -> void:
+	out.put_u16(s.id)
+	_put_vector3(out, s.position)
+	_put_vector3(out, s.velocity)
+	out.put_float(s.yaw)
+	out.put_float(s.health)
+	out.put_u8(s.action)
+	out.put_u16(clampi(s.action_tick, 0, 65535))
+	out.put_u16(clampi(s.action_length, 0, 65535))
+	out.put_16(s.attack_index)
+	out.put_float(s.dodge_direction.x)
+	out.put_float(s.dodge_direction.y)
+	out.put_u8(int(s.sprinting))
+	out.put_u8(int(s.grounded))
+	out.put_u8(s.kind)
+	for code in s.gear:
+		out.put_u32(code)
+	out.put_u16(clampi(s.blood_ticks, 0, 65535))
+	out.put_u8(s.drinking)
+	out.put_u8(s.line)
+	out.put_16(s.party)
+	out.put_u16(s.master)
+	out.put_u8(int(s.focusing))
+	out.put_u8(s.cast_id)
+	_put_timers(out, s.effects)
+	out.put_u8(s.mark)
+	out.put_u16(s.crew)
+	out.put_u8(s.mount)
+
+
+## OWN'daki her alan, OWN sırasıyla. _read_state OWN'a göre okur; yeni alan ikisine de yazılır, unutulursa test yakalar.
+static func _put_own(out: StreamPeerBuffer, s: FighterState) -> void:
+	out.put_u16(clampi(s.id, 0, 65535))
+	_put_vector3(out, s.position)
+	_put_vector3(out, s.velocity)
+	out.put_float(s.yaw)
+	out.put_float(s.health)
+	out.put_float(s.stamina)
+	out.put_float(s.poise_taken)
+	out.put_u8(s.action)
+	out.put_u16(clampi(s.action_tick, 0, 65535))
+	out.put_u16(clampi(s.action_length, 0, 65535))
+	out.put_16(s.attack_index)
+	out.put_u8(s.hit_ids.size())
+	for target in s.hit_ids:
+		out.put_u16(target)
+	out.put_float(s.dodge_direction.x)
+	out.put_float(s.dodge_direction.y)
+	out.put_u8(s.dodge_chain)
+	out.put_u16(clampi(s.dodge_chain_ticks, 0, 65535))
+	out.put_u8(int(s.exhausted))
+	out.put_u8(int(s.sprinting))
+	out.put_u8(int(s.grounded))
+	out.put_u16(clampi(s.pushed_ticks, 0, 65535))
+	out.put_u16(clampi(s.regen_delay, 0, 65535))
+	out.put_u16(clampi(s.combat_ticks, 0, 65535))
+	out.put_u16(clampi(s.poise_decay_delay, 0, 65535))
+	out.put_u16(clampi(s.stagger_grace, 0, 65535))
+	out.put_u32(s.held_buttons)
+	out.put_u32(s.buffered_button)
+	out.put_u16(clampi(s.buffered_ticks, 0, 65535))
+	out.put_u8(s.kind)
+	for code in s.gear:
+		out.put_u32(code)
+	out.put_u16(clampi(s.blood_ticks, 0, 65535))
+	for wound in s.wounds:
+		out.put_u8(roundi(clampf(wound, 0.0, 1.0) * 255.0))
+	out.put_u16(clampi(s.fatigue_ticks, 0, 65535))
+	out.put_u16(clampi(s.channel_tick, 0, 65535))
+	out.put_u16(clampi(s.channel_length, 0, 65535))
+	out.put_float(s.load)
+	out.put_u8(s.drinking)
+	out.put_u8(s.line)
+	out.put_float(s.chill)
+	out.put_16(s.party)
+	out.put_u16(clampi(s.master, 0, 65535))
+	out.put_float(s.essence)
+	out.put_u16(clampi(s.essence_delay, 0, 65535))
+	out.put_u8(int(s.focusing))
+	out.put_u8(s.cast_id)
+	out.put_u16(clampi(s.cast_hold, 0, 65535))
+	out.put_u16(clampi(s.cast_held, 0, 65535))
+	_put_timers(out, s.cooldowns)
+	_put_timers(out, s.effects)
+	out.put_u8(s.control_step)
+	out.put_u16(clampi(s.control_ticks, 0, 65535))
+	out.put_u8(s.path)
+	out.put_u8(s.mastery)
+	for share in s.edges:
+		out.put_float(share)
+	out.put_u8(s.ammo)
+	out.put_u16(clampi(s.ammo_left, 0, 65535))
+	out.put_u8(s.mark)
+	out.put_u16(clampi(s.crew, 0, 65535))
+	out.put_u16(clampi(s.grip, 0, 65535))
+	out.put_float(s.struggle)
+	out.put_u16(clampi(s.grip_wait, 0, 65535))
+	out.put_u8(s.brawl)
+	out.put_u8(s.loaded)
+	out.put_u8(s.spare_loaded)
+	out.put_u8(s.gait)
+	out.put_float(s.footing)
+	out.put_u8(s.mount)
+	out.put_u16(clampi(s.tow, 0, 65535))
+	out.put_u16(clampi(s.haul, 0, 65535))
+
+
+## Çoğu sayaç sıfırdır; yalnızca çalışanlar gider.
+static func _put_timers(out: StreamPeerBuffer, timers: PackedInt32Array) -> void:
+	var mask := 0
+	for i in timers.size():
+		mask |= int(timers[i] > 0) << i
+	out.put_u16(mask)
+	for ticks in timers:
+		if ticks > 0:
+			out.put_u16(mini(ticks, 65535))
 
 
 static func _read_state(reader: Reader, fields: Array) -> FighterState:

@@ -29,8 +29,20 @@
 | S.5 Global profil ve kozmetik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | PR 104, V-120 |
 | S.5 Maaşlı lonca askeri | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-121 |
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
-| S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-124–V-126 |
+| S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
+| S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## S.6 Büyük ölçek (25 Aralık 2026)
+
+- Oyuncu sınırı 32'den 64'e çıktı (B1, V-124). Adım ucuzladı: 64 oyuncu tek yerde 36 ms'den yaklaşık 20 ms'ye, 128 oyuncu 16 yerde
+  68 ms'den yaklaşık 30 ms'ye indi. Dünya tek kaldı.
+- Yayın `Broadcast`'a taşındı: uzaktakiler seyrek gelir, kimse kaybolmaz. Kişi başı trafik 193 KB/sn'den 152 KB/sn'ye indi.
+- Dünyada 999 karakter sınırı 23.767'ye çıktı; aynı anda 64 Inner Domain açılabilir. Paket sürümü 45, kayıt sürümü değişmedi.
+- `tools/crowd_try.sh` kapıların açılmasını bekler; 64 yapay oyuncunun hepsi girdi, kapı öldürülünce hepsi döndü. 1011 test geçti.
+
+**Bilinen:** 64 oyuncu tek yerde aynı anda dövüşürse dünya yavaşlar (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet, ayrı
+sunucu makinesi ve 64 karakteri aynı anda çizen gerçek ekran kartı.
 
 ## Arayüz son rötuşu (24 Aralık 2026)
 
@@ -80,7 +92,7 @@ ocağın közü kaba. Binekle kapıdan geçiş elle denenmedi. Orta kalitede lam
 - Oyunun haritası artık 1,2 km'lik yeni dünya: üç surlu yerleşim, köy, karakol, kervan hanı, kamplar, mezarlık, iki açık zindan, maden, iki kapalı
   zindan ve boss alanları (B17, B18). Yapılar `plans.py`'dan gelir; çatı, sur, burç, tezgâh ve çadırı `TownKit` çizer.
 - Kiralık lonca binası (B15, V-125): kira, ortak sandık, bina muhafızı, alarm, kilidi zorlama. F10 > Toplum'dan da kiralanır.
-- Eski kayıt ilk açılışta yeni haritaya taşınır, eşi saklanır (V-126). Paket sürümü 45, kayıt sürümü 30.
+- Eski kayıt ilk açılışta yeni haritaya taşınır, eşi saklanır (V-126). Paket sürümü 46, kayıt sürümü 30.
 - Akıncılar kapıdan girer; duvarın arkasındaki iş yeri dışarıdan açılmaz; yeni sakin türü hancı.
 
 **Denenmedi:** insan eliyle oyun, gerçek ekran kartı, gerçek bir oyuncu kaydıyla taşıma (yalnızca testteki kayıtla), kira ve depozitonun dengesi.
@@ -100,7 +112,7 @@ ocağın közü kaba. Binekle kapıdan geçiş elle denenmedi. Orta kalitede lam
 - Çağrıların numarası da büyüktür; yaratık mı diye bakarken numaraya değil `party < 0` değerine bak. Yeni kalıcı alan eklenince `WorldStore` sürümü artar; `test_save.gd` gidiş
   dönüşü sınar. Bölge `RiskZones`'tan konumla okunur, sabit bölge varsayma.
 - İş yerini türüyle ararken oda içindekiler (`room >= 0`) sonda gelir; bu sırayı bozma.
-- Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); tek paket yaklaşık 1400 bayttır.
+- Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); kalabalıkta bir paket 7 KB'a varır (V-124).
 - `data/balance/` içindeki bir bölüm yalnızca tek dosyada olabilir. Saldırı değerleri `combat.json`, his değerleri `feel.json`.
 
 ## Yeni görünüm (v0.22)

@@ -21,11 +21,8 @@ func _init(arena: CombatArena, keep_ticks: int) -> void:
 func is_open(a: Vector3, b: Vector3) -> bool:
 	if _arena.enclosures.is_empty():
 		return true
-	return is_open_between(a, b, _arena.enclosure_at(a), _arena.enclosure_at(b))
-
-
-## İki noktanın hangi kapalı yerde olduğu biliniyorsa.
-func is_open_between(a: Vector3, b: Vector3, mine: Enclosure, other: Enclosure) -> bool:
+	var mine := _arena.enclosure_at(a)
+	var other := _arena.enclosure_at(b)
 	if mine == other:
 		return true
 	# Yana kayan çizgiler de ortadakinden bu kadar uzaklaşır; yakınında kapı yoksa hiçbiri geçmez.
@@ -53,12 +50,11 @@ func _is_clear(from: Vector3, to: Vector3, mine: Enclosure, other: Enclosure) ->
 	return true
 
 
-## Savaşçı için: seen, bakanın gördüklerinin süresini tutar (numara -> son adım). mine ve other, bakanın ve ötekinin
-## bulunduğu kapalı yerdir.
-func keeps_seeing(seen: Dictionary[int, int], id: int, from: Vector3, to: Vector3, mine: Enclosure, other: Enclosure, tick: int) -> bool:
+## Savaşçı için: seen, bakanın gördüklerinin süresini tutar (numara -> son adım).
+func keeps_seeing(seen: Dictionary[int, int], id: int, from: Vector3, to: Vector3, tick: int) -> bool:
 	if _arena.enclosures.is_empty():
 		return true
-	if is_open_between(from, to, mine, other):
+	if is_open(from, to):
 		seen[id] = tick + _keep
 		return true
 	return seen.get(id, -1) >= tick

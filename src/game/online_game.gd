@@ -471,7 +471,7 @@ func _player_near(me: FighterState) -> int:
 	var best_distance := Balance.num("trade.range") * 0.9
 	for id in client.shown:
 		var other := client.shown[id]
-		if id != player_id and id < Creatures.FIRST_ID and not other.is_down() and other.position.distance_to(me.position) < best_distance:
+		if id != player_id and Census.is_player(id) and not other.is_down() and other.position.distance_to(me.position) < best_distance:
 			best = id
 			best_distance = other.position.distance_to(me.position)
 	return best
@@ -860,7 +860,7 @@ func _show_status() -> void:
 		for one in client.companions:
 			if one.number != player_id:
 				party += "\n" + _companion_text(one)
-	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
+	var players := client.shown.keys().filter(func(id: int) -> bool: return Census.is_player(id)).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0),
 			("   [toggle_admin]: panel" if _hud.admin.view.get("trusted", false) else "") + party])
 	var me := client.shown[player_id]

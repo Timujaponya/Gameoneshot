@@ -4,6 +4,8 @@ extends RefCounted
 ## İz, algı, atış ve yapılar havayı Climate'ten kendileri okur.
 
 const SECOND := 60
+## Sıcaklık yavaş değişir; her oyuncununki bu kadar adımda bir yeniden hesaplanır.
+const FEEL_EVERY := 6
 const Status := Effects.Status
 ## Takım bu kadar kötü hava saniyesi biriktikçe bir kez aşınır; çanta her saniye yeniden gönderilmez.
 const LUMP_S := 60.0
@@ -20,6 +22,8 @@ var _roof := 0.0
 var _indoors := 0.0
 ## Oyuncu -> birikmiş kötü hava saniyesi.
 var _weathered: Dictionary[int, float] = {}
+## Oyuncu -> varacağı üşüme.
+var _goals: Dictionary[int, float] = {}
 
 
 func _init(balance: Node) -> void:
@@ -43,6 +47,9 @@ func step(world: GameWorld) -> void:
 		for id in world.players:
 			weigh_down(world, id)
 			_wear(world, id)
+		for id: int in _goals.keys():
+			if not world.players.has(id):
+				_goals.erase(id)
 		for id: int in _weathered.keys():
 			if not world.players.has(id):
 				_weathered.erase(id)
@@ -68,13 +75,18 @@ func _chill(world: GameWorld, id: int) -> void:
 	var s := world.combat.fighters[id]
 	if s.is_down():
 		return
-	var goal := 0.0
+	if not _goals.has(id) or (world.combat.tick + id) % FEEL_EVERY == 0:
+		_goals[id] = _goal_of(world, id, s)
+	world.climate.apply(s, _goals[id])
+
+
+func _goal_of(world: GameWorld, id: int, s: FighterState) -> float:
 	var shell := world.layout.arena.enclosure_at(s.position)
 	if not world.is_in_town(s.position) and not world.camps.is_warm(s.position) and not (shell and shell.has_hearth):
 		var degrees := world.climate.temperature(world.layout, s.position) - (_wet_cold if s.effects[Status.WET] > 0 else 0.0) \
 				+ (_indoors if shell else 0.0)
-		goal = world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn, _balance))
-	world.climate.apply(s, goal)
+		return world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn, _balance))
+	return 0.0
 
 
 ## Çamur ve taze kar yolcuyu yavaşlatır; taş, köprü ve yerleşim yolu kuru sayılır. Binicininkini Mounts hesaplar.

@@ -361,7 +361,7 @@ static func _stock_waters(layout: RegionLayout) -> void:
 ## Zindan özüyle açılan kapalı zindan ve dünyadaki kapısı (B18). İçi, Inner Domain odalarının ötesindedir.
 static func _dig_hall(layout: RegionLayout, site: Dictionary, plan: Dictionary) -> void:
 	var arena := layout.arena
-	var center := arena.rooms[-1] + Vector3(RegionLayouts.HALL_GAP, 0, 0)
+	var center := Vector3(CombatArena.ROOMS_AT + (RegionLayouts.ROOM_COLUMNS + arena.rooms.size() - arena.haven_count) * RegionLayouts.ROOM_GAP, 0, 0)
 	arena.rooms.append(center)
 	var middle := Vector2(center.x, center.z)
 	for box: Dictionary in plan.boxes:

@@ -5,6 +5,8 @@ extends RefCounted
 
 const FIRST_ID := 3000
 const LAST_ID := 3099
+## Boşalan yere yeni sürü ararken saniyede denenen yer sayısı.
+const TRIES := 32
 const Type := CombatEvent.Type
 const TOOL := "skinning"
 const SECOND := 60
@@ -48,6 +50,8 @@ var all: Dictionary[int, Animal] = {}
 var _balance: Node
 var _layout: RegionLayout
 var _random := RandomNumberGenerator.new()
+## "bölge tür" -> o türün yaşayabildiği yerler.
+var _suited: Dictionary[String, Array] = {}
 ## Risk bölgesi -> [yer, biyom].
 var _grounds: Dictionary[int, Array] = {}
 var _waiting: Array[Litter] = []
@@ -113,14 +117,20 @@ func step(world: GameWorld, events: Array[CombatEvent], people: Array[FighterSta
 
 
 func _settle(world: GameWorld, litter: Litter, people: Array[FighterState]) -> bool:
-	var biomes: Array = _balance.list("wildlife.kinds.%s.biomes" % litter.kind)
-	var spots := _grounds[litter.zone].filter(func(row: Array) -> bool:
-		return biomes.has(row[1]) and litter.last.distance_to(row[0]) > num("absence") \
-				and not all.values().any(func(other: Animal) -> bool: return other.home.distance_to(row[0]) < 6.0) \
-				and not people.any(func(s: FighterState) -> bool: return s.position.distance_to(row[0]) < num("absence")))
-	if spots.is_empty():
-		return false
-	return _add(world, litter.kind, spots[_random.randi_range(0, spots.size() - 1)][0], litter.zone) != null
+	var key := "%d %s" % [litter.zone, litter.kind]
+	if not _suited.has(key):
+		var biomes: Array = _balance.list("wildlife.kinds.%s.biomes" % litter.kind)
+		_suited[key] = _grounds[litter.zone].filter(func(row: Array) -> bool: return biomes.has(row[1])).map(func(row: Array) -> Vector3: return row[0])
+	var grounds: Array = _suited[key]
+	var absence := num("absence")
+	# Rastgele birkaç yer denenir; hiçbiri uymazsa sonraki saniye yine bakılır. Hepsini saymak kalabalıkta adımı geciktiriyordu.
+	for i in mini(TRIES, grounds.size()):
+		var at: Vector3 = grounds[_random.randi_range(0, grounds.size() - 1)]
+		if litter.last.distance_to(at) > absence \
+				and not all.values().any(func(other: Animal) -> bool: return other.home.distance_to(at) < 6.0) \
+				and not people.any(func(s: FighterState) -> bool: return s.position.distance_to(at) < absence):
+			return _add(world, litter.kind, at, litter.zone) != null
+	return false
 
 
 ## Hayvanı hemen görünür koyar; yer kalmadıysa null. zone -1 ise ölünce yerine yenisi gelmez (Admin).

@@ -6,6 +6,8 @@ extends SceneTree
 const TICK := 1.0 / CombatRules.TICK_RATE
 ## Bundan uzun sessizlik oyunda takılma olarak görünür.
 const GAP_S := 0.15
+## Durumların kaçta biri çözülür.
+const READ_EVERY := 3
 
 class Player:
 	var transport: PinnedTransport
@@ -18,6 +20,7 @@ class Player:
 	var tick := 0.0
 	var heard_at := 0.0
 	var hello_at := 0.0
+	var called_at := 0.0
 	var snapshots := 0
 	var gaps := 0
 	var bytes := 0
@@ -58,7 +61,12 @@ func _play() -> void:
 
 func _step(player: Player) -> void:
 	var now := _now()
+	if player.transport and not player.is_linked and now - player.called_at > _balance.num("net.timeout_s"):
+		# Oyunun istemcisi de yanıtsız kalan bağlantıyı baştan kurar.
+		player.transport.close()
+		player.transport = null
 	if player.transport == null:
+		player.called_at = now
 		player.transport = PinnedTransport.join("127.0.0.1", _options.port, _balance.num("net.timeout_s"), ServerPin.new())
 		player.transport.peer_joined.connect(func(_peer: int) -> void:
 			player.is_linked = true
@@ -68,6 +76,8 @@ func _step(player: Player) -> void:
 			player.is_linked = false
 			player.is_in = false
 			player.transport = null)
+	if player.transport == null:
+		return
 	for packet in player.transport.poll(now):
 		_hear(player, packet.data, now)
 	if player.transport == null or not player.is_linked:
@@ -108,6 +118,13 @@ func _hear(player: Player, data: PackedByteArray, now: float) -> void:
 			if now - player.heard_at > GAP_S:
 				player.gaps += 1
 			player.heard_at = now
+			# Aldığı olayları bildirmeyen istemciye sunucu hepsini yineler. Her durumu çözmek bu süreci tıkardı.
+			if player.snapshots % READ_EVERY == 0:
+				var message := NetCodec.read_snapshot(data, ItemCatalog.shared(_balance), AbilityBook.shared(_balance))
+				if message:
+					player.tick = message.tick
+					for one in message.events:
+						player.last_event = maxi(player.last_event, one.number)
 
 
 func _now() -> float:
