@@ -170,11 +170,13 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
   seviye, mini haritada lonca üyeleri (B19)
 - [ ] S.2 His ve denge (K.1, K.2): Arda'nın denemesi gerekir. Hız, hasar, zorluk, gelişim hızı, sesler; Windows'ta açılış, iki
   bilgisayar ve gerçek internet, gerçek ekran kartında kare hızı
+- [ ] Arayüz ana revizyonu: bütün menülere, çantaya, haritaya ve oyun ekranına ortak görünüm ve düzen (S.1 ve test ortamı bitince)
 - [ ] S.3 Üretim derinliği (B12, B10): tarif öğrenme, atölye itibarı, avcılık ve balıkçılık, gizli kaynak, eşyaya büyü işleme
 - [ ] S.4 Dünya içeriği (B17, B18): 480×480 m'den büyük harita (öneri 6–9 km²), kırmızıda 3–4 karakol, yürüyerek girilen ev ve
   mağara, hikâye ve raid zindanı, kişisel hikâye, yaratık nüfusu ve göçü, sıcağın etkisi
 - [ ] S.5 Toplum ve ölüm (B8, B9, B13, B15): canlı yakalama, ceset taşıma ve inceleme, kiralık lonca binası, maaşlı NPC asker, genel
   profil ve kozmetik
+- [ ] Arayüz son rötuşu
 - [ ] S.6 Büyük ölçek (B1): 32 oyuncunun üstü. Kurallar tek süreçte işler, mimari değişikliği ister (TECH.md, Bilinen sınırlar)
 
 **Asset kalitesi** (dosyası eksik olan yok; üretim kuralı [ASSETS_TODO.md](ASSETS_TODO.md) içinde)

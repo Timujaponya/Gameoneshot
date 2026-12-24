@@ -256,6 +256,13 @@ func _show_mark(mark: int) -> void:
 	_sign.modulate = Color(0.9, 0.35, 0.25) if mark == FighterState.Mark.WANTED else Color(0.85, 0.8, 0.65)
 
 
+## Portrede yalnızca kişi görünür (B19).
+func hide_weapons() -> void:
+	for one: Node3D in [_sword, _bow, _crossbow, _shield]:
+		if one:
+			one.visible = false
+
+
 ## Vuruş anındaki kısa duraksama (B2 Okunabilirlik). Yalnızca görüntü durur.
 func freeze(seconds: float) -> void:
 	_freeze_left = maxf(_freeze_left, seconds)

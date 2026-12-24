@@ -1,10 +1,11 @@
 class_name MapView
 extends Control
 ## Keşif haritası (10.1, B19 Mini harita). Yalnızca karakterin gördüğü yerler açılır; kuzey yukarıdadır.
-## Büyük harita yer adlarını ve bölgeleri de yazar, küçük harita yalnızca araziyi, seni ve partiyi gösterir.
+## Büyük harita yer adlarını ve bölgeleri de yazar, küçük harita yalnızca araziyi, seni, partiyi ve loncanı gösterir.
 
 const FOG := Color(0.035, 0.04, 0.045)
 const PARTY := Color(0.45, 0.72, 0.85)
+const GUILD := Color(0.78, 0.62, 0.86)
 const ME := Color(0.95, 0.85, 0.55)
 const CAMP := Color(1.0, 0.6, 0.3)
 const INK := Color(0.9, 0.84, 0.68)
@@ -141,6 +142,13 @@ func _draw() -> void:
 	for tent: Campsites.Tent in _client.tents.values():
 		if tent.owner_id == _client.id:
 			draw_circle(to_map.call(tent.position), 4.0, CAMP)
+	for number in _client.guild_mates:
+		var near: FighterState = _client.shown.get(number)
+		var at: Vector2 = to_map.call(near.position if near else _ground(_client.guild_mates[number]))
+		# Renk dışında biçimi de ayrı: baklava lonca, daire grup.
+		draw_colored_polygon([at + Vector2(0, -4.5), at + Vector2(4.5, 0), at + Vector2(0, 4.5), at + Vector2(-4.5, 0)], GUILD)
+		if is_big:
+			_write(at, People.name_of(number), GUILD)
 	if _client.party != 0:
 		for one in _client.companions:
 			if one.number == _client.id or one.seen_tick < 0:

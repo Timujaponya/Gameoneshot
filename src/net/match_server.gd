@@ -13,6 +13,8 @@ class Session:
 	## Bu bağlantıya haritanın tamamı gitti mi.
 	var has_chart := false
 	var had_party := false
+	## Son bildirilen lonca arkadaşları.
+	var mates: Dictionary[int, Vector2] = {}
 	## Bu bağlantıya gönderilen yapılar -> sürümü; işaret, sahibinin gözünden mi gönderildiği.
 	var buildings: Dictionary[int, int] = {}
 	## Bağlı değilse 0.
@@ -529,6 +531,7 @@ func _broadcast() -> void:
 		if world.tick % Tracks.SEND_EVERY == 0:
 			_send_tracks(session)
 			_send_party(session)
+			_send_mates(session)
 
 
 ## Grup bitince bir kez boş liste gider; o paket kaybolsa da istemci grubu olmadığını durumundan bilir.
@@ -538,6 +541,14 @@ func _send_party(session: Session) -> void:
 		var members: PackedInt32Array = party.members if party else PackedInt32Array()
 		_transport.send(session.peer, NetCodec.party(members, game.players[session.fighter_id].companions, world.tick), false)
 	session.had_party = party != null
+
+
+## Yalnızca değişince gider; onun için kaybolmaz.
+func _send_mates(session: Session) -> void:
+	var near := game.society.hall.mates_near(game, session.fighter_id)
+	if near != session.mates:
+		session.mates = near
+		_transport.send(session.peer, NetCodec.mates(near), true)
 
 
 ## Sık yenilendiği için kayıp paket yinelenmez.
