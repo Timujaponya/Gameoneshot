@@ -85,6 +85,7 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
   adımı iki botla 1,9 ms.
 - Paket sürümü 39: keşif karesinin numarası 16 bite sığmıyordu.
 - Bilinen: yüksek kalitede 100 m'den uzak yamaçlarda zemin dokusu yatay çizgili görünür; sık ağ, gölge ve ortam gölgesi nedeni değil.
+- Bilinen: çayın kıyısı sert çizgilidir, geçidin sığ olduğu uzaktan anlaşılmaz; yaban yamaçları yer yer 2,7 eğime çıkar.
   Gerçek ekran kartında denenmedi.
 
 **D.2'ye kalanlar:** keşif haritası girişte tek parça 62 KB gider ve kötü hatta paket düşürür; iz paketi 1.024 m'den ötede taşar;

@@ -36,7 +36,7 @@ func _run(stream: RegionLayout.Stream) -> void:
 		tool.add_vertex(stream.points[i] - out)
 		tool.add_vertex(stream.points[i] + out)
 		if i > 0:
-			for index: int in [-2, -1, 0, -1, 1, 0]:
+			for index: int in [-2, 0, -1, -1, 0, 1]:
 				tool.add_index(i * 2 + index)
 	var view := MeshInstance3D.new()
 	view.mesh = tool.commit()
