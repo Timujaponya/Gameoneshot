@@ -1,0 +1,86 @@
+# Dünya atlası
+
+Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti, oyunda henüz yok:** oyun bugün
+`RegionLayouts.world()` içindeki 480 m'lik haritayı kullanır.
+
+![Dünya haritası](world/map.jpg)
+
+| Dosya | Ne |
+|---|---|
+| `tools/atlas/sites.py` | Yerler, dilim sınırları, biyomlar, yükseltiler, çay, yol bağlantıları. **Elle değiştirilen kaynak.** |
+| `tools/atlas/plans.py` | 25 ölçülü kat planı. **Elle değiştirilen kaynak.** |
+| `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
+| `data/world/atlas.json` | Oyunun okuyacağı sonuç: yer, yol kesiti, yapı kutuları. Elle değiştirilmez |
+
+`+X` doğu, `+Z` güney, birim metre; planlardaki `rot`, `CombatArena.Box.yaw` ile aynı yöndedir (derece).
+
+## Ana kararlar
+
+- Dünya 2,5 × 2,5 km (6,25 km²; B17 6–9 km² önerir). Dört dilim merkezden dışa uzanır: güneybatı yeşil, güneydoğu sarı, kuzeybatı
+  kırmızı, kuzeydoğu siyah. Sınırlar düz değil, uzaklığa göre açısı değişen çizgilerdir (`borders`).
+- Yerleşim: yeşilde 1 başkent, sarıda 3 kasaba, kırmızıda 4 karakol, siyahta hiç (B17). Köy ve ortak alan ek türlerdir (V-116).
+- 94 yer vardır. Rastgele bir noktadan en yakın yere ortalama 76 m, en ıssız noktadan 220 m yürünür.
+- Boss, zindan ve kamp yuvaları yerleşimden en az 60 m, taş ve toprak yoldan en az 24 m uzaktadır; patika yuvaya gider.
+- Yollar üç sınıftır: taş (eğim en çok %20), toprak (%26), patika (%45). Araba ilk ikisinde yürür.
+- `İLERİ AŞAMA` olan ikinci boyut ve geçitleri haritada yoktur.
+
+## Yer türleri
+
+| Tür | Kural |
+|---|---|
+| Şehir, kasaba | Bütün iş yerleri, terminal, muhafız, han; surlu, en az üç kapılı. Araba her kapıdan ahıra girer |
+| Köy | Ruh taşı, kuyu, bir iş yeri, 3–4 sakin. Terminal, banka, lonca kâtibi yok |
+| Ortak alan | NPC ve oyuncuların buluştuğu yer: Dörtyol Hanı, Şifa Avlusu, Avcılar Ocağı (ve Tozluhan kervansarayı). Banka yok |
+| Karakol | Onarım ve depo (B17); lonca tutabilir |
+| Yuva, düşman kampı | Yuva tek türdür. Kamp (Harami Kalesi, Kar Haramileri, Kül Ordugâhı) surlu, reisli, iki girişlidir |
+| Açık zindan | Yürüyerek girilir, herkesindir: Kör Dehliz, Batık Tapınak, Karataş. Mağara ve maden de öyledir |
+| Kapalı zindan | Özle açılan üç kapı, bugünkü gibi (V-93) |
+| Raid, hikâye | Dipsiz Kale sınırlı kapasiteli raid (B18); Kör Kuyu ve Sönük Tapınak kişisel hikâyedir |
+| Boss alanı | Her birinin okunur bir numarası ve en az bir kaçış yönü var. Güç ve ganimet kalabalıkla büyümez; ortak ölçekleme yalnızca raidde denenebilir (B18) |
+
+## Motorda ölçülen yük
+
+24 Aralık 2026, bulut makinesi, ekransız; yoğunluğu bugünkü kadar olan yapay bir harita, 8 bekleyen oyuncu.
+
+| Ne | 480 m | Büyük harita |
+|---|---|---|
+| Sunucu adımının ortancası (bütçe 16,7 ms) | 4,2 ms (15 yuva) | 39,6 ms (2,5 km, 93 yuva) |
+| `RegionView._shape_terrain` | 1,5 sn | 23 sn (1,8 km); 2,5 km ölçülmedi |
+| `Roads.path` | 0,10 sn | 2,9 sn (2,5 km) |
+| Keşif karesi (oyuncu başına) | 2.304 | 62.500 |
+| Engel kutusu | 1.067 | 26.679; kurulumu 0,36 sn, sorun değil |
+
+Ayrıca koddan: `NetCodec.tracks` konumu 1/32 m ile 16 bite yazar, 1.024 m'den ötesi taşar. `Terrain.height` dalgaları kısa aralıkla
+yinelenir, büyük haritada çizgi çizgi görünür. Kapalı odaların yeri `half_extent`'ten türer, sınır büyüyünce kayar.
+
+## Haritaya giriş planı
+
+Her satır ayrı dal ve PR'dır; sıra değişmez, çünkü her biri öncekine dayanır. Sunucu 32 oyuncu taşıdığı için dünya bir anda değil
+ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atlasın koordinatları açılışlar arasında değişmez.
+
+- [ ] **D.1 Zemin.** `build.py` 2 m ızgarada yükseklik (16 bit), biyom payı ve yol/su izini pişirir; sunucu ve istemci aynı dosyayı
+  okur, `Terrain.height` ızgaradan ara değer alır. Yol kesiti ve yerleşim düzlükleri zemine işlenir. `RiskZones.slice_at` sınır eğrisini
+  okur. `RegionView` ve `LookLand` parça parça kurulur; görüş uzaklığı her kalitede aynı kalır. Harita `Map.ATLAS` adıyla eskisinin
+  yanında durur, `--map` ile denenir. Bitti: iki taraf 10.000 noktada aynı yüksekliği bulur, 2,5 km açılışı 5 saniyeyi geçmez.
+- [ ] **D.2 Yük.** Kimsenin yakınında olmayan yuva savaşçı üretmez (`Wildlife` gibi); doğuş penceresi işlemeyi sürdürür. `Roads.path` önce
+  atlasın yol ağında, yalnızca uçlarda ızgarada arar. İz paketi konumu bakana göre yazar (`NetCodec.VERSION`). Keşif haritası değişen
+  parçalarıyla gider. Odalar sabit bir uzaklığa taşınır. Bitti: 93 yuvada 8 oyuncuyla adım ortancası 8 ms'nin altında.
+- [ ] **D.3 Girilebilen yapı.** Duvar, kapı boşluğu ve dam kutuları; istemci içeri girince damı ve kameraya bakan duvarı saydamlaştırır,
+  içi görünmeyenin içini sunucu da göndermez. Barınma ve sıcaklık içeride geçer. Mağara, kazılmış yarığın üstüne konmuş damdır: arazi tek
+  yüksekliklidir, üst üste iki zemin yalnızca kutularla olur. Ev, han ve Kaçakçı İni ile denenir.
+- [ ] **D.4 Birinci açılış, 1,2 km.** 30 yer. Atlas okuyucusu planlardan kutu, iş yeri, muhafız ve sakin yeri kurar. Bugünkü bütün adlar
+  korunur; `first_steps` yerleri (Kuru Dere, Unutulmuş Mezarlık, Söğüt Taşı) başkentin çevresindedir. `WorldStore.VERSION` artar: karakter
+  bağlı olduğu yerleşimde uyanır, yerdeki eşya ve kamp yerleşimin deposuna, lonca yapısı sahibine malzeme olarak döner; kayıt önce
+  yedeklenir. Yeni harita varsayılan olur.
+- [ ] **D.5 İkinci açılış, 1,8 km.** 29 yer: üç yeşil/sarı köy ve oba, Şifa Avlusu, Avcılar Ocağı, iki karakol, iki düşman kampı daha, mağaralar,
+  Buz Tahtı, Karataş.
+- [ ] **D.6 Üçüncü açılış, 2,5 km.** 35 yer: Kızılkum, uzak köyler, Son Ateş, Batık Tapınak, Kök Ana, Taş Boğa, Ejder Yuvası, Uyuyan Ocak,
+  Dipsiz Kale.
+- [ ] **D.7 Yaşayan dünya.** Yaratık nüfusu ve göçü, Obalı Yurdu'nun mevsimlik göçü, sıcağın etkisi (B17, B18).
+- [ ] **D.8 Kişisel hikâye ve Inner Domain'in büyümesi** (B7, B18; V-117).
+
+Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra geçilir; D.1–D.4 bunu beklemez.
+
+**Yeni model gerekenler** (D.3 başlayınca `ASSETS_TODO.md`'ye yazılır; kod geçici kutuyla sürer): sur parçası, kapı kulesi, üç yapı damı, tezgâh
+örtüsü, değirmen, kazıklı ev, keçe çadır, köprü, iskele, maden rayı, buz sütunu, lav kabuğu; yaratık: Kök Ana, Taş Boğa, Kırağı Anası,
+Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak.

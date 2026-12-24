@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Yaban atlası</title>
+<meta name="claude:search" content="Karanlık fantezi açık dünya oyununun harita atlası. Kabartma dünya haritasında şehir, köy, zindan, kamp ve boss yerlerine dokunulur, altında ölçülü kat planları ve haritayı oyuna alma sırası vardır. Koyu yosun zeminli, resimli bir oyun haritası ve bölüm tasarımı sayfası.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b231d;--deep:#141a16;--lift:#28332a;--line:#435043;--ink:#ece8da;--dim:#b4b9a8;--red:#e5584a;--green:#9dbb6a;--yellow:#e0c068;--mount:#a9c3d2;--black:#cf7a58}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:22px}
+p{margin:0;max-width:66ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding:clamp(28px,4vw,60px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+header{padding:22px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:8px 36px;align-items:end;max-width:1340px;margin:auto}
+header p{flex:1 1 380px;color:var(--dim)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--deep)}
+#mapbox{position:relative;height:min(82vh,860px);overflow:hidden;touch-action:none;cursor:grab}
+#map{width:100%;height:100%;display:block}
+#side{padding:22px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:min(82vh,860px)}
+#side .kind{color:var(--dim)}#side dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}#side dt{color:var(--dim)}#side dd{margin:0}
+#side a,.go{color:var(--ink);text-underline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(4vw,16px);background:var(--deep);border-top:1px solid var(--line)}
+.bar button{min-height:44px;padding:0 14px;border-radius:4px;border:1px solid var(--line)}.bar button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink);font-weight:700}
+.bar i{flex:0 0 14px}
+#zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}#zoom button{width:44px;height:44px;background:var(--bg);border:1px solid var(--line);border-radius:4px;font-size:22px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px;margin-top:26px}.nums b{display:block;font:700 clamp(30px,4vw,46px)/1 Alegreya,serif}.nums span{color:var(--dim)}
+.trip{display:grid;grid-template-columns:minmax(0,250px) 1fr;gap:6px 18px;margin-top:26px;align-items:center}.trip div{display:flex;align-items:center;gap:10px}.trip u{display:block;height:16px;background:var(--green);text-decoration:none}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 40px;margin-top:28px}
+.plan svg{display:block;width:100%;background:#151b17}.plan h3{margin:12px 0 6px}.plan p{color:var(--dim)}
+.plan ol{margin:10px 0 0;padding:0;list-style:none;columns:2;column-gap:24px;font-size:15px}.plan li{break-inside:avoid;padding-left:26px;position:relative}.plan li b{position:absolute;left:0;color:var(--red)}
+.plan.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 36px;align-content:start}.plan.wide svg{grid-row:1/4}.plan.wide{grid-template-rows:auto auto 1fr}.plan.wide h3{margin-top:0;font-size:30px}.plan.wide ol{columns:1;font-size:17px;line-height:1.75;margin-top:18px}
+.group{margin-top:clamp(40px,5vw,72px)}.group>p{color:var(--dim);margin-top:8px}
+.steps{display:grid;gap:0;margin-top:22px}.steps>div{display:grid;grid-template-columns:44px minmax(0,300px) minmax(0,1fr);gap:4px 20px;padding:16px 0;border-top:1px solid var(--line)}.steps b.n{font:700 30px/1 Alegreya,serif;color:var(--red)}.steps p{color:var(--dim)}
+table{border-collapse:collapse;width:100%;margin-top:22px}td,th{text-align:left;padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500}
+.dark{background:var(--deep)}
+nav{display:flex;gap:22px;overflow-x:auto;padding:12px max(4vw,16px);background:var(--bg)}nav a{flex:none;color:var(--dim);min-height:32px;display:flex;align-items:center}
+@media(max-width:900px){#stage{grid-template-columns:minmax(0,1fr)}#mapbox{height:min(100vw,70vh)}#side{max-height:none}.plan.wide{display:block}.plan.wide h3{margin-top:12px}}
+@media(max-width:640px){#mapbox{height:126vw}#zoom{grid-auto-flow:column;right:8px;bottom:4px}.plans{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.trip{grid-template-columns:minmax(0,1fr)}.steps>div{grid-template-columns:34px minmax(0,1fr)}.steps p{grid-column:2}td,th{font-size:15px;padding-right:8px}}
+</style></head><body>
+<header><h1>Yaban atlası</h1><p id="lead"></p></header>
+<div id="stage"><div id="mapbox"><svg id="map" role="img" aria-label="Dünya haritası"></svg><div id="zoom"><button id="zin" aria-label="Yakınlaş">+</button><button id="zout" aria-label="Uzaklaş">−</button></div></div><aside id="side" aria-live="polite"></aside></div>
+<div class="bar" id="bar"></div>
+<nav aria-label="Bölümler"><a href="#olcu">Ölçüler</a><a href="#sehir">Şehir ve kasaba</a><a href="#koy">Köy ve ortak alan</a><a href="#zindan">Zindan ve kale</a><a href="#boss">Boss alanları</a><a href="#ic">İç mekân</a><a href="#oyuna">Oyuna alma sırası</a></nav>
+<section class="band" id="olcu"><div class="in"><h2>Yürüyen, bir dakikadan biraz uzun sürede yeni bir yer bulur</h2><div class="nums" id="nums"></div><div class="trip" id="trip"></div><p style="color:var(--dim);margin-top:14px">Çubuklar yol üstünden yürüme süresidir. At yaklaşık üçte iki süre alır, yüklü araba biraz daha uzun.</p></div></section>
+<section class="band dark"><div class="in" id="plans"></div></section>
+<section class="band" id="oyuna"><div class="in"><h2>Haritayı üç açılışta oyuna alıyoruz</h2><p style="margin-top:10px;color:var(--dim)">Sunucu bugün en çok 32 oyuncu taşıyor. Bütün harita bir anda açılırsa kimse kimseyle karşılaşmaz; bu yüzden dünya ortadan dışa doğru büyür. Her adım ayrı bir iştir ve oyun arada hep oynanır kalır.</p><div class="steps" id="steps"></div>
+<h2 style="margin-top:56px">Büyük harita bugünkü kodla açılmaz</h2><p style="margin-top:10px;color:var(--dim)">Aynı yoğunlukta büyük bir harita kurup motorda ölçtüm. İlk iki adım bu yüzden içerikten önce gelir.</p><table><thead><tr><th>Ne</th><th>Bugün, 480 m</th><th>Büyük harita</th><th>Çözüm</th></tr></thead><tbody id="cost"></tbody></table></div></section>
+<script>{
+const A=/*ATLAS*/null,$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const by=Object.fromEntries(A.sites.map(s=>[s.id,s])),ZN={green:'Yeşil dilim',yellow:'Sarı dilim',red:'Kırmızı dilim',black:'Siyah dilim'},ZC={green:'var(--green)',yellow:'var(--yellow)',red:'var(--mount)',black:'var(--black)'};
+const G={yer:['Yerleşim',['city','town','village','outpost']],ortak:['Ortak alan',['hub','stone','lookout']],dusman:['Düşman kampı',['camp','fort']],boss:['Boss ve raid',['boss','raid']],zindan:['Zindan ve kapalı mekân',['dungeon','vault','cave','mine','story']],doga:['Doğal yer',['nature','lake']]};
+const groupOf=k=>Object.keys(G).find(g=>G[g][1].includes(k));
+$('lead').textContent=`${A.sites.length} yer, dört risk dilimi, 2,5 × 2,5 km. Bir yere dokununca ne olduğu ve oraya nasıl varıldığı kartında yazar.`;
+/* ---- harita */
+let on=new Set(Object.keys(G)),stage=3,pick='akcapinar',view=null;
+const S=A.span,map=$('map'),box=$('mapbox');
+const size=s=>({city:3,town:2.4,outpost:1.7,village:1.6,hub:1.8,fort:1.7,raid:2.2,boss:1.8,dungeon:1.9}[s.kind]||1.2);
+const glyph={yer:'M-5 5V-1L0-6 5-1V5Z',ortak:'M0-6 6 0 0 6-6 0Z',dusman:'M-5-5 0-1 5-5 1 0 5 5 0 1-5 5-1 0Z',boss:'M0-7 2-2 7-2 3 1 5 6 0 3-5 6-3 1-7-2-2-2Z',zindan:'M-5 6V-1A5 5 0 0 1 5-1V6H2V0A2 2 0 0 0-2 0V6Z',doga:'M0-3A3 3 0 1 0 .01-3Z'};
+function border(n){return A.borders[n].filter(p=>p[0]>0).map(([r,a])=>{a*=Math.PI/180;return[Math.cos(a)*r,Math.sin(a)*r]})}
+const smooth=(p)=>{let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length-1;i++)d+=`Q${p[i][0]} ${p[i][1]} ${(p[i][0]+p[i+1][0])/2} ${(p[i][1]+p[i+1][1])/2}`;const l=p[p.length-1];return d+`L${l[0]} ${l[1]}`};
+function drawMap(){
+ const k=view.w/box.clientWidth*(box.clientWidth<600?1.15:1),h=A.half[stage];
+ let o=`<image href="RELIEF" x="${-S}" y="${-S}" width="${2*S}" height="${2*S}"/>`;
+ o+=Object.entries(A.borders).map(([n])=>`<path d="${smooth([[0,0],...border(n)])}" fill="none" stroke="#ece8da" stroke-opacity=".5" stroke-width="${1.6*k}" stroke-dasharray="${9*k} ${7*k}"/>`).join('');
+ o+=A.roads.filter(r=>r.stage<=stage).sort((a,b)=>b.class-a.class).map(r=>{const d='M'+r.points.map(p=>p[0]+' '+p[1]).join('L'),w=[0,3.2,2.2,1.3][r.class]*Math.max(k,.55);return`<path d="${d}" fill="none" stroke="#17130e" stroke-opacity=".55" stroke-width="${w+1.6*k}"/><path d="${d}" fill="none" stroke="${['','#e9d9b0','#cdb88a','#c3b48f'][r.class]}" stroke-width="${w}" ${r.class==3?`stroke-dasharray="${5*k} ${3*k}"`:''}/>`}).join('');
+ o+=`<path d="M${-S} ${-S}H${S}V${S}H${-S}ZM${-h} ${-h}V${h}H${h}V${-h}Z" fill="#141a16" fill-opacity="${stage<3?.72:0}" fill-rule="evenodd"/>`;
+ for(const n of[1,2,3])o+=`<rect x="${-A.half[n]}" y="${-A.half[n]}" width="${2*A.half[n]}" height="${2*A.half[n]}" fill="none" stroke="#ece8da" stroke-opacity="${n==stage?.9:.28}" stroke-width="${1.4*k}"/>`;
+ const seen=A.sites.filter(s=>s.stage<=stage&&on.has(groupOf(s.kind))),taken=[[view.x+view.w-64*k,view.y+view.h-112*k,view.x+view.w,view.y+view.h]];
+ for(const s of seen)if(s.r*2/k>26)o+=`<circle cx="${s.x}" cy="${s.z}" r="${s.r}" fill="#141a16" fill-opacity=".25" stroke="#ece8da" stroke-opacity=".6" stroke-width="${k}"/>`;
+ let words='';
+ for(const s of[...seen].sort((a,b)=>(b.id==pick)-(a.id==pick)||size(b)-size(a))){
+  const g=groupOf(s.kind),z=(.95+.28*size(s))*k,hot=g=='dusman'||g=='boss';
+  o+=`<g data-id="${s.id}" transform="translate(${s.x} ${s.z})" style="cursor:pointer"><circle r="${15*k}" fill="transparent"/>${s.id==pick?`<circle r="${15*k}" fill="none" stroke="#fff" stroke-width="${2.4*k}"/>`:''}<path d="${glyph[g]}" transform="scale(${z})" fill="${hot?'#e5584a':g=='doga'?'#cfe0c0':'#f6f1e1'}" stroke="#12100c" stroke-width="1.6" paint-order="stroke"/></g>`;
+  const f=(s.kind=='city'?21:s.kind=='town'?17:14)*k,w=s.name.length*f*.5,y=s.z+(8*z/k+10)*k*.72+f*.6;
+  if(s.id!=pick&&box.clientWidth<600&&k>4&&size(s)<2)continue;
+  const x1=view.x+6*k,x2=view.x+view.w-6*k,y2=view.y+view.h-6*k;if(s.x<x1||s.x>x2||s.z<view.y||s.z>y2)continue;
+  const cx=Math.max(x1+w/2,Math.min(x2-w/2,s.x)),up=s.z-(9*z/k)*k*.8-3*k,spot=[y,up].find(v=>v<y2&&!taken.some(t=>cx-w/2<t[2]&&cx+w/2>t[0]&&v-f<t[3]&&v+f*.25>t[1]));
+  if(spot===undefined)continue;taken.push([cx-w/2,spot-f,cx+w/2,spot+f*.25]);
+  words+=`<text x="${cx}" y="${spot}" font-size="${f}" font-weight="${size(s)>2?700:500}">${E(s.name)}</text>`}
+ map.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
+ map.innerHTML=o+`<g text-anchor="middle" font-family="Alegreya,Georgia,serif" fill="#fff" stroke="#12100c" stroke-width="${3.4*k}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${words}</g>`}
+function fit(){const q=box.clientWidth/box.clientHeight,w=q>1?2*S*Math.min(q,1.02):2*S;view={w,h:w/q};view.x=-view.w/2;view.y=-view.h/2;if(q>1.02){view.w=2*S*.98;view.h=view.w/q;view.x=-view.w/2;view.y=-view.h/2+90}drawMap()}
+function clampView(){const m=S*1.05;view.x=Math.max(-m,Math.min(m-view.w,view.x));view.y=Math.max(-m,Math.min(m-view.h,view.y));if(view.w>2*m)view.x=-view.w/2;if(view.h>2*m)view.y=-view.h/2}
+function zoom(f,cx=.5,cy=.5){const w=Math.max(260,Math.min(2*S*1.6,view.w*f)),r=w/view.w;view.x+=view.w*(1-r)*cx;view.y+=view.h*(1-r)*cy;view.w=w;view.h*=r;clampView();drawMap()}
+const touch=new Map();let moved=0,gap=0;
+box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;touch.set(e.pointerId,e);moved=0;gap=0});
+box.addEventListener('pointermove',e=>{const was=touch.get(e.pointerId);if(!was)return;touch.set(e.pointerId,e);
+ if(touch.size==2){const[a,b]=[...touch.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),r=box.getBoundingClientRect();if(gap)zoom(gap/d,((a.clientX+b.clientX)/2-r.left)/r.width,((a.clientY+b.clientY)/2-r.top)/r.height);gap=d;moved=99;return}
+ const k=view.w/box.clientWidth,dx=e.clientX-was.clientX,dy=e.clientY-was.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>5){view.x-=dx*k;view.y-=dy*k;clampView();drawMap()}});
+addEventListener('pointerup',e=>{if(!touch.delete(e.pointerId))return;if(moved<6&&box.contains(e.target)){const r=box.getBoundingClientRect(),k=view.w/r.width,x=view.x+(e.clientX-r.left)*k,y=view.y+(e.clientY-r.top)*k;let best=null,d=26*k;for(const s of A.sites)if(s.stage<=stage&&on.has(groupOf(s.kind))){const q=Math.hypot(s.x-x,s.z-y);if(q<d){d=q;best=s}}if(best)show(best.id)}});
+addEventListener('pointercancel',e=>touch.delete(e.pointerId));
+box.addEventListener('wheel',e=>{e.preventDefault();const r=box.getBoundingClientRect();zoom(e.deltaY>0?1.18:.85,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+$('zin').onclick=()=>zoom(.7);$('zout').onclick=()=>zoom(1.4);
+const mins=m=>(m/3.4/60).toFixed(1).replace('.',',')+' dk';
+function show(id){pick=id;const s=by[id],links=A.roads.filter(r=>r.from==id||r.to==id).map(r=>[by[r.from==id?r.to:r.from],r.length]).sort((a,b)=>a[1]-b[1]);
+ const plan=A.plans.find(p=>p.id==id);
+ $('side').innerHTML=`<h2>${E(s.name)}</h2><p class="kind"><span style="color:${ZC[s.zone]}">●</span> ${E(A.kinds[s.kind])}, ${ZN[s.zone].toLowerCase()}</p><p>${E(s.note)}</p><dl>${s.foes?`<dt>Yaratık</dt><dd>${E(foes(s.foes))}</dd>`:''}<dt>Çap</dt><dd>${s.r*2} m</dd><dt>Açılış</dt><dd>${s.stage}.</dd></dl>${links.length?`<div><p class="kind">Yolla bağlı yerler, yürüyerek</p>${links.map(([o,m])=>`<button class="go" data-go="${o.id}" style="display:flex;justify-content:space-between;width:100%;min-height:36px;padding:0;text-align:left"><span style="text-decoration:underline">${E(o.name)}</span><span>${mins(m)}</span></button>`).join('')}</div>`:''}${plan?`<a href="#p-${s.id.replace(/_/g,'-')}">Kat planına git</a>`:''}`;
+ if(view)drawMap()}
+const FN={starved_ghoul:'aç gulyabani',ghoul:'gulyabani',frost_ghoul:'ayaz gulyabanisi',ash_ghoul:'kül gulyabanisi',raider:'harami',raid_chief:'harami reisi',boar:'yaban domuzu',wolf:'kurt',deer:'geyik',hare:'tavşan',warden:'Bekçi',ember_warden:'Kor Bekçisi',crypt_keeper:'mahzen bekçisi',drake:'ejder'};
+const foes=f=>f.split(', ').map(x=>{const[,n,c]=x.match(/^(.*?)(?: x(\d+))?( \(yeni\))?$/);return(c?c+' ':'')+(FN[n]||n)+(x.includes('(yeni)')?' (yeni)':'')}).join(', ');
+$('side').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const s=by[b.dataset.go];if(s.stage>stage)setStage(3);on.add(groupOf(s.kind));bar();show(s.id)}});
+function setStage(n){stage=n;bar();drawMap()}
+function bar(){$('bar').innerHTML=Object.entries(G).map(([g,[n]])=>`<button data-g="${g}" aria-pressed="${on.has(g)}">${n}</button>`).join('')+'<i></i>'+[1,2,3].map(n=>`<button data-s="${n}" aria-pressed="${n==stage}">${n}. açılış</button>`).join('')}
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return setStage(+b.dataset.s);const g=b.dataset.g;on.has(g)?on.delete(g):on.add(g);bar();drawMap()});
+/* ---- ölçüler */
+const D=A.density;$('nums').innerHTML=[['6,25 km²','dünya, bugünkünün 27 katı'],[A.sites.length,'adlı yer; bugün 27'],[D[3].mean+' m','rastgele bir noktadan en yakın yere ortalama uzaklık'],[D[3].worst+' m','en ıssız noktanın en yakın yere uzaklığı']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+const long=Math.max(...A.trips.map(t=>t.walk_min));$('trip').innerHTML=[...A.trips].sort((a,b)=>a.m-b.m).map(t=>`<span>${E(by[t.from].name)} – ${E(by[t.to].name)}</span><div><u style="width:${t.walk_min/long*78}%"></u>${String(t.walk_min).replace('.',',')} dk</div>`).join('');
+/* ---- kat planları */
+const FILL={ground:'#39402f',plaza:'#6d6654',court:'#5b5647',floor:'#6b5d49',water:'#355460',ice:'#8fa9b4',field:'#8a7a3e',deck:'#7a6040',lava:'#a8431f',arena:'#4a4a3c',sand:'#8d774c',domain:'none',void:'#0b0e14',domain_floor:'#4c5266'};
+const LAND={swamp:'#37443c',steppe:'#6a5b3f',mountain:'#59646a',volcanic:'#3d3331'};
+const ROOF={house:['#7b4a35','#5c3526'],hut:['#8a7242','#695530'],shed:['#6a5a3e','#4f422c'],tent:['#c9bda0','#978b70']},WALL={wall:'#c9c5b6',palisade:'#a07c4e',rock:'#4d5450',tower:'#dedacb',pillar:'#d8d3c1',station:'#e0a94f',stall:'#b86a45',counter:'#b98d58',bed:'#d9d2bd',altar:'#a9b6c9',tree:'#3f5a34'};
+function planSvg(p,wide){const h=p.half,u=h/ (wide?330:260),grid=['batik_tapinak','karatas','eski_maden','kacakci','harami_kalesi','dipsiz_kale'].includes(p.id);
+ const shape=(b,f,x='')=>`<rect x="${-b.w/2}" y="${-b.d/2}" width="${b.w}" height="${b.d}" fill="${f}" transform="translate(${b.x} ${b.z}) rotate(${-b.rot})" ${x}/>`;
+ let o='',names='';const tags=[],used=p.marks.map(m=>[m.x-10*u,m.z-10*u,m.x+10*u,m.z+10*u]);
+ for(const a of p.areas){const f=a.kind=='ground'&&LAND[p.biome]||FILL[a.kind]||'#444';if(a.d)o+=`<rect x="${a.x-a.w/2-(grid?.05:0)}" y="${a.z-a.d/2-(grid?.05:0)}" width="${a.w+(grid?.1:0)}" height="${a.d+(grid?.1:0)}" fill="${f}"/>`;else o+=`<circle cx="${a.x}" cy="${a.z}" r="${a.w}" fill="${f}" ${a.kind=='domain'?`stroke="#e5584a" stroke-width="${3*u}" stroke-dasharray="${8*u} ${6*u}"`:''}/>`;
+  if(a.label&&(a.d?Math.max(a.w,a.d):a.w*2)>a.label.length*5*u)tags.push(a)}
+ for(const s of p.streets)o+=`<path d="M${s.points.map(q=>q.join(' ')).join('L')}" fill="none" stroke="${p.id=='kamisli'?'#7a6040':'#6d6654'}" stroke-width="${s.w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ for(const b of p.boxes){const q=Math.min(b.h,6)*(Math.min(b.w,b.d)<1?.08:.2),x=b.x+q,z=b.z+q;o+=b.kind=='pillar'||b.kind=='tree'||b.kind=='tent'&&b.w==b.d?`<circle cx="${x}" cy="${z}" r="${b.w/2}" fill="#0a0d0b" fill-opacity=".45"/>`:`<rect x="${-b.w/2}" y="${-b.d/2}" width="${b.w}" height="${b.d}" fill="#0a0d0b" fill-opacity=".45" transform="translate(${x} ${z}) rotate(${-b.rot})"/>`}
+ for(const b of p.boxes){const t=`translate(${b.x} ${b.z}) rotate(${-b.rot})`;
+  if(ROOF[b.kind]&&b.kind!='tent'){const[l,d]=ROOF[b.kind],lie=b.w>=b.d;o+=`<g transform="${t}"><rect x="${-b.w/2}" y="${-b.d/2}" width="${b.w}" height="${b.d}" fill="${d}"/><rect x="${-b.w/2}" y="${-b.d/2}" width="${lie?b.w:b.w/2}" height="${lie?b.d/2:b.d}" fill="${l}"/></g>`}
+  else if(b.kind=='tent'){const r=Math.min(b.w,b.d)/2;o+=b.w==b.d?`<circle cx="${b.x}" cy="${b.z}" r="${r}" fill="#978b70"/><circle cx="${b.x-r*.12}" cy="${b.z-r*.12}" r="${r*.72}" fill="#c9bda0"/><circle cx="${b.x-r*.12}" cy="${b.z-r*.12}" r="${r*.16}" fill="#5a4f3c"/>`:shape(b,'#c9bda0')}
+  else if(b.kind=='pillar'||b.kind=='tree')o+=`<circle cx="${b.x}" cy="${b.z}" r="${b.w/2}" fill="${WALL[b.kind]}"/>`;
+  else o+=shape(b,WALL[b.kind]||'#999',b.kind=='rock'?`rx="${Math.min(1,b.w/4,b.d/4)}" stroke="#4d5450" stroke-width=".3"`:grid?`stroke="${WALL[b.kind]}" stroke-width=".12"`:'')}
+ const list=[];
+ for(const m of p.marks){const c={foe:'#e5584a',boss:'#e5584a',entry:'#9dbb6a',exit:'#9dbb6a',secret:'#e0c068',ore:'#a9c3d2',cache:'#e0c068'}[m.kind]||'#f6f1e1';
+  if(m.kind=='foe'||m.kind=='ore'){o+=m.kind=='foe'?`<circle cx="${m.x}" cy="${m.z}" r="${4.5*u}" fill="${c}"/>`:`<rect x="${m.x-3*u}" y="${m.z-3*u}" width="${6*u}" height="${6*u}" fill="${c}" transform="rotate(45 ${m.x} ${m.z})"/>`;continue}
+  let i=list.findIndex(l=>l==m.label);if(i<0)i=list.push(m.label)-1;
+  o+=`<g><circle cx="${m.x}" cy="${m.z}" r="${9*u}" fill="${c}" stroke="#12100c" stroke-width="${1.5*u}"/><text x="${m.x}" y="${m.z+4.4*u}" font-size="${12.5*u}" font-weight="700" text-anchor="middle" fill="#12100c">${i+1}</text></g>`}
+ for(const a of tags){const w=a.label.length*6.6*u,hh=a.d?a.d/2:a.w,y=[-hh+15*u,hh-5*u,5*u,hh+15*u,-hh-5*u,hh*.5,-hh*.5].map(v=>a.z+v).find(v=>!used.some(t=>a.x-w/2<t[2]&&a.x+w/2>t[0]&&v-12*u<t[3]&&v+3*u>t[1]));if(y!==undefined){used.push([a.x-w/2,y-12*u,a.x+w/2,y+3*u]);names+=`<text x="${a.x}" y="${y}">${E(a.label)}</text>`}}
+ const bar=h>60?20:h>24?10:5;
+ o+=`<g stroke="#ece8da" stroke-width="${2*u}"><path d="M${-h+10*u} ${h-12*u}h${bar}"/></g><text x="${-h+10*u}" y="${h-18*u}" font-size="${13*u}" fill="#fff" stroke="#12100c" stroke-width="${3*u}" paint-order="stroke">${bar} m</text>`;
+ const notes=[];if(p.marks.some(m=>m.kind=='foe'))notes.push('<li><b>●</b>Yaratık yuvası</li>');if(p.marks.some(m=>m.kind=='ore'))notes.push('<li><b style="color:var(--mount)">◆</b>Damar</li>');
+ if(p.areas.some(a=>a.kind=='domain'))notes.push('<li><b>╌</b>Outer Domain sınırı</li>');
+ return`<svg viewBox="${-h} ${-h} ${2*h} ${2*h}" role="img" aria-label="${E(p.title)} planı" font-family="Alegreya Sans,sans-serif">${o}<g fill="#fff" stroke="#12100c" stroke-width="${3*u}" paint-order="stroke" stroke-linejoin="round" font-size="${13.5*u}" text-anchor="middle">${names}</g></svg><h3>${E(p.title)}</h3><p>${E(p.text)}</p><ol>${list.map((l,i)=>`<li><b>${i+1}</b>${E(l)}</li>`).join('')}${notes.join('')}</ol>`}
+const SETS=[['sehir','Dört şehir ve kasaba, her birinin kendi düzeni var','Başkent halka halka, Külkapı meydandan çarşıya açılır, Tozluhan avlunun çevresinde, Kızılkum yarı gömülü. Açık damlı görünen yapılara yürüyerek girilir.',['akcapinar','tozluhan','kulkapi','kizilkum'],1],['koy','Köyler ve büyük ortak alanlar','Köyde pazar terminali ve banka yoktur. Oyuncuların buluştuğu yerler Dörtyol Hanı, Şifa Avlusu, Avcılar Ocağı ve Tozluhan kervansarayıdır.',['dortyol','degirmenli','kamisli','obali','sifa','avcilar','demirkapi'],1],['zindan','Zindan, mağara, maden ve düşman kaleleri','Çoğunun ikinci bir çıkışı vardır, köşeye sıkışmazsın. Yalnızca Batık Tapınak ile Dipsiz Kale tek kapılıdır.',['karatas','dipsiz_kale','batik_tapinak','eski_maden','harami_kalesi','kacakci'],1],['boss','Boss alanları','Her alanın bir numarası var: sütuna çarptırmak, ateş yakmak, kökten kaçmak. Boss kalabalıkla güçlenmez, ganimeti de büyümez.',['uyuyan_ocak','tas_boga','buz_tahti','kok_ana'],1],['ic','Inner Domain ve girilebilen yapılar','Inner Domain oyuncu geliştikçe genişler. Büyüyen yalnızca yer ve görünüştür, güç vermez.',['ev_icleri','domain_1','domain_2','domain_3'],0]];
+$('plans').innerHTML=SETS.map(([id,t,x,ids,w])=>`<div class="group" id="${id}" ${id=='sehir'?'style="margin-top:0"':''}><h2>${t}</h2><p>${x}</p><div class="plans">${ids.map((q,i)=>`<article class="plan ${w&&(!i||ids.length%2==0&&i==ids.length-1)?'wide':''}" id="p-${q.replace(/_/g,'-')}">${planSvg(A.plans.find(p=>p.id==q),w&&(!i||ids.length%2==0&&i==ids.length-1))}</article>`).join('')}</div></div>`).join('');
+/* ---- oyuna alma */
+$('steps').innerHTML=[['Zemin ve sınırlar','Yükseklik, biyom ve yol izi tek dosyaya pişirilir; sunucu ve istemci aynı dosyayı okur. Zemin parça parça çizilir. Dilim sınırları düz çizgi olmaktan çıkar.'],['Yük','Uyuyan yaratık savaşçı olmaktan çıkar, yol araması yol ağı üstünden yapılır, iz paketinin konum sınırı kalkar, kişisel harita parça parça gider.'],['Girilebilen yapılar','Duvar, kapı ve dam parçaları; içeri girince damın gizlenmesi, iç ışık, barınma. Önce bir ev, bir han ve bir mağarayla denenir.'],['1. açılış: 1,2 × 1,2 km','Akçapınar, Külkapı, Tozluhan, Dörtyol, Değirmenli, Donuk Karakol, Eski Maden ve bugünkü bütün yuvalar yeni yerlerine taşınır. Eski kayıttaki karakterler bağlı oldukları yerleşimde uyanır.'],['2. açılış: 1,8 × 1,8 km','Köyler, Şifa Avlusu, Avcılar Ocağı, iki karakol, Harami Kalesi, mağaralar, Buz Tahtı ve Karataş.'],['3. açılış: 2,5 × 2,5 km','Kızılkum, uzak köyler, Batık Tapınak, Dipsiz Kale, Uyuyan Ocak ve öteki yeni bosslar.'],['Yaşayan dünya','Yaratık nüfusu ve göçü, oba göçü, sıcağın etkisi, Kör Kuyu ile Sönük Tapınak arasındaki kişisel hikâye, Inner Domain’in büyümesi.']].map(([a,b],i)=>`<div><b class="n">${i+1}</b><h3>${a}</h3><p>${b}</p></div>`).join('');
+$('cost').innerHTML=[['Sunucu adımı, 8 oyuncu beklerken','4,2 ms','39,6 ms; sınır 16,7 ms','Uyuyan yaratık hesaba girmez'],['Zeminin kurulması','1,5 sn','1,8 km’de 23 sn','Pişirilmiş ızgara, parça parça çizim'],['Bir rehber yolu araması','0,1 sn','2,9 sn','Yol ağı üstünden arama'],['İz paketi','sorunsuz','1.024 m’den ötesi yanlış yere düşer','Konum bakana göre yazılır'],['Arazi biçimi','115 m’de bir yinelenir','çizgi çizgi görünür','Yinelenmeyen gürültü ve elle konmuş dağlar']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+bar();show(pick);fit();const mo=new ResizeObserver(()=>fit());mo.observe(box);
+}</script></body></html>

@@ -24,3 +24,6 @@ export_credentials.cfg
 build/
 out/
 __pycache__/
+
+# Python
+__pycache__/
