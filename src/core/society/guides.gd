@@ -315,7 +315,7 @@ func _follow_path(world: GameWorld, guide: Guide, me: FighterState, input: Comba
 
 func _threat(world: GameWorld, me: FighterState) -> FighterState:
 	for spot in world.creatures.spots:
-		if spot.is_alive and spot.brain.target_id >= 0 and world.combat.fighters[spot.id].position.distance_to(me.position) < _fear:
+		if spot.is_awake and spot.brain.target_id >= 0 and world.combat.fighters[spot.id].position.distance_to(me.position) < _fear:
 			return world.combat.fighters[spot.id]
 	return null
 

@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 39
+const VERSION := 40
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -14,6 +14,9 @@ const MAX_LISTINGS := 200
 const COMMAND_SIZE := 14
 const MAX_SHOTS := 60
 const MAX_FIELDS := 40
+## Bir haber paketinde en çok bu kadar harita karesi; girişte giden parçanın kare sayısı.
+const MAX_CELLS := 200
+const CHART_PART := 4096
 const MAX_TEXT_BYTES := 512
 ## Bir ad en çok bu kadar bayt; harf sayısını CharacterSheet sınırlar.
 const MAX_NAME_BYTES := 64
@@ -853,16 +856,14 @@ static func read_notes(data: PackedByteArray) -> Array[WorldPlayer.Message]:
 	return messages if reader.is_done() else []
 
 
-## Kişisel harita. is_whole değilse yalnızca chart.news kareleri gider.
-static func chart(player: WorldPlayer, maps: Cartography, is_whole: bool) -> PackedByteArray:
+## Kişisel haritada son gönderimden beri değişenler: en çok MAX_CELLS kare, XP ve yerler. Gönderilen kareler news'tan düşer.
+static func chart(player: WorldPlayer, maps: Cartography) -> PackedByteArray:
 	var out := _start(Kind.CHART)
-	out.put_u8(int(is_whole))
-	if is_whole:
-		out.put_data(player.chart.cells)
-	else:
-		out.put_u16(player.chart.news.size())
-		for cell in player.chart.news:
-			out.put_u32(cell << 2 | player.chart.cells[cell])
+	var sent := player.chart.news.slice(0, MAX_CELLS)
+	player.chart.news = player.chart.news.slice(sent.size())
+	out.put_u16(sent.size())
+	for cell in sent:
+		out.put_u32(cell << 2 | player.chart.cells[cell])
 	out.put_u32(player.chart.xp)
 	for place in player.chart.stages.size():
 		var first: Cartography.First = maps.firsts.get(place)
@@ -876,17 +877,11 @@ static func chart(player: WorldPlayer, maps: Cartography, is_whole: bool) -> Pac
 static func read_chart(data: PackedByteArray, cell_count: int, place_count: int) -> NetMessages.ChartView:
 	var reader := _reader(data)
 	var message := NetMessages.ChartView.new()
-	message.is_whole = reader.u8() != 0
-	if message.is_whole:
-		if not reader.has(cell_count):
+	for i in reader.u16():
+		var code := reader.u32()
+		if reader.broken or code >> 2 >= cell_count:
 			return null
-		message.cells = reader.buffer.get_data(cell_count)[1]
-	else:
-		for i in reader.u16():
-			var code := reader.u32()
-			if reader.broken or code >> 2 >= cell_count:
-				return null
-			message.changes.append_array([code >> 2, code & 3])
+		message.changes.append_array([code >> 2, code & 3])
 	message.xp = reader.u32()
 	for i in place_count:
 		var code := reader.u8()
@@ -894,6 +889,62 @@ static func read_chart(data: PackedByteArray, cell_count: int, place_count: int)
 		message.firsts.append(code >> 4)
 		message.first_days.append(reader.u16() if code >> 4 else 0)
 	return message if reader.is_done() else null
+
+
+## Girişte harita parça parça gider: tek büyük paket kötü hatta bölünüp ötekileri de geciktirir. İçinde bilinen kare olmayan
+## parça gönderilmez.
+static func chart_parts(cells: PackedByteArray) -> PackedInt32Array:
+	var parts: PackedInt32Array = []
+	for part in ceili(float(cells.size()) / CHART_PART):
+		var here := cells.slice(part * CHART_PART, (part + 1) * CHART_PART)
+		if here.count(Chart.Cell.UNKNOWN) < here.size():
+			parts.append(part)
+	return parts
+
+
+static func chart_part(cells: PackedByteArray, part: int) -> PackedByteArray:
+	var out := _start(Kind.CHART_PART)
+	out.put_u16(part)
+	_put_cells(out, cells.slice(part * CHART_PART, (part + 1) * CHART_PART))
+	return out.data_array
+
+
+## [ilk karenin sırası, kareler]; bozuksa boş.
+static func read_chart_part(data: PackedByteArray, cell_count: int) -> Array:
+	var reader := _reader(data)
+	var from := reader.u16() * CHART_PART
+	if reader.broken or from >= cell_count:
+		return []
+	var cells := _read_cells(reader, mini(CHART_PART, cell_count - from))
+	return [from, cells] if reader.is_done() else []
+
+
+## Harita kareleri: art arda aynı olanlar tek baytta, değer | adet << 2. Motorun sıkıştırması bozuk pakette hata yazar.
+static func _put_cells(out: StreamPeerBuffer, cells: PackedByteArray) -> void:
+	var at := 0
+	while at < cells.size():
+		var value := cells[at]
+		var count := 1
+		while count < 63 and at + count < cells.size() and cells[at + count] == value:
+			count += 1
+		out.put_u8(value | count << 2)
+		at += count
+
+
+static func _read_cells(reader: Reader, size: int) -> PackedByteArray:
+	var cells: PackedByteArray = []
+	cells.resize(size)
+	var at := 0
+	while at < size:
+		var code := reader.u8()
+		var count := code >> 2
+		if reader.broken or count == 0 or at + count > size:
+			reader.broken = true
+			return []
+		for i in count:
+			cells[at + i] = code & 3
+		at += count
+	return cells
 
 
 static func read_snapshot(data: PackedByteArray, catalog: ItemCatalog, book: AbilityBook) -> NetMessages.Snapshot:
@@ -1066,7 +1117,7 @@ static func read_ink(data: PackedByteArray) -> MapInk:
 static func sheet(from: MapSheet, layout: RegionLayout) -> PackedByteArray:
 	var out := _start(Kind.SHEET)
 	out.put_u32(from.id)
-	out.put_data(from.cells)
+	_put_cells(out, from.cells)
 	for place in layout.places:
 		out.put_u8(from.places.get(place.name, 0))
 	_put_ink(out, from.ink)
@@ -1078,9 +1129,9 @@ static func read_sheet(data: PackedByteArray, layout: RegionLayout, cell_count: 
 	var found := MapSheet.new()
 	found.id = reader.u32()
 	found.map = layout.key
-	if not reader.has(cell_count):
+	found.cells = _read_cells(reader, cell_count)
+	if reader.broken:
 		return null
-	found.cells = reader.buffer.get_data(cell_count)[1]
 	for place in layout.places:
 		var stage := reader.u8()
 		if stage > 0:
@@ -1089,15 +1140,19 @@ static func read_sheet(data: PackedByteArray, layout: RegionLayout, cell_count: 
 	return found if reader.is_done() else null
 
 
-## Oyuncunun seçebildiği izler. İzi bırakanın kim olduğu ve hilesi gitmez; is_strange yalnızca uzmana.
-static func tracks(prints: Array[Tracks.Print], tick: int, followed: int, strange: Callable) -> PackedByteArray:
+## Oyuncunun seçebildiği izler. İzi bırakanın kim olduğu ve hilesi gitmez; is_strange yalnızca uzmana. Yerler bakanın
+## bulunduğu metreye göre yazılır: harita ne kadar büyük olursa olsun 1/32 m duyarlık iki bayta sığar.
+static func tracks(prints: Array[Tracks.Print], tick: int, viewer: Vector3, followed: int, strange: Callable) -> PackedByteArray:
 	var out := _start(Kind.TRACKS)
+	var from := Vector2(roundf(viewer.x), roundf(viewer.z))
 	out.put_u32(tick)
+	out.put_16(int(from.x))
+	out.put_16(int(from.y))
 	out.put_u8(prints.size())
 	for one in prints:
 		out.put_u32(one.id)
-		out.put_16(roundi(one.at.x * 32.0))
-		out.put_16(roundi(one.at.y * 32.0))
+		out.put_16(roundi((one.at.x - from.x) * 32.0))
+		out.put_16(roundi((one.at.y - from.y) * 32.0))
 		out.put_u8(roundi(fposmod(one.yaw, TAU) / TAU * 255.0))
 		out.put_u8(roundi(Tracks.freshness(one, tick) * 255.0))
 		out.put_u8(one.mark | int(one.trail != 0 and one.trail == followed) << 4 | int(strange.call(one)) << 5)
@@ -1108,11 +1163,12 @@ static func tracks(prints: Array[Tracks.Print], tick: int, followed: int, strang
 static func read_tracks(data: PackedByteArray) -> Array:
 	var reader := _reader(data)
 	var tick := reader.u32()
+	var from := Vector2(reader.s16(), reader.s16())
 	var prints: Array[Tracks.Print] = []
 	for i in reader.u8():
 		var one := Tracks.Print.new()
 		one.id = reader.u32()
-		one.at = Vector2(reader.s16(), reader.s16()) / 32.0
+		one.at = from + Vector2(reader.s16(), reader.s16()) / 32.0
 		one.yaw = reader.u8() / 255.0 * TAU
 		one.clarity = reader.u8() / 255.0
 		var code := reader.u8()

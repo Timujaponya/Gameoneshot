@@ -39,6 +39,8 @@ var _terrain_across := 0.0
 var _zones: ImageTexture
 var _fog: ImageTexture
 var _fog_image: Image
+## Sise işlenmiş kareler.
+var _fogged: PackedByteArray = []
 var _sheet_ink: ImageTexture
 var _stroke: PackedVector2Array = []
 var _navigation := Navigation.new(Balance)
@@ -60,6 +62,9 @@ func set_up(client: MatchClient, terrain: Image, terrain_across: float) -> void:
 		across = client.layout.arena.half_extent * 2.0
 	_zones = _paint_zones() if client.layout.ground else null
 	_fog_image = Image.create_empty(client.chart_side, client.chart_side, false, Image.FORMAT_RGBA8)
+	_fog_image.fill(FOG)
+	_fogged.resize(client.chart_side * client.chart_side)
+	_fogged.fill(Chart.Cell.UNKNOWN)
 	show_chart()
 
 
@@ -67,8 +72,15 @@ func show_chart() -> void:
 	if _fog_image == null:
 		return
 	var alphas: Array[float] = [1.0, 0.6, 0.0]
-	for i in _client.chart.cells.size():
-		_fog_image.set_pixel(i % _client.chart_side, i / _client.chart_side, Color(FOG, alphas[mini(_client.chart.cells[i], 2)]))
+	# Büyük haritada on binlerce kare vardır; yalnızca değişen satırlar boyanır.
+	var side := _client.chart_side
+	for row in side:
+		var here := _client.chart.cells.slice(row * side, (row + 1) * side)
+		if here == _fogged.slice(row * side, (row + 1) * side):
+			continue
+		for i in side:
+			_fog_image.set_pixel(i, row, Color(FOG, alphas[mini(here[i], 2)]))
+	_fogged = _client.chart.cells.duplicate()
 	_fog = ImageTexture.create_from_image(_fog_image)
 	if sheet:
 		_paint_sheet()

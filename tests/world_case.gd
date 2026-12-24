@@ -44,6 +44,8 @@ func furnish(_layout: RegionLayout) -> void:
 
 func place(id: int, at: Vector3) -> void:
 	world.combat.reset_fighter(id, at, 0.0 if id == A else PI)
+	# Yeni yerin çevresindeki yuvalar, ilk adım beklenmeden uyanır.
+	world.creatures.tend_sleep(world._people())
 
 
 func command(buttons: int = 0, move: Vector2 = Vector2.ZERO, aim: float = 0.0) -> CombatInput:

@@ -2,10 +2,16 @@ class_name Creatures
 extends RefCounted
 ## Bölgenin yaratıkları: yuvalardaki yerler, doğuş pencereleri ve ölünce düşen ganimet (B18, B10).
 
+## Yakınında oyuncu olmayan yuvanın savaşçısı yoktur: yaratık yaşar ve doğar ama yerini, canını ve yarasını burada bekletir.
+
 ## Yaratıklar oyuncularla aynı numara uzayını kullanır; her yuva yerinin numarası sabittir.
 const FIRST_ID := 1000
 const PARTY := -1
 const NEVER := 1 << 40
+## Uyandırma bu kadar adımda bir bakılır; bu sürede en hızlı binici wake_range ile sleep_range arasını geçemez.
+const TEND_EVERY := 6
+## Uyanık yuva bu kat uzaklaşılınca uyur; sınırda gidip gelen onu açıp kapatmaz.
+const SLEEP_FACTOR := 1.25
 
 class Spot:
 	var id := 0
@@ -13,6 +19,11 @@ class Spot:
 	var home := Vector3.ZERO
 	var brain: CreatureBrain
 	var is_alive := false
+	## Canlıyken savaşçısı var mı.
+	var is_awake := false
+	var yaw := 0.0
+	## Uyurken yaralıysa hâli.
+	var hurt: Slumber
 	## Ölü beden kalkınca 0.
 	var body_until := 0
 	var born_at := 0
@@ -21,7 +32,7 @@ class Spot:
 
 
 var spots: Array[Spot] = []
-## RegionLayout.camps sırası -> yuvanın ilk yeri.
+## RegionLayout.camps sırası, ardından kapalı zindanlarınki -> yuvanın ilk yeri; sonda bütün yerlerin sayısı.
 var _nests: PackedInt32Array = []
 var senses: Senses
 ## Zindan özleri; Dungeons kurulurken kendini yazar.
@@ -35,6 +46,9 @@ var _objects: WorldObjects
 var _random: RandomNumberGenerator
 var _body_ticks := 0
 var _sleep_range := 0.0
+var _wake_range := 0.0
+## _nests sırası -> yuvanın ilk yeriyle en uzak yeri arası.
+var _spread: PackedFloat32Array = []
 var _strike_gap := 0
 ## Oyuncu numarası -> bir sonraki yaratık vuruşunun başlayabileceği adım.
 var _next_strike: Dictionary[int, int] = {}
@@ -48,12 +62,12 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 	_random = random
 	_body_ticks = CombatRules.to_ticks(balance.num("creatures.body_s"))
 	_sleep_range = balance.num("creatures.sleep_range")
+	_wake_range = balance.num("creatures.wake_range")
 	_strike_gap = CombatRules.to_ticks(balance.num("creatures.strike_gap_s"))
+	_nests.append(0)
 	for camp in layout.camps:
-		_nests.append(spots.size())
 		for spot in _add_spots(camp):
 			_give_birth(spot)
-	_nests.append(spots.size())
 	# Kapalı zindanınkiler yalnızca zindan açılınca doğar.
 	for lair in layout.lairs:
 		for camp in lair.camps:
@@ -71,6 +85,8 @@ func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
 		spot.lair = camp.lair
 		spots.append(spot)
 		added.append(spot)
+	_nests.append(spots.size())
+	_spread.append(camp.spots.reduce(func(far: float, home: Vector3) -> float: return maxf(far, home.distance_to(camp.spots[0])), 0.0))
 	return added
 
 
@@ -82,6 +98,8 @@ func fill(lair: int, share: float) -> void:
 	for spot: Spot in mine:
 		if not _is_common(spot) or common.find(spot) < kept:
 			_give_birth(spot)
+			# Açan birazdan içeridedir.
+			_wake(spot)
 
 
 ## Kapanan zindanın yaratıkları kalkar.
@@ -91,22 +109,67 @@ func clear(lair: int) -> void:
 			keep_dead(i, NEVER)
 
 
-## Yaratıkların bu adımdaki girdilerini ekler. Yuvasındaki yaratık, çevresinde oyuncu yoksa uyur.
-func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -> void:
+## Yaratıkların bu adımdaki girdilerini ekler. seen: görebildikleri; people: oyuncular, dumanın içindekiler dahil.
+func think(inputs: Dictionary[int, CombatInput], seen: Array[FighterState], people: Array[FighterState]) -> void:
+	if _combat.tick % TEND_EVERY == 0:
+		tend_sleep(people)
 	var hunger := climate.factor("hunger") if climate else 1.0
 	for spot in spots:
-		if not spot.is_alive:
+		if not spot.is_awake:
 			continue
 		var me := _combat.fighters[spot.id]
-		if spot.brain.is_away(me) or _is_any_near(players, me.position):
+		if spot.brain.is_away(me) or _is_any_near(seen, me.position):
 			# Aynı oyuncuya vuruşlar arasında boşluk vardır: kalabalık da okunabilir kalır (B2 Okunabilirlik).
 			spot.brain.senses = senses
 			spot.brain.hunger = hunger if _is_common(spot) else 1.0
 			var may_strike: bool = _combat.tick >= _next_strike.get(spot.brain.target_id, 0)
-			var input := spot.brain.think(me, _combat.defs[spot.id], players, _combat.arena, may_strike)
+			var input := spot.brain.think(me, _combat.defs[spot.id], seen, _combat.arena, may_strike)
 			inputs[spot.id] = input
 			if input.buttons & CreatureBrain.STRIKES:
 				_next_strike[spot.brain.target_id] = _combat.tick + _strike_gap
+
+
+## Yalnızca oyuncuya yakın yuvalar savaşçı olarak yaşar (docs/WORLD.md D.2). Dünya büyüdükçe yük oyuncuyla artar, yuvayla değil.
+func tend_sleep(people: Array[FighterState]) -> void:
+	for nest in _spread.size():
+		var first := _nests[nest]
+		var nearest := INF
+		for s in people:
+			nearest = minf(nearest, s.position.distance_to(spots[first].home))
+		nearest -= _spread[nest]
+		for i in range(first, _nests[nest + 1]):
+			var spot := spots[i]
+			if not spot.is_alive:
+				continue
+			if not spot.is_awake:
+				if nearest < _wake_range:
+					_wake(spot)
+			elif nearest > _wake_range * SLEEP_FACTOR and not _is_busy(spot, people):
+				_sleep(spot)
+
+
+## Yuvasından uzaktayken yanında oyuncu olan ya da hâlâ yanan, zehirli olan yaratık uyumaz.
+func _is_busy(spot: Spot, people: Array[FighterState]) -> bool:
+	var me := _combat.fighters[spot.id]
+	return me.is_down() or me.in_combat() \
+			or people.any(func(s: FighterState) -> bool: return s.position.distance_to(me.position) < _wake_range * SLEEP_FACTOR)
+
+
+func _wake(spot: Spot) -> void:
+	spot.is_awake = true
+	spot.brain = CreatureBrain.new(_balance, spot.creature, spot.home, _random)
+	var s := _combat.add_fighter(spot.id, FighterDef.load_from(_balance, spot.creature), spot.home, spot.yaw)
+	s.party = PARTY
+	if spot.hurt:
+		spot.hurt.end(_combat, spot.id)
+		spot.hurt = null
+
+
+## Kimse görmediği için dolaşan yaratık doğrudan yuvasına döner.
+func _sleep(spot: Spot) -> void:
+	spot.is_awake = false
+	spot.yaw = _combat.fighters[spot.id].yaw
+	spot.hurt = Slumber.begin(_combat, spot.id)
 
 
 func _is_any_near(players: Array[FighterState], at: Vector3) -> bool:
@@ -153,6 +216,7 @@ func wake_all() -> void:
 func keep_dead(index: int, born_at: int) -> void:
 	var spot := spots[index]
 	spot.is_alive = false
+	spot.is_awake = false
 	spot.body_until = 0
 	spot.born_at = born_at
 	_combat.remove_fighter(spot.id)
@@ -161,6 +225,7 @@ func keep_dead(index: int, born_at: int) -> void:
 ## Ganimet önceliksiz, fiziksel olarak dağılır (B10). Hesaba kaç kişinin savaştığı girmez.
 func _fall(spot: Spot) -> void:
 	spot.is_alive = false
+	spot.is_awake = false
 	spot.body_until = _combat.tick + _body_ticks
 	var window: Vector2 = _balance.num_range("creatures.%s.respawn_s" % spot.creature)
 	var pace := climate.factor("respawn") if climate and _is_common(spot) else 1.0
@@ -192,8 +257,10 @@ func _is_clear(spot: Spot, players: Array[FighterState]) -> bool:
 
 
 func _give_birth(spot: Spot) -> void:
+	if spot.body_until > 0:
+		_combat.remove_fighter(spot.id)
 	spot.is_alive = true
+	spot.is_awake = false
 	spot.body_until = 0
-	spot.brain = CreatureBrain.new(_balance, spot.creature, spot.home, _random)
-	_combat.add_fighter(spot.id, FighterDef.load_from(_balance, spot.creature), spot.home, _random.randf_range(-PI, PI))
-	_combat.fighters[spot.id].party = PARTY
+	spot.hurt = null
+	spot.yaw = _random.randf_range(-PI, PI)

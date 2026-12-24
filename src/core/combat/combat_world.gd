@@ -14,6 +14,9 @@ const SHIELD_HALF_ARC := 1.2
 ## istemci zaten FAR_SIGHT'tan ötesini görmez.
 const NEAR_SIGHT := 20.0
 const FAR_SIGHT := 60.0
+## İtişmede bakılan karenin kenarı ve bir savaşçının bu adımda uzanabileceği yarıçap: çift eşiğinin yarısı, artı kayma payı.
+const TOUCH_CELL := 8.0
+const TOUCH := 1.5
 ## Yeniden doğan savaşçıda da kalanlar.
 const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left", &"mark", &"brawl"]
 
@@ -530,19 +533,41 @@ func _seen_by(attacker: FighterState, at: float, live: Array[FighterState]) -> A
 	return seen
 
 
-## Savaşçılar iç içe geçmez (9.12). Yürüyen taraf geri itilir; duran taraf az itilir.
+## Savaşçılar iç içe geçmez (9.12). Yürüyen taraf geri itilir; duran taraf az itilir. Çiftlere numara sırasıyla bakılır;
+## kareler yalnızca uzaktakileri eler, sonucu değiştirmez.
 func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
+	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	var crowded: Dictionary[Vector2i, bool] = {}
 	for i in ids.size():
-		var a := fighters[ids[i]]
-		for j in range(i + 1, ids.size()):
-			var b := fighters[ids[j]]
-			# Birbirine uzak çiftler hesaba girmez; geniş haritada çoğu böyledir.
-			if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0 or _is_ghost(a) or _is_ghost(b):
-				continue
-			var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
-					_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)
-			_shift(a, shifts[0])
-			_shift(b, shifts[1])
+		var at := fighters[ids[i]].position
+		# Her savaşçı, itilmeyle birlikte değebileceği karelerin hepsine yazılır.
+		for x in range(floori((at.x - TOUCH) / TOUCH_CELL), floori((at.x + TOUCH) / TOUCH_CELL) + 1):
+			for z in range(floori((at.z - TOUCH) / TOUCH_CELL), floori((at.z + TOUCH) / TOUCH_CELL) + 1):
+				var cell := Vector2i(x, z)
+				if cells.has(cell):
+					cells[cell].append(i)
+					crowded[cell] = true
+				else:
+					cells[cell] = PackedInt32Array([i])
+	if crowded.is_empty():
+		return
+	var pairs: Dictionary[Vector2i, bool] = {}
+	for cell in crowded:
+		var here := cells[cell]
+		for k in here.size():
+			for l in range(k + 1, here.size()):
+				pairs[Vector2i(here[k], here[l])] = true
+	var ordered := pairs.keys()
+	ordered.sort()
+	for pair: Vector2i in ordered:
+		var a := fighters[ids[pair.x]]
+		var b := fighters[ids[pair.y]]
+		if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0 or _is_ghost(a) or _is_ghost(b):
+			continue
+		var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
+				_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)
+		_shift(a, shifts[0])
+		_shift(b, shifts[1])
 
 
 ## Çakışan iki savaşçının ayrılmak için kayması: [a, b].

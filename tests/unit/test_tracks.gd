@@ -201,7 +201,7 @@ func test_foreign_traps_show_only_up_close() -> void:
 
 func test_track_packets_hide_the_owner() -> void:
 	leave_tracks()
-	var sent := NetCodec.tracks(seen(A), world.combat.tick, 0, func(_one: Tracks.Print) -> bool: return false)
+	var sent := NetCodec.tracks(seen(A), world.combat.tick, a.position, 0, func(_one: Tracks.Print) -> bool: return false)
 	var got := NetCodec.read_tracks(sent)
 	check_eq(got[0], world.combat.tick, "adım")
 	var first: Tracks.Print = got[1][0]
