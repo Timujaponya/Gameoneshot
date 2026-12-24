@@ -10,8 +10,9 @@ const RENEW_EVERY_S := 10.0
 
 class Session:
 	var fighter_id := 0
-	## Bu bağlantıya haritanın tamamı gitti mi.
+	## Bu bağlantıya haritanın tamamı gönderilmeye başladı mı; sıradaki parçalar.
 	var has_chart := false
+	var chart_parts: PackedInt32Array = []
 	var had_party := false
 	## Son bildirilen lonca arkadaşları.
 	var mates: Dictionary[int, Vector2] = {}
@@ -595,7 +596,7 @@ func _send_tracks(session: Session) -> void:
 	var had := not player.prints.is_empty()
 	player.prints = game.tracks.seen_by(game, session.fighter_id)
 	if had or not player.prints.is_empty():
-		_transport.send(session.peer, NetCodec.tracks(player.prints, world.tick, player.followed_trail,
+		_transport.send(session.peer, NetCodec.tracks(player.prints, world.tick, world.fighters[session.fighter_id].position, player.followed_trail,
 				func(one: Tracks.Print) -> bool: return game.tracks.is_trick_seen(game, session.fighter_id, one)), false)
 
 
@@ -627,10 +628,16 @@ func _send_news(session: Session) -> void:
 		# Sigorta ücretleri kuşanılana bağlıdır.
 		player.is_stall_changed = player.is_stall_changed or player.open_station >= 0 or player.open_worker != 0
 	if not session.has_chart or player.is_chart_changed or not player.chart.news.is_empty():
-		_transport.send(session.peer, NetCodec.chart(player, game.maps, not session.has_chart), true)
-		session.has_chart = true
+		if not session.has_chart:
+			session.has_chart = true
+			session.chart_parts = NetCodec.chart_parts(player.chart.cells)
+			player.chart.news.clear()
 		player.is_chart_changed = false
-		player.chart.news.clear()
+		_transport.send(session.peer, NetCodec.chart(player, game.maps), true)
+	if not session.chart_parts.is_empty():
+		# Yayın başına bir parça: giriş, oyunun geri kalanını bekletmez.
+		_transport.send(session.peer, NetCodec.chart_part(player.chart.cells, session.chart_parts[0]), true)
+		session.chart_parts.remove_at(0)
 	if player.is_ink_changed:
 		player.is_ink_changed = false
 		_transport.send(session.peer, NetCodec.ink(player.ink), true)

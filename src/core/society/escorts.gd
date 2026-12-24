@@ -99,7 +99,7 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 		var foes: Array[FighterState] = []
 		var allowed: Dictionary = {}
 		for spot in world.creatures.spots:
-			if spot.is_alive:
+			if spot.is_awake:
 				_consider(world, man, world.combat.fighters[spot.id], foes, allowed)
 		for s in world.world_events.states(world):
 			_consider(world, man, s, foes, allowed)

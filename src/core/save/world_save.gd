@@ -53,6 +53,12 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	LegendMark.pool = null
 
 
+## Sürüm 26'ya dek odalar haritanın sınırından 400 m ötedeydi; oradaki eşya odasıyla birlikte taşınır.
+static func _moved(at: Vector3, world: GameWorld) -> Vector3:
+	var half := world.layout.arena.half_extent
+	return at + Vector3(CombatArena.ROOMS_AT - half - 400.0, 0, 0) if at.x > half + 200.0 and at.x < CombatArena.ROOMS_FROM else at
+
+
 static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	var tick := world.combat.tick
 	var catalog := ItemCatalog.shared(balance)
@@ -86,7 +92,7 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		items.assign(ItemData.read_all(row.items, catalog).filter(func(item: Item) -> bool: return item != null))
 		if not items.is_empty():
 			# Sahibinin savaşçı numarası oturumla biter; ceset sahipsiz kalır.
-			world.objects.restore(int(row.kind), items, world.dungeons.outside_of(_vector(row.at)), row.yaw, tick, int(row.left))
+			world.objects.restore(int(row.kind), items, world.dungeons.outside_of(_moved(_vector(row.at), world)), row.yaw, tick, int(row.left))
 	for i in mini(data.creatures.size(), world.creatures.spots.size()):
 		# Kapalı zindan kayda girmez; yeniden açılmayı bekler.
 		if data.creatures[i] > 0 and world.creatures.spots[i].born_at < Creatures.NEVER:
@@ -263,7 +269,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player), "plots": Garden.to_data(player.plots, tick),
 		"dead": player.is_dead_away, "steps": player.steps, "xp": player.chart.xp,
 		"growth": _write_growth(player.growth, world), "lore": player.lore.to_data(),
-		"known": Marshalls.raw_to_base64(player.chart.cells), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
+		"chart": Marshalls.raw_to_base64(player.chart.cells.compress(FileAccess.COMPRESSION_DEFLATE)), "cells": player.chart.cells.size(), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
 	}
 	if player.sheet:
 		data.name = player.sheet.name
@@ -298,9 +304,13 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		elif not player.inventory.take(item, false):
 			player.parcels.append(_parcel(item, _town("", world), tick))
 	player.chart = _blank_chart(world, int(data.get("xp", 0)))
-	var known := Marshalls.base64_to_raw(data.get("known", ""))
-	if known.size() == player.chart.cells.size():
-		player.chart.cells = known
+	if data.has("known"):
+		# Sürüm 26'ya dek sıkıştırılmadan yazılırdı.
+		var known := Marshalls.base64_to_raw(data.known)
+		if known.size() == player.chart.cells.size():
+			player.chart.cells = known
+	elif int(data.get("cells", 0)) == player.chart.cells.size():
+		player.chart.cells = Marshalls.base64_to_raw(data.chart).decompress(player.chart.cells.size(), FileAccess.COMPRESSION_DEFLATE)
 	for i in world.layout.places.size():
 		player.chart.stages[i] = int(data.get("places", {}).get(world.layout.places[i].name, 0))
 	player.ink = MapInk.from_data(data.get("ink", {}))

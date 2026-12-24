@@ -128,6 +128,8 @@ var arena: CombatArena
 var slices: PackedInt32Array = []
 ## Pişmiş zemin; doluysa biyom ve risk bölgesi ondan okunur, slices ve biomes boştur.
 var ground: GroundGrid
+## Atlasın yol ağı; yoksa yol bütün haritanın ızgarasında aranır.
+var roads: RoadNet
 ## Biyomların tohum noktaları: her yer en yakın noktanın biyomundadır (B17 Biyomlar).
 var biomes: Array[Biome] = []
 ## İlki yerleşimdir; yeni oyuncu ona bağlı başlar.

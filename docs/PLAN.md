@@ -174,7 +174,7 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
 - [x] S.3 Üretim derinliği (B12, B10): tarif öğrenme, atölye itibarı, avcılık ve balıkçılık, gizli kaynak, eşyaya büyü işleme (v0.21)
 - [ ] S.4 Dünya içeriği (B17, B18, B7): tasarımı ve giriş planı [WORLD.md](WORLD.md) içinde, D.1–D.8 sırasıyla. Kapsam: 6,25 km² harita,
   dört karakol, yürüyerek girilen ev ve mağara, hikâye ve raid zindanı, kişisel hikâye, yaratık nüfusu ve göçü, sıcağın etkisi.
-  D.1 (zemin) bitti, sıradaki D.2 (yük)
+  D.1 (zemin) ve D.2 (yük) bitti, sıradaki D.3 (girilebilen yapı)
 - [ ] S.5 Toplum ve ölüm (B8, B9, B13, B15): canlı yakalama, ceset taşıma ve inceleme, kiralık lonca binası, maaşlı NPC asker, genel
   profil ve kozmetik. Canlı yakalama ve ceset bitti (V-119), global profil ve kozmetik bitti (V-120); maaşlı asker kaldı. Kiralık bina şehir ister: D.4'te eklenecek
 - [ ] Arayüz son rötuşu

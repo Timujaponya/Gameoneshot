@@ -13,9 +13,9 @@ func _meet(creature: String, distance: float, random_seed: int = 1) -> void:
 	layout.camps.clear()
 	layout.add_camp(creature, Vector3.ZERO, 1, 0.0)
 	world.creatures = Creatures.new(balance, layout, world.combat, world.objects, world.random)
+	place(A, Vector3(0, 0, distance))
 	foe = world.combat.fighters[FOE]
 	foe.yaw = PI
-	place(A, Vector3(0, 0, distance))
 	place(B, Vector3(90, 0, 90))
 
 
@@ -71,6 +71,7 @@ func _slam(at: Vector3, input: Callable = Callable()) -> void:
 	place(A, at)
 	var def := world.combat.defs[FOE]
 	world.creatures.spots[0].is_alive = false
+	world.creatures.spots[0].is_awake = false
 	world.creatures.spots[0].body_until = 0
 	world.creatures.spots[0].born_at = 1 << 40
 	foe.start(Action.ATTACK, def.attacks[def.special_index].total())
@@ -167,7 +168,7 @@ func test_boss_returns_within_its_window() -> void:
 	var wait := spot.born_at - world.combat.tick
 	check(wait >= int(window.x * 60.0) - 1 and wait <= int(window.y * 60.0) + 1, "pencere dışı: %d" % wait)
 	world.combat.tick = spot.born_at
-	run(2)
+	run(Creatures.TEND_EVERY + 1)
 	check(spot.is_alive and not world.combat.fighters[FOE].is_down(), "boss dönmedi")
 	check_near(world.combat.fighters[FOE].health, 300.0, "sabit güç (B18)")
 

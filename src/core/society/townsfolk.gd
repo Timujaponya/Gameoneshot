@@ -73,6 +73,7 @@ class Person:
 	var fled_from := Vector3.ZERO
 	var steering := Steering.new()
 
+	## Evinin dışında mı. Bunu görecek oyuncu yoksa bedeni de yoktur (has_body), yalnızca yeri bellidir.
 	func is_present() -> bool:
 		return state != State.HOME and state != State.DEAD
 
@@ -125,18 +126,30 @@ func by_id(id: int) -> Person:
 	return all[id - FIRST_ID] if id >= FIRST_ID and id < FIRST_ID + all.size() else null
 
 
+static func has_body(world: GameWorld, one: Person) -> bool:
+	return one.is_present() and world.combat.fighters.has(one.id)
+
+
+## Şu an durduğu ya da bedeni olsa duracağı yer.
+static func _place_of(world: GameWorld, one: Person) -> Vector3:
+	return world.combat.fighters[one.id].position if has_body(world, one) else one.work if one.state == State.WORK else one.square
+
+
 ## Yaratıklar onları da görür.
 func states(world: GameWorld) -> Array[FighterState]:
 	var found: Array[FighterState] = []
 	for one in all:
-		if one.is_present():
+		if has_body(world, one):
 			found.append(world.combat.fighters[one.id])
 	return found
 
 
 func _be_born(one: Person) -> void:
-	var taken := all.map(func(other: Person) -> String: return other.name)
-	var free := _names.filter(func(name: String) -> bool: return not taken.has(name))
+	# Kalabalık dünyada adlar yetmeyince başka yerleşimde yaşayanın adı yinelenir.
+	var free := _names.filter(func(name: String) -> bool: return not all.any(func(other: Person) -> bool: return other.name == name))
+	if free.is_empty():
+		free = _names.filter(func(name: String) -> bool:
+			return not all.any(func(other: Person) -> bool: return other.name == name and other.town == one.town))
 	one.name = free[_random.randi_range(0, free.size() - 1)]
 	one.courage = _random.randf_range(0.15, 1.0)
 	one.warmth = _random.randf_range(0.3, 1.0)
@@ -161,7 +174,7 @@ func _routine(world: GameWorld, one: Person) -> State:
 
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 	for one in all:
-		if not one.is_present():
+		if not has_body(world, one):
 			continue
 		var me := world.combat.fighters[one.id]
 		var input := CombatInput.new()
@@ -221,13 +234,13 @@ func _tend(world: GameWorld, one: Person) -> void:
 	_want_something(world, one)
 	var wanted := _routine(world, one)
 	if one.state == State.FLEEING:
-		wanted = State.FLEEING if one.is_present() and not _is_home(world, one) else State.HOME
+		wanted = State.FLEEING if has_body(world, one) and not _is_home(world, one) else State.HOME
 	if one.trade == "elder" and _is_threatened(world, one):
 		# Yerleşimin ileri geleni tehlikeyi beklemez, muhafızların arkasından eve çekilir.
 		one.hide_until = tick + _hide_ticks
-		wanted = State.HOME if _is_home(world, one) or not one.is_present() else State.FLEEING
+		wanted = State.HOME if _is_home(world, one) or not has_body(world, one) else State.FLEEING
 	if wanted == State.HOME:
-		if one.is_present() and (_is_home(world, one) or not _is_watched(world, one)):
+		if one.is_present() and (_is_home(world, one) or not has_body(world, one) or not _is_watched(world, one)):
 			world.combat.remove_fighter(one.id)
 			one.state = State.HOME
 		elif one.is_present():
@@ -235,30 +248,35 @@ func _tend(world: GameWorld, one: Person) -> void:
 			one.state = State.FLEEING if tick < one.hide_until or world.world_events.is_town_in_danger(one.town) else State.HOMEWARD
 	elif not one.is_present():
 		_step_out(world, one, wanted)
-	else:
+	elif has_body(world, one):
 		one.state = wanted
 		if not _is_watched(world, one):
-			world.combat.fighters[one.id].position = one.work if wanted == State.WORK else one.square
+			world.combat.remove_fighter(one.id)
+	else:
+		one.state = wanted
+		if _is_watched(world, one):
+			world.combat.add_fighter(one.id, _def, _place_of(world, one), one.facing)
 	if one.is_present():
 		_chat(world, one)
 	_testify(world, one)
 
 
 func _step_out(world: GameWorld, one: Person, wanted: State) -> void:
-	var at := one.home
-	if not _is_watched(world, one):
-		at = one.work if wanted == State.WORK else one.square
-	world.combat.add_fighter(one.id, _def, at, one.facing)
 	one.state = wanted
+	if _is_watched(world, one):
+		world.combat.add_fighter(one.id, _def, one.home, one.facing)
 
 
 func _is_home(world: GameWorld, one: Person) -> bool:
-	return one.is_present() and world.combat.fighters[one.id].position.distance_to(one.home) < 1.2
+	return has_body(world, one) and world.combat.fighters[one.id].position.distance_to(one.home) < 1.2
 
 
+## Meydanda ya da kendisini görebilecek yakınlıkta oyuncu var mı.
 func _is_watched(world: GameWorld, one: Person) -> bool:
+	var at := _place_of(world, one)
 	return world.players.keys().any(func(id: int) -> bool:
-		return world.combat.fighters[id].position.distance_to(one.square) < _awake_range)
+		var from := world.combat.fighters[id].position
+		return from.distance_to(one.square) < _awake_range or from.distance_to(at) < _awake_range)
 
 
 # ---- Korku ve ölüm
@@ -275,7 +293,7 @@ func _is_threatened(world: GameWorld, one: Person) -> bool:
 ## Yakındaki dövüşten kaçar; yürekli olan yerinde kalıp muhafız çağırır.
 func _frighten(world: GameWorld, event: CombatEvent) -> void:
 	for one in all:
-		if not one.is_present() or one.state == State.BEGGING or world.combat.fighters[one.id].is_down():
+		if not has_body(world, one) or one.state == State.BEGGING or world.combat.fighters[one.id].is_down():
 			continue
 		var distance := world.combat.fighters[one.id].position.distance_to(event.position)
 		if distance > _fear_range:
@@ -386,7 +404,7 @@ func _notice_death(world: GameWorld, event: CombatEvent) -> void:
 func _who_see(world: GameWorld, s: FighterState) -> Array[Person]:
 	var found: Array[Person] = []
 	for one in all:
-		if one.is_present() and not world.combat.fighters[one.id].is_down() and one.id != s.id \
+		if has_body(world, one) and not world.combat.fighters[one.id].is_down() and one.id != s.id \
 				and world.senses.notices(world.combat.fighters[one.id], s, _sight):
 			found.append(one)
 	return found
@@ -426,7 +444,7 @@ func _chat(world: GameWorld, one: Person) -> void:
 		return
 	for other in all:
 		if other == one or other.town != one.town or not other.is_present() \
-				or world.combat.fighters[other.id].position.distance_to(world.combat.fighters[one.id].position) > num("chat_range"):
+				or _place_of(world, other).distance_to(_place_of(world, one)) > num("chat_range"):
 			continue
 		var told := one.memory[_random.randi_range(0, one.memory.size() - 1)]
 		if told.trust * num("retold") >= num("forgotten"):

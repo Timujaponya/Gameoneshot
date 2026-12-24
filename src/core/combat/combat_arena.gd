@@ -6,8 +6,9 @@ extends RefCounted
 const STEP_HEIGHT := 0.3
 const ROOM_HALF := 8.0
 const HALL_HALF := 17.0
-## Odalar sınırdan en az bu kadar uzaktadır.
-const ROOM_GAP := 200.0
+## İlk odanın yeri ve odaların başladığı çizgi. Dünyanın büyüklüğünden bağımsızdır: harita büyüyünce kayıtlı yerler kaymaz.
+const ROOMS_AT := 4000.0
+const ROOMS_FROM := 3800.0
 
 class Box:
 	var center: Vector3
@@ -95,6 +96,20 @@ func move_box(box: Box, center: Vector3, yaw: float) -> void:
 	_enter_cells(box)
 
 
+## Pencereye değebilecek engeller, boxes sırasıyla değil.
+func boxes_in(window: Rect2) -> Array[Box]:
+	if window.size.x >= half_extent * 2.0:
+		return boxes
+	var found: Dictionary[Box, bool] = {}
+	var low := _cell(Vector3(window.position.x, 0, window.position.y))
+	var high := _cell(Vector3(window.end.x, 0, window.end.y))
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			for box: Box in _cells.get(Vector2i(x, z), []):
+				found[box] = true
+	return found.keys()
+
+
 ## Bu kutu, sahibi except olmayan bir engelle kesişiyor ya da alanın dışına taşıyor mu.
 func is_taken(center: Vector3, size: Vector3, yaw: float, except: RefCounted) -> bool:
 	var reach := Vector2(size.x, size.z).length() * 0.5
@@ -171,7 +186,7 @@ func base_height(x: float, z: float) -> float:
 
 
 func is_in_room(point: Vector3) -> bool:
-	return not rooms.is_empty() and point.x > half_extent + ROOM_GAP
+	return not rooms.is_empty() and point.x > ROOMS_FROM
 
 
 ## Inner Domain'de mi: tek tam güvenli alan (B7).
