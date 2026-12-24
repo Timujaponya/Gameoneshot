@@ -10,4 +10,4 @@ mkdir -p "$UI_SHOTS"
 # Godot görüntüleri oyunun dosyası sanıp içe aktarmasın.
 touch "$UI_SHOTS/.gdignore"
 rm -f "$UI_SHOTS"/[0-9][0-9]-*.jpg
-timeout 170 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path . res://tools/ui_shots.tscn --resolution "$size" --audio-driver Dummy
+timeout 240 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path . res://tools/ui_shots.tscn --resolution "$size" --audio-driver Dummy

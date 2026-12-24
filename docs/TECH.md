@@ -91,6 +91,10 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Yaratık da oyuncu gibi `CombatInput` üretir (`CreatureBrain`), aynı savaş kurallarına uyar.
 - `ExplorerBot` bölgeyi oynayan deneme oyuncusudur (`--bot`).
 
+- `Wildlife` hayvanları 3000–3099 numaralarını kullanır ve yalnızca oyuncu yakındayken savaşçıdır; bütünü uyanık tutmak adım süresini
+  iki katına çıkarıyordu. Gizli damarı `ResourceNodes.Vein.finders` içinde olmayana sunucu göndermez.
+- Gölet, arazide `Terrain.dig` çanağı ve `RegionLayout.Pond` su yüzüdür; balık yerleri `sites` listesinin sonuna eklenir.
+
 ## Ekonomi ve kayıt (`src/core/economy/`, `src/core/save/`)
 
 - `Economy.act` bütün iş yeri isteklerinin tek kapısıdır: üretim, onarım, tüccar, pazar, takas, sigorta. İstek
@@ -113,6 +117,9 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Karaktersiz hesap: `HELLO` → `NEWCOMER` → istemci `CREATE` (anahtar, ad, görünüş) → `WELCOME`. Anahtarı istemci üretir ve yollamadan
   saklar. Ad ve görünüş `CharacterSheet`, benzersizlik `Census`'tedir; herkesin adı `PEOPLE` paketiyle gider, paneller `People`'dan okur.
 - `traits` seçenekleri sırayla kaydedilir: yenisini sona ekle, var olanı silme.
+- `Lore` karakterin zanaat bilgisi, `Workshops` tarif şartlarının ve atölye itibarının tek karar yeridir; ekran (`RecipeRows`) aynı
+  `Lore.lack_of` hesabını kullanır. Yeni nadir tarif `economy.json`'da `learn` ile yolunu yazar, test her nadirin bir yolu olduğunu denetler.
+- Eşyadaki büyü (`Spell`) kuşanma kodunda taşınır, `CombatWorld` tetikler; ağır vuruş ve ağır darbe dışında tetik yoktur.
 - `TraderBot` toplayan, üreten ve satan deneme oyuncusudur (`--bot=trader`).
 
 ## Toplum ve yapı (`src/core/society/`, `src/core/building/`)

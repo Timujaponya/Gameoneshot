@@ -199,6 +199,21 @@ func _shoot_crafts() -> void:
 		await _order(Admin.Order.ANIMAL, 1, 0, animal)
 	await _wait(0.4)
 	await _shoot("golet")
+	Input.action_press("interact")
+	await _wait(0.2)
+	Input.action_release("interact")
+	await _wait(1.0)
+	await _shoot("olta")
+	for i in 700:
+		if _game.client.world.fighters[_game.player_id].line == Fishing.Line.BITING:
+			break
+		await get_tree().physics_frame
+	await _shoot("balik-vurdu")
+	Input.action_press("interact")
+	await _wait(0.2)
+	Input.action_release("interact")
+	await _wait(0.6)
+	await _shoot("balik-tutuldu")
 	_game._toggle_admin(true)
 	_game._hud.admin._tabs.current_tab = 4
 	await _shoot("test-paneli-av")

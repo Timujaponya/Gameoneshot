@@ -29,6 +29,9 @@ class Animal:
 	var anger := 0
 	var hits := 0
 	var body_left := 0
+	## Yakınında oyuncu yokken savaşçısı yoktur; canı ve yeri burada bekler.
+	var is_awake := false
+	var health := 0.0
 	## Leşten çıkacaklar.
 	var parts: Array[Item] = []
 
@@ -117,11 +120,18 @@ func _settle(world: GameWorld, litter: Litter, people: Array[FighterState]) -> b
 				and not people.any(func(s: FighterState) -> bool: return s.position.distance_to(row[0]) < num("absence")))
 	if spots.is_empty():
 		return false
-	return place(world, litter.kind, spots[_random.randi_range(0, spots.size() - 1)][0], litter.zone) != null
+	return _add(world, litter.kind, spots[_random.randi_range(0, spots.size() - 1)][0], litter.zone) != null
 
 
-## Hayvanı dünyaya koyar; yer kalmadıysa null. zone -1 ise ölünce yerine yenisi gelmez (Admin).
+## Hayvanı hemen görünür koyar; yer kalmadıysa null. zone -1 ise ölünce yerine yenisi gelmez (Admin).
 func place(world: GameWorld, kind: String, at: Vector3, zone: int = -1) -> Animal:
+	var one := _add(world, kind, at, zone)
+	if one:
+		_wake(world, one)
+	return one
+
+
+func _add(world: GameWorld, kind: String, at: Vector3, zone: int) -> Animal:
 	var one := Animal.new()
 	one.id = FIRST_ID
 	while all.has(one.id):
@@ -136,25 +146,58 @@ func place(world: GameWorld, kind: String, at: Vector3, zone: int = -1) -> Anima
 	one.goal = at
 	if _balance.text("wildlife.kinds.%s.temper" % kind) != "timid":
 		one.brain = CreatureBrain.new(_balance, kind, at, _random)
+	one.health = FighterDef.load_from(_balance, kind).health
 	all[one.id] = one
-	world.combat.add_fighter(one.id, FighterDef.load_from(_balance, kind), at, _random.randf_range(-PI, PI)).party = Creatures.PARTY
 	return one
+
+
+func _wake(world: GameWorld, one: Animal) -> void:
+	one.is_awake = true
+	var s := world.combat.add_fighter(one.id, FighterDef.load_from(_balance, one.kind), one.home, _random.randf_range(-PI, PI))
+	s.party = Creatures.PARTY
+	s.health = one.health
+
+
+func _sleep(world: GameWorld, one: Animal) -> void:
+	var s := world.combat.fighters[one.id]
+	one.is_awake = false
+	one.health = s.health
+	if one.brain == null:
+		one.home = s.position
+	one.flee = 0
+	one.anger = 0
+	world.combat.remove_fighter(one.id)
+
+
+## Yalnızca oyuncuya yakın olanlar savaşçı olarak yaşar; boş kırlar sunucuyu yormaz.
+func _tend_sleep(world: GameWorld, people: Array[FighterState]) -> void:
+	for one: Animal in all.values():
+		if one.body_left > 0:
+			continue
+		var at := world.combat.fighters[one.id].position if one.is_awake else one.home
+		var reach := num("awake_range") * (1.25 if one.is_awake else 1.0)
+		var is_near := people.any(func(s: FighterState) -> bool: return s.position.distance_to(at) < reach)
+		if is_near and not one.is_awake:
+			_wake(world, one)
+		elif not is_near and one.is_awake:
+			_sleep(world, one)
 
 
 func _remove(world: GameWorld, one: Animal) -> void:
 	all.erase(one.id)
-	world.combat.remove_fighter(one.id)
+	if one.is_awake:
+		world.combat.remove_fighter(one.id)
 
 
 # ---- Davranış
 
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput], people: Array[FighterState]) -> void:
+	if world.combat.tick % (SECOND / 2) == 0:
+		_tend_sleep(world, people)
 	for one: Animal in all.values():
-		if one.body_left > 0:
+		if one.body_left > 0 or not one.is_awake:
 			continue
 		var me := world.combat.fighters[one.id]
-		if not people.any(func(s: FighterState) -> bool: return s.position.distance_to(me.position) < num("awake_range")):
-			continue
 		one.anger = maxi(0, one.anger - 1)
 		if one.brain and (one.anger > 0 or _balance.text("wildlife.kinds.%s.temper" % one.kind) == "fierce"):
 			one.brain.senses = world.senses

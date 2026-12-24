@@ -82,12 +82,28 @@ func test_carcass_is_skinned_piece_by_piece() -> void:
 	check(bag(A).any(func(one: Item) -> bool: return one.def.key == "hide" and one.quality == 1), "temiz avın postu iyi olmalı")
 
 
+func test_empty_country_costs_nothing() -> void:
+	var deer := _call("deer", Vector3(0, 0, 40))
+	deer.health = 41.0
+	var id := deer.id
+	place(A, Vector3(95, 0, 95))
+	place(B, Vector3(95, 0, 80))
+	run(40)
+	check(world.wildlife.all.has(id) and not world.combat.fighters.has(id), "kimse yokken savaşçı duruyor")
+	place(A, Vector3(0, 0, 0))
+	run(40)
+	check(world.combat.fighters.has(id), "uyanmadı")
+	check(world.combat.fighters.has(id) and world.combat.fighters[id].health < 50.0, "yarası silindi")
+
+
 func test_dead_ones_return_elsewhere_later() -> void:
 	run(2)
 	# Yer bulamayıp bekleyenler sayıya karışmasın.
 	world.wildlife._waiting.clear()
 	var one: Wildlife.Animal = world.wildlife.all.values()[0]
 	var count: int = world.wildlife.all.size()
+	if not one.is_awake:
+		world.wildlife._wake(world, one)
 	var last := world.combat.fighters[one.id].position
 	_kill(world.combat.fighters[one.id])
 	one.body_left = 1

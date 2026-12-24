@@ -24,6 +24,7 @@
 | S.1 Rahat oynanabilirlik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.18, commit `03685eb` |
 | Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
 | Arayüz ana revizyonu | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.20, PR 90 |
+| S.3 Üretim derinliği | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.21, PR_NO |
 
 ## Aşama 0
 
@@ -378,6 +379,16 @@ ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 - `tools/ui_shots.sh` 54 ekranı açar; 1280×720, 1920×1080 ve arayüz boyu %125 iken görüntülerine bakıldı. 875 test geçti.
 
 **Denenmedi:** gerçek Windows ekranında okunaklılık ve insan eliyle kullanım.
+
+## S.3 Üretim derinliği (v0.21)
+
+- Tarifler meslek seviyesiyle açılır; nadirleri sökerek, dosttan, keşifle ya da planla öğrenilir (B12, V-108).
+- Yerleşim başına atölye itibarı ve ortak atölye görevi; itibar yüksek kaliteyi ve gelişmiş araçları açar (B12, V-109).
+- Av hayvanları ve yüzme, altı gölette balıkçılık, toplama ustasının bulduğu gizli damarlar (B12, B17, V-110–V-112).
+- Seçkin takıma işlenen beş büyü (B10, V-113). Hepsi F10 panelinden denenir: tarif, itibar, hayvan, gölet, gizli damar, iki takım.
+- Paket sürümü 38, kayıt sürümü 26. TEST_SAYISI test geçti; ekranlar ve balık tutma sanal ekranda görüldü, dünyada iki botla kötü hatta denendi.
+
+**Denenmedi:** insan eliyle oyun; tarif seviyeleri, itibar ve olta süresinin dengesi. Hayvanlar ve yeni eşyalar geçici şekildedir, sesleri yok.
 
 ## Sonraki thread için
 

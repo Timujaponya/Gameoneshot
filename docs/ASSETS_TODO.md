@@ -4,7 +4,11 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| (şu an yok) | | | |
+| `chr_deer`, `chr_hare`, `chr_boar`, `chr_wolf` | av hayvanları; `chr_horse` ile aynı düğümler (`Leg_1`–`Leg_4`, `Neck`) | `prey_shape.gd` kutuları | S.3 |
+| `prop_meat`, `prop_grilled_meat`, `prop_fish`, `prop_beast_heart`, `prop_moon_scale` | yerdeki eşya ve çanta simgesi | `makeshift.gd` kutuları | S.3 |
+| `wpn_hunting_knife`, `wpn_fishing_rod` | alet; olta elde de çizilir | `makeshift.gd`, `fighter_view.gd` | S.3 |
+| Göl suyu ve balık halkası | `water_views.gd` | düz disk, ışıltılı malzeme | S.3 |
+| Olta atma, balık vurma, yüzme sesi | `sound_bank.gd` | ses yok | S.3 |
 
 ## Takım bağlama
 
@@ -375,3 +379,4 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `audio/sfx_wall_2.wav` | Claude | İstenirse |
 | `audio/sfx_wheel.wav` | Claude | İstenirse |
 | `audio/sfx_wind.wav` | Claude | İstenirse |
+| S.3 simgeleri: `icons/item_{meat,fish,beast_heart,moon_scale,hunting_knife,fishing_rod,grilled_meat,fish_stew,strong_tonic,scale_vest,heartwood_bow,tempered_sword,sword_plan,warden_plan}.png` | Claude (geçici şekilden) | Model gelince yeniden çizilir |

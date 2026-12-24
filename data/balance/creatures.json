@@ -92,7 +92,7 @@
     "_kural": "B12 avcılık, B17 Kaynaklar (ÖNERİ, V-110). count: risk bölgesi başına yaşayan hayvan; ölen, regrow_s sonra aynı bölgenin başka bir yerinde belirir (absence m içinde kimse yokken). temper: timid kaçar, wary yalnızca vurulunca dövüşür, fierce saldırır. notice: iyi ışıkta fark ettiği uzaklık, m. meat, hide: yüzünce çıkan; heart: hayvan yüreği olasılığı. clean_hits: bu kadar ya da az vuruşta devrilenin postu bir kalite iyidir. Yüzmek skin_s sürer, bıçakla knife katı; extra_per_level avcılık seviyesi başına fazladan parça olasılığı",
     "body_s": 90.0,
     "absence": 38.0,
-    "awake_range": 60.0,
+    "awake_range": 54.0,
     "flee_s": 4.0,
     "wander": 9.0,
     "town_gap": 45.0,
