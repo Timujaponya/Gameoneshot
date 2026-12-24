@@ -68,6 +68,10 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
   Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
   (`arena.rooms`): `is_in_room` ikisini, `is_haven` yalnızca güvenli olan Inner Domain'i söyler. `Dungeons` özleri ve açık zindanı tutar.
+- **Rün ve efsanevi öz (B10):** `Item.rune` ve `Item.legend` (`LegendMark`) eşyada taşınır, `Item.code` içinde `FighterDef`'e gider;
+  verdiklerini `Imbuement` söyler. Özün gerçek kaydı `Legends`'tadır: izdeki dönüş sayısı (`serial`) kayıttakiyle aynı değilse iz
+  boştur, böylece kaybolan eşyayı aramak ya da silmek gerekmez ve öz kopyalanamaz. Kayıt okunurken `LegendMark.pool` aynı özün izlerini
+  tek nesnede birleştirir. `Grandmaster` ustanın ortak tezgâhıdır.
 - **Yolculuk (B17):** `Mounts` bineğin kaydını tutar; ayakta duran binek 4400–4499 numaralı bir savaşçıdır, binilince savaşçı kalkar ve
   `FighterState.mount` dolar. İnmeyi istemci de tahmin eder (`FighterStep._ride`); zemine göre hız sunucuda `footing` olarak hesaplanır. Yük
   arabası bir `SiegeEngine`'dir (`Kind.WAGON`, kasası `bed`), yolunu ve ahırını `Wagons` yönetir. `Roads.path` rehberlerin ve arabaların ortak yol

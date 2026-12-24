@@ -96,6 +96,11 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m; yerdeki rünler için saydam `tex_ward_ring` 512 px.
 29. Alev ve is: saydam `tex_flame_sheet` (4 × 4 kare, 1024 px), `tex_smoke_puff` 256 px, kömürleşmiş ahşap `tex_charred_wood_albedo` 512 px. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
 
+**Efsanevi öz ve usta (K.14)** (geçici hâlleri `src/game/region_view.gd`, `fighter_view.gd`)
+
+- `prop_grand_anvil` kütük üstünde büyük örs 1,6 × 1,1 × 1, pivot yerde. `gear_grandmaster`: demirci önlüğü, tek omuz plakası, ağarmış saç; düğüm adları `chr_wanderer` ile aynı.
+- `prop_legend_essence` yerdeki efsanevi öz, 0,3 m; içi parlayan düzensiz kristal, `mat_glow` rengi koddan gelir. Ses: öz bağlanması, özün doğaya dönmesi, tek vuruş.
+
 ## Üreten kaydı
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset burada `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince bu tabloya da satır eklenir.
