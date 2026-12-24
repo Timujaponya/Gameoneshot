@@ -63,6 +63,7 @@ func test_the_test_account_is_ready_and_the_panel_works() -> void:
 	check(await _wait(func() -> bool: return panel.visible, 5.0), "panel kendini göstermedi")
 	check(await _wait(func() -> bool: return server.world.fighters[id].path != 0, 3.0), "sınıf seçili gelmedi")
 	check_eq(server.game.players[id].money, int(Balance.num("admin.money")), "para")
+	check(not game._is_first_fall, "hazır hesabın ilk adımları haber oldu")
 	panel.asked.emit(Order.GOD, 0, 0, "")
 	check(await _wait(func() -> bool: return panel.view.get("god", false), 3.0), "ölümsüzlük açılmadı")
 	check(panel._switches.god[0].text.ends_with("açık"), "düğme durumu göstermiyor")

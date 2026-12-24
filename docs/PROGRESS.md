@@ -20,6 +20,7 @@
 | Kalan iş K.13 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.14, commit `05bffa7` |
 | Kalan iş K.14 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.15, commit `5989c52` |
 | Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `6b3bfce` |
+| Test dünyası ve admin paneli | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.19, PR 88 |
 
 ## Aşama 0
 

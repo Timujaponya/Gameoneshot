@@ -819,6 +819,9 @@ func _show_status() -> void:
 ## İlk otuz dakikanın sıradaki işi ve biten işin haberi (B19).
 func _show_first_steps(me: FighterState) -> void:
 	var is_wanted := Settings.current.is_guided and _first_steps.is_on
+	if _seen_steps >= 0 and client.steps & ~_seen_steps == FirstSteps.ALL:
+		# Hepsi bir anda: test dünyasının hazır hesabı. Yapılmış iş yoktur ki haberi olsun.
+		_seen_steps = client.steps
 	if is_wanted and _seen_steps >= 0 and _seen_steps != client.steps:
 		for step in FirstSteps.Step.size():
 			if client.steps & ~_seen_steps & 1 << step:
