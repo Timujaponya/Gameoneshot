@@ -15,6 +15,7 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Zindan duvarı (`prop_dungeon_wall`, 1 m kalın, 4,4 m yüksek, uzunluğa ölçeklenir), zindan kapısı (`prop_rift` 2,2 × 3,6 × 0,6), meşale (`prop_torch`), zindan özü (`prop_dungeon_essence`) | `src/game/region_view.gd`, `object_views.gd` | Düz kutular | K.14 |
 | Ejder (`chr_drake`, kanatlı, gulyabani iskelet adlarıyla), gözcü kulesi (`prop_watchtower` 2,8 × 7,5 × 2,8) | `src/game/fighter_view.gd`, `region_view.gd` | Boyanmış gulyabani ve kutular | K.14 |
 | Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm), yük arabası (`prop_wagon` 1,7 × 1,5 × 4,4), ahır (`prop_stable` 4 × 2,8 × 1,6) | `src/game/mount_shape.gd`, `engine_views.gd`, `region_view.gd` | Kutulardan kurulu şekiller | K.14 |
+| Efsanevi ustanın örsü (`prop_grand_anvil` 1,6 × 1,1 × 1, kütük üstünde), usta takımı (`gear_grandmaster`: demirci önlüğü, tek omuz plakası), efsanevi öz (`prop_legend_essence` 0,3 m, `mat_glow` rengi koddan) | `src/game/region_view.gd`, `object_views.gd` | Kutular ve insan modeli; küçük kutu | K.14 |
 | Mahzen Bekçisi (`chr_crypt_keeper`) | `src/game/fighter_view.gd` | İnsan modeli, kemik rengi zırh | K.14 |
 | İşçi önlüğü (`gear_worker_apron`), arpa demeti (`prop_barley`), çorba kâsesi (`prop_barley_soup`) | `src/game/fighter_view.gd`, `object_views.gd` | Deri takımlı insan; küçük kutu | K.13 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
@@ -95,11 +96,6 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
     - Kurulmamış hâlleri: `prop_ram_part`, `prop_tower_part`, en çok 0,9 m yüksek
 28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m; yerdeki rünler için saydam `tex_ward_ring` 512 px.
 29. Alev ve is: saydam `tex_flame_sheet` (4 × 4 kare, 1024 px), `tex_smoke_puff` 256 px, kömürleşmiş ahşap `tex_charred_wood_albedo` 512 px. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
-
-**Efsanevi öz ve usta (K.14)** (geçici hâlleri `src/game/region_view.gd`, `fighter_view.gd`)
-
-- `prop_grand_anvil` kütük üstünde büyük örs 1,6 × 1,1 × 1, pivot yerde. `gear_grandmaster`: demirci önlüğü, tek omuz plakası, ağarmış saç; düğüm adları `chr_wanderer` ile aynı.
-- `prop_legend_essence` yerdeki efsanevi öz, 0,3 m; içi parlayan düzensiz kristal, `mat_glow` rengi koddan gelir. Ses: öz bağlanması, özün doğaya dönmesi, tek vuruş.
 
 ## Üreten kaydı
 
