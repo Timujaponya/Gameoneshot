@@ -1,6 +1,8 @@
 shader_type spatial;
 // Düz renkli modellerin yüzeyi: parça başına ton, fırça izi, damar, dipte kir, üst yüzde yosun (B20 Malzeme: mat, hafif boyanmış).
 // COLOR.r parçanın rastgele tonu, COLOR.g parçanın uzun ekseni (0 x, 0.5 y, 1 z); ModelIslands yazar.
+// Üst yüzü örten şey biyoma göredir: yosun, toz, kar, kül. Yağmurda yüzey koyulaşır ve parlar.
+#include "res://src/game/look/land.gdshaderinc"
 uniform vec3 tone : source_color;
 uniform float rough = 0.9;
 uniform float metal = 0.0;
@@ -16,6 +18,8 @@ instance uniform float ground_y = -1000.0;
 varying vec3 at;
 varying vec3 facing;
 varying vec3 world_at;
+varying vec4 share;
+varying float open_sky;
 varying vec3 axis_x;
 varying vec3 axis_y;
 varying vec3 axis_z;
@@ -28,10 +32,12 @@ void vertex() {
 	axis_y = MODEL_MATRIX[1].xyz / size.y;
 	axis_z = MODEL_MATRIX[2].xyz / size.z;
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	share = land_at(world_at.xz);
+	open_sky = is_outdoors(world_at.xz) ? 1.0 : 0.0;
 	if (sway > 0.0) {
-		float reach = clamp(at.y * 0.12, 0.0, 1.0);
+		float reach = clamp(at.y * 0.12, 0.0, 1.0) * (0.7 + 0.09 * length(look_wind));
 		vec3 push = vec3(sin(TIME * 0.9 + world_at.x * 0.35), 0.35 * sin(TIME * 2.3 + world_at.z * 1.9 + at.y), cos(TIME * 0.7 + world_at.z * 0.3));
-		VERTEX += (inverse(mat3(MODEL_MATRIX)) * push) * sway * reach * reach;
+		VERTEX += (inverse(mat3(MODEL_MATRIX)) * push) * sway * min(reach * reach, 2.5);
 	}
 }
 
@@ -66,8 +72,16 @@ void fragment() {
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float worn = rough + (height - 0.5) * 0.22;
 	float grown = moss * smoothstep(0.35, 0.85, up.y + (broad.g - 0.5) * 0.9) * smoothstep(0.38, 0.62, broad.g * 0.6 + fine.b * 0.4);
-	color = mix(color, vec3(0.045, 0.058, 0.024) * mix(0.6, 1.6, fine.g), grown);
-	worn = mix(worn, 0.95, grown);
+	vec3 cap = mix(vec3(0.045, 0.058, 0.024), vec3(0.036, 0.046, 0.018), share.r);
+	cap = mix(cap, vec3(0.140, 0.108, 0.066), share.g);
+	cap = mix(cap, vec3(0.062, 0.060, 0.060), share.a);
+	color = mix(color, cap * mix(0.6, 1.6, fine.g), grown * (1.0 - share.b));
+	float white = share.b * open_sky * smoothstep(0.45, 0.8, up.y + (broad.g - 0.5) * 0.5) * smoothstep(0.0, 0.35, look_snow * 1.2 - 0.25 + (broad.g - 0.5) * 0.8);
+	color = mix(color, vec3(0.44, 0.47, 0.51) * mix(0.85, 1.1, fine.g), white);
+	worn = mix(worn, 0.95, max(grown, white));
+	float soaked = look_wet * open_sky * (1.0 - white) * smoothstep(-0.3, 0.6, up.y);
+	color *= mix(1.0, 0.68, soaked);
+	worn = mix(worn, worn * 0.5, soaked);
 	float low = 1.0 - smoothstep(0.0, 0.85, world_at.y - ground_y + (broad.g - 0.5) * 0.7);
 	color = mix(color, color * vec3(0.42, 0.36, 0.3), low * step(-900.0, ground_y));
 	if (leaf > 0.0) {

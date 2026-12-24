@@ -97,6 +97,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mini harita, bölge şeridi | B19 Arayüz dili | 5, S.1 | ✅ parti ve lonca üyeleri, V-104 |
 | Portre ve genel seviye | B19 Arayüz dili | S.1 | ✅ |
 | Ortak pencere, tema ve oyun ekranı düzeni | B19 Arayüz dili, B20 Palet | v0.20 | ✅ V-107 |
+| Işık, sis, zemin ve malzeme; grafik kalitesi ayarı | B2 Okunabilirlik, B20 | v0.22 | ✅ V-114 |
 | İlk otuz dakika | B19 İlk otuz dakika | S.1 | ✅ V-105 |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |

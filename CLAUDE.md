@@ -21,7 +21,8 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
-| Grafik denemesi: bugünkü ve zengin görünüm (F1), ölçüm için sonuna `-- --shots=klasör` | `godot --path . res://scenes/look_lab.tscn` |
+| Görünümü sunucusuz gez (F1 kalite, F2 saat, F4 yer, F5 hava, F6 mevsim); ölçüm için sonuna `-- --shots=klasör`, süzmek için `--only=zindan --quality=2` | `godot --path . res://scenes/look_lab.tscn` |
+| Ortak fırça dokusunu yeniden üret | `godot --headless --path . -s res://tools/bake_look_paint.gd` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
 | Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
@@ -38,7 +39,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
-- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-114); oyunun kendisi kullanmaz.
+- `src/game/look/`: orta ve üstü kalitenin gölgelendiricileri, ışığı, otu (V-114); sahne `CombatStage._look` ile kullanır. Sade kalite `RegionView` ve `DaySky`'dır. Yeni model `LookPaint.dress`'ten geçer; görüş uzaklığı kaliteye göre değişmez.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
 - `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.

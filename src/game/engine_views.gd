@@ -122,6 +122,7 @@ func _build(engine: SiegeEngine) -> Node3D:
 		SoundBank.add_loop(root, SoundBank.WHEEL, -80.0, 40.0).name = "Creak"
 	if engine.ward > 0.0:
 		_add_ward(root, size)
+	LookPaint.dress(root)
 	return root
 
 

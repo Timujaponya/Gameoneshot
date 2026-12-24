@@ -387,8 +387,10 @@ func show_fighter(s: FighterState, def: FighterDef, rules: CombatRules, delta: f
 	_skills.show_fighter(s, def, rules.book)
 	_show_status(s, def, rules)
 	_hurt.color.a = maxf(0.0, _hurt.color.a - delta * 0.8)
-	_message_left -= delta
-	_center.visible = not fall.visible
+	# Bölge duyurusu açık pencerenin üstüne yazılmaz; pencere kapanınca okunur.
+	_center.visible = not has_open_panel()
+	if _center.visible:
+		_message_left -= delta
 	if _message_left <= 0.0:
 		_center.text = _notice
 	if s.channel_length > 0:

@@ -37,4 +37,5 @@ func _build(kind: String, is_rich: bool, variant: int) -> Node3D:
 	if is_rich or kind == "essence":
 		ModelPaint.light_up(model, MODELS[kind][1], 0.9 if is_rich else 0.3)
 	root.add_child(model)
+	LookPaint.dress(root)
 	return root

@@ -230,11 +230,12 @@ func _process(delta: float) -> void:
 			_build.show_ghost(client.shown[player_id], client.buildings)
 		if client.layout.arena.is_in_room(client.shown[player_id].position):
 			_weather.hush()
-			DaySky.apply_inside($Sun, $WorldEnvironment.environment)
+			_light_room(client.shown[player_id].position, delta)
 		elif client.layout.arena.terrain:
 			var at := client.shown[player_id].position
-			_weather.show_sky(client.climate.sky_at(client.layout, at), client.climate.is_snow(client.layout, at), at, delta)
-			DaySky.apply($Sun, $WorldEnvironment.environment, client.climate, _weather.sky)
+			var is_snow := client.climate.is_snow(client.layout, at)
+			_weather.show_sky(client.climate.sky_at(client.layout, at), is_snow, at, delta)
+			_light_world(client.climate, _weather.sky, at, is_snow, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -549,7 +550,10 @@ func _connect() -> void:
 	client.disconnected.connect(_retry)
 	for changed: Signal in [client.belongings_changed, client.stall_changed, client.trade_changed, client.growth_changed]:
 		changed.connect(_show_panels)
-	client.building_changed.connect(func(id: int) -> void: _buildings.show_building(id, client.buildings))
+	client.building_changed.connect(func(id: int) -> void:
+		_buildings.show_building(id, client.buildings)
+		if client.buildings.all.has(id):
+			_look.clear_under(client.buildings.all[id]))
 	for changed: Signal in [client.chart_changed, client.ink_changed]:
 		changed.connect(func() -> void: _hud.refresh_map(client))
 	client.ink_changed.connect(func() -> void: _next_point = 0)
@@ -562,6 +566,7 @@ func _connect() -> void:
 		_told[note] = _told.get(note, 0) + 1
 		if message.note == WorldPlayer.Note.WORK_STANDS:
 			_region.show_works()
+			_look.tune_lamps()
 			return
 		if message.note == WorldPlayer.Note.LOST_ITEM:
 			var lost := ItemCatalog.shared(Balance).by_id(message.item).name
@@ -623,9 +628,11 @@ func _on_joined() -> void:
 ## Görünüm hazırsa oyunu açar. Beklerken paketler işlenir: tek karede kurulan dünya, yavaş bilgisayarda
 ## net.timeout_s'yi aşıp bağlantıyı koparıyordu.
 func _enter() -> bool:
-	if not _region.is_ready():
+	if not _region.is_ready() or not _look.is_ready():
 		return false
 	_is_entering = false
+	for building: Building in client.buildings.all.values():
+		_look.clear_under(building)
 	_hud.set_up_map(client, _region)
 	_hud.show_notice("")
 	return true

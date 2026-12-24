@@ -49,6 +49,7 @@ func show_building(id: int, buildings: Buildings) -> void:
 		_add_piece(root, building, building.pieces[slot])
 	for one in building.rubble:
 		_add_rubble(root, building, one)
+	LookPaint.dress(root)
 
 
 func _add_piece(root: Node3D, building: Building, piece: Piece) -> void:

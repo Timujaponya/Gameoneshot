@@ -3,6 +3,9 @@ extends Node3D
 ## Savaşın çizildiği sahnenin ortak kısmı: savaşçı görünümleri, kamera, ses, arayüz.
 ## Antrenman ve çevrimiçi oyun bundan türer; durumun nereden geldiği onların işidir.
 
+## Antrenman alanının karanlığı (LookAir.light).
+const STILL_DARK := 0.62
+
 ## Kendi karakterinin numarası.
 var player_id := 0
 
@@ -10,6 +13,9 @@ var _views: Dictionary[int, FighterView] = {}
 var _previous: Dictionary[int, Array] = {}
 var _step_travel := 0.0
 var _region: RegionView
+var _look := RichLook.new()
+## Sahnenin kendi göğü; sade görünümde kullanılır.
+var _plain_air: Environment
 var _magic := MagicViews.new()
 
 @onready var _controls: PlayerControls = $Controls
@@ -20,6 +26,8 @@ var _magic := MagicViews.new()
 
 
 func _ready() -> void:
+	_plain_air = $WorldEnvironment.environment
+	add_child(_look)
 	Settings.current.changed.connect(_apply_settings)
 	_apply_settings()
 	_hud.menu.resumed.connect(_open_menu.bind(false))
@@ -30,7 +38,36 @@ func _ready() -> void:
 
 
 func _apply_settings() -> void:
+	_look.set_quality(Settings.current.quality, $Sun)
+	$WorldEnvironment.environment = _look.air.environment if _look.quality > 0 else _plain_air
 	Settings.current.apply_to_stage($Sun, $WorldEnvironment.environment)
+	for id in _views:
+		LookPaint.touch_up(_views[id])
+	_light_stage()
+
+
+## Saati ve havası olmayan alanın ışığı: ateşlerin aydınlattığı alacakaranlık.
+func _light_stage() -> void:
+	if _look.quality > 0:
+		_look.air.light($Sun, STILL_DARK, Climate.Air.new())
+
+
+## O yerin ışığı ve havası; kalite seçeneği hangisini istiyorsa.
+func _light_world(climate: Climate, sky: Climate.Air, at: Vector3, is_snowing: bool, delta: float) -> void:
+	if _look.quality == 0:
+		DaySky.apply($Sun, $WorldEnvironment.environment, climate, sky)
+		return
+	_look.air.light($Sun, climate.darkness(), sky)
+	_look.air.set_season(climate.seasonal(LookAir.DRY), minf(1.0, climate.seasonal(LookAir.SNOW) + (0.35 * sky.rain if is_snowing else 0.0)))
+	_look.follow(at, sky.wind, false, delta)
+
+
+func _light_room(at: Vector3, delta: float) -> void:
+	if _look.quality == 0:
+		DaySky.apply_inside($Sun, $WorldEnvironment.environment)
+		return
+	_look.air.light_inside($Sun)
+	_look.follow(at, Vector2.ZERO, true, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,6 +129,7 @@ func _set_up_stage(layout: RegionLayout, is_waiting: bool = true) -> void:
 	_region = RegionView.new()
 	$Obstacles.add_child(_region)
 	_region.build(layout, is_waiting)
+	_look.build(layout, _region, is_waiting)
 	if layout.arena.terrain:
 		# Antrenman alanının düz zemini ve ateşleri araziye uymaz.
 		for part: Node3D in [$Ground, $FireLeft, $FireRight]:
@@ -103,6 +141,7 @@ func _add_view(s: FighterState, def: FighterDef, view: FighterView) -> void:
 	view.setup(def)
 	view.global_position = s.position
 	_views[s.id] = view
+	LookPaint.touch_up(view)
 	_previous[s.id] = s.to_array()
 
 

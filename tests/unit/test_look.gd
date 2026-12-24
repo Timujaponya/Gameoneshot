@@ -1,0 +1,155 @@
+extends TestCase
+## Zengin görünüm (B20) ve kalite seçeneği: her kalitede aynı dünya, geri dönüşü olan geçiş, okunabilirlik sınırları.
+
+
+func after_each() -> void:
+	Settings.current = Settings.new()
+	LookPaint.set_rich(tree, false)
+
+
+func _box(at: Vector3, size: Vector3) -> Array:
+	var box := BoxMesh.new()
+	box.size = size
+	var arrays := box.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		points[i] += at
+	return [points, arrays[Mesh.ARRAY_INDEX]]
+
+
+func test_separate_pieces_get_their_own_tone_and_axis() -> void:
+	var plank := _box(Vector3.ZERO, Vector3(3, 0.2, 0.2))
+	var post := _box(Vector3(5, 0, 0), Vector3(0.2, 2, 0.2))
+	var points: PackedVector3Array = plank[0] + post[0]
+	var indices: PackedInt32Array = plank[1]
+	for index: int in post[1]:
+		indices.append(index + (plank[0] as PackedVector3Array).size())
+	var colors := ModelIslands.colors_of(points, indices)
+	check_eq([colors[0].g, colors[-1].g], [0.0, 0.5], "uzun eksen x ve y")
+	check(colors[0].r != colors[-1].r, "parçaların tonu ayrı")
+	for i in (plank[0] as PackedVector3Array).size():
+		check_eq(colors[i], colors[0], "tahta tek parça")
+
+
+func test_quality_follows_the_graphics_card() -> void:
+	check_eq([Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "NVIDIA GeForce RTX 5070"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "NVIDIA GeForce GTX 1060"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, "AMD Radeon Graphics"),
+			Settings.fitting_quality(RenderingDevice.DEVICE_TYPE_CPU, "llvmpipe")], [2, 1, 1, 0], "kart ve kalite")
+
+
+func test_quality_changes_while_playing_and_comes_back() -> void:
+	Settings.current.quality = 0
+	var game: TrainingGround = (load(LaunchOptions.TRAINING_SCENE) as PackedScene).instantiate()
+	tree.root.add_child(game)
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var plain := (game.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var before := sun.transform
+	var parts := tree.get_nodes_in_group(LookPaint.GROUP).filter(func(one: Node) -> bool: return one is MeshInstance3D and game.is_ancestor_of(one))
+	check(parts.size() > 5, "giydirilecek parça yok")
+	var own: Array = parts.map(func(one: MeshInstance3D) -> Array: return [one.mesh, one.get_active_material(0)])
+	for quality: int in [3, 1, 2]:
+		Settings.current.change(&"quality", quality, tree.root)
+		var air := (game.get_node("WorldEnvironment") as WorldEnvironment).environment
+		check(air != plain and sun.transform != before, "%d: ışık değişmedi" % quality)
+		check_eq([air.volumetric_fog_enabled, air.ssr_enabled], [quality >= 2, quality >= 3], "%d: pahalı işler" % quality)
+		check(parts.any(func(one: MeshInstance3D) -> bool: return one.get_active_material(0) is ShaderMaterial), "%d: malzeme değişmedi" % quality)
+	Settings.current.change(&"quality", 0, tree.root)
+	check_eq((game.get_node("WorldEnvironment") as WorldEnvironment).environment, plain, "gök geri gelmedi")
+	check_eq(sun.transform, before, "güneş geri gelmedi")
+	check_eq(parts.map(func(one: MeshInstance3D) -> Array: return [one.mesh, one.get_active_material(0)]), own, "model geri gelmedi")
+	game.queue_free()
+	await tree.process_frame
+
+
+func test_quality_does_not_change_how_far_you_see() -> void:
+	# Düşük ayar rakibi daha uzaktan göstermez (B2 Okunabilirlik).
+	var sun := DirectionalLight3D.new()
+	var climate := Climate.new(tree.root.get_node("Balance"))
+	for kind in Climate.KINDS.size():
+		climate.hold(kind)
+		var sky := climate.sky_of("steppe")
+		var plain := Environment.new()
+		DaySky.apply(sun, plain, climate, sky)
+		for quality: int in [1, 2, 3]:
+			var air := LookAir.new()
+			air.set_quality(quality)
+			air.light(sun, climate.darkness(), sky)
+			var total := air.environment.fog_density + (air.environment.volumetric_fog_density if air.environment.volumetric_fog_enabled else 0.0)
+			check_near(total, plain.fog_density, "%s, kalite %d" % [Climate.KINDS[kind], quality], 0.001)
+	sun.free()
+
+
+func test_nights_stay_readable_in_every_weather() -> void:
+	var sun := DirectionalLight3D.new()
+	var climate := Climate.new(tree.root.get_node("Balance"))
+	var air := LookAir.new()
+	air.set_quality(2)
+	air.light(sun, 1.0, Climate.Air.new())
+	var clear := sun.light_energy * 0.4 + air.environment.ambient_light_energy
+	for kind in Climate.KINDS.size():
+		climate.hold(kind)
+		air.light(sun, 1.0, climate.sky_of("volcanic"))
+		check(sun.light_energy * 0.4 + air.environment.ambient_light_energy >= clear * 0.95, "%s gecesi açık geceden karanlık" % Climate.KINDS[kind])
+	sun.free()
+
+
+func test_grass_stays_low_and_off_trodden_ground() -> void:
+	for blades: int in [7, 4]:
+		check(LookGrass.tuft(blades, blades == 7).get_aabb().size.y < 0.4, "ot savaşçıyı örtmez (B2)")
+	var layout := RegionLayouts.vale()
+	var land := LookLand.plan(layout)
+	check(land.worn_at(layout.bind_points[0].position) > 3.0, "meydan basılmış")
+	check(land.worn_at(layout.ponds[0].position) > 3.0, "göletin içinde ot")
+	check(land.worn_at(Vector3(60, 0, 60)) < -5.0, "uzak çayır")
+
+
+func test_the_link_lives_while_the_rich_world_is_drawn() -> void:
+	Settings.current.quality = 3
+	var options := LaunchOptions.new()
+	options.is_host = true
+	options.world = ""
+	options.port = 24877
+	options.map = RegionLayouts.Map.WORLD
+	options.character_name = "Deneme"
+	LaunchOptions.current = options
+	var saved := Settings.current
+	var game: OnlineGame = (load(LaunchOptions.ONLINE_SCENE) as PackedScene).instantiate()
+	tree.root.add_child(game)
+	Settings.current = saved
+	var longest := 0
+	var last := Time.get_ticks_msec()
+	for i in 6000:
+		await tree.physics_frame
+		var now := Time.get_ticks_msec()
+		if i > 5:
+			longest = maxi(longest, now - last)
+		last = now
+		if game._views.has(game.player_id):
+			break
+	check(game._views.has(game.player_id), "dünya açılmadı")
+	check_eq(game._retries, 0, "bağlantı koptu")
+	check(game._look._land != null and game._look._extras != null, "zengin görünüm kurulmadı")
+	print("    en uzun kare %d ms" % longest)
+	game.queue_free()
+	await tree.process_frame
+	LaunchOptions.current = LaunchOptions.new()
+
+
+func test_the_lab_opens_and_steps_through_qualities() -> void:
+	var lab: LookLab = (load("res://scenes/look_lab.tscn") as PackedScene).instantiate()
+	tree.root.add_child(lab)
+	await tree.physics_frame
+	var press := InputEventKey.new()
+	press.pressed = true
+	press.physical_keycode = KEY_F1
+	var first := lab._look.quality
+	for i in LookLab.QUALITIES.size():
+		lab._unhandled_input(press)
+	check_eq(lab._look.quality, first, "kalite başa döner")
+	press.physical_keycode = KEY_F4
+	for shot in LookLab.SHOTS:
+		lab._unhandled_input(press)
+		await tree.process_frame
+	lab.queue_free()
+	await tree.process_frame
