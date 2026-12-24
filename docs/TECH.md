@@ -200,3 +200,5 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 Depo herkese açık olduğu için standart çalıştırıcılar ücretsizdir. Depo özel yapılırsa Windows dakikaları iki kat
 sayılır; o durumda `tests.yml` içinden `windows-latest` çıkarılmalıdır. Aynı dala yeni push eski çalışmayı iptal eder,
 Godot ve LFS dosyaları önbellekten gelir.
+Testler her işletim sisteminde dört makineye bölünür (`tools/test.sh`, `PARCA`): Windows'ta tek makine süiti 9–10 dakikada
+bitiriyordu. İçe aktarma önbelleğe alınmaz; makine başına yarım dakikayı geçmez, eski önbellek ise asset hatasını gizleyebilir.
