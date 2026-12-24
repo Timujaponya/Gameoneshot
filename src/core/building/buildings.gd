@@ -492,6 +492,11 @@ func _contest(world: GameWorld, building: Building) -> void:
 		var side := guild_id(world, id)
 		claimants += int(side == building.claimant)
 		defenders += int(side == building.guild and side != 0)
+	if banner:
+		# Maaşlı asker de fiilî varlıktır (B15).
+		claimants += world.soldiers.holding(world, building.claimant, building.center_of(banner), num("claim_range"))
+		if building.guild != 0:
+			defenders += world.soldiers.holding(world, building.guild, building.center_of(banner), num("claim_range"))
 	if claimants > 0 and defenders == 0:
 		building.claim_ticks += SECOND
 	elif claimants == 0:

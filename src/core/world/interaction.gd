@@ -4,7 +4,8 @@ extends RefCounted
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
 	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO, FISH, SKIN,
-	TIE, UNTIE, DELIVER, CARRY, DROP_BODY, INSPECT }
+	TIE, UNTIE, DELIVER, CARRY, DROP_BODY, INSPECT,
+	SOLDIER }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -74,6 +75,11 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 		return _create(Kind.WORKER, worker)
 	if station >= 0:
 		return _create(Kind.STATION, station)
+	for id in scene.fighters:
+		# Komutanı olduğun asker (B15); komutanlığı sunucu bildirir.
+		if Soldiers.is_soldier(id) and scene.fighters[id].master == me.id and not scene.fighters[id].is_down() \
+				and me.position.distance_to(scene.fighters[id].position) < reach:
+			return _create(Kind.SOLDIER, id)
 	var engine := scene.engines.near(me.position, reach) if scene.engines else null
 	if engine and (engine.crew == 0 or Crews.is_crewman(engine.crew) and scene.owns.call(engine)):
 		if not scene.owns.call(engine):

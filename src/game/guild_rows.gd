@@ -48,6 +48,27 @@ func _show_page() -> void:
 	_show_crew()
 
 
+## Maaşlı askerler (B15): kasadan tutulur, komutanı yanındayken nöbet ya da yürüyüş emri verir.
+func _show_soldiers() -> void:
+	var soldiers: Dictionary = _view.get("soldiers", {})
+	if soldiers.is_empty():
+		return
+	UiKit.heading(self, "Askerler")
+	UiKit.hint(self, "Peşinden gelir; yanındayken [interact] ile nöbete bırakır ya da geri alırsın. Sancağın yanında oyuncu gibi sayılır. Her oyun günü %d para alır." % int(soldiers.wage))
+	for row: Dictionary in soldiers.rows:
+		var line := UiKit.entry(self)
+		UiKit.row_label(line, "%s, %s\n    komutan %s" % ["Yürüyor" if row.following else "Nöbette", row.place, People.name_of(int(row.by))])
+		if soldiers.may:
+			UiKit.button(line, "Bırak", func() -> void: ask.call(Op.DISMISS_SOLDIER, 0, int(row.id), ""))
+	if not soldiers.may:
+		return
+	var line := UiKit.row(self)
+	if int(soldiers.rows.size()) < int(soldiers.most):
+		UiKit.button(line, "Asker tut (%d para)" % int(soldiers.price), func() -> void: ask.call(Op.HIRE_SOLDIER, 0, 0, ""))
+	if soldiers.rows.any(func(row: Dictionary) -> bool: return int(row.by) != int(_view.me)):
+		UiKit.button(line, "Komutayı al", func() -> void: ask.call(Op.LEAD_SOLDIERS, 0, 0, ""))
+
+
 ## Kuşatma mürettebatı loncasız da tutulur (9.60).
 func _show_crew() -> void:
 	var crew: Dictionary = _view.get("crew", {})
@@ -101,6 +122,7 @@ func _show_guild() -> void:
 		UiKit.row_label(self, "%s, %d parça, bakımı %.1f gün yeter" % [row[0], int(row[1]), row[2]], UiKit.WARN if row[2] < 1.0 else UiKit.TEXT)
 	if _view.places.is_empty():
 		UiKit.hint(self, "Yok. Yerleşimlerden uzakta [toggle_build] tuşuyla inşa edilir.")
+	_show_soldiers()
 	UiKit.button(self, "Loncadan ayrıl", func() -> void: ask.call(Op.LEAVE_GUILD, 0, 0, ""))
 
 

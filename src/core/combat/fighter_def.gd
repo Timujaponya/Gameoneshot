@@ -6,7 +6,7 @@ extends RefCounted
 const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden",
 		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
 		"demon", "barricade", "guide", "crewman", "laborer", "crypt_keeper", "townsman", "raider", "raid_chief", "drake",
-		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf"]
+		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf", "soldier"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.

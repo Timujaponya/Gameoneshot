@@ -87,3 +87,13 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Görünüm aktarma (transmog), silah efekti, ayak izi efekti ve süs yoldaşı bilerek yok: eşya silueti, iz sürme ve
   yoldaş okunaklılığı oyun bilgisidir (B2, B16, B20). Duygu hareketleri animasyon gelince (S.A3).
 - Görev panosunda ilan sahibinin öteki dünyalardaki onaylı şikâyet sayısı da okunur.
+
+## V-121 Maaşlı lonca askeri (B15)
+
+- Askeri lonca kâtibinden, inşa yetkisi olan üye tutar; peşin ücret ve maaş lonca kasasından çıkar ve dünyadan silinir.
+  Her oyun günü maaş alır; kasa yetmezse ayrılır. Lonca başına sınır vardır (`society.json` soldiers).
+- Komutan tutandır: yanındayken etkileşim tuşuyla "nöbet" ya da "peşimden" der; yerleşimde nöbet tutulmaz. Kâtipten
+  yetkili üye komutayı alabilir ya da askeri bırakabilir. Vuruşu ve suçu komutanınındır.
+- Asker geçene saldırmaz: loncaya, üyesine, yapısına vurana; savaşta olunan ve sancağa el koyan tarafa; yaklaşan yaratığa
+  karşı çıkar. Sancağın yanında oyuncu gibi sayılır (savunur ya da hâkimiyeti sürdürür).
+- Askerin üstü yağmalanmaz (yol muhafızı gibi). Kiralık lonca binası D.4'ü bekler.

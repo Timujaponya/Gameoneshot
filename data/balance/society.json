@@ -76,6 +76,19 @@
     "respawn_s": 300.0,
     "seen_range": 60.0
   },
+  "soldiers": {
+    "_kural": "B15 maaşlı lonca askeri (ÖNERİ, V-121). Lonca kasasından price + ilk günün wage'i ile tutulur, sonra her oyun günü wage alır; kasa yetmezse ayrılır. watch: korunduğu yerin bu kadar yakınındaki düşmana çıkar; chase: kin duyduğunu bu kadar uzakta kovalar; grudge_s: kin süresi; wake_range: yakınında oyuncu ya da düşman asker olmayan nöbetçi uyur",
+    "price": 80,
+    "wage": 40,
+    "per_guild": 6,
+    "watch": 16.0,
+    "chase": 30.0,
+    "grudge_s": 30.0,
+    "wake_range": 60.0,
+    "follow": 3.0,
+    "lost_range": 80.0,
+    "body_s": 20.0
+  },
   "guild": {
     "_kural": "B15 Yönetim (ÖNERİ, V-68). fee: kuruluş ücreti. proposal_s: önergenin oylamada kaldığı süre",
     "fee": 100,
