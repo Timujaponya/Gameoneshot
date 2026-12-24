@@ -277,3 +277,19 @@ func test_people_survive_the_save() -> void:
 	check_eq(one.memory.size(), old_smith.memory.size(), "hafıza")
 	check(one.need != null and one.need.count == old_smith.need.count, "ihtiyaç")
 	check_eq(fresh.folk.all[0].state, State.DEAD, "ölen dirildi")
+
+
+func test_the_smith_teaches_only_a_friend() -> void:
+	var me := world.players[A]
+	var book := RecipeBook.shared(balance)
+	var taught := book.taught_by("smith")[0]
+	me.money = taught.price
+	_stand_by(A, smith)
+	check(_act(Op.OPEN, 0, GameWorld.WORKER_PLACE + smith.id), "konuşulmadı")
+	check(not _act(Op.LEARN, 0, taught.id), "yabancıya öğretti")
+	check(not folk.view(world, A, smith).lessons.open, "ders açık görünüyor")
+	smith.bonds["ada"] = 100.0
+	check(folk.view(world, A, smith).lessons.recipes.has(taught.id), "ders listesi")
+	check(_act(Op.LEARN, 0, taught.id), "dostuna öğretmedi")
+	check_eq([me.lore.known.has(taught.output.key), me.money], [true, 0], "öğrenme ve ücret")
+	check(not _act(Op.LEARN, 0, taught.id), "ikinci kez")

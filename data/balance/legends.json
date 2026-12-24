@@ -14,6 +14,20 @@
     "price": 40,
     "swap_factor": 3
   },
+  "spells": {
+    "_kural": "B10 Onarım ve geliştirme, B12 (ÖNERİ, V-113): eşyaya işlenen büyü. Rünün aksine savaşta tetiklenir ve kuşananın özünü (essence) harcar; öz yetmezse işlemez, hiçbir zaman rastlantıyla tetiklenmez. on heavy: ağır vuruş isabet edince hedefe, hurt: from ve üstü hasar alınca kuşanana. kinds sırası numaradır, değişmez; en çok 15. fits: melee, head ya da torso. level: eşyanın mesleğinde gereken seviye. swap_factor: dolu yeri değiştirmenin bedeli",
+    "min_quality": 2,
+    "level": 6,
+    "price": 90,
+    "swap_factor": 2,
+    "kinds": [
+      { "name": "Kor", "fits": "melee", "on": "heavy", "status": "burn", "seconds": 3.0, "essence": 16, "materials": [["beast_heart", 1], ["essence_shard", 5]] },
+      { "name": "Ayaz", "fits": "melee", "on": "heavy", "status": "frost", "seconds": 2.5, "essence": 16, "materials": [["moon_scale", 1], ["essence_shard", 5]] },
+      { "name": "Engerek", "fits": "melee", "on": "heavy", "status": "poison", "seconds": 5.0, "essence": 14, "materials": [["beast_heart", 1], ["herb", 12], ["essence_shard", 3]] },
+      { "name": "Taş deri", "fits": "torso", "on": "hurt", "from": 14, "status": "ward", "seconds": 2.0, "essence": 22, "materials": [["beast_heart", 1], ["moon_scale", 1], ["essence_shard", 6]] },
+      { "name": "Sarsılmaz", "fits": "head", "on": "hurt", "from": 14, "status": "resist", "seconds": 2.5, "essence": 18, "materials": [["moon_scale", 2], ["essence_shard", 4]] }
+    ]
+  },
   "legends": {
     "_kural": "B7, B10 Efsanevi öz (ÖNERİ, V-99). kinds sırası numaradır, değişmez; her birinden dünyada bir tane vardır. stages: gelişim ve uyumla açılan güç payı. found_chance: bosses listesindeki bir boss ölünce doğadaki bir özün ortaya çıkma olasılığı, katılana göre değişmez. return_s: doğaya dönen özün yeniden bulunabileceği süre. idle_s: kullanılmayan özün bağının bittiği süre. *_per_use: amacına uygun her vuruşta ya da alınan darbede kazanılan. min_quality: özü taşıyabilen en düşük kalite. odds: [başarı, malzeme kaybı, eşya hasarı, özün doğaya dönmesi]; quality_odds: en düşüğün üstündeki her kalitenin başarıya kattığı. hurt: hasarlı eşyada kalan [dayanıklılık, tavan] payı",
     "kinds": [

@@ -56,6 +56,8 @@ var rig := ""
 var hides_trail := false
 ## Zindan özü mü: durability enerjisi, ceiling bütünlüğüdür (B7, B18).
 var opens_dungeon := false
+## Kullanınca öğreten planın tarifi (B12), yoksa boş.
+var teaches := ""
 ## Bağlanmamış efsanevi öz mü (B10).
 var is_legend := false
 

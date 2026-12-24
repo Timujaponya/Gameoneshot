@@ -29,6 +29,7 @@ func _init(view: Dictionary, bag: Array[Item], asked: Callable) -> void:
 		_show_need(view.need, bag, asked)
 	if view.aid:
 		UiKit.button(self, "Yaranı göster", func() -> void: asked.call(Op.FOLK_AID, 0, 0, 0))
+	_show_lessons(view.lessons, asked)
 	UiKit.heading(self, "Hediye")
 	if not view.gift:
 		UiKit.hint(self, "Az önce bir iyilik gördü. Daha sonra yine uğra.")
@@ -52,6 +53,22 @@ static func _greeting(view: Dictionary) -> String:
 	if float(view.discount) > 0.0:
 		text += " Tezgâhta sana %%%d indirim yapıyor." % roundi(float(view.discount) * 100.0)
 	return text
+
+
+## Zanaatını yalnızca dostuna öğretir (B12 tarif öğrenme).
+func _show_lessons(lessons: Dictionary, asked: Callable) -> void:
+	if lessons.recipes.is_empty():
+		return
+	UiKit.heading(self, "Zanaatı")
+	if not lessons.open:
+		UiKit.hint(self, "Bildiği bir tarif var ama onu yalnızca dostuna öğretir.")
+		return
+	for id: int in lessons.recipes:
+		var recipe := RecipeBook.shared(Balance).by_id(id)
+		var line := UiKit.entry(self)
+		UiKit.picture(line, UiKit.item_icon(recipe.output))
+		UiKit.row_label(line, "%s nasıl yapılır" % recipe.output.name)
+		UiKit.button(line, "Öğren (%d)" % recipe.price, asked.bind(Op.LEARN, -1, 0, id))
 
 
 func _show_need(need: Dictionary, bag: Array[Item], asked: Callable) -> void:

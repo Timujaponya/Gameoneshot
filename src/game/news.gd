@@ -283,6 +283,20 @@ const TEXTS: Dictionary[int, String] = {
 	Note.GUIDE_NO_WAY: "Rehber oraya yol bilmiyor",
 	Note.GUIDE_NEWS: "Rehber {amount} yuvanın bu sabahki hâlini anlattı. [toggle_map]: defter",
 	Note.JOB_GUIDED: "Rehberinle vardın, ödülü ödendi",
+	Note.WORK_DELIVERED: "Atölye görevi teslim edildi: {item}. +{amount} para ve itibar",
+	Note.WORKSHOP_TRUSTED: "Bu yerleşimin ustaları artık sana güveniyor: gelişmiş araçlar ve yüksek kalite açıldı",
+	Note.RECIPE_LEVEL: "{item} için mesleğinde seviye {amount} gerek",
+	Note.RECIPE_UNKNOWN: "{item} yapmayı bilmiyorsun",
+	Note.RECIPE_PLAN: "{item} için planı gerek",
+	Note.RECIPE_TRUST: "{item} gelişmiş araç ister: bu atölyede itibar kazan",
+	Note.RECIPE_LEARNED: "Yeni tarif öğrendin: {item}",
+	Note.RECIPE_STUDIED: "{item} üzerine bir şeyler öğrendin. {amount} örnek daha gerek",
+	Note.RECIPE_KNOWN: "{item} yapmayı zaten biliyorsun",
+	Note.NEEDS_ROD: "Balık tutmak için olta gerek",
+	Note.FISH_LOST: "Balık kaçtı",
+	Note.HIDDEN_FOUND: "Usta gözün gizli bir kaynak yakaladı: {item}",
+	Note.SPELL_SET: "{item} artık {spell} büyüsünü taşıyor",
+	Note.SPELL_LEVEL: "{item} eşyasına büyü işlemek için mesleğinde seviye {amount} gerek",
 	Note.FOREIGN_MAP: "Bu harita başka bir dünyanın; okunmuyor",
 }
 
@@ -290,7 +304,7 @@ const TEXTS: Dictionary[int, String] = {
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
 	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
-	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "demon": "iblis"}
+	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "deer": "geyik", "hare": "tavşan", "boar": "yaban domuzu", "wolf": "kurt", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
 ## İşçinin durma nedeni (Workers.State).
 const WORKER_WORDS: Dictionary[int, String] = {Workers.State.NO_STOCK: "İşçin: \"Malzeme bitti.\"",
@@ -350,7 +364,7 @@ static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> Strin
 	var path := book.path_of(message.amount)
 	var mastery := book.mastery_of(message.amount)
 	var skills := SkillBook.shared(Balance).all
-	return Keybinds.fill(TEXTS[message.note]).format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "rune": _imbued(Imbuement.runes(Balance), message.amount), "legend": _imbued(Imbuement.legends(Balance), message.amount),
+	return Keybinds.fill(TEXTS[message.note]).format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "spell": Spell.all(Balance)[clampi(message.amount, 1, Spell.all(Balance).size()) - 1].name, "rune": _imbued(Imbuement.runes(Balance), message.amount), "legend": _imbued(Imbuement.legends(Balance), message.amount),
 			"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",

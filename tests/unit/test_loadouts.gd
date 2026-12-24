@@ -135,7 +135,7 @@ func test_loadouts_and_milestones_survive_save_and_wire() -> void:
 	_save_two()
 	_growth().milestones[skills.by_key("medicine").index] = 1
 	_growth().xp[skills.by_key("medicine").index] = 900.0
-	var sent: Growth = NetCodec.read_growth(NetCodec.growth(world.players[A]), skills)[0]
+	var sent: Growth = NetCodec.read_growth(NetCodec.growth(world.players[A], RecipeBook.shared(balance)), skills, RecipeBook.shared(balance))[0]
 	var layout := world.layout
 	var data: Dictionary = JSON.parse_string(JSON.stringify(WorldSave.write(world)))
 	var other := GameWorld.new(balance, layout, "red", 2)

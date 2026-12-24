@@ -600,6 +600,7 @@ func view(world: GameWorld, id: int, one: Person) -> Dictionary:
 					and one.memory.any(func(memory: Memory) -> bool: return memory.about == About.CRIME),
 			"need": {} if one.need == null or is_hostile else {"item": one.need.item.key, "count": one.need.count, "reward": one.need.reward,
 					"left": ceili((one.need.ends_tick - world.combat.tick) * CombatRules.DT)},
+			"lessons": {"recipes": world.workshops.lessons(world.players[id], one.trade), "open": mine >= num("friend")},
 			"aid": _may_aid(world, one, id), "gift": world.combat.tick >= one.warm_at.get(account, 0),
 			"discount": discount(one.town, account) if one.trade == "trader" else 0.0}
 

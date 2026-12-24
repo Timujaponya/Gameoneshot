@@ -40,7 +40,7 @@ func _init(balance: Node) -> void:
 		for field: String in ["heals_wound", "toughness", "kg", "warmth"]:
 			if balance.has_value(path + field):
 				def.set(field, balance.num(path + field))
-		for field: String in ["tool", "potion", "station", "ammo", "rig"]:
+		for field: String in ["tool", "potion", "station", "ammo", "rig", "teaches"]:
 			if balance.has_value(path + field):
 				def.set(field, balance.text(path + field))
 		def.value = int(balance.num(path + "value"))

@@ -24,7 +24,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Grafik denemesi: bugünkü ve zengin görünüm (F1), ölçüm için sonuna `-- --shots=klasör` | `godot --path . res://scenes/look_lab.tscn` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
-| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 1,5 dk); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
+| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
 
 ## Klasörler
@@ -32,13 +32,13 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/`: savaş, ekonomi gibi saf kurallar. Sahne, girdi veya çizim bilmez; sunucu ve istemci aynı kodu kullanır.
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/core/ability/`: yetenek, mermi, tuzak, etki, yay (`abilities.json`); `src/core/growth/`: beceri, seviye, puan. Test tabanı `tests/ability_case.gd`.
-- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, kamp, keşif, Inner Domain, zindan, dünya olayları, binekler, efsanevi özler, yol arama; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
-- `src/core/economy/`: üretim, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
+- `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, iklim ve hava, av hayvanları, balıkçılık, kamp, keşif, Inner Domain, zindan, dünya olayları, binekler, efsanevi özler, yol arama; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
+- `src/core/economy/`: üretim, tarif öğrenme, atölye itibarı, büyü işleme, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
 - `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri, efsanevi usta; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
-- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-108); oyunun kendisi kullanmaz.
+- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-114); oyunun kendisi kullanmaz.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
 - `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.

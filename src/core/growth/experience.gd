@@ -110,6 +110,14 @@ func _teach_companion(world: GameWorld, id: int, amount: float) -> void:
 		player.tell(Note.COMPANION_UP, null, level + 1)
 
 
+func skinned(world: GameWorld, id: int) -> void:
+	_gain(world, id, "hunting", _amount.skinned)
+
+
+func fished(world: GameWorld, id: int) -> void:
+	_gain(world, id, "fishing", _amount.fished)
+
+
 ## Her iz bir kez öğretir (10.7).
 func tracked(world: GameWorld, id: int) -> void:
 	_gain(world, id, "tracking", _amount.tracked)

@@ -63,6 +63,10 @@ enum Op {
 	CARVE, BIND_LEGEND,
 	## Efsanevi ustada; target: tarif; çantadaki öz ve target'taki eşya; - (Grandmaster).
 	MASTER_GEAR, MASTER_BIND, MASTER_FETCH,
+	## target: tarif; örneği iş yerinde sök, konuşulan ustadan öğren; target: atölye görevi (Workshops).
+	STUDY, LEARN, DELIVER_WORK,
+	## target: eşyanın yeri (item_at), amount: büyü (Enchanting).
+	ENCHANT,
 	## Kamerayı değiştirdi; kamera istemcidedir, yalnızca ilk adım işaretlenir (FirstSteps).
 	SAW_CAMERA,
 	## Pano (Society). target: tür | aranan << 8 | adet << 16, amount: ödül, text: açıklama; ötekilerde target: ilan.
@@ -105,6 +109,10 @@ var layout: RegionLayout
 var risk: RiskZones
 var nodes: ResourceNodes
 var economy: Economy
+var workshops: Workshops
+var enchanting: Enchanting
+var wildlife: Wildlife
+var fishing: Fishing
 var climate: Climate
 var weathering: Weathering
 var camps: Campsites
@@ -186,6 +194,10 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	scatter = Scatter.new(balance, region)
 	nodes = ResourceNodes.new(balance, region, risk, random)
 	economy = Economy.new(balance, region)
+	workshops = Workshops.new(balance, region, random_seed)
+	enchanting = Enchanting.new(balance)
+	wildlife = Wildlife.new(balance, region, risk, random_seed)
+	fishing = Fishing.new(balance, random_seed)
 	climate = Climate.new(balance)
 	climate.weather_seed = random_seed & 0x7fffffff
 	weathering = Weathering.new(balance)
@@ -262,6 +274,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.RIG: ticks.call("rigs.take_s"),
 		Interaction.Kind.TRACK: ticks.call("tracks.read_s"),
 		Interaction.Kind.DOUSE: ticks.call("fire.douse_s"),
+		Interaction.Kind.SKIN: ticks.call("wildlife.skin_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -319,6 +332,7 @@ func remove_player(id: int) -> void:
 	if player.drink:
 		Potions.stop(player, combat.fighters[id])
 	mounts.leave(self, id)
+	fishing.reel_in(self, id)
 	remember_fighter(id)
 	player.respawn_ticks = 0
 	player.open_station = -1
@@ -392,6 +406,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var seen: Array[FighterState] = []
 	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self) + mounts.states(self) + escorts.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen)
+	wildlife.think(self, all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
 	guides.think(self, all_inputs)
 	crews.think(self, all_inputs)
@@ -424,12 +439,15 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		if event.type == Type.DIED and players.has(event.target):
 			_die(event.target)
 	creatures.after_step(events, people)
+	wildlife.step(self, events, people)
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)
+	_find_hidden()
 	engines.step(self, all_inputs, events)
 	buildings.step(self, events)
 	fires.step(self, events)
 	economy.step(self)
+	workshops.step(self)
 	society.step(self, events)
 	climate.advance()
 	weathering.step(self)
@@ -539,6 +557,10 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return legends.act(self, id, op, bag_index, amount, target)
 		Op.MASTER_GEAR, Op.MASTER_BIND, Op.MASTER_FETCH:
 			return grandmaster.act(self, id, op, bag_index, target)
+		Op.STUDY, Op.LEARN, Op.DELIVER_WORK:
+			return workshops.act(self, id, op, bag_index, target)
+		Op.ENCHANT:
+			return enchanting.enchant(self, id, target, amount)
 		Op.SAW_CAMERA:
 			first_steps.mark(player, FirstSteps.Step.CAMERA)
 			return true
@@ -635,6 +657,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 			event.item = drunk.def.id
 			events.append(event)
 		return
+	if fishing.hold(self, id, pressed & Press.INTERACT != 0, is_disturbed):
+		return
 	if s.crew != 0:
 		if pressed & Press.INTERACT:
 			engines.leave(self, engines.all[s.crew])
@@ -657,12 +681,15 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)
-	if job.kind in [Interaction.Kind.LOOT, Interaction.Kind.BIND, Interaction.Kind.MAN]:
+	if job.kind in [Interaction.Kind.LOOT, Interaction.Kind.BIND, Interaction.Kind.MAN, Interaction.Kind.FISH]:
 		if pressed & Press.INTERACT:
 			if job.kind == Interaction.Kind.MAN:
 				engines.man(self, id, engines.all[job.target])
 			elif job.kind == Interaction.Kind.LOOT:
 				_loot(id, objects.all[job.target], events)
+			elif job.kind == Interaction.Kind.FISH:
+				if s.action == FighterState.Action.FREE:
+					fishing.throw_line(self, id, job.target)
 			else:
 				player.bound = job.target
 				player.is_changed = true
@@ -685,10 +712,10 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 		return
 	if job.kind == Interaction.Kind.GATHER:
 		var skill := experience.book.by_key("gathering")
-		s.channel_length = roundi(nodes.gather_ticks(job.target, _find_tool(id, nodes.tool_for(job.target)) >= 0)
+		s.channel_length = roundi(nodes.gather_ticks(job.target, find_tool(id, nodes.tool_for(job.target)) >= 0)
 				/ (1.0 + skill.haste * player.growth.effective_level(skill, experience.book)))
 	else:
-		s.channel_length = _job_ticks[job.kind]
+		s.channel_length = wildlife.skin_ticks(self, id) if job.kind == Interaction.Kind.SKIN else _job_ticks[job.kind]
 	if job.kind == Interaction.Kind.HELP:
 		var target := combat.fighters[job.target]
 		# Yardım eden kanamayı durdurur; süre yetmediği için ölünmesin.
@@ -708,7 +735,7 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
 				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND, \
 				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE, Interaction.Kind.RIG, \
-				Interaction.Kind.DOUSE:
+				Interaction.Kind.DOUSE, Interaction.Kind.SKIN:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK:
@@ -735,6 +762,8 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			events.append(combat.kill(job.target, id))
 		Interaction.Kind.GATHER:
 			_gather(id, job.target, events)
+		Interaction.Kind.SKIN:
+			wildlife.skin(self, id, job.target)
 		Interaction.Kind.RITUAL:
 			_enter_domain(id, id)
 		Interaction.Kind.SURVEY:
@@ -818,19 +847,26 @@ func _survey(id: int, place: int) -> void:
 ## Damardan bir birim; yer yoksa damar eksilmez (B12 Toplama).
 func _gather(id: int, site: int, events: Array[CombatEvent]) -> void:
 	var item := nodes.peek(site)
+	nodes.improve(item, players[id].growth.effective_level(experience.book.by_key("gathering"), experience.book))
 	var event := CombatEvent.create(Type.GATHERED, id, layout.sites[site].position)
 	event.item = item.def.id
 	if give(id, item):
-		var tool := _find_tool(id, nodes.tool_for(site))
+		var tool := nodes.tool_for(site)
 		nodes.take(site, combat.tick)
-		if tool >= 0:
-			var bag := players[id].inventory.bag
-			WearRules.wear(bag[tool], _balance.num("condition.gather_wear"), _balance)
-			if bag[tool].durability <= 0.0:
-				bag.remove_at(tool)
-			sync_gear(id)
+		wear_tool(id, tool)
 		_gather_extra(id, site)
 		events.append(event)
+
+
+## Gizli damar, ustası yaklaşınca belli olur (B12).
+func _find_hidden() -> void:
+	if combat.tick % CombatRules.TICK_RATE != 0:
+		return
+	var skill := experience.book.by_key("gathering")
+	for id in players:
+		if not combat.fighters[id].is_down():
+			for site in nodes.notice(id, combat.fighters[id].position, players[id].growth.effective_level(skill, experience.book)):
+				players[id].tell(WorldPlayer.Note.HIDDEN_FOUND, nodes.peek(site).def)
 
 
 ## Damarla birlikte çıkan taş; yer yoksa bırakılır, haber verilmez.
@@ -876,6 +912,8 @@ func _drop(id: int, bag_index: int, amount: int) -> bool:
 func _use(id: int, bag_index: int) -> bool:
 	var s := combat.fighters[id]
 	var item := players[id].inventory.in_bag(bag_index)
+	if item.def.teaches:
+		return workshops.read_plan(self, id, bag_index)
 	if item.def.pitches:
 		return _pitch(id, bag_index)
 	if item.def.engine:
@@ -965,8 +1003,20 @@ func _patch(id: int, kit_index: int, place: int) -> bool:
 	return true
 
 
-func _find_tool(id: int, tool: String) -> int:
+func find_tool(id: int, tool: String) -> int:
 	return -1 if tool.is_empty() else players[id].inventory.find_in_bag(func(item: Item) -> bool: return item.def.tool == tool)
+
+
+## Kullanılan alet eskir; yoksa bir şey olmaz.
+func wear_tool(id: int, tool: String) -> void:
+	var place := find_tool(id, tool)
+	if place < 0:
+		return
+	var bag := players[id].inventory.bag
+	WearRules.wear(bag[place], _balance.num("condition.gather_wear"), _balance)
+	if bag[place].durability <= 0.0:
+		bag.remove_at(place)
+	sync_gear(id)
 
 
 func _find_bandage(id: int) -> int:
@@ -1256,6 +1306,11 @@ func _people() -> Array[FighterState]:
 	for id: int in players:
 		people.append(combat.fighters[id])
 	return people
+
+
+## Adımın içinde, savaşın dışında olan bir şey; sonraki adımın olaylarıyla gider.
+func announce(event: CombatEvent) -> void:
+	_queued.append(event)
 
 
 func _queue(type: CombatEvent.Type, id: int, item: int) -> void:

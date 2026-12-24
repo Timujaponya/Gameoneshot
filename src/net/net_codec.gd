@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 37
+const VERSION := 38
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -19,7 +19,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster", "forge", "bench", "cauldron"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -37,7 +37,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
 	&"stagger_grace": As.U16, &"held_buttons": As.U32, &"buffered_button": As.U32, &"buffered_ticks": As.U16,
 	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
-	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"chill": As.FLOAT,
+	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"line": As.U8, &"chill": As.FLOAT,
 	&"party": As.S16, &"master": As.U16, &"essence": As.FLOAT, &"essence_delay": As.U16, &"focusing": As.U8,
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
@@ -48,7 +48,7 @@ const OWN: Dictionary[StringName, As] = {
 const OTHERS: Array[StringName] = [
 	&"id", &"position", &"velocity", &"yaw", &"health", &"action", &"action_tick", &"action_length",
 	&"attack_index", &"dodge_direction", &"sprinting", &"grounded",
-	&"kind", &"gear", &"blood_ticks", &"drinking",
+	&"kind", &"gear", &"blood_ticks", &"drinking", &"line",
 	&"party", &"master", &"focusing", &"cast_id", &"effects", &"mark", &"crew", &"mount",
 ]
 const BOOLEANS: Array[StringName] = [&"exhausted", &"sprinting", &"grounded", &"focusing"]
@@ -445,7 +445,7 @@ static func snapshot(message: NetMessages.Snapshot, written: Dictionary[RefCount
 
 
 ## Sıra SkillBook.all'dur.
-static func growth(player: WorldPlayer) -> PackedByteArray:
+static func growth(player: WorldPlayer, recipes: RecipeBook) -> PackedByteArray:
 	var out := _start(Kind.GROWTH)
 	out.put_float(player.growth.general)
 	out.put_float(player.growth.companion)
@@ -458,11 +458,18 @@ static func growth(player: WorldPlayer) -> PackedByteArray:
 	for one in player.growth.loadouts:
 		for value: int in [one.path, one.mastery, one.weapon, one.spare]:
 			out.put_u8(value)
+	out.put_u8(int(player.lore.known.has(Lore.EVERYTHING)))
+	for table: Dictionary in [player.lore.known, player.lore.studied]:
+		var rows := recipes.all.filter(func(recipe: RecipeBook.Recipe) -> bool: return table.has(recipe.output.key))
+		out.put_u8(rows.size())
+		for recipe: RecipeBook.Recipe in rows:
+			out.put_u8(recipe.id)
+			out.put_u8(int(table[recipe.output.key]))
 	return out.data_array
 
 
-## [Growth, FirstSteps bitleri]; bozuksa boş.
-static func read_growth(data: PackedByteArray, book: SkillBook) -> Array:
+## [Growth, FirstSteps bitleri, Lore]; bozuksa boş.
+static func read_growth(data: PackedByteArray, book: SkillBook, recipes: RecipeBook) -> Array:
 	var reader := _reader(data)
 	var message := Growth.new(book)
 	message.general = reader.real()
@@ -478,7 +485,17 @@ static func read_growth(data: PackedByteArray, book: SkillBook) -> Array:
 		one.mastery = reader.u8()
 		one.weapon = reader.u8()
 		one.spare = reader.u8()
-	return [message, steps] if reader.is_done() else []
+	var lore := Lore.new()
+	if reader.u8():
+		lore.known[Lore.EVERYTHING] = true
+	for table: Dictionary in [lore.known, lore.studied]:
+		for i in reader.u8():
+			var recipe := recipes.by_id(reader.u8())
+			var amount := reader.u8()
+			if recipe == null:
+				return []
+			table[recipe.output.key] = amount if table == lore.studied else true
+	return [message, steps, lore] if reader.is_done() else []
 
 
 ## Test dünyasının paneli (Admin). Yetkiyi sunucu her emirde denetler.
@@ -1435,6 +1452,7 @@ static func _put_item(out: StreamPeerBuffer, item: Item) -> void:
 	out.put_u8(cell_code(item))
 	if item.def.wears_out() or item.def.is_legend:
 		out.put_u8(item.rune | int(item.legend != null) << 4)
+		out.put_u8(item.spell)
 		if item.legend:
 			_put_legend(out, item.legend)
 	if item.def.wears_out():
@@ -1511,6 +1529,7 @@ static func _read_item(reader: Reader, catalog: ItemCatalog) -> Item:
 	if def.wears_out() or def.is_legend:
 		var imbued := reader.u8()
 		item.rune = imbued & 15
+		item.spell = reader.u8() & 15
 		if imbued & 16:
 			item.legend = _read_legend(reader)
 	if def.wears_out():

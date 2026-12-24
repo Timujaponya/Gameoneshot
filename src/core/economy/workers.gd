@@ -85,7 +85,7 @@ func of(account: String) -> Array[Worker]:
 
 ## İşçinin yapabildiği tarif mi: kendi mesleği, bilinen malzeme. Öz kırığı işlemek oyuncu ustalarına kalır.
 static func can_make(trade: int, recipe: RecipeBook.Recipe, balance: Node) -> bool:
-	return recipe.trade == TRADES[trade] and not recipe.inputs.any(func(def: ItemDef) -> bool:
+	return recipe.trade == TRADES[trade] and recipe.plan == null and not recipe.needs_trust and not recipe.inputs.any(func(def: ItemDef) -> bool:
 		return balance.list("workers.refuses").has(def.key))
 
 
@@ -108,6 +108,9 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int) -> bool:
 		Op.SET_WORK:
 			var recipe := _recipes.by_id(target)
 			if recipe == null or not can_make(one.trade, recipe, _balance):
+				return false
+			if recipe.is_rare and not player.lore.known.has(recipe.output.key):
+				player.tell(Note.RECIPE_UNKNOWN, recipe.output)
 				return false
 			if one.recipe != recipe.id:
 				one.recipe = recipe.id

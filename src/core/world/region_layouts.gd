@@ -14,6 +14,11 @@ const HALLS: Array[Array] = [
 	["Buzul Mahzeni", Vector3(-112, 0, -84), "frost_ghoul", "crypt_keeper"],
 	["Kor Mahzeni", Vector3(112, 0, -108), "ash_ghoul", "ember_warden"],
 ]
+## Göletler: (x, yarıçap, z). Vadininki dünyadaki sarı dilimde de aynı yerdedir.
+const VALE_POND := Vector3(-34, 7.0, 4)
+const PONDS: Array[Vector3] = [Vector3(96, 7.0, 134), Vector3(216, 7.5, 152), Vector3(-128, 7.0, 168), Vector3(-168, 9.0, 96), Vector3(-84, 7.0, -30), Vector3(88, 7.0, -24)]
+const POND_DEPTH := 1.35
+const FISHING_SPOTS := 5
 const HALL_GAP := 120.0
 ## Ahır çitin dışındadır ki araba yanaşabilsin (B17).
 const STABLE_AT := Vector3(23.0, 0, -9.0)
@@ -95,8 +100,10 @@ static func vale() -> RegionLayout:
 	var clear := Clear.new()
 	_lay_vale(layout, Vector3.ZERO, clear)
 	var area := Rect2(-80, -80, 160, 160)
+	_fill_pond(layout, VALE_POND, clear)
 	_scatter(layout, clear, area, 190, 1207)
 	_add_sites(layout, clear, area, 411)
+	_stock_ponds(layout)
 	_dig_rooms(layout)
 	return layout
 
@@ -129,9 +136,12 @@ static func world() -> RegionLayout:
 	for hall in HALLS:
 		layout.arena.terrain.settle(hall[1], 6.0)
 		clear.keep(hall[1], 7.0)
+	for pond in PONDS:
+		_fill_pond(layout, pond, clear)
 	_scatter(layout, clear, Rect2(-240, -240, 480, 480), 1150, 5521)
 	for quarter in 4:
 		_add_sites(layout, clear, Rect2((quarter % 2) * 240 - 240, (quarter / 2) * 240 - 240, 240, 240), 411 + quarter)
+	_stock_ponds(layout)
 	_dig_rooms(layout)
 	for hall in HALLS:
 		_dig_hall(layout, hall[0], hall[1], hall[2], hall[3])
@@ -354,6 +364,28 @@ static func _lay_cliffs(layout: RegionLayout, clear: Clear) -> void:
 	layout.hide_secret(at + Vector3(8.5, 0, 0), "Buz tutmuş kayanın tepesinde bir yığın taş var. Ona tırmanılmaz; komşu kayadan geçilebilir.")
 	layout.places[-1].secret.y += 7.6
 	clear.keep(at, 16.0)
+
+
+## Suyun yüzü kıyıdan biraz alçaktır; dibine kadar yürünür, yüzme yoktur.
+static func _fill_pond(layout: RegionLayout, spec: Vector3, clear: Clear) -> void:
+	var terrain := layout.arena.terrain
+	var pond := RegionLayout.Pond.new()
+	pond.radius = spec.y
+	terrain.settle(Vector3(spec.x, 0, spec.z), pond.radius + 1.0)
+	pond.level = terrain.height(spec.x, spec.z) - 0.3
+	terrain.dig(Vector3(spec.x, 0, spec.z), pond.radius, POND_DEPTH)
+	pond.position = Vector3(spec.x, pond.level, spec.z)
+	layout.ponds.append(pond)
+	clear.keep(pond.position, pond.radius + 2.0)
+
+
+## Balık yerleri kaynakların sonuna eklenir; ötekilerin sırası değişmez.
+static func _stock_ponds(layout: RegionLayout) -> void:
+	for pond in layout.ponds:
+		for i in FISHING_SPOTS:
+			var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / FISHING_SPOTS) * (pond.radius - 2.6)
+			layout.add_site("fish", pond.position.x + out.x, pond.position.z + out.z)
+			layout.sites[-1].position.y = pond.level
 
 
 static func _add_stone(layout: RegionLayout, name: String, at: Vector3, clear: Clear) -> void:

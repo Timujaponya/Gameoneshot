@@ -12,6 +12,14 @@
       "respawn_s": [60.0, 100.0], "needs_absence": 18.0,
       "pool": "ghoul"
     },
+    "boar": {
+      "notice_range": 9.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 26.0, "strike_range": 1.4, "special_range": 0.0, "keep_range": 0.8, "pause_s": 0.8,
+      "pattern": ["heavy", "pause", "light", "pause"]
+    },
+    "wolf": {
+      "notice_range": 14.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.4, "special_range": 0.0, "keep_range": 0.9, "pause_s": 0.6,
+      "pattern": ["light", "light", "pause", "heavy", "pause"]
+    },
     "crypt_keeper": {
       "notice_range": 13.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 16.0, "strike_range": 2.2, "special_range": 3.8, "keep_range": 1.2, "pause_s": 0.75,
       "pattern": ["light", "pause", "special", "light", "light", "pause", "heavy", "pause", "special", "pause"],
@@ -78,6 +86,25 @@
       "notice_range": 24.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 40.0,
       "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,
       "pattern": ["light", "light", "pause", "heavy", "pause"]
+    }
+  },
+  "wildlife": {
+    "_kural": "B12 avcılık, B17 Kaynaklar (ÖNERİ, V-110). count: risk bölgesi başına yaşayan hayvan; ölen, regrow_s sonra aynı bölgenin başka bir yerinde belirir (absence m içinde kimse yokken). temper: timid kaçar, wary yalnızca vurulunca dövüşür, fierce saldırır. notice: iyi ışıkta fark ettiği uzaklık, m. meat, hide: yüzünce çıkan; heart: hayvan yüreği olasılığı. clean_hits: bu kadar ya da az vuruşta devrilenin postu bir kalite iyidir. Yüzmek skin_s sürer, bıçakla knife katı; extra_per_level avcılık seviyesi başına fazladan parça olasılığı",
+    "body_s": 90.0,
+    "absence": 38.0,
+    "awake_range": 54.0,
+    "flee_s": 4.0,
+    "wander": 9.0,
+    "town_gap": 45.0,
+    "skin_s": 3.0,
+    "knife": 0.5,
+    "clean_hits": 2,
+    "extra_per_level": 0.012,
+    "kinds": {
+      "deer": { "temper": "timid", "notice": 19.0, "biomes": ["forest", "swamp", "steppe", "mountain"], "count": { "green": 5, "yellow": 4, "red": 2, "black": 0 }, "meat": 3, "hide": 2, "heart": 0.12, "regrow_s": [240, 420] },
+      "hare": { "temper": "timid", "notice": 12.0, "biomes": ["forest", "swamp", "steppe"], "count": { "green": 5, "yellow": 5, "red": 0, "black": 0 }, "meat": 1, "hide": 1, "heart": 0.02, "regrow_s": [150, 300] },
+      "boar": { "temper": "wary", "notice": 9.0, "biomes": ["forest", "swamp"], "count": { "green": 2, "yellow": 3, "red": 0, "black": 0 }, "meat": 4, "hide": 2, "heart": 0.3, "regrow_s": [300, 540] },
+      "wolf": { "temper": "fierce", "notice": 14.0, "biomes": ["mountain", "volcanic"], "count": { "green": 0, "yellow": 0, "red": 5, "black": 3 }, "meat": 1, "hide": 3, "heart": 0.35, "regrow_s": [300, 540] }
     }
   }
 }

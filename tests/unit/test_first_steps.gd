@@ -111,7 +111,7 @@ func test_steps_are_saved_and_old_players_are_not_new() -> void:
 	check_eq(WorldSave._read_player(data, 0, catalog, world).steps, 37, "kayıt")
 	data.erase("steps")
 	check_eq(WorldSave._read_player(data, 0, catalog, world).steps, FirstSteps.ALL, "eski kayıt")
-	check_eq(NetCodec.read_growth(NetCodec.growth(player(A)), world.experience.book)[1], 37, "paket")
+	check_eq(NetCodec.read_growth(NetCodec.growth(player(A), RecipeBook.shared(balance)), world.experience.book, RecipeBook.shared(balance))[1], 37, "paket")
 
 
 func test_every_step_has_a_text() -> void:

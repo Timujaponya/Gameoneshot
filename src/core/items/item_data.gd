@@ -21,6 +21,8 @@ static func write(item: Item) -> Dictionary:
 		data.mark = [item.mark.maker, item.mark.words]
 	if item.rune:
 		data.rune = item.rune
+	if item.spell:
+		data.spell = item.spell
 	if item.legend:
 		data.legend = item.legend.write()
 	return data
@@ -45,6 +47,7 @@ static func read(data: Dictionary, catalog: ItemCatalog) -> Item:
 		item.mark.maker = int(data.mark[0])
 		item.mark.words = data.mark[1]
 	item.rune = int(data.get("rune", 0))
+	item.spell = int(data.get("spell", 0))
 	if data.has("legend"):
 		item.legend = LegendMark.read(data.legend)
 	return item

@@ -22,7 +22,7 @@ jobs:
         # Test dosyaları dört makineye bölünür (tools/test.sh, PARCA). Sayı değişirse PARCA satırındaki 4 de değişir.
         part: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
