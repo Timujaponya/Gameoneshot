@@ -474,6 +474,17 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 				_collect(world, hunter, target)
 
 
+## Bağlayan, esirin düşürücüsü sayılır: vazgeçerse ödül onundur (B9, B13).
+func claim_fall(target: int, hunter: int) -> void:
+	_felled[target] = hunter
+
+
+## Canlı teslim de avdır: hedefteki ödüller avcıya geçer (B13).
+func collect_alive(world: GameWorld, hunter: int, target: int) -> void:
+	_felled.erase(target)
+	_collect(world, hunter, target)
+
+
 func _count_prey(world: GameWorld, hunter: int, target: int) -> void:
 	var place := target - Creatures.FIRST_ID
 	if place >= world.creatures.spots.size():

@@ -61,6 +61,9 @@ func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int,
 			_views[id].position = object.position
 			_views[id].rotation.y = object.yaw
 		if object.kind == WorldObject.Kind.CORPSE:
+			# Sürüklenen ceset yer değiştirir (B9 Ceset).
+			_views[id].position = _views[id].position.lerp(object.position, 1.0 - exp(-12.0 * delta))
+			_views[id].rotation.y = object.yaw
 			var body: FighterState = bodies.get(object.owner_id)
 			_views[id].visible = body == null or not body.is_dead()
 			_views[id].get_node("Glint").visible = not object.items.is_empty()

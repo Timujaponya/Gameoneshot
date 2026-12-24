@@ -84,6 +84,8 @@ var poise_phase_factor: PackedFloat32Array = []
 
 var revive_health := 0.0
 var heavy_wound := 0.0
+## Esir ya da ceset sürükleyenin yürüyüş payı (B9).
+var drag_speed := 1.0
 var wound_effect_from := 0.0
 ## BodyZones.Zone sırasıyla.
 var wound_zone: PackedFloat32Array = []
@@ -282,6 +284,7 @@ static func load_from(balance: Node) -> CombatRules:
 
 	r.revive_health = balance.num("downed.revive_health_fraction")
 	r.heavy_wound = balance.num("downed.heavy_wound")
+	r.drag_speed = balance.num("custody.drag_speed")
 	r.wound_effect_from = balance.num("wounds.effect_from")
 	for zone: String in BodyZones.KEYS:
 		r.wound_zone.append(balance.num("wounds.zone_" + zone))

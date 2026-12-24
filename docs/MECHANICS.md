@@ -52,6 +52,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Bölgesel yara | B9 Düşme ve yara | 3 | ✅ |
 | Yaratık ve boss: fark etme, kovalama, dönme, doğuş penceresi | B18 | 3 | ✅ |
 | Ceset | B9, 4.1-2 | 3 | ✅ |
+| Canlı yakalama: bağlama, sürükleme, muhafıza teslim | B9, B13, 12.7 | S.5 | ✅ V-119 |
+| Cesedi sürükleme ve inceleme, delil | B9 Ceset, B14 | S.5 | ✅ V-119 |
 | Yeniden doğuş noktası | 11.1 | 3 | ✅ |
 | Öz yorgunluğu, kalıcı XP kaybı olmaması | 11.2 | 3 | ✅ |
 | Bölgeye göre ekipman kaybı | B9 Ekipman kaybı | 3 | ✅ |

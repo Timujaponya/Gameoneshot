@@ -139,6 +139,7 @@ var mounts: Mounts
 var wagons: Wagons
 var escorts: Escorts
 var legends: Legends
+var custody: Custody
 var grandmaster: Grandmaster
 var fires: Fires
 var flying: FlyingWeapons
@@ -235,6 +236,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	legends = Legends.new(balance, random_seed)
 	grandmaster = Grandmaster.new(balance)
 	fires = Fires.new(balance)
+	custody = Custody.new(balance)
 	_invite_range = balance.num("trade.range")
 	_station_reach = balance.num("stations.reach")
 	_scene.fighters = combat.fighters
@@ -275,6 +277,10 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.TRACK: ticks.call("tracks.read_s"),
 		Interaction.Kind.DOUSE: ticks.call("fire.douse_s"),
 		Interaction.Kind.SKIN: ticks.call("wildlife.skin_s"),
+		Interaction.Kind.TIE: ticks.call("custody.tie_s"),
+		Interaction.Kind.DELIVER: ticks.call("custody.deliver_s"),
+		Interaction.Kind.CARRY: ticks.call("custody.carry_s"),
+		Interaction.Kind.INSPECT: ticks.call("custody.inspect_s"),
 	}
 	_help_heavy_ticks = ticks.call("downed.help_heavy_s")
 
@@ -324,6 +330,7 @@ func remove_player(id: int) -> void:
 	if combat.fighters[id].is_down() and player.respawn_ticks == 0:
 		_queued.append(combat.kill(id, -1))
 		_die(id)
+	custody.leave(self, id)
 	economy.leave(self, id)
 	domains.leave(id, self)
 	for other: WorldPlayer in players.values():
@@ -437,7 +444,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		Potions.apply_effects(players[id], combat.fighters[id], combat.defs[id], combat.rules, _balance)
 	for event: CombatEvent in events.duplicate():
 		if event.type == Type.DIED and players.has(event.target):
-			_die(event.target)
+			_die(event.target, event.source)
 	creatures.after_step(events, people)
 	wildlife.step(self, events, people)
 	_respawn_dead(events)
@@ -449,6 +456,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	economy.step(self)
 	workshops.step(self)
 	society.step(self, events)
+	custody.step(self, events)
 	climate.advance()
 	weathering.step(self)
 	if combat.tick % Cartography.EVERY_TICKS == 0:
@@ -669,19 +677,29 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 			return engines.can_mend(self, one, id) or (not one.is_sabotaged and not engines.is_owner(self, one, id)))
 		job = Interaction.for_finish(s, combat.fighters, combat.defs, reach, not buildings.mendable(self, id).is_empty(), engine,
 				engine != null and engines.is_owner(self, engine, id),
-				not Fires.burning_ahead(s, buildings, engines, reach).is_empty())
+				not Fires.burning_ahead(s, buildings, engines, reach).is_empty(),
+				Interaction.nearest_body(s, objects.all, reach))
 	elif buttons & Press.RITUAL:
 		job = Interaction.for_ritual(s, layout)
 	elif player.preparing.x >= 0:
 		job.kind = Interaction.Kind.PREPARE
 		job.target = id
+	elif buttons & Press.SEIZE:
+		job = Interaction.for_seize(s, _scene)
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		_scene.prints = player.prints
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)
-	if job.kind in [Interaction.Kind.LOOT, Interaction.Kind.BIND, Interaction.Kind.MAN, Interaction.Kind.FISH]:
+	if job.kind in [Interaction.Kind.UNTIE, Interaction.Kind.DROP_BODY]:
+		if pressed & Press.SEIZE:
+			if job.kind == Interaction.Kind.UNTIE:
+				custody.release(self, job.target)
+			else:
+				s.haul = 0
+		job = Interaction.new()
+	elif job.kind in [Interaction.Kind.LOOT, Interaction.Kind.BIND, Interaction.Kind.MAN, Interaction.Kind.FISH]:
 		if pressed & Press.INTERACT:
 			if job.kind == Interaction.Kind.MAN:
 				engines.man(self, id, engines.all[job.target])
@@ -716,6 +734,8 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 				/ (1.0 + skill.haste * player.growth.effective_level(skill, experience.book)))
 	else:
 		s.channel_length = wildlife.skin_ticks(self, id) if job.kind == Interaction.Kind.SKIN else _job_ticks[job.kind]
+	if job.kind == Interaction.Kind.TIE:
+		s.channel_length = custody.tie_ticks(job.target, s.channel_length)
 	if job.kind == Interaction.Kind.HELP:
 		var target := combat.fighters[job.target]
 		# Yardım eden kanamayı durdurur; süre yetmediği için ölünmesin.
@@ -735,7 +755,8 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 		Interaction.Kind.HELP, Interaction.Kind.FINISH, Interaction.Kind.GATHER, Interaction.Kind.FORCE, \
 				Interaction.Kind.RITUAL, Interaction.Kind.BREAK, Interaction.Kind.CLEAR, Interaction.Kind.MEND, \
 				Interaction.Kind.SEIZE, Interaction.Kind.MEND_ENGINE, Interaction.Kind.SABOTAGE, Interaction.Kind.RIG, \
-				Interaction.Kind.DOUSE, Interaction.Kind.SKIN:
+				Interaction.Kind.DOUSE, Interaction.Kind.SKIN, Interaction.Kind.TIE, Interaction.Kind.CARRY, \
+				Interaction.Kind.DELIVER, Interaction.Kind.INSPECT:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK:
@@ -754,6 +775,14 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 	match job.kind:
 		Interaction.Kind.HELP:
 			events.append(combat.revive(job.target, id))
+		Interaction.Kind.TIE:
+			custody.tie(self, id, job.target)
+		Interaction.Kind.DELIVER:
+			custody.deliver(self, id, job.target, events)
+		Interaction.Kind.CARRY:
+			custody.carry(self, id, job.target)
+		Interaction.Kind.INSPECT:
+			custody.inspect(self, id, objects.all[job.target])
 		Interaction.Kind.SELF_HELP:
 			if is_heavily_wounded(s):
 				_treat(id, _find_bandage(id))
@@ -1045,12 +1074,17 @@ func _rest(id: int) -> void:
 		FighterStep.recover(s, _rest_wounds, roundi(_rest_fatigue), combat.rules)
 
 
-func _die(id: int) -> void:
+## killer: öldüreni; kan kaybında -1, vazgeçende kendisi.
+func _die(id: int, killer: int = -1) -> void:
 	var s := combat.fighters[id]
 	var lost := DeathRules.take_losses(players[id].inventory, risk.loss_at(s.position), random, economy.cover.bind(players[id]))
 	for item in lost:
 		players[id].tell(WorldPlayer.Note.LOST_ITEM, item.def, item.count)
-	objects.leave_corpse(lost, s.position, s.yaw, id, combat.tick)
+	var body := objects.leave_corpse(lost, s.position, s.yaw, id, combat.tick)
+	body.number = players[id].number
+	body.wound_zone = Array(s.wounds).find(s.worst_wound()) if s.worst_wound() > 0.0 else -1
+	body.manner = WorldObject.Manner.BLED if killer < 0 else (WorldObject.Manner.GAVE_UP if killer == id
+			else WorldObject.Manner.FINISHED)
 	players[id].respawn_ticks = _respawn_ticks
 	economy.warn_if_short(players[id])
 	sync_gear(id)
