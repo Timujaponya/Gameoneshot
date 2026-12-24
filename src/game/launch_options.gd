@@ -6,6 +6,9 @@ extends RefCounted
 ##   --connect=ADRES      sunucuya bağlan; ADRES#SUNUCU-KODU yazılırsa ilk bağlanışta da yalnızca o sunucuya
 ##   --password=...       sunucunun parolası: kurarken koyar, bağlanırken yollar. Süreç listesinde görünür; ortak
 ##                        bilgisayarda yerine GAMEONESHOT_PAROLA ortam değişkenini kullan
+##   --gates=3            ekransız sunucu, oyuncuları bu kadar ayrı kapı süreciyle karşılar: --port ve ardından gelen
+##                        numaralar. Hepsi aynı dünyaya açılır; güvenlik duvarında hepsi açık olmalıdır
+##   --max-players=32     bu sunucunun oyuncu sınırı; --per-address=8 aynı ağ adresinden en çok bağlantı
 ##   --port=24555  --party (herkes aynı partide)
 ##   --map=world|vale|training  dört bölgeli dünya, yalnız Kül Vadisi ya da küçük dövüş alanı
 ##   --zone=green|yellow|red|black  tek bölgeli haritanın (vale, training) risk bölgesi
@@ -35,11 +38,19 @@ const DEFAULT_WORLD := "kul-vadisi"
 const DEFAULT_PROFILE := "oyuncu"
 ## Bir bilgisayarda kaç kişinin ayrı karakteri olabilir.
 const SLOTS := 4
+const MAX_GATES := 16
 
 static var current := LaunchOptions.new()
 
 var is_server := false
 var is_host := false
+## Ayrı süreçteki kapılar; 0 ise oyuncular doğrudan dünya sürecine bağlanır.
+var gates := 0
+## Bu süreç bir kapıysa dünya sürecinin yerel hattı; değilse 0. Bunu yalnızca dünya süreci yazar.
+var link_port := 0
+## 0 ise data/balance/net.json'daki sınır.
+var max_players := 0
+var per_address := 0
 var address := ""
 var port := 0
 ## Adresle birlikte yazılan sunucu kodu (ServerKey.code) ya da boş. is_code_wrong: yazılmış ama okunamıyor.
@@ -87,6 +98,14 @@ static func parse(args: PackedStringArray, default_port: int) -> LaunchOptions:
 		match arg.get_slice("=", 0):
 			"--server":
 				options.is_server = true
+			"--gates":
+				options.gates = clampi(value.to_int(), 0, MAX_GATES)
+			"--link":
+				options.link_port = clampi(value.to_int(), 1, 65535)
+			"--max-players":
+				options.max_players = maxi(1, value.to_int())
+			"--per-address":
+				options.per_address = maxi(1, value.to_int())
 			"--host":
 				options.is_host = true
 			"--connect":

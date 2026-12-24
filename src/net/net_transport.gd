@@ -36,5 +36,10 @@ func drop(_peer: int) -> void:
 	pass
 
 
+## Bekleyenleri hemen yollar; taşıyıcının kendisi biriktirmiyorsa iş yapmaz.
+func flush() -> void:
+	pass
+
+
 func close() -> void:
 	pass

@@ -133,9 +133,73 @@ func apply_array(values: Array) -> void:
 		set(FIELDS[i], _own(values[i]))
 
 
+## Sunucu her adımda herkesi kopyalar (CombatHistory); adla okumak burada on kat yavaştır. Yeni alan buraya da yazılır.
 func copy() -> FighterState:
 	var other := FighterState.new()
-	other.apply_array(to_array())
+	other.id = id
+	other.position = position
+	other.velocity = velocity
+	other.yaw = yaw
+	other.health = health
+	other.stamina = stamina
+	other.poise_taken = poise_taken
+	other.action = action
+	other.action_tick = action_tick
+	other.action_length = action_length
+	other.attack_index = attack_index
+	other.hit_ids = hit_ids.duplicate()
+	other.dodge_direction = dodge_direction
+	other.dodge_chain = dodge_chain
+	other.dodge_chain_ticks = dodge_chain_ticks
+	other.exhausted = exhausted
+	other.sprinting = sprinting
+	other.grounded = grounded
+	other.pushed_ticks = pushed_ticks
+	other.regen_delay = regen_delay
+	other.combat_ticks = combat_ticks
+	other.poise_decay_delay = poise_decay_delay
+	other.stagger_grace = stagger_grace
+	other.held_buttons = held_buttons
+	other.buffered_button = buffered_button
+	other.buffered_ticks = buffered_ticks
+	other.kind = kind
+	other.gear = gear.duplicate()
+	other.blood_ticks = blood_ticks
+	other.wounds = wounds.duplicate()
+	other.fatigue_ticks = fatigue_ticks
+	other.channel_tick = channel_tick
+	other.channel_length = channel_length
+	other.load = load
+	other.drinking = drinking
+	other.chill = chill
+	other.party = party
+	other.master = master
+	other.essence = essence
+	other.essence_delay = essence_delay
+	other.focusing = focusing
+	other.cast_id = cast_id
+	other.cast_hold = cast_hold
+	other.cast_held = cast_held
+	other.cooldowns = cooldowns.duplicate()
+	other.effects = effects.duplicate()
+	other.control_step = control_step
+	other.control_ticks = control_ticks
+	other.path = path
+	other.mastery = mastery
+	other.edges = edges.duplicate()
+	other.ammo = ammo
+	other.ammo_left = ammo_left
+	other.mark = mark
+	other.crew = crew
+	other.grip = grip
+	other.struggle = struggle
+	other.grip_wait = grip_wait
+	other.brawl = brawl
+	other.loaded = loaded
+	other.spare_loaded = spare_loaded
+	other.gait = gait
+	other.footing = footing
+	other.mount = mount
 	return other
 
 

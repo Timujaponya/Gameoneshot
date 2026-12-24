@@ -10,6 +10,10 @@ const Status := Effects.Status
 ## Kalkanın pasif durduğu yer.
 const SHIELD_AT := Vector3(-0.3, 1.15, -0.35)
 const SHIELD_HALF_ARC := 1.2
+## Silah darbesinin ve yeteneğin geçmişte arayacağı en uzak hedef. Hedefin geri alınan süredeki yolu payın içindedir;
+## istemci zaten FAR_SIGHT'tan ötesini görmez.
+const NEAR_SIGHT := 20.0
+const FAR_SIGHT := 60.0
 ## Yeniden doğan savaşçıda da kalanlar.
 const LASTING: Array[StringName] = [&"party", &"master", &"path", &"mastery", &"edges", &"ammo", &"ammo_left", &"mark", &"brawl"]
 
@@ -179,7 +183,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var attack := defs[attacker.id].attacks[attacker.attack_index]
 		if attack.phase_at(attacker.action_tick) != AttackDef.Phase.ACTIVE:
 			continue
-		var seen := _sight(attacker, seen_ticks, targets)
+		var seen := _sight(attacker, seen_ticks, targets, NEAR_SIGHT)
 		if attack.is_area() and attacker.action_tick != attack.windup:
 			continue
 		var swept := _strike_area(attacker, attack, seen) if attack.is_area() \
@@ -207,7 +211,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		if swept.wall_point != null:
 			_end_swing(attacker, attack)
 			events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, attacker.id, swept.wall_point))
-	var sight := func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets)
+	var sight := func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets, FAR_SIGHT)
 	strikes.append_array(Caster.release(self, sight, events))
 	strikes.append_array(Grapple.step(self, sight, events))
 	strikes.append_array(Caster.fly(self, events))
@@ -503,9 +507,14 @@ func _spread_plague(from: FighterState, targets: Array[FighterState], events: Ar
 			afflict(s, {Status.POISON: left, Status.PLAGUE: left}, source, events)
 
 
-func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets: Array[FighterState]) -> Array[FighterState]:
+## within: bundan uzaktakilere bakılmaz; geçmişe dönmek pahalıdır.
+func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets: Array[FighterState], within: float) -> Array[FighterState]:
 	if history and seen_ticks.has(attacker.id):
-		return _seen_by(attacker, seen_ticks[attacker.id], targets)
+		var near: Array[FighterState] = []
+		for s in targets:
+			if absf(s.position.x - attacker.position.x) < within and absf(s.position.z - attacker.position.z) < within:
+				near.append(s)
+		return _seen_by(attacker, seen_ticks[attacker.id], near)
 	return targets
 
 

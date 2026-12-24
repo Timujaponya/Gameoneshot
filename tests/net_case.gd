@@ -45,7 +45,8 @@ func add_client(round_trip: float = 0.0, jitter: float = 0.0, loss: float = 0.0,
 	var client := MatchClient.new(transport, balance, token)
 	# Yeni hesap karakterini hemen yaratır; adı istemci sırasındandır.
 	var sheet := CharacterSheet.new()
-	sheet.name = "Deneme " + char("A".unicode_at(0) + clients.size())
+	var order := clients.size()
+	sheet.name = "Deneme " + char(65 + order % 26) + ("" if order < 26 else char(96 + order / 26))
 	client.character_needed.connect(func(_problem: int) -> void: client.create(sheet))
 	links.append(link)
 	clients.append(client)

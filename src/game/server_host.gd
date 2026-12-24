@@ -15,9 +15,11 @@ var certificate_text := ""
 ## open() false dönerse nedeni.
 var problem := ""
 
+var _gates: GateProcesses
 var _players := 0
 var _elapsed := 0.0
 var _counts: Dictionary[int, int] = {}
+var _steps: PackedFloat32Array = []
 
 
 ## Kapı açılamazsa ya da kayıt okunamıyorsa false. Okunamayan kaydın üstüne yeni dünya yazılmaz.
@@ -41,12 +43,20 @@ func open(options: LaunchOptions) -> bool:
 		return false
 	code = key.code()
 	certificate_text = key.text
-	var transport := EnetTransport.host(options.port, int(Balance.num("net.max_players")) + SPARE_PEERS, Balance.num("net.timeout_s"),
-			key, int(Balance.num("net.peers_per_address")))
-	if transport == null:
-		problem = "%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % options.port
-		return false
+	var transport: NetTransport
+	if options.is_server and options.gates > 0:
+		transport = GateHub.open(per_address(options))
+		if transport == null:
+			problem = "Kapı süreçleri için yerel hat açılamadı."
+			return false
+		_gates = GateProcesses.new(options, transport)
+	else:
+		transport = listen(options, key)
+		if transport == null:
+			problem = "%d numaralı kapı açılamadı. Başka bir sunucu çalışıyor olabilir." % options.port
+			return false
 	server = MatchServer.new(transport, Balance, options.map, options.zone, options.same_party, randi(), save)
+	server.max_players = max_players(options)
 	server.password = options.server_password
 	server.game.society.moderators = options.moderators
 	server.game.climate.hold(options.weather)
@@ -58,18 +68,34 @@ func open(options: LaunchOptions) -> bool:
 	return true
 
 
+## Oyunculara açık şifreli taşıyıcı; kapı süreci de bunu kullanır. Açılamazsa null.
+static func listen(options: LaunchOptions, key: ServerKey) -> EnetTransport:
+	return EnetTransport.host(options.port, max_players(options) + SPARE_PEERS, Balance.num("net.timeout_s"), key, per_address(options))
+
+
+static func max_players(options: LaunchOptions) -> int:
+	return options.max_players if options.max_players > 0 else int(Balance.num("net.max_players"))
+
+
+static func per_address(options: LaunchOptions) -> int:
+	return options.per_address if options.per_address > 0 else int(Balance.num("net.peers_per_address"))
+
+
 func _ready() -> void:
 	# Sunucu istemciden önce ilerlesin; kuran oyuncuya fazladan adım binmesin.
 	process_physics_priority = -10
 	if server or get_tree().current_scene != self:
 		return
 	var options := LaunchOptions.current
+	if options.link_port > 0:
+		add_child(GateHost.new())
+		return
 	if not open(options):
 		push_error(problem)
 		get_tree().quit(1)
 		return
 	Engine.max_fps = CombatRules.TICK_RATE
-	print("Sunucu hazır. Kapı (UDP): %d, bölge: %s, tek parti: %s, dünya: %s, kayıtlı oyuncu: %d" % [options.port, options.zone,
+	print("Sunucu hazır. Kapı (UDP): %s, bölge: %s, tek parti: %s, dünya: %s, kayıtlı oyuncu: %d" % [options.port if options.gates < 2 else "%d-%d" % [options.port, options.port + options.gates - 1], options.zone,
 			options.same_party, options.world if options.world else "kaydedilmiyor", server.game.away.size()])
 	print("Sunucu kodu: %s   parola: %s" % [code, "var" if options.server_password else "yok"])
 
@@ -77,7 +103,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if server == null:
 		return
-	server.tick(Time.get_ticks_usec() / 1000000.0)
+	var began := Time.get_ticks_usec()
+	server.tick(began / 1000000.0)
+	server.flush()
+	if _gates:
+		_gates.watch(began / 1000000.0)
+	_measure((Time.get_ticks_usec() - began) / 1000.0)
 	for event in server.tick_events:
 		_counts[event.type] = _counts.get(event.type, 0) + 1
 	if server.player_count() != _players:
@@ -86,8 +117,16 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	var options := LaunchOptions.current
 	if options.is_server and options.quit_after_s > 0.0 and _elapsed >= options.quit_after_s:
-		print("ÖZET sunucu ", summary(_counts))
+		_steps.sort()
+		print("ÖZET sunucu ", summary(_counts), " adım=%.1f/%.1f ms" % [_steps[_steps.size() / 2], _steps[_steps.size() * 99 / 100]] if _steps else "")
 		get_tree().quit()
+
+
+## Son dakikanın adım süreleri; özet ortancayı ve en yavaş yüzde birin sınırını yazar.
+func _measure(took_ms: float) -> void:
+	_steps.append(took_ms)
+	if _steps.size() > 3600:
+		_steps.remove_at(0)
 
 
 func _exit_tree() -> void:

@@ -17,6 +17,30 @@ func test_array_round_trip_does_not_share_data() -> void:
 	check_eq(other.hit_ids, PackedInt32Array([7]), "vurulanlar")
 
 
+func test_copy_takes_everything_and_shares_nothing() -> void:
+	# copy() hız için alan alan yazılıdır; unutulan alan burada yakalanır.
+	var filled := FighterState.new()
+	for field: StringName in FighterState.FIELDS:
+		var value: Variant = filled.get(field)
+		match typeof(value):
+			TYPE_BOOL: filled.set(field, not value)
+			TYPE_INT: filled.set(field, value + 1)
+			TYPE_FLOAT: filled.set(field, value + 0.5)
+			TYPE_VECTOR2: filled.set(field, value + Vector2.ONE)
+			TYPE_VECTOR3: filled.set(field, value + Vector3.ONE)
+			_:
+				value.resize(value.size() + 1)
+				filled.set(field, value)
+	var copied := filled.copy()
+	for field: StringName in FighterState.FIELDS:
+		check_eq(copied.get(field), filled.get(field), "kopyalanmayan alan: %s" % field)
+		var value: Variant = filled.get(field)
+		if typeof(value) >= TYPE_ARRAY:
+			value.resize(value.size() + 1)
+			filled.set(field, value)
+			check(copied.get(field).size() != filled.get(field).size(), "paylaşılan alan: %s" % field)
+
+
 func test_same_inputs_give_same_result() -> void:
 	var results: Array = []
 	for attempt in 2:

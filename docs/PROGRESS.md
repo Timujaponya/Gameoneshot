@@ -19,6 +19,7 @@
 | Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13, commit `27e5d16` |
 | Kalan iş K.13 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.14, commit `05bffa7` |
 | Kalan iş K.14 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.15, commit `5989c52` |
+| Kalan iş K.15 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.16, commit `BURAYA` |
 
 ## Aşama 0
 
@@ -328,6 +329,21 @@ sınandı), `.exe`'nin Windows'ta açılması.
 `.exe`'nin Windows'ta açılması.
 
 **Bilinen eksik:** hikâye ve raid zindanı, kişisel hikâye olayı, eşyaya büyü işleme. Yamaç yavaşlaması yalnızca bineklerde var.
+
+## Kalan iş K.15 (v0.16)
+
+- Giriş: hesap koduna ek olarak karakter adı ve parola; kodu yenileme, yanlış denemede artan bekleme, isteğe bağlı sunucu parolası (V-41, V-101).
+- Bütün trafik şifreli. Oyuncu sunucuyu sertifikasından tanır; `adres#sunucu-kodu` yazılırsa ilk girişte de.
+- Kayıt artık yalnızca değişen satırları ekleyen, bozulmayı fark eden bir veritabanı dosyası (`.kayit`). v0.15'in kaydı içeri alınır, eski
+  dosya olduğu gibi kalır; hesap kodlarıyla açılmış karakterler korunur (gerçek bir v0.15 kaydıyla sınandı).
+- `--gates=N`: bağlantıları ayrı kapı süreçleri karşılar, hepsi aynı dünyaya açılır (B1). Ölen kapı yeniden açılır (V-102).
+- Sunucu adımı kalabalıkta yaklaşık 3 kat hızlandı; oyuncu sınırı 4'ten 32'ye çıktı.
+- Paket sürümü 34, kayıt sürümü 24. 821 test. 32 yapay oyuncuyla, bir kapı süreci öldürülerek ve kötü hatta iki istemciyle sınandı.
+
+**Denenmedi:** gerçek internet ve modem üzerinden bağlanma; 32 gerçek oyuncu; `.exe`'nin Windows'ta açılması.
+
+**Bilinen sınır:** kurallar tek süreçte işler; 32 oyuncu aynı yerdeyken bulut makinesinde adım bütçesi dolar. Sunucu kodu yazılmadan yapılan
+ilk bağlanışta araya giren biri fark edilmez (TECH.md, Bilinen sınırlar).
 
 ## Sonraki thread için
 
