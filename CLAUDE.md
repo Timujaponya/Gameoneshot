@@ -9,8 +9,8 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | İş | Komut |
 |---|---|
 | Godot'yu kur (bulut/Linux) | `tools/install_godot.sh` (`~/.local/bin` PATH'te olmalı) |
-| Bütün testler | `tools/test.sh` (dosyalar paralel, `ISCI=4` süreç sayısı; yaklaşık 1 dk) |
-| Adı eşleşen testler | `tools/test.sh dodge` |
+| Bütün testler | `tools/test.sh` (dosyalar paralel, `ISCI=4` süreç sayısı; bulutta yaklaşık 4 dk). Yalnızca kalanların çıktısını ve toplamı basar; hepsi `out/test.log`'da, ekrana istenirse `--verbose` |
+| Adı eşleşen testler | `tools/test.sh dodge` (tam çıktı) |
 | Oyunu çalıştır | `godot --path .` |
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
 | Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |
@@ -23,7 +23,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Grafik denemesi: bugünkü ve zengin görünüm (F1), ölçüm için sonuna `-- --shots=klasör` | `godot --path . res://scenes/look_lab.tscn` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
-| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet) |
+| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
 
 ## Klasörler
@@ -45,9 +45,9 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 
 ## Kurallar
 
-- Önce `docs/GDD.md`'nin ilgili bölümünü oku. Numaralı kararları değiştirme. İLERİ AŞAMA ve Bölüm 23 uygulanmaz.
+- Önce `docs/GDD.md`'nin ilgili bölümünü oku (başındaki dizinden satır aralığıyla; GDD değişirse `python3 tools/gdd_index.py`). Numaralı kararları değiştirme. İLERİ AŞAMA ve Bölüm 23 uygulanmaz.
 - Numarasız kurala "B3 Kaçış" gibi bölüm ve başlıkla atıf yap.
-- AÇIK konudaki varsayımı `docs/ASSUMPTIONS.md`'ye yaz.
+- AÇIK konudaki varsayımı `docs/ASSUMPTIONS.md`'ye yaz. Eski varsayımlar (V-01 – V-92) ve eski sürümlerin ayrıntısı `docs/archive/` içindedir, `Grep` ile bulunur.
 - Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
 - Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
 - İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldStore.VERSION` artar.
@@ -56,3 +56,17 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.
 - Dal: `feat/`, `fix/`, `asset/`. Commit mesajı kısa, İngilizce ve kural numaralı.
 - Bir mekanik bitince `docs/MECHANICS.md` durumunu ve aşama sonunda `docs/PROGRESS.md`'yi güncelle.
+
+## Geliştirme ve Context Disiplini
+
+Öncelik çıktı kalitesidir. Token tasarrufu yalnızca kaliteyi düşürmeyen yoldan yapılır: eksik okuma, eksik test ya da eksik görsel denetim tasarruf sayılmaz.
+
+1. **Oturum sınırı:** her PR ya da bağımsız iş temiz bir oturumda (thread) çalışır. PR birleşince aynı oturumda yeni büyük işe geçilmez.
+2. **Hedefli okuma:** 300 satırdan büyük dosyada önce `Grep` ile sembol bulunur, sonra çevresiyle birlikte 100–150 satır `offset/limit` ile okunur. Çekirdek mimaride ve yan etkisi yüksek değişikliklerde (`CombatWorld`, `WorldStore`, `MatchServer` gibi) dosyanın tamamını okumaktan çekinme.
+3. **Araç çağrıları:** bağımsız okuma ve aramalar aynı turda paralel yapılır. Plan/kontrol listesi aracı her adımda değil, iş başında, yön değişince ve sonunda çağrılır.
+4. **Görsel QA ayrı yerde:** ekran görüntüleri ana geliştirme oturumunda açılmaz; bir subagent (ya da ayrı kısa oturum) bakar. Önce `out/ui/sheets/` kolajları taranır, taşma, hizalama ya da okunaklılık şüphesi olan her ekran tam çözünürlüklü tekil dosyasından doğrulanır. Ana oturuma yalnızca kısa hata/onay raporu döner; aynı görsel yeniden okunmaz.
+5. **Model yönlendirmesi:**
+   - Opus: mimari kararlar, savaş, ağ ve kayıt çekirdeği, zor hatalar, güvenlik, PR kod incelemesi.
+   - Sonnet: standart özellikler, birim ve entegrasyon testleri, arayüz düzenlemeleri, yeniden düzenleme.
+   - Haiku: salt okunur kod ve dosya araması, log özetleme, `MECHANICS.md` ve `PROGRESS.md` tablo güncellemeleri.
+6. **Test döngüsü:** kod yazarken yalnızca ilgili testler (`tools/test.sh <süzgeç>`) çalışır; bütün süit PR öncesi son doğrulamada bir kez koşulur.
