@@ -7,7 +7,7 @@ signal asked(order: Admin.Order, amount: int, target: int, text: String)
 
 const Order := Admin.Order
 const WIDTH := 500.0
-const PAGE_HEIGHT := 470.0
+const PAGE_HEIGHT := 440.0
 const CREATURES: Dictionary[String, String] = {
 	"starved_ghoul": "Aç gulyabani", "ghoul": "Gulyabani", "frost_ghoul": "Ayaz gulyabanisi", "ash_ghoul": "Kül gulyabanisi",
 	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı",
@@ -106,8 +106,10 @@ func show_view(shown: Dictionary) -> void:
 static func _event_text(event: Dictionary) -> String:
 	if event.is_empty():
 		return "Şu an olay yok."
+	# Ağdan gelen sayılar ondalıktır.
+	var left := int(event.left)
 	return "%s, %s: %s, %d dk %02d sn kaldı" % [EventRows.TITLES[event.kind], event.town,
-			"hazırlanıyor" if event.phase == WorldEvents.Phase.RUMOR else "sürüyor", event.left / 60, event.left % 60]
+			"hazırlanıyor" if event.phase == WorldEvents.Phase.RUMOR else "sürüyor", left / 60, left % 60]
 
 
 func _fill_self(page: VBoxContainer) -> void:

@@ -772,7 +772,7 @@ func _show_status() -> void:
 				party += "\n" + _companion_text(one)
 	var players := client.shown.keys().filter(func(id: int) -> bool: return id < Creatures.FIRST_ID).size()
 	_hud.show_mode("Yakındaki oyuncu: %d   Tepki: %d ms%s" % [players, roundi(client.response_time * 1000.0),
-			party + ("\n[toggle_admin]: test paneli" if _hud.admin.view.get("trusted", false) else "")])
+			("   [toggle_admin]: panel" if _hud.admin.view.get("trusted", false) else "") + party])
 	var me := client.shown[player_id]
 	if me.is_down() and _hud.has_world_panel():
 		# Yerdeyken tuşlar toparlanmak içindir.

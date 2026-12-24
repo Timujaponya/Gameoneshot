@@ -69,6 +69,8 @@ func test_the_test_account_is_ready_and_the_panel_works() -> void:
 	check_eq(panel._answer.text, "Yapıldı.", "yanıt")
 	panel.asked.emit(Order.SPAWN, 2, 0, Admin.DUMMY)
 	check(await _wait(func() -> bool: return server.game.admin.foes.size() == 2, 3.0), "kukla gelmedi")
+	panel.asked.emit(Order.EVENT, 0, WorldEvents.Kind.RAID, "")
+	check(await _wait(func() -> bool: return panel._event.text.contains("Yağmacı akını"), 3.0), "olay yazılmadı: %s" % panel._event.text)
 	_press_admin_key()
 	check(not panel.visible and not game._hud.has_open_panel(), "F10 kapatmadı")
 	_press_admin_key()

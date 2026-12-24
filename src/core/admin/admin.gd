@@ -197,7 +197,7 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 		Order.GUILD:
 			return _own_guild(world, player)
 		Order.FORT:
-			return Answer.DONE if world.buildings.raise_fort(world, id, _rival_guild(world).id) else Answer.NO_ROOM
+			return _face_fort(world, id)
 		Order.WANTED:
 			return _accuse(world, id)
 		Order.PARDON:
@@ -338,6 +338,25 @@ func _give_kit(world: GameWorld, id: int, kit: String) -> Answer:
 
 
 # ---- Yer
+
+const FORT_VIEW := 14.0
+
+
+## Düzlük uzakta bulunduysa oyuncu kapının önüne alınır.
+func _face_fort(world: GameWorld, id: int) -> Answer:
+	var s := world.combat.fighters[id]
+	if s.is_down() or world.combat.held.has(id):
+		return Answer.NOT_NOW
+	var fort := world.buildings.raise_fort(world, id, _rival_guild(world).id)
+	if fort == null:
+		return Answer.NO_ROOM
+	var away := s.position - fort.origin
+	away.y = 0.0
+	if away.length() <= FORT_VIEW:
+		return Answer.DONE
+	s.yaw = atan2(away.x, away.z)
+	return _move(world, id, fort.origin + away.normalized() * FORT_VIEW)
+
 
 func _go(world: GameWorld, id: int, spot: int, index: int) -> Answer:
 	var layout := world.layout
