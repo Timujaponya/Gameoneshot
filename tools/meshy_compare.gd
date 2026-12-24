@@ -61,6 +61,7 @@ func _initialize() -> void:
 					push_error("Okunamadı: " + path)
 					continue
 				model.add_child(document.generate_scene(state))
+			_hang_arms(model)
 			view.add_child(holder)
 			var box := AABB()
 			var is_first := true
@@ -80,7 +81,7 @@ func _initialize() -> void:
 			holder.rotation_degrees.y = 180.0 - 30.0 if item.id != "05_weapon" else 60.0
 			widths.append(maxf(box.size.x, box.size.z) * factor)
 			var label := Label3D.new()
-			label.text = "%s\n%s" % [side[0], "%d üçgen, %.1f m" % [triangles, box.size.y] if triangles > 0 else "henüz yok"]
+			label.text = "%s\n%s" % [side[0], "%d üçgen, %.1f m" % [triangles, box.get_longest_axis_size()] if triangles > 0 else "henüz yok"]
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			label.pixel_size = 0.004
 			label.font_size = 40
@@ -104,3 +105,13 @@ func _initialize() -> void:
 			node.free()
 		print(item.id)
 	quit()
+
+
+## Karakterlerin kolları oyunda kodla konur; burada yana sarkıtılır.
+func _hang_arms(model: Node3D) -> void:
+	for side: String in ["L", "R"]:
+		var x := -0.27 if side == "L" else 0.27
+		for part: Array in [["UpperArm_", 1.45], ["Forearm_", 1.11]]:
+			for arm: Node3D in model.find_children(part[0] + side + "*", "Node3D", true, false):
+				arm.position = Vector3(x, part[1], 0)
+				arm.rotation_degrees = Vector3(-90, 0, 0)
