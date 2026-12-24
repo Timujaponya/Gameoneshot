@@ -19,16 +19,19 @@ const SHOTS: Array[Array] = [
 	["orman-gunduz", Vector3(21.0, 0, 1.0), -25.0, CameraRig.Mode.THIRD_PERSON, 1],
 	["meydan-gece", Vector3(1.6, 0, 1.6), -35.0, CameraRig.Mode.THIRD_PERSON, 2],
 ]
-const HELP := """GRAFİK DENEMESİ
-F1  eski / yeni görünüm
-F2  saat: akşam, gündüz, gece
-F3  yazıları gizle, göster
-
-[walk]  yürü        [sprint]  koş
-[toggle_camera]  kamera değiştir
-[zoom_in], [zoom_out]  yakınlaştır
-[attack_light]  saldırı        [dodge]  kaçış
-[toggle_help]  bu listeyi aç, kapa"""
+const HELP := """
+# Grafik denemesi
+F1 | bugünkü ya da yeni görünüm
+F2 | saat: akşam, gündüz, gece
+F3 | yazıları gizle, göster
+# Hareket
+[walk] | yürü, fareyle bakış yönü
+[sprint] | koş
+[toggle_camera] | kamera değiştir
+[zoom_in] | yakınlaştır, uzaklaştır
+[attack_light] | saldırı
+[toggle_help] | bu listeyi aç, kapat
+[release_mouse] | menü, ayarlar"""
 
 var rules: CombatRules
 var world: CombatWorld
