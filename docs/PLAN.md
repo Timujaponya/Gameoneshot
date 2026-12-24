@@ -149,7 +149,7 @@ düzelten, sonra var olanı tamamlayan, en son yeni sistem açan iş.
 - [x] K.5 Arbalet (9.35, 9.36)
 - [x] K.6 Kayıtlı dizilimler (9.16), zanaat dönüm noktası ödülleri (B8)
 - [x] K.7 Karakter yaratımı ve oyuncu adı (B8, V-62), hesap (V-41)
-- [ ] K.8 Kalan modeller ve gerçek sesler ([ASSETS_TODO.md](ASSETS_TODO.md)); gelen modelleri bağlama
+- [x] K.8 Kalan modeller, simgeler ve sesler, hepsi oyunda. Codex kapalıyken Claude üretti; hangileri olduğu [ASSETS_TODO.md](ASSETS_TODO.md) kaydında, istenirse Codex ile yenilenir
 
 **Dünyayı ve toplumu derinleştiren**
 

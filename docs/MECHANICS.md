@@ -26,7 +26,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Baş, gövde, kol, bacak bölgeleri | B2 Fiziksel isabet, 9.26 | 1 | ✅ |
 | Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ✅ |
 | Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ✅ |
-| Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; sesler ve modeller geçici, his Arda'nın denemesini bekliyor |
+| Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; his ve sesler Arda'nın denemesini bekliyor |
 | Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
 | Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ✅ |
 | Savaşta bağlantı kopması | B9 Düşme ve yara | 2 | ✅ |
@@ -117,7 +117,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Tek aktif mastery altyapısı | B8, 9.15 | 6 | ✅ 21 dalın hepsi: yetenek ve pasif |
 | Zanaatkârlık puanları | B8 | 6 | ✅ V-61, V-76 |
 | Dünya başına tek karakter | B8 Tek karakter | 6 | 🟨 hesap başına tek karakter, ad ve görünüş kalıcı, hesap koduyla dönülür; yeni hesap açmayı engelleyen kimlik denetimi yok (V-41) |
-| Karakter yaratımı | B8 | Sonra | ✅ V-62, V-77; yüz ve ses geçici |
+| Karakter yaratımı | B8 | Sonra | ✅ V-62, V-77 |
 
 ## Toplum
 

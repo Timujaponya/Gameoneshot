@@ -1,7 +1,6 @@
 class_name WeatherView
 extends Node3D
 ## Oyuncunun çevresindeki yağmur, kar, toz ve rüzgâr sesi (B17 yağış). Biyom sınırında hava birkaç saniyede geçer.
-## Sesler geçicidir (ASSETS_TODO.md).
 
 const FLAKE := preload("res://assets/textures/tex_snowflake.png")
 const ASH_FLAKE := preload("res://assets/textures/tex_ash_flake.png")
@@ -36,7 +35,7 @@ func _ready() -> void:
 	var cloud := QuadMesh.new()
 	cloud.size = Vector2(1.7, 1.1)
 	_set_up(_dust, cloud, DUST, 170, 3.0, Vector2(0.1, 0.5), PUFF)
-	for pair: Array in [[_wind_sound, SoundBank.loop(6.0, 0.035, 0.55)], [_rain_sound, SoundBank.loop(4.0, 0.6, 0.1)]]:
+	for pair: Array in [[_wind_sound, SoundBank.WIND], [_rain_sound, SoundBank.RAIN]]:
 		pair[0].stream = pair[1]
 		pair[0].volume_db = -80.0
 		add_child(pair[0])

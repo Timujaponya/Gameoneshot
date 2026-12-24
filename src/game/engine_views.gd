@@ -41,6 +41,9 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 		view.position = view.position.lerp(engine.position, part)
 		if engine.is_wheeled():
 			_roll(view, engine, before)
+			var speed := before.distance_to(view.position) / maxf(delta, 0.001)
+			var creak: AudioStreamPlayer3D = view.get_node("Creak")
+			creak.volume_db = lerpf(creak.volume_db, linear_to_db(clampf(speed, 0.0, 1.0) * 0.6 + 0.0001), part)
 		var arm: Node3D = view.get_node("Model").find_child("Arm")
 		if engine.kind == SiegeEngine.Kind.RAM:
 			if arm == null:
@@ -50,6 +53,11 @@ func show_engines(engines: Dictionary[int, SiegeEngine], delta: float) -> void:
 			var back := 0.55 * (1.0 - engine.reload_ticks / full) if engine.reload_ticks > 0 else 0.55
 			if engine.reload_ticks > full * 0.9:
 				back = -0.45
+				if not view.has_meta(&"struck"):
+					view.set_meta(&"struck", true)
+					_boom(view)
+			elif engine.reload_ticks < full * 0.5:
+				view.remove_meta(&"struck")
 			arm.position.z = lerpf(arm.position.z, back, part)
 			continue
 		if engine.kind == SiegeEngine.Kind.WAGON:
@@ -110,9 +118,20 @@ func _build(engine: SiegeEngine) -> Node3D:
 		var wheel: Node3D = model.find_child("Wheel_3")
 		wheel.rotation.z = PI * 0.5 - 0.25
 		wheel.position.y = 0.1
+	if engine.is_wheeled():
+		SoundBank.add_loop(root, SoundBank.WHEEL, -80.0, 40.0).name = "Creak"
 	if engine.ward > 0.0:
 		_add_ward(root, size)
 	return root
+
+
+static func _boom(view: Node3D) -> void:
+	var player := AudioStreamPlayer3D.new()
+	player.stream = SoundBank.pick(&"ram")
+	player.unit_size = 25.0
+	player.finished.connect(player.queue_free)
+	view.add_child(player)
+	player.play()
 
 
 ## Tekerlekler gidilen yol kadar döner.

@@ -4,9 +4,7 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
-| Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
-| Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
+| (şu an yok) | | | |
 
 ## Takım bağlama
 
@@ -27,25 +25,9 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 - Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.
 - Eşya: `icons/item_<anahtar>.png`, ızgara karesi başına 64 px; `tools/bake_item_icons.sh` oyundaki modelden çizer. Eşya modeli ya da ızgara boyu değişince yeniden çalıştır.
 
-## Üretim sırası
+## Sesler
 
-Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri. Ölçü genişlik × yükseklik × derinlik, metre.
-
-**Aşama 5** (pivot yerde ve ortada; kesin ölçü `src/core/world/region_layouts.gd` ve `src/game/` görünüm dosyalarından)
-
-2. Kamp: tamam ve oyunda (`prop_tent`, `prop_tent_ruined`, `prop_bedroll`, `prop_camp_chest`, `prop_campfire`).
-
-**Aşama 6** 
-
-10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
-
-**Hava (K.10)** (geçici hâli `src/game/sound_bank.gd`)
-
-26. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
-
-**Kuşatma ve yangın (K.11)** (geçici hâli `src/game/sound_bank.gd`)
-
-29. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
+`audio/sfx_<ad>.wav`, 44,1 kHz tek kanal; `assets/audio/source/claude_sounds.py` hesaplar. `src/game/sound_bank.gd` çalar; sık duyulanın birkaç kaydı vardır (`_1`, `_2`). Döngülerin (`wind`, `rain`, `fire`, `wheel`) `.import` ayarı `edit/loop_mode=2`. Kulakla henüz denenmedi: yalnızca dalga biçimi ve düzeyi ölçüldü.
 
 ## Üreten kaydı
 
@@ -336,3 +318,58 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `icons/item_wood_arrow.png` | Claude | İstenirse |
 | `icons/item_worn_bow.png` | Claude | İstenirse |
 | `icons/item_worn_sword.png` | Claude | İstenirse |
+| `audio/sfx_block_1.wav` | Claude | İstenirse |
+| `audio/sfx_block_2.wav` | Claude | İstenirse |
+| `audio/sfx_block_3.wav` | Claude | İstenirse |
+| `audio/sfx_cast.wav` | Claude | İstenirse |
+| `audio/sfx_charge.wav` | Claude | İstenirse |
+| `audio/sfx_critical.wav` | Claude | İstenirse |
+| `audio/sfx_crumble.wav` | Claude | İstenirse |
+| `audio/sfx_denied.wav` | Claude | İstenirse |
+| `audio/sfx_dodge_1.wav` | Claude | İstenirse |
+| `audio/sfx_dodge_2.wav` | Claude | İstenirse |
+| `audio/sfx_down.wav` | Claude | İstenirse |
+| `audio/sfx_drink.wav` | Claude | İstenirse |
+| `audio/sfx_fire.wav` | Claude | İstenirse |
+| `audio/sfx_growl_1.wav` | Claude | İstenirse |
+| `audio/sfx_growl_2.wav` | Claude | İstenirse |
+| `audio/sfx_growl_3.wav` | Claude | İstenirse |
+| `audio/sfx_heal.wav` | Claude | İstenirse |
+| `audio/sfx_hit_1.wav` | Claude | İstenirse |
+| `audio/sfx_hit_2.wav` | Claude | İstenirse |
+| `audio/sfx_hit_3.wav` | Claude | İstenirse |
+| `audio/sfx_hit_heavy_1.wav` | Claude | İstenirse |
+| `audio/sfx_hit_heavy_2.wav` | Claude | İstenirse |
+| `audio/sfx_hit_wood_1.wav` | Claude | İstenirse |
+| `audio/sfx_hit_wood_2.wav` | Claude | İstenirse |
+| `audio/sfx_howl.wav` | Claude | İstenirse |
+| `audio/sfx_loot_1.wav` | Claude | İstenirse |
+| `audio/sfx_loot_2.wav` | Claude | İstenirse |
+| `audio/sfx_parry_1.wav` | Claude | İstenirse |
+| `audio/sfx_parry_2.wav` | Claude | İstenirse |
+| `audio/sfx_rain.wav` | Claude | İstenirse |
+| `audio/sfx_ram.wav` | Claude | İstenirse |
+| `audio/sfx_shot_1.wav` | Claude | İstenirse |
+| `audio/sfx_shot_2.wav` | Claude | İstenirse |
+| `audio/sfx_stagger.wav` | Claude | İstenirse |
+| `audio/sfx_step_1.wav` | Claude | İstenirse |
+| `audio/sfx_step_2.wav` | Claude | İstenirse |
+| `audio/sfx_step_3.wav` | Claude | İstenirse |
+| `audio/sfx_step_4.wav` | Claude | İstenirse |
+| `audio/sfx_swing_1.wav` | Claude | İstenirse |
+| `audio/sfx_swing_2.wav` | Claude | İstenirse |
+| `audio/sfx_swing_3.wav` | Claude | İstenirse |
+| `audio/sfx_swing_heavy_1.wav` | Claude | İstenirse |
+| `audio/sfx_swing_heavy_2.wav` | Claude | İstenirse |
+| `audio/sfx_voice_deep_1.wav` | Claude | İstenirse |
+| `audio/sfx_voice_deep_2.wav` | Claude | İstenirse |
+| `audio/sfx_voice_full_1.wav` | Claude | İstenirse |
+| `audio/sfx_voice_full_2.wav` | Claude | İstenirse |
+| `audio/sfx_voice_hoarse_1.wav` | Claude | İstenirse |
+| `audio/sfx_voice_hoarse_2.wav` | Claude | İstenirse |
+| `audio/sfx_voice_thin_1.wav` | Claude | İstenirse |
+| `audio/sfx_voice_thin_2.wav` | Claude | İstenirse |
+| `audio/sfx_wall_1.wav` | Claude | İstenirse |
+| `audio/sfx_wall_2.wav` | Claude | İstenirse |
+| `audio/sfx_wheel.wav` | Claude | İstenirse |
+| `audio/sfx_wind.wav` | Claude | İstenirse |
