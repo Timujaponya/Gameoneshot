@@ -18,6 +18,7 @@
 | Kalan iş K.11 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.12, commit `cd90fd7` |
 | Kalan iş K.12 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.13, commit `27e5d16` |
 | Kalan iş K.13 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.14, commit `05bffa7` |
+| Kalan iş K.14 | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | v0.15, commit `5989c52` |
 
 ## Aşama 0
 
@@ -309,7 +310,24 @@ karakterin üstünde görünmez (12.6 gereği).
 **Denenmedi:** insan eliyle oynama, iki günlük işsizlik ve bir saatlik büyümenin gerçek zamanda dolması (saat ileri alınarak
 sınandı), `.exe`'nin Windows'ta açılması.
 
-**Bilinen eksik:** özel sipariş alan efsanevi NPC usta K.14'e bırakıldı (efsanevi öz gerekiyor).
+
+## Kalan iş K.14 (v0.15)
+
+- Zindan: bir açık, üç kapalı zindan. Kapalı zindan özle açılır; özün enerjisi dolar, bütünlüğü her açılışta azalır (B7, B18).
+- Yerleşim sakinleri: her kasabada adı olan beş kişi; vardiya, hafıza, söylenti, dostluk, tanıklık, korku (B18).
+- Dünya olayları: ejder, yağmacı akını, kıtlık, ortak gözcü kulesi. Sonuçları kalıcıdır, dünya tarihine yazılır (B7, B18).
+- Binek: at, katır, dağ keçisi, bataklık yürüyeni. Yük arabası, kendi giden yol, ahır, ücretli yol muhafızı, yağma (B17, 4.1-1).
+- Rün: silaha ve zırha altı çeşit, eşya başına bir tane, değiştirmesi pahalı (B10).
+- Efsanevi öz: dünyada her birinden bir tane, beş öz. Bağlamanın riski önceden yazılır; atıl kalan ya da eşyası kırılan öz doğaya
+  döner, eşya tarihini taşıyan bir kalıntı olur (B7, B10). Efsanevi usta yalnızca iki demircinin kefil olduğu oyuncuya çalışır (B12).
+- Varsayımlar: V-93 ile V-100 arası. Paket sürümü 32, kayıt sürümü 23; eski kayıt açılır. 788 test. İki istemciyle 100 ms gecikme,
+  20 ms dalgalanma ve %2 kayıpta, sunucuyu öldürüp kayıttan açarak sınandı.
+- Zindan, olay, ahır, araba ve ustanın ekran görüntüleri incelendi. Bu işin bütün modelleri geçicidir (ASSETS_TODO).
+
+**Denenmedi:** insan eliyle oynama; olayların ve özün atıl kalmasının gerçek zamanda dolması (saat ileri alınarak sınandı);
+`.exe`'nin Windows'ta açılması.
+
+**Bilinen eksik:** hikâye ve raid zindanı, kişisel hikâye olayı, eşyaya büyü işleme. Yamaç yavaşlaması yalnızca bineklerde var.
 
 ## Sonraki thread için
 
