@@ -173,6 +173,8 @@ func _offer_bag(actions: Node, item: Item) -> void:
 		_ask_button(actions, "Yanındaki araca işle", Op.USE, _selected)
 	elif item.def.rig:
 		_ask_button(actions, "Önündeki yüzeye as" if item.def.rig == "rope" else "Önündeki boşluğa kur", Op.USE, _selected)
+	elif item.def.teaches:
+		_ask_button(actions, "Oku ve öğren", Op.USE, _selected)
 	elif item.def.pitches:
 		_ask_button(actions, "Kamp kur", Op.USE, _selected)
 	elif item.sheet:
@@ -226,6 +228,7 @@ func _offer_care(actions: Node, item: Item) -> void:
 					UiKit.WARN)
 	if stall.kind == item.def.station and stall.kind:
 		_offer_imbue(actions, item)
+		_offer_spells(actions, item)
 
 
 ## Rün ve efsanevi öz: bedel ve bağlamanın riskleri işlemden önce yazılır (B10).
@@ -248,6 +251,25 @@ func _offer_imbue(actions: Node, item: Item) -> void:
 		UiKit.row_label(_details, "%s Bedeli %d öz kırığı, %d külçe, %d para. Yalnızca mesleğinin üstadı bağlayabilir%s." % [risk_text("player", item),
 				int(Balance.num("legends.shards")), int(Balance.num("legends.ingots")), int(Balance.num("legends.price")),
 				", rün silinir" if item.rune else ""], UiKit.WARN)
+
+
+## Büyü işleme (B10, B12): etkisi, öz bedeli ve malzemesi düğmeden önce yazılır.
+func _offer_spells(actions: Node, item: Item) -> void:
+	var spells := Spell.all(Balance)
+	for i in spells.size():
+		if not Enchanting.takes(item, i + 1, Balance):
+			continue
+		var needs: Array[Array] = []
+		var is_ready := _belongings.money >= Enchanting.price_of(item, Balance)
+		for row: Array in Enchanting.materials_of(item, i + 1, Balance):
+			var have: int = _belongings.bag.reduce(func(sum: int, one: Item) -> int: return sum + (one.count if one.def == row[0] else 0), 0)
+			needs.append(["%s %d/%d" % [row[0].name.to_lower(), have, row[1]], have >= row[1]])
+			is_ready = is_ready and have >= row[1]
+		var line := UiKit.entry(_details)
+		UiKit.needs_label(line, "%s büyüsü: %s" % [spells[i].name, UiKit.spell_effect(spells[i])], needs)
+		_ask_button(line, "İşle (%d)" % Enchanting.price_of(item, Balance), Op.ENCHANT, -1, i + 1, _selected, is_ready)
+	if item.spell:
+		UiKit.hint(_details, "Bir eşya tek büyü tutar; yenisi eskisini siler ve iki kat pahalıdır.")
 
 
 static func risk_text(by: String, item: Item) -> String:

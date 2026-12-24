@@ -75,6 +75,9 @@ func set_up(layout: RegionLayout, me: int) -> void:
 		if not lines.has(station.town):
 			lines[station.town] = _section(_places, station.town)
 		_ask(lines[station.town], station.name, Order.GO, i, Admin.Spot.STATION)
+	line = _section(_places, "Göletler")
+	for i in layout.ponds.size():
+		_ask(line, "%d. gölet" % (i + 1), Order.GO, i, Admin.Spot.POND)
 	line = _section(_places, "Zindanlar")
 	for i in layout.lairs.size():
 		_ask(line, layout.lairs[i].name, Order.GO, i, Admin.Spot.LAIR)
@@ -130,6 +133,11 @@ func _fill_self(page: VBoxContainer) -> void:
 			_list_masteries())
 	_masteries = _flow(page)
 	_list_masteries()
+	line = _section(page, "Zanaat")
+	_ask(line, "Bütün tarifleri öğren", Order.RECIPES, 1)
+	_ask(line, "Tarifleri unut", Order.RECIPES, 0)
+	_ask(line, "Atölye itibarı 100", Order.RENOWN, 100)
+	_ask(line, "Atölye itibarı 0", Order.RENOWN, 0)
 	line = _section(page, "Yeni oyuncu")
 	_ask(line, "İlk adımları baştan göster", Order.FIRST_STEPS)
 	line = _section(page, "Binek")
@@ -203,6 +211,7 @@ func _fill_world(page: VBoxContainer) -> void:
 	_ask(line, "İptal et", Order.EVENT_CANCEL)
 	line = _section(page, "Keşif ve yaratıklar")
 	_ask(line, "Haritamı aç", Order.CHART)
+	_ask(line, "Gizli kaynakları göster, en yakınına git", Order.HIDDEN)
 	_ask(line, "Yuvaları doldur", Order.WAKE_NESTS)
 	_ask(line, "Zindan enerjisini doldur", Order.FILL_DUNGEONS)
 
@@ -215,6 +224,9 @@ func _fill_foes(page: VBoxContainer) -> void:
 	var line := _section(page, "Yaratık (önüne gelir)")
 	for creature in Admin.creatures(Balance):
 		_summon(line, CREATURES.get(creature, creature), creature)
+	line = _section(page, "Av hayvanı (az ileride belirir)")
+	for animal in Wildlife.kinds(Balance):
+		_summon(line, News.SPECIES[animal].capitalize(), animal, Order.ANIMAL)
 	line = _section(page, "Deneme rakibi")
 	_summon(line, "Kukla (durur, ölmez)", Admin.DUMMY)
 	_summon(line, "Rakip (senin sınıfın ve takımınla dövüşür)", Admin.RIVAL)
@@ -224,8 +236,8 @@ func _fill_foes(page: VBoxContainer) -> void:
 	_switch(line, "still", "Bütün yaratıklar dursun", Order.STILL)
 
 
-func _summon(parent: Node, text: String, creature: String) -> void:
-	UiKit.button(parent, text, func() -> void: asked.emit(Order.SPAWN, int(_foe_count.value), 0, creature))
+func _summon(parent: Node, text: String, creature: String, order: Order = Order.SPAWN) -> void:
+	UiKit.button(parent, text, func() -> void: asked.emit(order, int(_foe_count.value), 0, creature))
 
 
 func _fill_society(page: VBoxContainer) -> void:

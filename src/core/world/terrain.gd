@@ -14,6 +14,12 @@ class Hill:
 	var rise := 0.0
 
 
+class Pit:
+	var center := Vector2.ZERO
+	var radius := 0.0
+	var depth := 0.0
+
+
 ## Düzlükten araziye geçişin uzunluğu.
 const BLEND := 16.0
 ## Düzlük ve tepeler kaba ızgaraya yazılır; her sorguda hepsi taranmaz.
@@ -21,6 +27,7 @@ const CELL := 32.0
 
 var _flats: Dictionary[Vector2i, Array] = {}
 var _hills: Dictionary[Vector2i, Array] = {}
+var _pits: Dictionary[Vector2i, Array] = {}
 
 
 ## Verilen dairenin içi level yüksekliğinde düz olur; çevresi araziye yumuşakça bağlanır.
@@ -46,6 +53,15 @@ func raise(center: Vector3, radius: float, rise: float) -> void:
 	_enlist(_hills, hill, hill.center, radius)
 
 
+## Kenarı bozulmayan, ortası depth kadar çöken çanak: göletin yatağı.
+func dig(center: Vector3, radius: float, depth: float) -> void:
+	var pit := Pit.new()
+	pit.center = Vector2(center.x, center.z)
+	pit.radius = radius
+	pit.depth = depth
+	_enlist(_pits, pit, pit.center, radius)
+
+
 func height(x: float, z: float) -> float:
 	var result := 1.7 * sin(x * 0.055 + 0.8) * cos(z * 0.048) + 0.8 * sin(x * 0.09 - z * 0.075) + 0.3 * sin(z * 0.17 + x * 0.05)
 	var cell := Vector2i(floori(x / CELL), floori(z / CELL))
@@ -55,6 +71,8 @@ func height(x: float, z: float) -> float:
 		var distance := flat.center.distance_to(Vector2(x, z)) - flat.radius
 		if distance < BLEND:
 			result = lerpf(flat.level, result, smoothstep(0.0, BLEND, distance))
+	for pit: Pit in _pits.get(cell, []):
+		result -= pit.depth * (1.0 - smoothstep(0.2 * pit.radius, pit.radius, pit.center.distance_to(Vector2(x, z))))
 	return result
 
 

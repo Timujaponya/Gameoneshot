@@ -151,6 +151,9 @@ func build(layout: RegionLayout) -> void:
 		_build_room(room)
 	for lair in layout.lairs:
 		_build_lair(lair)
+	var water := WaterViews.new()
+	water.build(layout.ponds)
+	add_child(water)
 	show_works()
 	for station in layout.stations:
 		_add_sign(station)

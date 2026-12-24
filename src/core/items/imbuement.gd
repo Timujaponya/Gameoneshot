@@ -79,4 +79,5 @@ static func sum(gear: Array, field: StringName, balance: Node) -> float:
 ## Koddaki numaralar biliniyor mu; ağdan gelene güvenilmez.
 static func is_known(code: int, balance: Node) -> bool:
 	return (Item.rune_in(code) == 0 or rune(balance, Item.rune_in(code)) != null) \
+			and (Item.spell_in(code) == 0 or Spell.by_number(balance, Item.spell_in(code)) != null) \
 			and (Item.stage_in(code) == 0 or legend(balance, Item.legend_in(code)) != null)

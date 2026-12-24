@@ -5,6 +5,8 @@ extends RefCounted
 ## 4.1-3: durum, dayanıklılığın eşiklerinden okunur.
 enum Condition { SOUND, DAMAGED, BROKEN }
 
+const QUALITY_MAX := 3
+
 var def: ItemDef
 var count := 1
 ## Kalan dayanıklılık ve onarımla ulaşılabilecek üst sınırı; yeni eşyada ikisi de 1 (4.1-3).
@@ -25,6 +27,8 @@ var sheet: MapSheet
 var mark: MakerMark
 ## İşlenen rün: runes.kinds sırası, 1'den başlar (B10); yoksa 0.
 var rune := 0
+## İşlenen büyü: spells.kinds sırası, 1'den başlar (B10); yoksa 0.
+var spell := 0
 ## Bağlı efsanevi öz ya da ondan kalan iz; yoksa null.
 var legend: LegendMark
 
@@ -39,7 +43,7 @@ static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int 
 
 func copy() -> Item:
 	var other := Item.new()
-	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet", &"mark", &"rune", &"legend"]:
+	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet", &"mark", &"rune", &"spell", &"legend"]:
 		other.set(field, get(field))
 	return other
 
@@ -60,7 +64,7 @@ func condition(damaged_below: float) -> Condition:
 
 ## Kuşanılan eşyanın savaşa etki eden özeti: tür, kalite ve durum tek sayıda. Ağda ve FighterDef'te kullanılır.
 func code(damaged_below: float) -> int:
-	var made := def.id | quality << 8 | condition(damaged_below) << 10 | rune << 12
+	var made := def.id | quality << 8 | condition(damaged_below) << 10 | rune << 12 | spell << 22
 	return made | legend.kind << 16 | legend.stage << 20 if has_legend() else made
 
 
@@ -92,3 +96,7 @@ static func legend_in(gear_code: int) -> int:
 ## Özün güç basamağı, 1-3; özsüzde 0.
 static func stage_in(gear_code: int) -> int:
 	return gear_code >> 20 & 3
+
+
+static func spell_in(gear_code: int) -> int:
+	return gear_code >> 22 & 15

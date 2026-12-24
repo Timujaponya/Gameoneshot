@@ -665,6 +665,8 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 				added[status] = maxi(added.get(status, 0), attack.effects[status])
 		if attack.damage_type == "wind" and had_burn:
 			_spread_fire(target, strike.source, events)
+		if strike.swing and strike.source != target.id and strike.swing.attack_index == defs[strike.source].heavy_index:
+			_charge_blow(strike.swing, defs[strike.source].strike_spell, added, blocked)
 	event.damage *= share * strike.power
 	if target.effects[Status.WARD] > 0:
 		event.damage *= rules.ward_damage
@@ -699,6 +701,29 @@ func _apply(strike: Strike, defence: Action, events: Array[CombatEvent]) -> void
 				events.append(CombatEvent.create(CombatEvent.Type.DISARMED, strike.source, target.position, target.id))
 		_take_poise(target, poise, defence == Action.BLOCK, strike.source, events)
 		afflict(target, added, strike.source, events)
+	if defence != Action.BLOCK:
+		_answer_blow(target, event.damage)
+
+
+## Eşyadaki büyü: ağır vuruş isabet edince öz harcar ve etkisini hedefe ekler (B10). Rastlantı yoktur.
+func _charge_blow(attacker: FighterState, spell: Spell, added: Dictionary[int, int], blocked: Array[int]) -> void:
+	if spell and not blocked.has(spell.status) and _pay_spell(attacker, spell):
+		added[spell.status] = maxi(added.get(spell.status, 0), spell.ticks)
+
+
+## Zırhtaki büyü: ağır darbe yiyince kuşananı korur; sürerken yeniden tetiklenmez.
+func _answer_blow(target: FighterState, damage: float) -> void:
+	for spell in defs[target.id].hurt_spells:
+		if damage >= spell.from_damage and target.effects[spell.status] == 0 and _pay_spell(target, spell):
+			target.effects[spell.status] = spell.ticks
+
+
+func _pay_spell(s: FighterState, spell: Spell) -> bool:
+	if s.essence < spell.essence:
+		return false
+	s.essence -= spell.essence
+	s.essence_delay = rules.essence_delay_ticks
+	return true
 
 
 ## Kılıcı savuşturmak saldıranı sendeletir; mermiyi savuşturmak onu düşürür. Karşı duruş mermiyi

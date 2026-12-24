@@ -39,8 +39,12 @@ enum Order {
 	GUILD, FORT, WANTED, PARDON,
 	## target: oyuncu; -.
 	TRUST, FIRST_STEPS,
+	## amount: 1 bütün tarifler, 0 hepsini unut; amount: her yerleşimdeki atölye itibarı.
+	RECIPES, RENOWN,
+	## text: Wildlife türü, amount: adet; -: gizli kaynakları göster ve en yakınına git.
+	ANIMAL, HIDDEN,
 }
-enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER }
+enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
 
 class Foe:
@@ -209,6 +213,21 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 		Order.FIRST_STEPS:
 			player.steps = 0
 			player.is_growth_changed = true
+		Order.RECIPES:
+			player.lore.known.clear()
+			player.lore.studied.clear()
+			if amount == 1:
+				player.lore.learn_all(RecipeBook.shared(_balance))
+			player.is_growth_changed = true
+			player.is_stall_changed = true
+		Order.RENOWN:
+			for station in world.layout.stations:
+				player.lore.renown[station.town] = clampf(amount, 0.0, 100.0)
+			player.is_stall_changed = true
+		Order.ANIMAL:
+			return _call_animals(world, id, text, amount)
+		Order.HIDDEN:
+			return _show_hidden(world, id)
 		_:
 			return Answer.NOT_NOW
 	return Answer.DONE
@@ -382,6 +401,9 @@ func _go(world: GameWorld, id: int, spot: int, index: int) -> Answer:
 		Spot.EVENT:
 			if world.world_events.now:
 				return _move(world, id, world.world_events.now.at + Vector3.BACK * 14.0)
+		Spot.POND:
+			if index < layout.ponds.size():
+				return _move(world, id, layout.ponds[index].position + Vector3.BACK * layout.ponds[index].radius)
 		Spot.PLAYER:
 			if index != id and world.players.has(index):
 				return _move(world, id, world.combat.fighters[index].position + Vector3.BACK * 2.0)
@@ -408,6 +430,28 @@ func _move(world: GameWorld, id: int, at: Vector3) -> Answer:
 
 
 # ---- Düşman
+
+## Çağrılan hayvan önünde, az uzakta belirir; ölünce yerine yenisi gelmez.
+func _call_animals(world: GameWorld, id: int, kind: String, amount: int) -> Answer:
+	var s := world.combat.fighters[id]
+	if not Wildlife.kinds(_balance).has(kind) or world.players[id].room >= 0:
+		return Answer.NOT_NOW
+	for i in clampi(amount, 1, 10):
+		if world.wildlife.place(world, kind, s.position + s.forward().rotated(Vector3.UP, 0.25 * (i - amount * 0.5)) * 14.0) == null:
+			return Answer.LIMIT
+	return Answer.DONE
+
+
+func _show_hidden(world: GameWorld, id: int) -> Answer:
+	var nearest := Vector3.INF
+	for site in world.nodes.active:
+		if world.nodes.active[site].level > 0:
+			world.nodes.active[site].finders[id] = true
+			var at := world.layout.sites[site].position
+			if at.distance_to(world.combat.fighters[id].position) < nearest.distance_to(world.combat.fighters[id].position):
+				nearest = at
+	return _move(world, id, nearest + Vector3.BACK * 1.2) if nearest.is_finite() else Answer.NOT_NOW
+
 
 static func creatures(balance: Node) -> PackedStringArray:
 	var found: PackedStringArray = []

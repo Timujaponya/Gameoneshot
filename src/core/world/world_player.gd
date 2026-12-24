@@ -59,6 +59,11 @@ enum Note {
 	## amount: rün ya da öz numarası (Imbuement).
 	RUNE_CARVED, IMBUE_REFUSED, LEGEND_FOUND, LEGEND_BOUND, LEGEND_MATERIAL_LOST, LEGEND_HURT, LEGEND_GONE, LEGEND_GREW, LEGEND_NOT_SOLD,
 	MASTER_REFUSES, MASTER_BUSY, MASTER_TOOK, MASTER_READY,
+	## amount: RECIPE_LEVEL'da gereken seviye, WORK_DELIVERED'da ödül, RECIPE_STUDIED'da kalan örnek (Workshops).
+	WORK_DELIVERED, WORKSHOP_TRUSTED, RECIPE_LEVEL, RECIPE_UNKNOWN, RECIPE_PLAN, RECIPE_TRUST, RECIPE_LEARNED, RECIPE_STUDIED, RECIPE_KNOWN,
+	NEEDS_ROD, FISH_LOST, HIDDEN_FOUND,
+	## amount: büyü numarası (Spell), SPELL_LEVEL'da gereken seviye.
+	SPELL_SET, SPELL_LEVEL,
 	## Ölünce cesette kalan her eşya için bir tane; amount: adet.
 	LOST_ITEM,
 }
@@ -99,6 +104,7 @@ var chart: Chart
 ## Haritaya elle koydukları ve dünyanın gördüğü son hâli (10.5, 10.6). Keşif gibi karaktere bağlıdır, ölümle silinmez.
 var ink := MapInk.new()
 var growth: Growth
+var lore := Lore.new()
 ## Yaptığı ilk adımlar (FirstSteps.Step bitleri).
 var steps := 0
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).

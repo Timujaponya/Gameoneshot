@@ -61,6 +61,14 @@ class Site:
 	var position := Vector3.ZERO
 
 
+class Pond:
+	## Sığ gölet; balık kıyısından tutulur (B12 Toplama).
+	var position := Vector3.ZERO
+	var radius := 0.0
+	## Su yüzünün yüksekliği.
+	var level := 0.0
+
+
 class Station:
 	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı),
 	## "rift" (B18 kapalı zindanın kapısı).
@@ -120,6 +128,7 @@ var camps: Array[Camp] = []
 ## Adı olan yerler; oyuncu girince ekranda yazar.
 var places: Array[Place] = []
 var sites: Array[Site] = []
+var ponds: Array[Pond] = []
 var stations: Array[Station] = []
 var posts: Array[Post] = []
 var lairs: Array[Lair] = []

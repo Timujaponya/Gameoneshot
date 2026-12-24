@@ -3,7 +3,7 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO, FISH, SKIN }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -58,6 +58,14 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 		return _create(Kind.LOOT, best)
 	if layout == null:
 		return Interaction.new()
+	best_distance = reach + STATION_EXTRA
+	for id in scene.fighters:
+		var distance := me.position.distance_to(scene.fighters[id].position)
+		if Wildlife.is_one(id) and scene.fighters[id].is_dead() and distance < best_distance:
+			best = id
+			best_distance = distance
+	if best >= 0:
+		return _create(Kind.SKIN, best)
 	var station := layout.station_near(me.position, reach + STATION_EXTRA)
 	# Tuttuğun işçi ve yerleşimin sakini iş yerinin dibinde durur; hangisine yakınsan o açılır.
 	var worker := _nearest_worker(me, scene.fighters, reach + STATION_EXTRA)
@@ -84,11 +92,11 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	best_distance = reach
 	for site in scene.veins:
 		var distance := me.position.distance_to(layout.sites[site].position)
-		if distance < best_distance:
+		if distance < best_distance + (STATION_EXTRA if layout.sites[site].kind == ResourceNodes.FISH else 0.0) and scene.veins[site].is_open_to(me.id):
 			best = site
 			best_distance = distance
 	if best >= 0:
-		return _create(Kind.GATHER, best)
+		return _create(Kind.FISH if layout.sites[best].kind == ResourceNodes.FISH else Kind.GATHER, best)
 	best_distance = reach + STATION_EXTRA
 	for id in scene.tents:
 		var distance := me.position.distance_to(scene.tents[id].position)

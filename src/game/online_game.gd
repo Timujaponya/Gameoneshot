@@ -413,6 +413,8 @@ func _show_panels() -> void:
 		_hud.stall.climate = client.climate
 		_hud.bag.show_belongings(client.belongings)
 		_hud.stall.layout = client.layout
+		_hud.stall.lore = client.lore
+		_hud.stall.growth = client.growth
 		_hud.stall.show_stall(client.stall, _stall_name(station), client.belongings)
 		if client.stall.kind == "garden":
 			_region.show_garden(client.layout.stations[station].room, client.stall.view.plots)
@@ -944,6 +946,8 @@ func _prompt(me: FighterState) -> String:
 	var engine := _manned()
 	if engine:
 		return _engine_text(engine)
+	if me.line != Fishing.Line.IN:
+		return "Balık vurdu! [interact]: çek" if me.line == Fishing.Line.BITING else "Olta suda, şamandırayı izle     [interact]: oltayı topla"
 	var job := _job_here(me)
 	# Yardım ve ganimet dışında, yanan bir şeyin dibinde ilk iş söndürmektir.
 	if not job.kind in [Interaction.Kind.HELP, Interaction.Kind.LOOT] \
@@ -999,6 +1003,10 @@ func _prompt(me: FighterState) -> String:
 					else "[interact] (basılı): köprüyü sök"
 		Interaction.Kind.TRACK:
 			return "[interact] (basılı): izi oku"
+		Interaction.Kind.FISH:
+			return "[interact]: olta at%s" % ("  (burada balık bol)" if client.veins[job.target].is_rich else "")
+		Interaction.Kind.SKIN:
+			return "[interact] (basılı): yüz, %s" % News.SPECIES[FighterDef.KINDS[world.fighters[job.target].kind]]
 		Interaction.Kind.GATHER:
 			var kind := client.layout.sites[job.target].kind
 			var vein := client.veins[job.target]

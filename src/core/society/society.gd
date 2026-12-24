@@ -603,6 +603,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return world.mounts.view(world, player)
 		"grandmaster":
 			return world.grandmaster.view(world, player)
+		"forge", "bench", "cauldron":
+			return world.workshops.view(world, player)
 	return view(world, player)
 
 

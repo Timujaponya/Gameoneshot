@@ -336,6 +336,7 @@ func settle(world: GameWorld, item: Item, mark: LegendMark, outcome: Outcome, pl
 			legend.mark.note(world.climate.days, Deed.BOUND, _name_of(world, player.account), int(num("lines_max")))
 			item.legend = legend.mark
 			item.rune = 0
+			item.spell = 0
 			player.tell(Note.LEGEND_BOUND, item.def, mark.kind)
 		Outcome.MATERIAL_LOST:
 			player.tell(Note.LEGEND_MATERIAL_LOST, item.def)
