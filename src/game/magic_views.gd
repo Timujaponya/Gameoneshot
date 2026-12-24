@@ -5,6 +5,14 @@ extends Node3D
 
 const SNARE := preload("res://assets/models/prop_snare.glb")
 const MINE := preload("res://assets/models/prop_mine.glb")
+## Kendi modeli olan mermiler.
+const SHOTS: Dictionary[String, PackedScene] = {
+	"javelin": preload("res://assets/models/wpn_spear_hunting.glb"), "pinning_bolt": preload("res://assets/models/wpn_bolt.glb"),
+	"ice_lance": preload("res://assets/models/prop_ice_lance.glb"), "firebomb": preload("res://assets/models/prop_fire_pot.glb"),
+	"elixir_flask": preload("res://assets/models/prop_potion.glb"),
+}
+## Havada dönen kaplar.
+const LOBBED: Array[String] = ["firebomb", "elixir_flask"]
 const SIEGE_BOLT := preload("res://assets/models/prop_siege_bolt.glb")
 const SIEGE_STONE := preload("res://assets/models/prop_siege_stone.glb")
 const COLORS: Dictionary[String, Color] = {
@@ -111,8 +119,8 @@ func _show_shots(shots: Dictionary[int, Projectile], book: AbilityBook) -> void:
 		if shot.velocity.length() > 0.1:
 			var up := Vector3.UP if absf(shot.velocity.normalized().y) < 0.99 else Vector3.RIGHT
 			_shots[id].global_basis = Basis.looking_at(shot.velocity, up)
-			if shot.item:
-				# Fırlatılan silah öne takla atar.
+			if shot.item or _shots[id].has_meta(&"spins"):
+				# Fırlatılan silah ve kap öne takla atar.
 				_shots[id].get_child(0).rotation.x = -Time.get_ticks_msec() * 0.016
 
 
@@ -144,6 +152,23 @@ func _build_shot(ability: AbilityDef) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	var color := color_of(ability)
+	if ability and SHOTS.has(ability.key):
+		var model: Node3D = SHOTS[ability.key].instantiate()
+		root.add_child(model)
+		if ability.key == "elixir_flask":
+			model.scale = Vector3.ONE * 2.2
+			ModelPaint.paint(model, "mat_liquid", color)
+		elif ability.key == "pinning_bolt":
+			model.scale = Vector3.ONE * 1.6
+		if ability.key == "ice_lance" or ability.key == "firebomb":
+			ModelPaint.light_up(model, "mat_glow", 1.6)
+		if ability.key in LOBBED:
+			root.set_meta(&"spins", true)
+			return root
+		var wake := BoxMesh.new()
+		wake.size = Vector3(0.02, 0.02, 1.6)
+		_mesh(root, wake, color.lightened(0.4), 0.25).position.z = 1.3
+		return root
 	if ability == null or ability.hit.damage_type == "pierce":
 		var length := 0.75 if ability == null or ability.with_weapon else 1.5
 		var arrow: Node3D = ObjectViews.ARROW.instantiate()
@@ -189,12 +214,14 @@ func _build_field(ability: AbilityDef, is_friend: bool) -> Node3D:
 	add_child(root)
 	if ability.hides:
 		for i in 9:
-			var ball := SphereMesh.new()
-			ball.radius = ability.radius * 0.5
-			ball.height = ability.radius * 0.9
 			var angle := i * TAU / 8.0
 			var away := ability.radius * 0.62 if i < 8 else 0.0
-			_mesh(root, ball, color_of(ability), 0.42).position = Vector3(cos(angle) * away, 0.9 + 0.25 * (i % 3), sin(angle) * away)
+			for high: float in [0.7, 1.9]:
+				var cloud := QuadMesh.new()
+				cloud.size = Vector2.ONE * ability.radius * (1.5 if high < 1.0 else 1.25)
+				var part := _mesh(root, cloud, Color.WHITE, 1.0)
+				part.material_override = Blaze.puff(Color(color_of(ability), 0.8))
+				part.position = Vector3(cos(angle) * away, high + 0.25 * (i % 3), sin(angle) * away)
 		return root
 	# Dost ve düşman alanı renkle ayrılır (B19).
 	var ring := TorusMesh.new()
@@ -203,6 +230,8 @@ func _build_field(ability: AbilityDef, is_friend: bool) -> Node3D:
 	var edge := _mesh(root, ring, FRIEND if is_friend else FOE, 0.9)
 	edge.name = "Ring"
 	edge.position.y = 0.06
+	if ability.hit and ability.hit.damage_type == "fire" and not ability.triggers:
+		root.add_child(Blaze.over(Vector3.UP * 0.35, Vector3(ability.radius * 1.5, 0.5, ability.radius * 1.4), true))
 	if ability.returns:
 		# Geride kalan gölge.
 		var shade := CapsuleMesh.new()
@@ -252,6 +281,8 @@ func _show_streams(states: Dictionary[int, FighterState], rules: CombatRules) ->
 			var side := (fposmod(i * 0.618, 1.0) * 2.0 - 1.0) * (reach * tan(ability.half_arc) if ability.half_arc < 1.5 else 0.08)
 			part.position = Vector3(side, 0.15 * sin(i * 2.4) * along, -0.4 - reach)
 			part.scale = Vector3.ONE * (0.35 + along if ability.half_arc < 1.5 else 0.8)
+			if ability.hit and ability.hit.damage_type == "fire":
+				(part as MeshInstance3D).material_override = Blaze.frame_at(_time, i)
 
 
 ## Işın ilk değdiği savaşçıda biter.
@@ -277,6 +308,12 @@ func _build_stream(ability: AbilityDef) -> Node3D:
 	if ability.shape == AbilityDef.Shape.AREA and ability.half_arc >= 1.5:
 		# Çevreye işleyen kanalize: her vuruşta açılan halka.
 		_mesh(root, slice(PI), color_of(ability), 0.2)
+		return root
+	if ability.hit and ability.hit.damage_type == "fire":
+		for i in 26:
+			var flame := QuadMesh.new()
+			flame.size = Vector2(0.9, 1.1)
+			_mesh(root, flame, Color.WHITE, 1.0)
 		return root
 	for i in 26:
 		var ball := SphereMesh.new()

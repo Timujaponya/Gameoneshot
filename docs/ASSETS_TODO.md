@@ -8,15 +8,13 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Duvar, sütun, ateş kaynağı | `src/game/training_ground.gd`, `scenes/main.tscn` | Düz kutular; ateş yalnızca ışık | Sonra |
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
-| Yerdeki onarım takımı, kamp takımı ve et suyu | `src/game/object_views.gd` | Küçük kutu; öteki eşyaların modeli bağlı | 4 |
 | Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
 | Baş, 6 saç, 5 sakal (`chr_head_*`, `chr_hair_*`, `chr_beard_*`) | `src/game/face.gd` | Kodla kurulan küre ve kutular | K.7 |
-| Zindan özü (`prop_dungeon_essence`) | `src/game/object_views.gd` | Küçük kutu | K.14 |
 | Ejder (`chr_drake`, kanatlı, gulyabani iskelet adlarıyla) | `src/game/fighter_view.gd` | Boyanmış gulyabani ve kutular | K.14 |
 | Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm) | `src/game/mount_shape.gd` | Kutulardan kurulu şekiller | K.14 |
-| Usta takımı (`gear_grandmaster`: demirci önlüğü, tek omuz plakası), efsanevi öz (`prop_legend_essence` 0,3 m, `mat_glow` rengi koddan) | `src/game/fighter_view.gd`, `object_views.gd` | Kutular ve insan modeli; küçük kutu | K.14 |
+| Usta takımı (`gear_grandmaster`: demirci önlüğü, tek omuz plakası) | `src/game/fighter_view.gd` | Kutular ve insan modeli | K.14 |
 | Mahzen Bekçisi (`chr_crypt_keeper`) | `src/game/fighter_view.gd` | İnsan modeli, kemik rengi zırh | K.14 |
-| İşçi önlüğü (`gear_worker_apron`), arpa demeti (`prop_barley`), çorba kâsesi (`prop_barley_soup`) | `src/game/fighter_view.gd`, `object_views.gd` | Deri takımlı insan; küçük kutu | K.13 |
+| İşçi önlüğü (`gear_worker_apron`) | `src/game/fighter_view.gd` | Deri takımlı insan | K.13 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
 
 ## Takım bağlama
@@ -37,12 +35,10 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 2. Kamp: tamam ve oyunda (`prop_tent`, `prop_tent_ruined`, `prop_bedroll`, `prop_camp_chest`, `prop_campfire`).
 3. Yaratık: yeşil, donmuş ve kül gulyabani, Kor Bekçi. Mevcut modellerin renk değişimi; düğüm adları aynı.
-7. Eşya: kürklü başlık, kürklü yelek, kamp takımı (sırt yükü), sıcak et suyu kâsesi.
+7. Eşya: kürklü başlık, kürklü yelek.
 
-**Aşama 6** (geçici hâlleri `src/game/weapon_props.gd`, `fighter_view.gd`, `magic_views.gd`)
+**Aşama 6** 
 
-7. Av mızrağı, ateş kabı, buz mızrağı mermisi.
-8. Duman ve alev dokusu: yumuşak kenarlı, saydam, 256 px.
 9. Yetenek simgeleri: `data/balance/abilities.json` içindeki her yetenek anahtarı için bir `icon_<anahtar>`, 64 px (41 adet).
 10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
 
@@ -50,15 +46,13 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 12. Zırh takımı, düğüm adları `chr_wanderer` ile aynı: `gear_guard`, `gear_holy_guard`.
 
-**Mastery ve silah seçenekleri** (geçici hâlleri `src/game/weapon_props.gd`, `src/game/fighter_view.gd`)
+**Mastery ve silah seçenekleri** (geçici hâli `src/game/fighter_view.gd`)
 
-18. Silah, kabza sıfır noktasında, uç -Z: `wpn_crossbow_light` 0,72 × 0,15 × 0,8; `wpn_crossbow_heavy` 0,9 × 0,19 × 1 (kiriş ve cıvata modelde yok, kod çizer); `wpn_bolt` 0,45 uzun; `wpn_axe_throwing` 0,55 uzun (şimdi `wpn_axe_iron`); `wpn_branch` 0,85 uzun. Yumruk kaya için `prop_rock` yeter.
 19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
 
-**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/fighter_view.gd`, `object_views.gd`)
+**Harita, iz ve rehberlik (K.9)** (geçici hâli `src/game/fighter_view.gd`)
 
 23. Rehber takımı `gear_guide`: yol pelerini, sırt çantası; düğüm adları `chr_wanderer` ile aynı.
-24. Yerdeki ve çantadaki eşya: parşömen, çizilmiş harita, pusula, halat, taşınır köprü (katlı), iz takımı.
 
 **Hava (K.10)** (geçici hâli `src/game/sound_bank.gd`)
 
@@ -66,7 +60,7 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 **Kuşatma ve yangın (K.11)** (geçici hâli `src/game/fighter_view.gd`)
 
-28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m.
+28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. 
 29. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
 
 ## Üreten kaydı
@@ -202,3 +196,25 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `textures/tex_ground_volcanic_albedo.png` | Claude | İstenirse |
 | `textures/tex_snowflake.png` | Claude | İstenirse |
 | `textures/tex_tracks_atlas.png` | Claude | İstenirse |
+| `models/prop_barley.glb` | Claude | İstenirse |
+| `models/prop_barley_soup.glb` | Claude | İstenirse |
+| `models/prop_bridge_folded.glb` | Claude | İstenirse |
+| `models/prop_broth.glb` | Claude | İstenirse |
+| `models/prop_camp_kit.glb` | Claude | İstenirse |
+| `models/prop_compass.glb` | Claude | İstenirse |
+| `models/prop_dungeon_essence.glb` | Claude | İstenirse |
+| `models/prop_fire_pot.glb` | Claude | İstenirse |
+| `models/prop_ice_lance.glb` | Claude | İstenirse |
+| `models/prop_legend_essence.glb` | Claude | İstenirse |
+| `models/prop_map.glb` | Claude | İstenirse |
+| `models/prop_parchment.glb` | Claude | İstenirse |
+| `models/prop_repair_kit.glb` | Claude | İstenirse |
+| `models/prop_rope.glb` | Claude | İstenirse |
+| `models/prop_trail_kit.glb` | Claude | İstenirse |
+| `models/prop_ward_seal.glb` | Claude | İstenirse |
+| `models/wpn_axe_throwing.glb` | Claude | İstenirse |
+| `models/wpn_bolt.glb` | Claude | İstenirse |
+| `models/wpn_branch.glb` | Claude | İstenirse |
+| `models/wpn_crossbow_heavy.glb` | Claude | İstenirse |
+| `models/wpn_crossbow_light.glb` | Claude | İstenirse |
+| `models/wpn_spear_hunting.glb` | Claude | İstenirse |

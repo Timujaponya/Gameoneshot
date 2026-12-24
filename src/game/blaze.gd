@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 func _flicker() -> void:
 	for i in _flames.size():
-		_flames[i].material_override = _frames[(int(_time * RATE) + i * 5) % _frames.size()]
+		_flames[i].material_override = frame_at(_time, i)
 		_flames[i].scale = Vector3.ONE * (0.9 + 0.12 * (i % 3) + 0.06 * sin(_time * 7.0 + i))
 	for i in _puffs.size():
 		var rise := fposmod(_time * 0.22 + i / 3.0, 1.0)
@@ -66,6 +66,22 @@ func _flicker() -> void:
 		_puffs[i].transparency = 0.3 + 0.7 * rise
 	if _light:
 		_light.light_energy = 2.2 + 0.5 * sin(_time * 11.0) + 0.3 * sin(_time * 23.0)
+
+
+## Alevin o andaki karesi; seed aynı anda yanan alevleri ayırır.
+static func frame_at(time: float, seed: int) -> StandardMaterial3D:
+	_prepare()
+	return _frames[(int(time * RATE) + seed * 5) % _frames.size()]
+
+
+## Verilen renkte, kameraya dönük duman topağı.
+static func puff(color: Color) -> StandardMaterial3D:
+	return ModelPaint.painted(_smoke_of(), color)
+
+
+static func _smoke_of() -> StandardMaterial3D:
+	_prepare()
+	return _smoke
 
 
 static func _prepare() -> void:
