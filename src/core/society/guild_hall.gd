@@ -263,6 +263,22 @@ func tell_guild(world: GameWorld, id: int, note: Note, amount: int = 0) -> void:
 		_tell_all(world, guilds.all[id], note, amount)
 
 
+## Oyundaki lonca arkadaşlarından haber menzilindekiler, numara -> yer (B19 Mini harita). Gruptakiler zaten bilinir.
+func mates_near(world: GameWorld, id: int) -> Dictionary[int, Vector2]:
+	var near: Dictionary[int, Vector2] = {}
+	var guild := guilds.of(world.players[id].account)
+	if guild == null:
+		return near
+	var party := world.parties.of(id)
+	for other in world.players:
+		if other == id or not guild.members.has(world.players[other].account) or (party and party.members.has(other)):
+			continue
+		if world.parties.is_in_touch(world, id, other):
+			var at := world.combat.fighters[other].position
+			near[other] = Vector2(at.x, at.z).round()
+	return near
+
+
 ## Kâtipte görünen: yalnızca kendi loncası (12.6).
 func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var shown := _view_guild(world, player)

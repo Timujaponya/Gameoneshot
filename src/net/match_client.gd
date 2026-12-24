@@ -56,6 +56,8 @@ var party: int:
 ## Grubundakiler, öncü önce (10.17).
 var companions: Array[Parties.Companion] = []
 var _party_tick := -1
+## Yakındaki lonca arkadaşları, numara -> yer; gruptakiler burada yoktur.
+var guild_mates: Dictionary[int, Vector2] = {}
 var token: PackedByteArray
 ## Sunucunun parolası.
 var server_password := ""
@@ -370,6 +372,10 @@ func _handle(data: PackedByteArray) -> void:
 				_party_tick = message[0]
 				companions = message[1]
 				party_changed.emit()
+		NetCodec.Kind.MATES:
+			var near: Variant = NetCodec.read_mates(data)
+			if near != null:
+				guild_mates = near
 		NetCodec.Kind.SHEET:
 			var message := NetCodec.read_sheet(data, layout, chart.cells.size()) if layout else null
 			if message:
