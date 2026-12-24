@@ -36,3 +36,22 @@ static func painted(shared: StandardMaterial3D, color: Color, glow: float = 0.0)
 		own.emission = color
 		own.emission_energy_multiplier = glow
 	return own
+
+
+## Bütün malzemeleri kendi renginden açar (artı) ya da karartır (eksi).
+static func shade(root: Node3D, amount: float) -> void:
+	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var shared: StandardMaterial3D = part.mesh.surface_get_material(i)
+			var color := shared.albedo_color
+			part.set_surface_override_material(i, painted(shared, color.lightened(amount) if amount > 0.0 else color.darkened(-amount)))
+
+
+static func cover(root: Node3D, material: Material) -> void:
+	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		part.material_override = material
+
+
+static func overlay(root: Node3D, material: Material) -> void:
+	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		part.material_overlay = material

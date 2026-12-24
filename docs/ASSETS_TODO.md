@@ -13,7 +13,7 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Baş, 6 saç, 5 sakal (`chr_head_*`, `chr_hair_*`, `chr_beard_*`) | `src/game/face.gd` | Kodla kurulan küre ve kutular | K.7 |
 | Zindan özü (`prop_dungeon_essence`) | `src/game/object_views.gd` | Küçük kutu | K.14 |
 | Ejder (`chr_drake`, kanatlı, gulyabani iskelet adlarıyla) | `src/game/fighter_view.gd` | Boyanmış gulyabani ve kutular | K.14 |
-| Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm), yük arabası (`prop_wagon` 1,7 × 1,5 × 4,4) | `src/game/mount_shape.gd`, `engine_views.gd` | Kutulardan kurulu şekiller | K.14 |
+| Binekler (`chr_horse`, `chr_mule`, `chr_mountain_goat`, `chr_marsh_strider`: dört ayaklı, eyerli, heybeli; ayaklar ayrı düğüm) | `src/game/mount_shape.gd` | Kutulardan kurulu şekiller | K.14 |
 | Usta takımı (`gear_grandmaster`: demirci önlüğü, tek omuz plakası), efsanevi öz (`prop_legend_essence` 0,3 m, `mat_glow` rengi koddan) | `src/game/fighter_view.gd`, `object_views.gd` | Kutular ve insan modeli; küçük kutu | K.14 |
 | Mahzen Bekçisi (`chr_crypt_keeper`) | `src/game/fighter_view.gd` | İnsan modeli, kemik rengi zırh | K.14 |
 | İşçi önlüğü (`gear_worker_apron`), arpa demeti (`prop_barley`), çorba kâsesi (`prop_barley_soup`) | `src/game/fighter_view.gd`, `object_views.gd` | Deri takımlı insan; küçük kutu | K.13 |
@@ -50,30 +50,14 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 **Aşama 7** (hepsinin geçici şekli oyunda çalışıyor)
 
 12. Zırh takımı, düğüm adları `chr_wanderer` ile aynı: `gear_guard`, `gear_holy_guard`.
-13. Yapı parçaları, üç malzeme için ayrı model (`_wood`, `_stone`, `_metal`). Pivot `Piece.place_of` noktası, yani parçanın alt ortası; genişlik X, kalınlık Z. Komşu parçalar birleşeceği için ağ kutunun dışına taşmaz.
-    - `prop_build_foundation` 3 × 1,2 × 3, pivotun altında kalır
-    - `prop_build_wall` 3 × 2,6 × 0,3
-    - `prop_build_gate` 3 × 2,6 × 0,24
-    - `prop_build_floor` 3 × 0,2 × 3, pivotun altında kalır
-    - `prop_build_stair` 1,6 × 2,8 × 3, 10 basamak, -Z yönüne çıkar, altı dolu
-    - `prop_build_pillar` 0,45 × 2,6 × 0,45
-14. Tek modelli parçalar: `prop_build_plate` 2,4 × 1,8 × 0,46 (merkezi pivotun 1,3 m üstünde), `prop_build_chest` 1,1 × 0,7 × 0,7, `prop_build_banner` direk 0,2 × 3 × 0,2 ve ayrı malzemeli bez (`mat_cloth`, rengi kodla), `prop_build_workshop` 1,8 × 1 × 0,9.
-15. Moloz: `prop_rubble_wood`, `prop_rubble_stone`, `prop_rubble_metal`, yaklaşık 2 × 0,8 × 1,5.
-16. Çatlak: `tex_crack_albedo`, saydam, 512 px. Her parçanın çatlak modeli yerine hasarlı parçanın üstüne bu doku konur.
-17. Kuşatma, atış yönü -Z, pivot yerde:
-    - `prop_ballista`: kundak kökte, dönen üst gövde `Arm` (pivotu (0, 1,1, 0)), kuşatma oku `Arm/Load`
-    - `prop_catapult`: üç parça `Base`, `Frame`, `Arm` (pivotu (0, 0,55, -0,3), kepçe +Z ucunda), taş `Arm/Load`
-    - `prop_siege_bolt` ve `prop_siege_stone`: havadaki mermiler
 
 **Mastery ve silah seçenekleri** (geçici hâlleri `src/game/weapon_props.gd`, `src/game/fighter_view.gd`)
 
 18. Silah, kabza sıfır noktasında, uç -Z: `wpn_crossbow_light` 0,72 × 0,15 × 0,8; `wpn_crossbow_heavy` 0,9 × 0,19 × 1 (kiriş ve cıvata modelde yok, kod çizer); `wpn_bolt` 0,45 uzun; `wpn_axe_throwing` 0,55 uzun (şimdi `wpn_axe_iron`); `wpn_branch` 0,85 uzun. Yumruk kaya için `prop_rock` yeter.
 19. Çağrı, pivot yerde, önü -Z, düğüm adları `chr_` ailesiyle aynı: `chr_hound`, `chr_herald`, `chr_demon`. Kod ayrıca 0,8, 0,95 ve 1,2 ile ölçekler; model `chr_ghoul` boyunda yapılır.
-20. Yapı, pivot yerde, önü -Z: `prop_barricade` 0,86 × 1,5 × 0,3.
 
-**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/rig_views.gd`, `region_view.gd`, `track_views.gd`)
+**Harita, iz ve rehberlik (K.9)** (geçici hâlleri `src/game/fighter_view.gd`, `object_views.gd`, `track_views.gd`)
 
-22. Araç, önü -Z: `prop_rope_hook` (yalnızca demir kanca, 0,5 × 0,1 × 0,5; halatı kod uzatır); `prop_bridge` 1,4 × 0,2 × 6,6, pivot -Z'ye uzanan köprünün başında, 0,3 m içeride; `prop_cairn` işaret taşı yığını 0,45 × 0,55 × 0,4 ve önünde -Z'yi gösteren taş ok.
 23. Rehber takımı `gear_guide`: yol pelerini, sırt çantası; düğüm adları `chr_wanderer` ile aynı.
 24. Yerdeki ve çantadaki eşya: parşömen, çizilmiş harita, pusula, halat, taşınır köprü (katlı), iz takımı.
 25. İz dokusu `tex_tracks_atlas`: saydam, 512 × 128, yan yana ayak izi, pençe izi, kan, boğuşma, kül.
@@ -82,14 +66,10 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 26. Saydam tane dokuları, 128 × 128: `tex_snowflake` (yumuşak kar tanesi), `tex_ash_flake`, `tex_dust_puff`. Ses, dikişsiz döngü: rüzgâr 6 sn, yağmur 4 sn.
 
-**Kuşatma ve yangın (K.11)** (geçici hâlleri `src/game/engine_views.gd`, `src/game/blaze.gd`)
+**Kuşatma ve yangın (K.11)** (geçici hâli `src/game/fighter_view.gd`)
 
-27. Kuşatma, önü -Z, pivot yerde ve ortada, kesin ölçü `SiegeEngine.SIZES`:
-    - `prop_ram` 1,6 × 1,9 × 3: çatılı gövde kökte, sallanan kütük `Arm` (pivotu (0, 1, 0)), dört tekerlek ayrı düğüm `Wheel_*`
-    - `prop_siege_tower` 2,2 × 3 × 4,2: önde 1,2 m derin sahanlık, arkada 11 basamak (basamaklar çarpışma kutularıyla aynı), `Wheel_*`
-    - Kurulmamış hâlleri: `prop_ram_part`, `prop_tower_part`, en çok 0,9 m yüksek
-28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m; yerdeki rünler için saydam `tex_ward_ring` 512 px.
-29. Alev ve is: saydam `tex_flame_sheet` (4 × 4 kare, 1024 px), `tex_smoke_puff` 256 px, kömürleşmiş ahşap `tex_charred_wood_albedo` 512 px. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
+28. Mürettebat takımı `gear_crew`: deri önlük, omuz bezi, takım kemeri; düğüm adları `chr_wanderer` ile aynı. Mühür eşyası `prop_ward_seal` 0,2 m.
+29. Ses, dikişsiz döngü: yangın çıtırtısı 6 sn, tekerlek gıcırtısı 3 sn; koçbaşı darbesi tek vuruş.
 
 ## Üreten kaydı
 
@@ -168,3 +148,47 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/prop_vault.glb` | Claude | İstenirse |
 | `models/prop_vein_essence.glb` | Claude | İstenirse |
 | `models/prop_watchtower.glb` | Claude | İstenirse |
+| `models/prop_ballista.glb` | Claude | İstenirse |
+| `models/prop_barricade.glb` | Claude | İstenirse |
+| `models/prop_bridge.glb` | Claude | İstenirse |
+| `models/prop_build_banner.glb` | Claude | İstenirse |
+| `models/prop_build_chest.glb` | Claude | İstenirse |
+| `models/prop_build_floor_metal.glb` | Claude | İstenirse |
+| `models/prop_build_floor_stone.glb` | Claude | İstenirse |
+| `models/prop_build_floor_wood.glb` | Claude | İstenirse |
+| `models/prop_build_foundation_metal.glb` | Claude | İstenirse |
+| `models/prop_build_foundation_stone.glb` | Claude | İstenirse |
+| `models/prop_build_foundation_wood.glb` | Claude | İstenirse |
+| `models/prop_build_gate_metal.glb` | Claude | İstenirse |
+| `models/prop_build_gate_stone.glb` | Claude | İstenirse |
+| `models/prop_build_gate_wood.glb` | Claude | İstenirse |
+| `models/prop_build_pillar_metal.glb` | Claude | İstenirse |
+| `models/prop_build_pillar_stone.glb` | Claude | İstenirse |
+| `models/prop_build_pillar_wood.glb` | Claude | İstenirse |
+| `models/prop_build_plate.glb` | Claude | İstenirse |
+| `models/prop_build_stair_metal.glb` | Claude | İstenirse |
+| `models/prop_build_stair_stone.glb` | Claude | İstenirse |
+| `models/prop_build_stair_wood.glb` | Claude | İstenirse |
+| `models/prop_build_wall_metal.glb` | Claude | İstenirse |
+| `models/prop_build_wall_stone.glb` | Claude | İstenirse |
+| `models/prop_build_wall_wood.glb` | Claude | İstenirse |
+| `models/prop_build_workshop.glb` | Claude | İstenirse |
+| `models/prop_cairn.glb` | Claude | İstenirse |
+| `models/prop_catapult.glb` | Claude | İstenirse |
+| `models/prop_ram.glb` | Claude | İstenirse |
+| `models/prop_ram_part.glb` | Claude | İstenirse |
+| `models/prop_rope_hook.glb` | Claude | İstenirse |
+| `models/prop_rubble_metal.glb` | Claude | İstenirse |
+| `models/prop_rubble_stone.glb` | Claude | İstenirse |
+| `models/prop_rubble_wood.glb` | Claude | İstenirse |
+| `models/prop_siege_bolt.glb` | Claude | İstenirse |
+| `models/prop_siege_stone.glb` | Claude | İstenirse |
+| `models/prop_siege_tower.glb` | Claude | İstenirse |
+| `models/prop_tower_part.glb` | Claude | İstenirse |
+| `models/prop_wagon.glb` | Claude | İstenirse |
+| `textures/tex_charred_wood_albedo.png` | Claude | İstenirse |
+| `textures/tex_crack_albedo.png` | Claude | İstenirse |
+| `textures/tex_crack_deep_albedo.png` | Claude | İstenirse |
+| `textures/tex_flame_sheet.png` | Claude | İstenirse |
+| `textures/tex_smoke_puff.png` | Claude | İstenirse |
+| `textures/tex_ward_ring.png` | Claude | İstenirse |

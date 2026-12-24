@@ -12,6 +12,7 @@ const BODY_MODEL := preload("res://assets/models/chr_wanderer.glb")
 const BEAST_MODEL := preload("res://assets/models/chr_ghoul.glb")
 const WRAITH_MODEL := preload("res://assets/models/chr_wraith.glb")
 const TURRET_MODEL := preload("res://assets/models/prop_turret.glb")
+const BARRICADE_MODEL := preload("res://assets/models/prop_barricade.glb")
 ## Zırh modeli kumaş ve deri ya da plaka takımından gelir; Bekçi'nin takımı da plakadır.
 const LEATHER_GEAR := preload("res://assets/models/gear_leather.glb")
 const PLATE_GEAR := preload("res://assets/models/gear_warden.glb")
@@ -803,26 +804,26 @@ func _armor_color(def: FighterDef, zone: BodyZones.Zone) -> Color:
 
 ## Sivri kazıklar ve kuşak; geçici şekil (ASSETS_TODO.md).
 func _build_barricade() -> void:
-	for i in 3:
-		var stake := _add(_body, _box(0.16, 1.5, 0.16), Vector3((i - 1) * 0.27, 0.72, 0.05 * (i % 2)), Color(0.33, 0.24, 0.15), Zone.TORSO)
-		stake.rotation = Vector3(-0.22, 0, (i - 1) * 0.06)
-	for height: float in [0.45, 1.0]:
-		_add(_body, _box(0.86, 0.12, 0.08), Vector3(0, height, 0.1), Color(0.26, 0.18, 0.11), Zone.TORSO)
+	_add_machine(BARRICADE_MODEL)
 
 
 ## Modelin kolları durur; kiriş ve ok çekişle oynar.
 func _build_turret() -> void:
-	var model: Node3D = TURRET_MODEL.instantiate()
+	_add_machine(TURRET_MODEL)
+	_bow = Node3D.new()
+	WeaponProps.add_string(_bow)
+	_bow.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), TURRET_BOW)
+	_body.add_child(_bow)
+
+
+func _add_machine(scene: PackedScene) -> void:
+	var model: Node3D = scene.instantiate()
 	_body.add_child(model)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
 			var material: StandardMaterial3D = part.mesh.surface_get_material(i).duplicate()
 			part.set_surface_override_material(i, material)
 			_track_zone(material, Zone.TORSO)
-	_bow = Node3D.new()
-	WeaponProps.add_string(_bow)
-	_bow.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), TURRET_BOW)
-	_body.add_child(_bow)
 
 
 func _pose_turret(s: FighterState, rules: CombatRules) -> void:
