@@ -18,6 +18,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Dünya olayı başlatarak dene | `--host --world= --event=raid` (drake, raid, shortage, tower) |
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
+| Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |

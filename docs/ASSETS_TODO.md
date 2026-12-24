@@ -6,7 +6,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 |---|---|---|---|
 | Savaş sesleri (13 adet) | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler | Sonra |
 | Yaratık ve ganimet sesleri | `src/game/sound_bank.gd` | Kodla üretilen geçici sesler. Codex ile ses üretimi denenmedi | Sonra |
-| Çanta simgeleri | `src/game/bag_grid.gd` | Eşyanın adı yazılı renkli kutu | 4 |
 | Ses setleri (4: tok, derin, kısık, ince) | `src/game/sound_bank.gd` | Tek iniltinin dört perdesi | K.7 |
 
 ## Takım bağlama
@@ -23,6 +22,11 @@ Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli d
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
+## Simgeler
+
+- Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.
+- Eşya: `icons/item_<anahtar>.png`, ızgara karesi başına 64 px; `tools/bake_item_icons.sh` oyundaki modelden çizer. Eşya modeli ya da ızgara boyu değişince yeniden çalıştır.
+
 ## Üretim sırası
 
 Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri. Ölçü genişlik × yükseklik × derinlik, metre.
@@ -33,7 +37,6 @@ Sıra: Aşama 5, Aşama 6'nın kalanı, Aşama 7, mastery ve silah seçenekleri.
 
 **Aşama 6** 
 
-9. Yetenek simgeleri: `data/balance/abilities.json` içindeki her yetenek anahtarı için bir `icon_<anahtar>`, 64 px (41 adet).
 10. Yetenek sesleri: `charge`, `cast`, `shot`, `heal`. Ses üretim yöntemi yok.
 
 **Hava (K.10)** (geçici hâli `src/game/sound_bank.gd`)
@@ -231,3 +234,105 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 | `models/gear_guide.glb` | Claude | İstenirse |
 | `models/gear_holy_guard.glb` | Claude | İstenirse |
 | `models/gear_worker_apron.glb` | Claude | İstenirse |
+| `icons/icon_arrow_fan.png` | Claude | İstenirse |
+| `icons/icon_barricade.png` | Claude | İstenirse |
+| `icons/icon_break_free.png` | Claude | İstenirse |
+| `icons/icon_call_demon.png` | Claude | İstenirse |
+| `icons/icon_call_herald.png` | Claude | İstenirse |
+| `icons/icon_call_hound.png` | Claude | İstenirse |
+| `icons/icon_call_wraith.png` | Claude | İstenirse |
+| `icons/icon_charge.png` | Claude | İstenirse |
+| `icons/icon_earthsplitter.png` | Claude | İstenirse |
+| `icons/icon_elixir_flask.png` | Claude | İstenirse |
+| `icons/icon_fire_wall.png` | Claude | İstenirse |
+| `icons/icon_firebomb.png` | Claude | İstenirse |
+| `icons/icon_flame_stream.png` | Claude | İstenirse |
+| `icons/icon_frenzy.png` | Claude | İstenirse |
+| `icons/icon_frost_nova.png` | Claude | İstenirse |
+| `icons/icon_gale_leap.png` | Claude | İstenirse |
+| `icons/icon_hush.png` | Claude | İstenirse |
+| `icons/icon_ice_lance.png` | Claude | İstenirse |
+| `icons/icon_javelin.png` | Claude | İstenirse |
+| `icons/icon_landmine.png` | Claude | İstenirse |
+| `icons/icon_life_tether.png` | Claude | İstenirse |
+| `icons/icon_life_wave.png` | Claude | İstenirse |
+| `icons/icon_piercing_shot.png` | Claude | İstenirse |
+| `icons/icon_pinning_bolt.png` | Claude | İstenirse |
+| `icons/icon_plague_bolt.png` | Claude | İstenirse |
+| `icons/icon_raise_dead.png` | Claude | İstenirse |
+| `icons/icon_reap.png` | Claude | İstenirse |
+| `icons/icon_renewal.png` | Claude | İstenirse |
+| `icons/icon_riposte.png` | Claude | İstenirse |
+| `icons/icon_sanctuary.png` | Claude | İstenirse |
+| `icons/icon_shadow_gate.png` | Claude | İstenirse |
+| `icons/icon_shadow_step.png` | Claude | İstenirse |
+| `icons/icon_shield_bash.png` | Claude | İstenirse |
+| `icons/icon_shield_call.png` | Claude | İstenirse |
+| `icons/icon_smoke.png` | Claude | İstenirse |
+| `icons/icon_snare.png` | Claude | İstenirse |
+| `icons/icon_spirit_volley.png` | Claude | İstenirse |
+| `icons/icon_thunderfall.png` | Claude | İstenirse |
+| `icons/icon_turret.png` | Claude | İstenirse |
+| `icons/icon_venom_cut.png` | Claude | İstenirse |
+| `icons/icon_whirl.png` | Claude | İstenirse |
+| `icons/item_ballista_kit.png` | Claude | İstenirse |
+| `icons/item_bandage.png` | Claude | İstenirse |
+| `icons/item_barley.png` | Claude | İstenirse |
+| `icons/item_barley_soup.png` | Claude | İstenirse |
+| `icons/item_branch.png` | Claude | İstenirse |
+| `icons/item_bridge.png` | Claude | İstenirse |
+| `icons/item_camp_kit.png` | Claude | İstenirse |
+| `icons/item_catapult_part.png` | Claude | İstenirse |
+| `icons/item_compass.png` | Claude | İstenirse |
+| `icons/item_dungeon_essence.png` | Claude | İstenirse |
+| `icons/item_ember_arrow.png` | Claude | İstenirse |
+| `icons/item_essence_shard.png` | Claude | İstenirse |
+| `icons/item_fur_hood.png` | Claude | İstenirse |
+| `icons/item_fur_vest.png` | Claude | İstenirse |
+| `icons/item_guard_sword.png` | Claude | İstenirse |
+| `icons/item_heavy_crossbow.png` | Claude | İstenirse |
+| `icons/item_herb.png` | Claude | İstenirse |
+| `icons/item_hide.png` | Claude | İstenirse |
+| `icons/item_hunting_bow.png` | Claude | İstenirse |
+| `icons/item_iron_arrow.png` | Claude | İstenirse |
+| `icons/item_iron_axe.png` | Claude | İstenirse |
+| `icons/item_iron_bolt.png` | Claude | İstenirse |
+| `icons/item_iron_cuirass.png` | Claude | İstenirse |
+| `icons/item_iron_helm.png` | Claude | İstenirse |
+| `icons/item_iron_ingot.png` | Claude | İstenirse |
+| `icons/item_iron_ore.png` | Claude | İstenirse |
+| `icons/item_iron_pickaxe.png` | Claude | İstenirse |
+| `icons/item_large_potion.png` | Claude | İstenirse |
+| `icons/item_leather_bracers.png` | Claude | İstenirse |
+| `icons/item_leather_greaves.png` | Claude | İstenirse |
+| `icons/item_leather_hood.png` | Claude | İstenirse |
+| `icons/item_leather_vest.png` | Claude | İstenirse |
+| `icons/item_legend_essence.png` | Claude | İstenirse |
+| `icons/item_light_crossbow.png` | Claude | İstenirse |
+| `icons/item_map.png` | Claude | İstenirse |
+| `icons/item_parchment.png` | Claude | İstenirse |
+| `icons/item_ram_part.png` | Claude | İstenirse |
+| `icons/item_repair_kit.png` | Claude | İstenirse |
+| `icons/item_rock.png` | Claude | İstenirse |
+| `icons/item_rope.png` | Claude | İstenirse |
+| `icons/item_siege_bolt.png` | Claude | İstenirse |
+| `icons/item_small_potion.png` | Claude | İstenirse |
+| `icons/item_stamina_tonic.png` | Claude | İstenirse |
+| `icons/item_steel_sword.png` | Claude | İstenirse |
+| `icons/item_stone.png` | Claude | İstenirse |
+| `icons/item_throwing_axe.png` | Claude | İstenirse |
+| `icons/item_tower_part.png` | Claude | İstenirse |
+| `icons/item_trail_kit.png` | Claude | İstenirse |
+| `icons/item_venom_bolt.png` | Claude | İstenirse |
+| `icons/item_wagon_kit.png` | Claude | İstenirse |
+| `icons/item_ward_seal.png` | Claude | İstenirse |
+| `icons/item_warden_blade.png` | Claude | İstenirse |
+| `icons/item_warden_cuirass.png` | Claude | İstenirse |
+| `icons/item_warden_gauntlets.png` | Claude | İstenirse |
+| `icons/item_warden_greaves.png` | Claude | İstenirse |
+| `icons/item_warden_helm.png` | Claude | İstenirse |
+| `icons/item_warm_broth.png` | Claude | İstenirse |
+| `icons/item_wood.png` | Claude | İstenirse |
+| `icons/item_wood_arrow.png` | Claude | İstenirse |
+| `icons/item_worn_bow.png` | Claude | İstenirse |
+| `icons/item_worn_sword.png` | Claude | İstenirse |

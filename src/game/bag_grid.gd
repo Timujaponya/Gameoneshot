@@ -52,6 +52,12 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 
 
+## Simgede yazmayan ad, imleç üstünde durunca görünür.
+func _get_tooltip(at: Vector2) -> String:
+	var index := _at(Vector2i((at / CELL).floor()))
+	return UiKit.item_name(items[index]) if index >= 0 else ""
+
+
 func _draw() -> void:
 	for x in grid.x:
 		for y in grid.y:
@@ -69,13 +75,17 @@ func _draw_item(index: int, at: Vector2) -> void:
 	draw_rect(place, _tint(item).darkened(0.5 if offered.has(index) else 0.0))
 	draw_rect(place, UiKit.QUALITY[item.quality] if index == selected else UiKit.FRAME, false, 2.0 if index == selected else 1.0)
 	var font := get_theme_default_font()
-	var line := 0
-	for word in item.def.name.split(" "):
-		draw_string(font, place.position + Vector2(4, 13 + line * 12), word, HORIZONTAL_ALIGNMENT_LEFT, place.size.x - 5, 10,
-				UiKit.QUALITY[item.quality])
-		line += 1
+	var icon := UiKit.item_icon(item.def)
+	if icon:
+		draw_texture_rect(icon, place, false, Color(1, 1, 1, 0.5 if offered.has(index) else 1.0))
+	else:
+		draw_string(font, place.position + Vector2(4, 13), item.def.name, HORIZONTAL_ALIGNMENT_LEFT, place.size.x - 5, 10)
+	if item.quality > 0:
+		draw_line(place.position + Vector2.ONE, place.position + Vector2(place.size.x - 1, 1), UiKit.QUALITY[item.quality], 2.0)
 	if item.count > 1:
-		draw_string(font, place.end - Vector2(24, 5), str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, Color.WHITE)
+		var corner := place.end - Vector2(24, 5)
+		draw_string_outline(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, 4, Color.BLACK)
+		draw_string(font, corner, str(item.count), HORIZONTAL_ALIGNMENT_RIGHT, 20, 13, Color.WHITE)
 	if item.def.wears_out():
 		var bar := Rect2(place.position.x + 4, place.end.y - 6, place.size.x - 8, 3)
 		draw_rect(bar, Color(0, 0, 0, 0.7))

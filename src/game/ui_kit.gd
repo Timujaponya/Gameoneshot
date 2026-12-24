@@ -10,6 +10,8 @@ const FRAME := Color(0.36, 0.28, 0.18)
 ## Kalite 0-3; altın yalnızca en üst kalitededir (B20 Palet).
 const QUALITY: Array[Color] = [Color(0.82, 0.8, 0.74), Color(0.62, 0.74, 0.55), Color(0.5, 0.66, 0.8), Color(0.88, 0.7, 0.34)]
 
+static var _icons: Dictionary[String, Texture2D] = {}
+
 
 static func panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -44,6 +46,33 @@ static func button(parent: Node, text: String, action: Callable, enabled: bool =
 	made.disabled = not enabled
 	made.add_theme_font_size_override("font_size", 13)
 	made.pressed.connect(action)
+	parent.add_child(made)
+	return made
+
+
+static func item_icon(def: ItemDef) -> Texture2D:
+	return _icon("item_" + def.key)
+
+
+static func ability_icon(ability: AbilityDef) -> Texture2D:
+	return _icon("icon_" + ability.key)
+
+
+## Simgesi çizilmemiş olan için null döner; çağıran yazıyla yetinir. Saklanır, çünkü _draw içinde çizilen dokuyu düğüm tutmaz.
+static func _icon(file: String) -> Texture2D:
+	if not _icons.has(file):
+		var path := "res://assets/icons/%s.png" % file
+		_icons[file] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[file]
+
+
+## Satır başına konan küçük resim; oranını korur.
+static func picture(parent: Node, texture: Texture2D, side: float = 30.0) -> TextureRect:
+	var made := TextureRect.new()
+	made.texture = texture
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	made.custom_minimum_size = Vector2.ONE * side
 	parent.add_child(made)
 	return made
 
