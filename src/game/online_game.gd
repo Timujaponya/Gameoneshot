@@ -959,6 +959,8 @@ func _prompt(me: FighterState) -> String:
 	var is_heavy := me.worst_wound() >= world.rules.heavy_wound
 	if me.is_dead():
 		return "Öldün. Kaybettiklerin cesedinde.\nUyanacağın yer: %s" % client.layout.bind_points[client.belongings.bound].name
+	if me.is_down() and me.mark & FighterState.Mark.BOUND:
+		return "Bağlandın. Biri bağını çözebilir     [finish] (basılı): vazgeç"
 	if me.is_down():
 		var has_bandage := client.belongings.bag.any(func(item: Item) -> bool: return item.def.heals_wound > 0.0)
 		var hope := "[interact] (basılı): toparlan" if not is_heavy else ("[interact] (basılı): yaranı sar" if has_bandage else "Yaran ağır, biri yardım etmeli")
@@ -970,6 +972,11 @@ func _prompt(me: FighterState) -> String:
 		return _engine_text(engine)
 	if me.line != Fishing.Line.IN:
 		return "Balık vurdu! [interact]: çek" if me.line == Fishing.Line.BITING else "Olta suda, şamandırayı izle     [interact]: oltayı topla"
+	if me.tow != 0 or me.haul != 0:
+		var held := Interaction.for_seize(me, client.scene(_reach))
+		if held.kind == Interaction.Kind.DELIVER:
+			return "[seize] (basılı): muhafıza teslim et"
+		return "[seize]: %s     Yürüyüşün ağırlaştı, vuramazsın" % ("bağını çöz" if me.tow != 0 else "cesedi bırak")
 	var job := _job_here(me)
 	# Yardım ve ganimet dışında, yanan bir şeyin dibinde ilk iş söndürmektir.
 	if not job.kind in [Interaction.Kind.HELP, Interaction.Kind.LOOT] \
@@ -994,11 +1001,16 @@ func _prompt(me: FighterState) -> String:
 		Interaction.Kind.CLEAR:
 			return "[interact] (basılı): enkazı temizle" + mending
 		Interaction.Kind.HELP:
-			return "[interact] (basılı): yardım et     [finish] (basılı): bitir"
+			var wounded: FighterState = client.shown.get(job.target)
+			if wounded and wounded.mark & FighterState.Mark.BOUND:
+				return "[interact] (basılı): bağını çöz, kaldır     [finish] (basılı): bitir"
+			var tie := "     [seize] (basılı): bağla" if Custody.is_person(job.target) else ""
+			return "[interact] (basılı): yardım et     [finish] (basılı): bitir" + tie
 		Interaction.Kind.LOOT:
 			var object := client.objects[job.target]
 			var more := "  (cesette %d eşya)" % object.items.size() if object.kind == WorldObject.Kind.CORPSE else ""
-			return "[interact]: %s%s" % [object.items[0].def.name, more]
+			var body := "     [seize] (basılı): sürükle     [finish] (basılı): incele" if object.kind == WorldObject.Kind.CORPSE else ""
+			return "[interact]: %s%s%s" % [object.items[0].def.name, more, body]
 		Interaction.Kind.BIND:
 			if client.belongings.bound != job.target:
 				return "[interact]: ruhunu buraya bağla (%s)" % client.layout.bind_points[job.target].name
@@ -1036,6 +1048,8 @@ func _prompt(me: FighterState) -> String:
 					ItemCatalog.shared(Balance).by_key(Balance.text("nodes.%s.item" % kind)).name.to_lower(), vein.left]
 	if mending:
 		return mending.strip_edges()
+	if Interaction.nearest_body(me, client.objects, _reach) >= 0:
+		return "[seize] (basılı): cesedi sürükle     [finish] (basılı): incele"
 	if _player_near(me) != 0 and not me.in_combat():
 		var who := People.name_of(_player_near(me))
 		return "%s     [trade]: takas iste     [party]: gruba çağır" % who if client.layout.rooms.is_empty() else "%s     [trade]: takas iste     [party]: gruba çağır     [invite]: Inner Domain'ine davet et" % who

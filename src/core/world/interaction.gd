@@ -3,7 +3,8 @@ extends RefCounted
 ## Karakterin yanında ne yapılabileceği. Sunucu karar için, istemci ekrandaki ipucu için aynı hesabı kullanır.
 
 enum Kind { NONE, SELF_HELP, HELP, LOOT, BIND, FINISH, GIVE_UP, STATION, GATHER, CAMP, FORCE, SURVEY, RITUAL, PREPARE, STRUCTURE, BREAK, CLEAR, MEND,
-	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO, FISH, SKIN }
+	MAN, SEIZE, MEND_ENGINE, SABOTAGE, RIG, TRACK, DOUSE, WORKER, CARGO, FISH, SKIN,
+	TIE, UNTIE, DELIVER, CARRY, DROP_BODY, INSPECT }
 
 ## İş yerleri büyüktür; reach'e eklenen pay (toplamı stations.reach'i aşmaz).
 const STATION_EXTRA := 0.6
@@ -43,7 +44,7 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
-		return _create(Kind.SELF_HELP, me.id)
+		return Interaction.new() if me.mark & FighterState.Mark.BOUND != 0 else _create(Kind.SELF_HELP, me.id)
 	var wounded := _nearest_downed(me, scene.fighters, scene.defs, reach)
 	if wounded >= 0:
 		return _create(Kind.HELP, wounded)
@@ -127,6 +128,43 @@ static func for_interact(me: FighterState, scene: Scene) -> Interaction:
 	return _create(Kind.TRACK, best) if best >= 0 else Interaction.new()
 
 
+## Bağlama tuşunun işi (B9 canlı yakalama ve ceset): elindekini bırakır ya da teslim eder; boş elle yerdekini bağlar,
+## o yoksa cesedi sürükler.
+static func for_seize(me: FighterState, scene: Scene) -> Interaction:
+	if me.is_down() or me.crew != 0:
+		return Interaction.new()
+	if me.tow != 0:
+		var desk := scene.layout.station_near(me.position, scene.reach + STATION_EXTRA, Justice.POST) if scene.layout else -1
+		return _create(Kind.DELIVER if desk >= 0 else Kind.UNTIE, me.tow)
+	if me.haul != 0:
+		return _create(Kind.DROP_BODY, me.haul)
+	var best := -1
+	var best_distance := scene.reach
+	for id in scene.fighters:
+		var s := scene.fighters[id]
+		var distance := me.position.distance_to(s.position)
+		if id != me.id and Custody.is_person(id) and s.is_down() and not s.is_dead() and s.mark & FighterState.Mark.BOUND == 0 \
+				and distance < best_distance:
+			best = id
+			best_distance = distance
+	if best >= 0:
+		return _create(Kind.TIE, best)
+	best = nearest_body(me, scene.objects, scene.reach)
+	return _create(Kind.CARRY, best) if best >= 0 else Interaction.new()
+
+
+## Erişimdeki en yakın ceset; yoksa -1.
+static func nearest_body(me: FighterState, objects: Dictionary[int, WorldObject], reach: float) -> int:
+	var best := -1
+	var best_distance := reach
+	for id in objects:
+		var distance := me.position.distance_to(objects[id].position)
+		if objects[id].kind == WorldObject.Kind.CORPSE and distance < best_distance:
+			best = id
+			best_distance = distance
+	return best
+
+
 ## Vahşi doğadan kendi alanına giriş ritüeli (B7). Savaşta ve odanın içinde yapılmaz.
 static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
 	if not Domains.may_travel(me) or layout.rooms.is_empty() or layout.arena.is_in_room(me.position):
@@ -138,7 +176,7 @@ static func for_ritual(me: FighterState, layout: RegionLayout) -> Interaction:
 ## vazgeçmek (B9 Düşme ve yara).
 static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState], defs: Dictionary[int, FighterDef],
 		reach: float, can_mend: bool = false, engine: SiegeEngine = null, is_mine: bool = false,
-		is_burning: bool = false) -> Interaction:
+		is_burning: bool = false, body: int = -1) -> Interaction:
 	if me.is_dead():
 		return Interaction.new()
 	if me.is_down():
@@ -150,7 +188,9 @@ static func for_finish(me: FighterState, fighters: Dictionary[int, FighterState]
 		return _create(Kind.MEND_ENGINE if is_mine else Kind.SABOTAGE, engine.id)
 	if wounded < 0 and can_mend:
 		return _create(Kind.MEND, me.id)
-	return _create(Kind.FINISH, wounded) if wounded >= 0 else Interaction.new()
+	if wounded >= 0:
+		return _create(Kind.FINISH, wounded)
+	return _create(Kind.INSPECT, body) if body >= 0 else Interaction.new()
 
 
 static func _nearest_worker(me: FighterState, fighters: Dictionary[int, FighterState], reach: float) -> int:
@@ -169,7 +209,8 @@ static func _nearest_downed(me: FighterState, fighters: Dictionary[int, FighterS
 	var best_distance := reach
 	for id in fighters:
 		var s := fighters[id]
-		if id == me.id or not s.is_down() or s.is_dead() or not defs.has(id) or not defs[id].bleeds:
+		# Kendi esirin ardında sürünür; onu kaldırmak için önce bağını çözersin.
+		if id == me.id or id == me.tow or not s.is_down() or s.is_dead() or not defs.has(id) or not defs[id].bleeds:
 			continue
 		var distance := me.position.distance_to(s.position)
 		if distance < best_distance:

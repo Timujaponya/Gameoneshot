@@ -262,6 +262,8 @@ func setup(new_def: FighterDef) -> void:
 func _show_mark(mark: int) -> void:
 	var state := "tutuklu" if mark & FighterState.Mark.HELD else ("teslim oldu" if mark & FighterState.Mark.SURRENDERED
 			else ("aranıyor" if mark & FighterState.Mark.WANTED else ""))
+	if mark & FighterState.Mark.BOUND:
+		state = "bağlı" if state.is_empty() else "bağlı, " + state
 	_sign.text = title + ("\n" if title and state else "") + state
 	_sign.modulate = Color(0.9, 0.35, 0.25) if mark == FighterState.Mark.WANTED else Color(0.85, 0.8, 0.65)
 

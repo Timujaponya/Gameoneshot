@@ -13,6 +13,7 @@ const PRESSES: Dictionary[StringName, int] = {
 	&"interact": CombatInput.Press.INTERACT,
 	&"finish": CombatInput.Press.FINISH,
 	&"ritual": CombatInput.Press.RITUAL,
+	&"seize": CombatInput.Press.SEIZE,
 	&"skill_1": CombatInput.Press.SKILL_1,
 	&"skill_2": CombatInput.Press.SKILL_2,
 	&"skill_3": CombatInput.Press.SKILL_3,

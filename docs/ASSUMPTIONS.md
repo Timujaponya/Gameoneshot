@@ -60,3 +60,15 @@ V-79 İz ve tehlike belirtisi · V-80 Tırmanma, halat, köprü · V-81 Rehberli
 V-83 Mevsim ve havanın akışı · V-84 Havanın etkileri · V-85 Tekerlekli araç, mürettebat, mühür · V-86 Yangın ·
 V-87 Otoriteler ve savaş tanıma · V-88 Sözleşme ve dava · V-89 Usta imzası · V-90 Zanaat sipariş sözleşmesi ·
 V-91 NPC işçi · V-92 Inner Domain tarımı
+
+## V-119 Canlı yakalama ve ceset (B9)
+
+- Yerdeki kişi bağlama tuşu basılı tutularak bağlanır; eşya istemez. Köklenmiş ya da sersemken düşen yarı sürede bağlanır
+  (GDD'deki "özel etkisizleştirme").
+- Bağlı olanın kanaması durur, kendini kaldıramaz, bağlayanın peşinden sürüklenir. Her zaman vazgeçebilir; ödül bağlayana
+  gider. Bağ en çok 3 dakika sürer; bağlayan düşerse ya da ayrılırsa çözülür; biri yardım ederek çözebilir.
+- Sürükleyen yavaşlar, vuramaz ve koşamaz; savunması açıktır.
+- Muhafız yalnızca o yerleşimin aradığı kişiyi alır. Canlı teslimde hedefteki ödüller getirene ödenir, teslim edilen yargılanır.
+- Cesedi inceleyen sahibini, ne zaman ve nasıl öldüğünü, en ağır yarayı öğrenir; kimin öldürdüğünü öğrenmez. İnceleme,
+  30 dakika içinde yapılan cinayet ihbarına küçük bir inandırıcılık ekler.
+- Yaratık ve yerleşim sakini bağlanmaz. Bağ ve inceleme kayda girmez.

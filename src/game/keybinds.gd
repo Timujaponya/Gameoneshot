@@ -45,6 +45,7 @@ const GROUPS: Dictionary[String, Array] = {
 	"Dünya": [
 		[&"interact", "Al, aç, konuş, topla", [KEY_E, NONE], Where.WORLD],
 		[&"finish", "Bitir, onar, söndür (basılı)", [KEY_G, NONE], Where.WORLD],
+		[&"seize", "Bağla, sürükle, bırak", [KEY_SEMICOLON, NONE], Where.WORLD],
 		[&"ritual", "Inner Domain ritüeli (basılı)", [KEY_B, NONE], Where.WORLD],
 		[&"ride", "Bin, in, bineği çağır", [KEY_QUOTELEFT, NONE], Where.WORLD],
 		[&"gait", "İzini gizle", [KEY_8, NONE], Where.WORLD],
