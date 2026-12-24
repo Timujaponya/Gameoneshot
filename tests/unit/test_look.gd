@@ -136,6 +136,28 @@ func test_the_link_lives_while_the_rich_world_is_drawn() -> void:
 	LaunchOptions.current = LaunchOptions.new()
 
 
+func test_quality_may_change_while_the_surroundings_are_built() -> void:
+	Settings.current.quality = 0
+	var lab: LookLab = (load("res://scenes/look_lab.tscn") as PackedScene).instantiate()
+	tree.root.add_child(lab)
+	await tree.physics_frame
+	lab._choose(1)
+	var waited := 0
+	while lab._look._planned == null and waited < 10000:
+		OS.delay_msec(5)
+		waited += 5
+	check(lab._look._planned != null, "arka plan işi arazi haritasını yazdı")
+	lab._choose(2)
+	lab._choose(0)
+	lab._choose(3)
+	while not lab._look.is_ready():
+		await tree.process_frame
+	check(lab._look._extras.visible and lab._look._planned == null, "son seçilen kalite kuruldu")
+	Settings.current.quality = 0
+	lab.queue_free()
+	await tree.process_frame
+
+
 func test_the_lab_opens_and_steps_through_qualities() -> void:
 	var lab: LookLab = (load("res://scenes/look_lab.tscn") as PackedScene).instantiate()
 	tree.root.add_child(lab)
