@@ -1,5 +1,5 @@
 extends NetCase
-## Test dünyasının paneli ağ üzerinden (V-95): yetki yalnızca sunucudadır, sıradan dünyada panel yoktur.
+## Test dünyasının paneli ağ üzerinden (V-106): yetki yalnızca sunucudadır, sıradan dünyada panel yoktur.
 
 const Order := Admin.Order
 const Answer := Admin.Answer

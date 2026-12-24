@@ -386,6 +386,7 @@ func _show_panels() -> void:
 		_hud.trade.show_trade(client.trade, client.belongings)
 		if client.shown.has(player_id):
 			_hud.path.show_growth(client.growth, client.chart.xp, client.shown[player_id])
+			_hud.portrait.show_level(client.growth.general_level(SkillBook.shared(Balance), client.chart.xp))
 		if _hud.has_map():
 			_hud.map.refresh(client)
 		if _hud.trade.visible:
@@ -752,6 +753,8 @@ func _match_views() -> void:
 			var def := client.def_of(id)
 			_add_view(client.shown[id], def, FighterView.for_sheet(client.people[id]) if client.people.has(id)
 					else FighterView.for_kind(def.kind, CLOAK))
+			if id == player_id and client.people.has(id):
+				_hud.portrait.show_face(client.people[id], def)
 		if id != player_id and client.people.has(id):
 			_views[id].title = client.people[id].name if _is_name_seen(client.shown[id]) else ""
 

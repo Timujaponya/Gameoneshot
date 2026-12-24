@@ -1,5 +1,5 @@
 extends WorldCase
-## Test dünyasının paneli (V-95): yetki, hesap hazırlığı, eşya, dünya ve düşman emirleri.
+## Test dünyasının paneli (V-106): yetki, hesap hazırlığı, eşya, dünya ve düşman emirleri.
 
 const Order := Admin.Order
 const Answer := Admin.Answer

@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, ADMIN, ADMIN_VIEW, SKY }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 35
+const VERSION := 37
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -1131,6 +1131,26 @@ static func read_party(data: PackedByteArray) -> Array:
 		one.seen_tick = tick if state & 1 else -1
 		members.append(one)
 	return [tick, members] if reader.is_done() else []
+
+
+## Mini haritadaki lonca arkadaşları, numara -> yer.
+static func mates(near: Dictionary[int, Vector2]) -> PackedByteArray:
+	var out := _start(Kind.MATES)
+	out.put_u8(near.size())
+	for number in near:
+		out.put_u16(number)
+		_put_point(out, near[number])
+	return out.data_array
+
+
+## Bozuk pakette null.
+static func read_mates(data: PackedByteArray) -> Variant:
+	var reader := _reader(data)
+	var near: Dictionary[int, Vector2] = {}
+	for i in reader.u8():
+		var number := reader.u16()
+		near[number] = _read_point(reader)
+	return near if reader.is_done() else null
 
 
 static func _put_ink(out: StreamPeerBuffer, from: MapInk) -> void:

@@ -88,7 +88,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Dört risk bölgesi | B17 Risk bölgeleri | 5 | ✅ |
 | Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ✅ |
 | Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |
-| Mini harita, bölge şeridi | B19 Arayüz dili | 5 | ✅ |
+| Mini harita, bölge şeridi | B19 Arayüz dili | 5, S.1 | ✅ parti ve lonca üyeleri, V-104 |
+| Portre ve genel seviye | B19 Arayüz dili | S.1 | ✅ |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ |
@@ -133,6 +134,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
 | Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
 | Kuşatma aracı, sahiplik kaydı | 9.59–9.65 | 7 | ✅ balista, mancınık, koçbaşı, kule; tutulan mürettebat, mühür (V-71, V-85) |
+| Test dünyası ve admin paneli | belgede yok | v0.19 | ✅ yalnızca ayrı test dünyasında (V-106) |
 | Savaş tanıma, bölgesel otoriteler, resmî ittifak | 12.1–12.4, B15 | K.12 | ✅ V-87 |
 | Sözleşme, sözleşmeli asker, dava ve borç | 12.4, 12.5 | K.12 | ✅ V-88 |
 | Yangın ve element yayılımı | 9.52 | K.11 | ✅ yalnızca yapı parçaları ve kuşatma araçları (V-86) |

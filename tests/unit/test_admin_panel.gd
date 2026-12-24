@@ -1,5 +1,5 @@
 extends TestCase
-## Test dünyasının paneli ve menüden girişi (V-104): yetki, düğmeler, sahnede açılıp kapanma.
+## Test dünyasının paneli ve menüden girişi (V-106): yetki, düğmeler, sahnede açılıp kapanma.
 
 const PORT := 24997
 const Order := Admin.Order

@@ -1,6 +1,6 @@
 {
   "admin": {
-    "_kural": "Yalnızca test dünyasının paneli (V-104). level: hazır test hesabının beceri ve genel seviyesi, class: sınıfı. kits: panelin tek düğmeyle verdiği takımlar; items [eşya, adet], quality 0-3",
+    "_kural": "Yalnızca test dünyasının paneli (V-106). level: hazır test hesabının beceri ve genel seviyesi, class: sınıfı. kits: panelin tek düğmeyle verdiği takımlar; items [eşya, adet], quality 0-3",
     "money": 100000,
     "level": 30,
     "class": "warrior",

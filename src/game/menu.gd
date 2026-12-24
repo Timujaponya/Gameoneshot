@@ -43,7 +43,7 @@ func host() -> void:
 	_open(LaunchOptions.ONLINE_SCENE)
 
 
-## Her şeyin denenebildiği ayrı dünya; öteki dünyaların kaydına dokunmaz (V-104).
+## Her şeyin denenebildiği ayrı dünya; öteki dünyaların kaydına dokunmaz (V-106).
 func open_test(is_fresh: bool) -> void:
 	var options := _fresh_options()
 	options.be_test()

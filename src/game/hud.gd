@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Sol altta can ve stamina (B19). Hedef çubuğu yoktur; kuklanın durumu dünyadan okunur.
+## Sol altta portre, seviye, can, stamina ve öz enerjisi (B19). Hedef çubuğu yoktur; kuklanın durumu dünyadan okunur.
 ## Üst köşelerdeki yazılar yalnızca antrenman alanı içindir.
 
 const HELP := """[walk]  yürü        [sprint]  koş
@@ -28,6 +28,8 @@ const SAFE := Color(0.72, 0.68, 0.86)
 const MINI_MAP := 176.0
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
+var portrait := Portrait.new()
+var _corner := HBoxContainer.new()
 var _health := _Bar.new(Color(0.55, 0.13, 0.11))
 var _stamina := _Bar.new(Color(0.42, 0.5, 0.27))
 var _essence := _Bar.new(Color(0.42, 0.34, 0.66))
@@ -98,13 +100,21 @@ func _ready() -> void:
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hurt)
 	var bars := VBoxContainer.new()
-	bars.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	bars.position += Vector2(24, -82)
+	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bars.add_theme_constant_override("separation", 6)
 	bars.add_child(_health)
 	bars.add_child(_stamina)
 	bars.add_child(_essence)
-	add_child(bars)
+	for bar: _Bar in [_health, _stamina, _essence]:
+		bar.custom_minimum_size.x = 240.0
+	_corner.alignment = BoxContainer.ALIGNMENT_END
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corner.add_theme_constant_override("separation", 18)
+	_corner.add_child(portrait)
+	_corner.add_child(bars)
+	add_child(_corner)
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	add_child(_skills)
 	_skills.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_skills.position = Vector2(_skills.position.x - _skills.size.x * 0.5, _skills.position.y - _skills.size.y - 18.0)
@@ -122,7 +132,7 @@ func _ready() -> void:
 	_place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -256), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -112), HORIZONTAL_ALIGNMENT_LEFT)
+	_place(_wounds, Control.PRESET_BOTTOM_LEFT, Vector2(24, -134), HORIZONTAL_ALIGNMENT_LEFT)
 	_channel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_channel.position += Vector2(-140, -124)
 	_channel.size = Vector2(280, 10)
@@ -159,6 +169,25 @@ func _ready() -> void:
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 24)
 	add_child(menu)
 	refresh_help()
+	get_viewport().size_changed.connect(_arrange_corner)
+	_corner.minimum_size_changed.connect(_arrange_corner)
+	_arrange_corner()
+
+
+## Dar ekranda ya da büyütülmüş arayüzde sol köşe yetenek çubuğunun üstüne çıkar.
+func _arrange_corner() -> void:
+	var needed := _corner.get_combined_minimum_size()
+	var skills := _skills.get_combined_minimum_size()
+	var fits := 24.0 + needed.x + 12.0 <= (get_viewport().get_visible_rect().size.x - skills.x) * 0.5
+	_corner.size = needed
+	_corner.offset_left = 24.0
+	_corner.offset_bottom = -20.0 if fits else -skills.y - 30.0
+	_corner.offset_top = _corner.offset_bottom - needed.y
+	_corner.offset_right = 24.0 + needed.x
+	_purse.offset_bottom = -12.0 if fits else _corner.offset_bottom
+	_purse.offset_top = _purse.offset_bottom - 44.0
+	_wounds.offset_bottom = _corner.offset_top - 6.0
+	_wounds.offset_top = _wounds.offset_bottom - 20.0
 
 
 ## Açık panel varken fare onundur.
