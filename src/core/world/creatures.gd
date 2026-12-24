@@ -98,7 +98,7 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 		if not spot.is_alive:
 			continue
 		var me := _combat.fighters[spot.id]
-		if spot.brain.is_away(me) or players.any(func(s: FighterState) -> bool: return s.position.distance_to(me.position) < _sleep_range):
+		if spot.brain.is_away(me) or _is_any_near(players, me.position):
 			# Aynı oyuncuya vuruşlar arasında boşluk vardır: kalabalık da okunabilir kalır (B2 Okunabilirlik).
 			spot.brain.senses = senses
 			spot.brain.hunger = hunger if _is_common(spot) else 1.0
@@ -107,6 +107,13 @@ func think(inputs: Dictionary[int, CombatInput], players: Array[FighterState]) -
 			inputs[spot.id] = input
 			if input.buttons & CreatureBrain.STRIKES:
 				_next_strike[spot.brain.target_id] = _combat.tick + _strike_gap
+
+
+func _is_any_near(players: Array[FighterState], at: Vector3) -> bool:
+	for s in players:
+		if s.position.distance_squared_to(at) < _sleep_range * _sleep_range:
+			return true
+	return false
 
 
 func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> void:

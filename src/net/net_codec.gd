@@ -374,21 +374,22 @@ static func read_input_batch(data: PackedByteArray) -> NetMessages.InputBatch:
 	return batch
 
 
-static func snapshot(message: NetMessages.Snapshot) -> PackedByteArray:
+## written: aynı adımda başka alıcılar için yazılmış savaşçı, olay ve nesne parçaları; herkes için bir kez hesaplanır.
+static func snapshot(message: NetMessages.Snapshot, written: Dictionary[RefCounted, PackedByteArray] = {}) -> PackedByteArray:
 	var out := _start(Kind.SNAPSHOT)
 	out.put_u32(message.tick)
 	out.put_u32(message.last_command)
 	_put_state(out, message.own, OWN.keys())
 	out.put_u8(message.others.size())
 	for other in message.others:
-		_put_state(out, other, OTHERS)
+		_put_once(out, other, written, _put_state.bind(OTHERS))
 	var count := mini(message.events.size(), MAX_EVENTS)
 	out.put_u8(count)
 	for i in count:
-		_put_event(out, message.events[i])
+		_put_once(out, message.events[i], written, _put_event)
 	out.put_u8(message.objects.size())
 	for object in message.objects:
-		_put_object(out, object)
+		_put_once(out, object, written, _put_object)
 	out.put_u8(message.veins.size())
 	for site in message.veins:
 		out.put_u16(site)
@@ -1212,6 +1213,14 @@ static func _angle_code(angle: float) -> int:
 
 static func _angle(code: int) -> float:
 	return wrapf(code / 65536.0 * TAU, -PI, PI)
+
+
+static func _put_once(out: StreamPeerBuffer, what: RefCounted, written: Dictionary[RefCounted, PackedByteArray], put: Callable) -> void:
+	if not written.has(what):
+		var part := StreamPeerBuffer.new()
+		put.call(part, what)
+		written[what] = part.data_array
+	out.put_data(written[what])
 
 
 static func _put_state(out: StreamPeerBuffer, s: FighterState, fields: Array) -> void:

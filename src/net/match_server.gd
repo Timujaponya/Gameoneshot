@@ -478,6 +478,7 @@ func _log(event: CombatEvent) -> void:
 
 
 func _broadcast() -> void:
+	var written: Dictionary[RefCounted, PackedByteArray] = {}
 	for session in _sessions:
 		if session.peer == 0:
 			continue
@@ -488,12 +489,14 @@ func _broadcast() -> void:
 		for id in world.fighters:
 			if id != session.fighter_id and world.fighters[id].position.distance_to(message.own.position) < _view_range:
 				message.others.append(world.fighters[id])
-		for numbered in _events:
+		# Numaralar ardışıktır: istemcinin bildiklerine hiç bakılmaz.
+		for i in range(maxi(0, session.last_event + 1 - _events[0].number) if not _events.is_empty() else 0, _events.size()):
+			var numbered := _events[i]
 			# Reddedilen tuş rakibin staminasını ele verir; yalnızca sahibine gider.
 			var is_private := numbered.event.type == CombatEvent.Type.DENIED \
 					and numbered.event.source != session.fighter_id
 			var is_near := numbered.event.position.distance_to(message.own.position) < _view_range
-			if numbered.number > session.last_event and not is_private and is_near:
+			if not is_private and is_near:
 				message.events.append(numbered)
 		message.objects = _near_objects(message.own.position)
 		for site in game.nodes.active:
@@ -514,7 +517,7 @@ func _broadcast() -> void:
 			if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(message.own.position) < _object_range \
 					and game.danger.is_field_seen(game, session.fighter_id, field):
 				message.fields.append(field)
-		_transport.send(session.peer, NetCodec.snapshot(message), false)
+		_transport.send(session.peer, NetCodec.snapshot(message, written), false)
 		_send_buildings(session, message.own.position)
 		_send_news(session)
 		if world.tick % Tracks.SEND_EVERY == 0:

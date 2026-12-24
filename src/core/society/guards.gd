@@ -84,7 +84,7 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 		var caught: FighterState = null
 		for id in world.players:
 			var s := combat.fighters[id]
-			if not world.society.justice.is_wanted(world, guard.town, id) or s.position.distance_to(guard.post) > _leash:
+			if s.position.distance_to(guard.post) > _leash or not world.society.justice.is_wanted(world, guard.town, id):
 				continue
 			if s.is_down() or s.mark & FighterState.Mark.SURRENDERED:
 				if not s.is_dead() and (caught == null or me.position.distance_to(s.position) < me.position.distance_to(caught.position)):
