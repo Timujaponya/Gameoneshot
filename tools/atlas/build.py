@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Dünya atlasını kurar: yolları bulur, kuralları denetler, data/world/atlas.json ile docs/world/ çizimlerini yazar.
+Kullanım: python3 tools/atlas/build.py [--check]   (numpy ve Pillow ister)"""
+import heapq, json, math, sys
+from pathlib import Path
+import numpy as np
+from sites import *
+
+ROOT = Path(__file__).resolve().parents[2]
+CELL = 10                       # yol aramasının ızgarası, m
+WALK, HORSE, WAGON = 3.4, 5.6, 2.9   # m/sn: combat.json yürüme, travel.json at ve dolu katır arabası
+S = {s[0]: dict(zip(["id", "name", "kind", "zone", "x", "z", "r", "stage", "note", "foes"], s)) for s in SITES}
+GRADE = {1: .2, 2: .26, 3: .45}      # yol sınıfının en dik eğimi; araba 1 ve 2'de rahat yürür
+MAX_CUT = 5.0
+errors = []
+
+
+def smooth(a, b, v):
+    t = np.clip((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def border_angle(name, r):
+    pts = BORDERS[name]
+    return np.interp(r, [p[0] for p in pts], [p[1] for p in pts])
+
+
+def zone_index(x, z):
+    """0 yeşil, 1 sarı, 2 kırmızı, 3 siyah."""
+    r = np.hypot(x, z)
+    a = np.degrees(np.arctan2(z, x)) % 360
+    y, g, d, b = (border_angle(n, r) for n in ("yellow", "green", "red", "black"))
+    a = np.where(a > 320, np.where(a - 360 >= y, a - 360, a), a)   # sarı sınırı 0 derecenin altına inebilir
+    out = np.full(np.shape(a), 3)
+    out = np.where((a >= y) & (a < g), 1, out)
+    out = np.where((a >= g) & (a < d), 0, out)
+    return np.where((a >= d) & (a < b), 2, out)
+
+
+def ripple(x, z, scale, seed):
+    """Eğim gürültüsü (Perlin), yaklaşık -1..1. Tohumu ve ızgarasının açısı sabittir."""
+    turn = np.random.default_rng(seed).random((128, 128)) * 2 * np.pi
+    c, s = np.cos(seed * 1.3), np.sin(seed * 1.3)
+    u, v = (x * c - z * s) / scale + 64.37, (x * s + z * c) / scale + 64.71
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    fu, fv = u - i, v - j
+
+    def pull(di, dj):
+        a = turn[(j + dj) % 128, (i + di) % 128]
+        return np.cos(a) * (fu - di) + np.sin(a) * (fv - dj)
+    wu, wv = (t * t * t * (t * (t * 6 - 15) + 10) for t in (fu, fv))
+    return 1.5 * ((pull(0, 0) * (1 - wu) + pull(1, 0) * wu) * (1 - wv) + (pull(0, 1) * (1 - wu) + pull(1, 1) * wu) * wv)
+
+
+def biome_share(x, z, blend=45.0):
+    """Biyomların payı; sınırda yumuşak geçer."""
+    near = {k: np.min([np.hypot(x - a, z - b) for a, b in pts], axis=0) for k, pts in BIOMES.items()}
+    low = np.min(list(near.values()), axis=0)
+    share = {k: np.exp(-(v - low) / blend) for k, v in near.items()}
+    total = sum(share.values())
+    return {k: v / total for k, v in share.items()}
+
+
+def land(x, z):
+    """Atlasın arazisi: biyoma göre pürüz ve elle konmuş geniş yükseltiler (düzlükler ve yataklar hariç).
+    Oyunun bugünkü dalga formülü burada kullanılmaz: 115 metrede bir yinelenir ve büyük haritada çizgi çizgi görünür."""
+    b = biome_share(x, z)
+    # Sırtlar gürültünün sıfır çizgileridir; eğri büğrü olsunlar diye yer önce biraz kaydırılır.
+    wx, wz = x + 34 * ripple(x, z, 170, 20), z + 34 * ripple(x, z, 170, 21)
+    crest = lambda scale, seed: np.clip(1 - 1.7 * np.sqrt(ripple(wx, wz, scale, seed) ** 2 + .004), 0, 1) ** 1.6
+    h = ripple(x, z, 230, 1) * (4.5 - 3.6 * b["swamp"]) + ripple(x, z, 84, 2) * (1.9 - 1.3 * b["swamp"]) + ripple(x, z, 31, 3) * .4
+    h = h + b["mountain"] * (27 * crest(300, 4) + 9 * crest(120, 5)) + b["volcanic"] * (12 * crest(240, 6) + 4 * crest(90, 7))
+    h = h + b["steppe"] * 4.5 * np.tanh(ripple(x, z, 210, 8) * 7)
+    for cx, cz, r, rise in HILLS:
+        h = h + rise * (1 - smooth(0, r, np.hypot(x - cx, z - cz)))
+    return h
+
+
+def curve(points, step=12.0):
+    """Catmull-Rom ile yumuşatılmış çizgi."""
+    p = [np.array(q, float) for q in points]
+    p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]
+    out = []
+    for i in range(1, len(p) - 2):
+        n = max(2, int(np.linalg.norm(p[i + 1] - p[i]) / step))
+        for k in range(n):
+            t = k / n
+            out.append(.5 * ((2 * p[i]) + (p[i + 1] - p[i - 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t * t
+                             + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t ** 3))
+    return np.array(out + [p[-2]])
+
+
+def to_line(x, z, line):
+    """Noktaların kırık çizgiye uzaklığı ve en yakın yerin çizgideki sırası (kesirli)."""
+    if np.ndim(x) == 2 and x.shape[0] > 400:   # büyük ızgarada kabaca bul, yalnızca yakındaki noktaları kesin hesapla
+        far, near = to_line(x[::8, ::8], z[::8, ::8], line)
+        grow = lambda v: np.repeat(np.repeat(v, 8, 0), 8, 1)[:x.shape[0], :x.shape[1]].copy()
+        far, near = grow(far), grow(near)
+        close = far < 110
+        far[close], near[close] = to_line(x[close], z[close], line)
+        return far, near
+    best, near = np.full(np.shape(x), 1e9), np.zeros(np.shape(x))
+    for i in range(len(line) - 1):
+        a, d = line[i], line[i + 1] - line[i]
+        t = np.clip(((x - a[0]) * d[0] + (z - a[1]) * d[1]) / max(1e-9, d @ d), 0, 1)
+        far = np.hypot(x - a[0] - t * d[0], z - a[1] - t * d[1])
+        near = np.where(far < best, i + t, near)
+        best = np.minimum(best, far)
+    return best, near
+
+
+STREAM = {}
+for name, (width, pts) in STREAMS.items():
+    line = curve(pts)
+    level = land(line[:, 0], line[:, 1])
+    # Su geri akmaz: seviye kaynaktan ağza yalnızca iner.
+    STREAM[name] = (width, line, np.minimum.accumulate(level) - .3)
+
+
+def height(x, z):
+    h = land(x, z)
+    for s in S.values():
+        if s["kind"] not in ("nature", "lookout", "lake", "camp"):
+            far = np.hypot(x - s["x"], z - s["z"]) - s["r"]
+            h = np.where(far < 24, land(s["x"], s["z"]) + (h - land(s["x"], s["z"])) * smooth(0, 24, far), h)
+        if s["kind"] == "lake":
+            h = h - 1.4 * (1 - smooth(.7 * s["r"], s["r"], np.hypot(x - s["x"], z - s["z"])))
+    for width, line, level in STREAM.values():
+        far, near = to_line(x, z, line)
+        bed = np.interp(near, np.arange(len(level)), level) - 1.2 * (1 - smooth(width * .3, width * .7, far))
+        h = np.where(far < width + 26, bed + (h - bed) * smooth(width * .6, width + 26, far), h)
+    return h
+
+
+def lay_roads():
+    """Yamaca, suya ve yuvalara bedel biçen A*; önceden döşenmiş yolu izlemek ucuzdur, böylece yollar birleşir."""
+    n = 2 * HALF[3] // CELL + 1
+    axis = np.arange(n) * CELL - HALF[3]
+    gx, gz = np.meshgrid(axis, axis)
+    h = height(gx, gz)
+    slope = np.hypot(np.gradient(h, CELL, axis=0), np.gradient(h, CELL, axis=1))
+    cost = 1 + 14 * np.clip(slope - .06, 0, None) + 90 * np.clip(slope - .24, 0, None)
+    river = to_line(gx, gz, STREAM["Ağca Çayı"][1])[0]
+    cost += np.where(river < 14, 9, 0)
+    avoid = {}
+    for s in S.values():
+        if s["kind"] in ("camp", "fort", "boss", "dungeon", "raid", "cave", "mine", "lake"):
+            avoid[s["id"]] = np.where(np.hypot(gx - s["x"], gz - s["z"]) < s["r"] + 30, 12, 0)
+    paved = np.ones((n, n))
+    out = []
+    for grade, a, b in sorted(ROADS, key=lambda r: r[0]):
+        c = cost + sum(v for k, v in avoid.items() if k not in (a, b))
+        c = c * paved
+        cell = lambda s: (round((S[s]["z"] + HALF[3]) / CELL), round((S[s]["x"] + HALF[3]) / CELL))
+        start, goal = cell(a), cell(b)
+        seen, came, heap = {start: 0}, {}, [(0, start)]
+        while heap:
+            f, at = heapq.heappop(heap)
+            if at == goal:
+                break
+            for dz, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                to = (at[0] + dz, at[1] + dx)
+                if not (3 <= to[0] < n - 3 and 3 <= to[1] < n - 3):
+                    continue
+                g = seen[at] + math.hypot(dz, dx) * (c[to] + c[at]) / 2
+                if g < seen.get(to, 1e18):
+                    seen[to], came[to] = g, at
+                    heapq.heappush(heap, (g + .45 * math.dist(to, goal), to))
+        path = [goal]
+        while path[-1] != start:
+            path.append(came[path[-1]])
+        path.reverse()
+        for p in path:
+            paved[p] = min(paved[p], .45)
+        pts = [(p[1] * CELL - HALF[3], p[0] * CELL - HALF[3]) for p in path]
+        pts[0], pts[-1] = (S[a]["x"], S[a]["z"]), (S[b]["x"], S[b]["z"])
+        line = np.array(pts, float)
+        for _ in range(3):
+            line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+        length = float(np.hypot(*np.diff(line, axis=0).T).sum())
+        # Yol zemini tesviye edilir: eğimi sınırı geçmeyen, araziye en yakın kesit. cut: en derin yarma ya da dolgu.
+        hs = height(line[:, 0], line[:, 1])
+        along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        reach = GRADE[grade] * np.abs(along[:, None] - along[None])
+        level = ((hs[None] + reach).min(1) + (hs[None] - reach).max(1)) / 2
+        cut = float(np.abs(level - hs).max())
+        near = to_line(line[:, 0], line[:, 1], STREAM["Ağca Çayı"][1])[0]
+        wet = [i for i in range(1, len(line) - 1) if near[i] < 7 and near[i] <= near[i - 1] and near[i] < near[i + 1]]
+        out.append({"class": grade, "from": a, "to": b, "length": round(length), "grade": GRADE[grade], "cut": round(cut, 1),
+                    "stage": max(S[a]["stage"], S[b]["stage"]), "points": [[round(float(x), 1), round(float(z), 1), round(float(y), 1)] for (x, z), y in zip(line, level)],
+                    "crossings": [[round(float(v), 1) for v in line[i]] for i in wet]})
+    return out
+
+
+def travel(roads):
+    links = {}
+    for r in roads:
+        links.setdefault(r["from"], []).append((r["to"], r["length"]))
+        links.setdefault(r["to"], []).append((r["from"], r["length"]))
+
+    def far(a, b):
+        best, heap = {a: 0}, [(0, a)]
+        while heap:
+            d, at = heapq.heappop(heap)
+            if at == b:
+                return d
+            for to, w in links.get(at, []):
+                if d + w < best.get(to, 1e9):
+                    best[to] = d + w
+                    heapq.heappush(heap, (d + w, to))
+        return None
+    return far
+
+
+def check(roads):
+    say = errors.append
+    kinds = {}
+    for s in S.values():
+        kinds.setdefault((s["zone"], s["kind"]), []).append(s["name"])
+        if ZONES[int(zone_index(np.array(float(s["x"])), np.array(float(s["z"]))))] != s["zone"]:
+            say(f"{s['name']}: dilimi {s['zone']} değil")
+        if max(abs(s["x"]), abs(s["z"])) + s["r"] > HALF[s["stage"]] - 8:
+            say(f"{s['name']}: {s['stage']}. aşamanın sınırına taşıyor")
+        if s["stage"] > 1 and max(abs(s["x"]), abs(s["z"])) + s["r"] <= HALF[s["stage"] - 1] - 8:
+            say(f"{s['name']}: bir önceki aşamaya sığıyor")
+        for width, line, _ in STREAM.values():
+            gap = float(to_line(np.array(float(s["x"])), np.array(float(s["z"])), line)[0])
+            if gap < s["r"] + width * .5 and s["id"] not in ("kozgolu", "uyuyan_ocak", "karatas"):
+                say(f"{s['name']}: yatağın içinde ({gap:.0f} m)")
+    all_sites = list(S.values())
+    for i, a in enumerate(all_sites):
+        for b in all_sites[i + 1:]:
+            gap = math.dist((a["x"], a["z"]), (b["x"], b["z"])) - a["r"] - b["r"]
+            home = {"city", "town", "village", "outpost", "hub"}
+            wild = {"camp", "fort", "boss", "dungeon", "raid", "cave", "mine"}
+            least = 60 if (a["kind"] in home and b["kind"] in wild) or (b["kind"] in home and a["kind"] in wild) else 12
+            if gap < least:
+                say(f"{a['name']} - {b['name']}: arası {gap:.0f} m, en az {least}")
+    # B17 Harita iskeleti
+    count = lambda z, k: len(kinds.get((z, k), []))
+    if count("green", "city") != 1 or not 2 <= count("yellow", "town") <= 3 or not 3 <= count("red", "outpost") <= 4:
+        say("yerleşim sayıları B17 Harita iskeleti'ne uymuyor")
+    if any(count("black", k) for k in ("city", "town", "village", "outpost", "hub", "stone")):
+        say("siyahta yerleşim var (B17)")
+    for r in roads:
+        if r["cut"] > MAX_CUT:
+            say(f"yol {r['from']}-{r['to']}: {r['cut']} m yarma, en çok {MAX_CUT}")
+        for s in all_sites:
+            if s["kind"] in ("camp", "fort", "boss") and s["id"] not in (r["from"], r["to"]) and r["class"] < 3:
+                gap = float(to_line(np.array([s["x"]]), np.array([s["z"]]), np.array(r["points"])[:, :2])[0][0]) - s["r"]
+                if gap < 24:
+                    say(f"yol {r['from']}-{r['to']}: {s['name']} yuvasına {gap:.0f} m")
+    # Yoğunluk: açılan alanın her noktası bir yere en çok bu kadar uzaktadır.
+    dens = {}
+    for stage, half in HALF.items():
+        axis = np.arange(-half + 30, half - 29, 20.0)
+        gx, gz = np.meshgrid(axis, axis)
+        gap = np.min([np.hypot(gx - s["x"], gz - s["z"]) - s["r"] for s in all_sites if s["stage"] <= stage], axis=0)
+        i = np.unravel_index(gap.argmax(), gap.shape)
+        dens[stage] = {"mean": round(float(np.clip(gap, 0, None).mean())), "worst": round(float(gap.max())), "at": [float(gx[i]), float(gz[i])],
+                       "sites": sum(s["stage"] <= stage for s in all_sites), "km2": round((2 * half) ** 2 / 1e6, 2)}
+        if gap.max() > 225:
+            say(f"{stage}. aşama: {gx[i]:.0f},{gz[i]:.0f} çevresinde {gap.max():.0f} m boşluk")
+    return dens
+
+
+if __name__ == "__main__":
+    roads = lay_roads()
+    dens = check(roads)
+    import plans, draw
+    drawn = plans.all_plans()
+    errors += plans.check(drawn)
+    far = travel(roads)
+    for e in errors:
+        print("HATA", e)
+    print(json.dumps(dens, ensure_ascii=False))
+    trips = []
+    for a, b in [("akcapinar", "dortyol"), ("akcapinar", "kulkapi"), ("akcapinar", "tozluhan"), ("tozluhan", "donuk"), ("akcapinar", "kizilkum"), ("akcapinar", "son_ates"), ("dortyol", "uyuyan_ocak"), ("kulkapi", "bekci")]:
+        d = far(a, b)
+        trips.append({"from": a, "to": b, "m": d, "walk_min": round(d / WALK / 60, 1), "horse_min": round(d / HORSE / 60, 1), "wagon_min": round(d / WAGON / 60, 1)})
+        print(S[a]["name"], "->", S[b]["name"], trips[-1])
+    if errors:
+        sys.exit(1)
+    print("denetim temiz:", len(S), "yer,", len(roads), "yol,", len(drawn), "plan")
+    if "--check" not in sys.argv:
+        atlas = {"_not": "tools/atlas/build.py üretir; elle değiştirme.", "half": HALF, "borders": BORDERS, "biomes": BIOMES, "hills": HILLS,
+                 "streams": [{"name": n, "width": w, "points": [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(l), 2)] for p, l in zip(line, lv)]} for n, (w, line, lv) in STREAM.items()],
+                 "sites": list(S.values()), "roads": roads, "trips": trips, "density": dens, "plans": drawn}
+        draw.write(ROOT, atlas)
