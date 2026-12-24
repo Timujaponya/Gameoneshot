@@ -90,6 +90,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |
 | Mini harita, bölge şeridi | B19 Arayüz dili | 5, S.1 | ✅ parti ve lonca üyeleri, V-104 |
 | Portre ve genel seviye | B19 Arayüz dili | S.1 | ✅ |
+| Ortak pencere, tema ve oyun ekranı düzeni | B19 Arayüz dili, B20 Palet | v0.20 | ✅ V-107 |
 | İlk otuz dakika | B19 İlk otuz dakika | S.1 | ✅ V-105 |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |

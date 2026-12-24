@@ -6,6 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export GODOT="${GODOT:-godot}"
 mkdir -p out
+# Yeni klonda proje teması, yazı tipleri daha içe aktarılmadan yüklenir ve hata yazar; ilk tur dosyaları hazırlar, denetim ikincidedir.
+if [ ! -d .godot/imported ]; then
+	"$GODOT" --headless --path . --import > /dev/null 2>&1 || true
+fi
 if ! "$GODOT" --headless --path . --import > out/import.log 2>&1; then
 	cat out/import.log
 	exit 1

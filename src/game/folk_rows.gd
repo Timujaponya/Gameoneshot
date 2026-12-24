@@ -14,29 +14,29 @@ const EVENTS: Array[String] = ["bir ejder inmiş", "yağmacılar toplanıyormuş
 ## asked: (Op, bag_index, amount, target)
 func _init(view: Dictionary, bag: Array[Item], asked: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", 6)
 	UiKit.row_label(self, _greeting(view), UiKit.WARN if view.hostile else UiKit.TEXT)
 	if view.hostile:
 		return
-	UiKit.label(self, "Bildikleri", UiKit.TITLE)
+	UiKit.heading(self, "Bildikleri")
 	for news: Dictionary in view.news:
 		UiKit.row_label(self, "\"%s\"" % tell(news), UiKit.TEXT if news.sure > 0.6 else UiKit.DIM)
 	if view.news.is_empty():
-		UiKit.row_label(self, "\"Buralar sakin, anlatacak bir şey yok.\"", UiKit.DIM)
+		UiKit.hint(self, "\"Buralar sakin, anlatacak bir şey yok.\"")
 	if view.holds_back:
 		UiKit.row_label(self, "Bir şey biliyor gibi ama sana anlatmıyor.", UiKit.WARN)
 	if not view.need.is_empty():
 		_show_need(view.need, bag, asked)
 	if view.aid:
 		UiKit.button(self, "Yaranı göster", func() -> void: asked.call(Op.FOLK_AID, 0, 0, 0))
-	UiKit.label(self, "Hediye", UiKit.TITLE)
+	UiKit.heading(self, "Hediye")
 	if not view.gift:
-		UiKit.row_label(self, "Az önce bir iyilik gördü. Daha sonra yine uğra.", UiKit.DIM)
+		UiKit.hint(self, "Az önce bir iyilik gördü. Daha sonra yine uğra.")
 		return
 	for i in bag.size():
 		if bag[i].is_starter or bag[i].def.value <= 0:
 			continue
-		var line := UiKit.row(self)
+		var line := UiKit.entry(self)
 		UiKit.row_label(line, UiKit.item_name(bag[i]), UiKit.QUALITY[bag[i].quality])
 		UiKit.button(line, "Ver", asked.bind(Op.FOLK_GIFT, i, 1, 0))
 
@@ -59,8 +59,8 @@ func _show_need(need: Dictionary, bag: Array[Item], asked: Callable) -> void:
 	var have := 0
 	for item in bag:
 		have += item.count if item.def == def else 0
-	UiKit.label(self, "Bir isteği var", UiKit.TITLE)
-	var line := UiKit.row(self)
+	UiKit.heading(self, "Bir isteği var")
+	var line := UiKit.entry(self)
 	UiKit.row_label(line, "%d %s (sende %d). Karşılığı %d para. %d dakika sonra başka çare arayacak" % [int(need.count), def.name.to_lower(), have,
 			int(need.reward), ceili(need.left / 60.0)])
 	UiKit.button(line, "Ver", asked.bind(Op.FOLK_NEED, 0, 0, 0), have >= int(need.count))

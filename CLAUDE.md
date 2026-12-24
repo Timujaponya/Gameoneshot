@@ -23,6 +23,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Grafik denemesi: bugünkü ve zengin görünüm (F1), ölçüm için sonuna `-- --shots=klasör` | `godot --path . res://scenes/look_lab.tscn` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
+| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 1,5 dk) |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
 
 ## Klasörler
@@ -36,7 +37,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
-- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-107); oyunun kendisi kullanmaz.
+- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-108); oyunun kendisi kullanmaz.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
 - `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.
@@ -50,6 +51,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
 - Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
 - İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldStore.VERSION` artar.
+- Yeni ekran `GameWindow` ve `UiKit` ile kurulur; renk ve yazı boyu koda değil `scenes/ui_theme.tres`'e yazılır (`docs/UI.md`).
 - Rastgele kritik, hedef kilidi, otomatik nişan, günlük görev, satın alınabilir güç eklenmez.
 - `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.
 - Dal: `feat/`, `fix/`, `asset/`. Commit mesajı kısa, İngilizce ve kural numaralı.

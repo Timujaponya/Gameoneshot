@@ -1,39 +1,67 @@
 class_name UiKit
 extends RefCounted
-## Panellerin ortak görünümü: ince bronz çerçeve, koyu yarı saydam zemin (B19 Arayüz dili).
+## Arayüzün ortak parçaları (B19 Arayüz dili). Görünümün kendisi scenes/ui_theme.tres'tedir: renk, kenar ve yazı boyu
+## ekranlarda tek tek verilmez, parçanın türü seçilir (Heading, Small, Entry, Primary, Tab...). Rehber: docs/UI.md.
 ## Yazılardaki [iş] yerine oyuncunun o işteki tuşu geçer (Keybinds.fill).
 
-const TITLE := Color(0.75, 0.66, 0.48)
-const TEXT := Color(0.82, 0.8, 0.74)
-const DIM := Color(0.6, 0.58, 0.52)
-const WARN := Color(0.86, 0.5, 0.36)
-const FRAME := Color(0.36, 0.28, 0.18)
+const TITLE := Color("c2a878")
+const TEXT := Color("d8d2c4")
+const DIM := Color("9d988c")
+const WARN := Color("e08a66")
+const GOOD := Color("a3bd84")
+const FRAME := Color("5e4a30")
+const IRON := Color("3d4347")
+const INK := Color("14171a")
+const PIT := Color("0d0f11")
 ## Kalite 0-3; altın yalnızca en üst kalitededir (B20 Palet).
-const QUALITY: Array[Color] = [Color(0.82, 0.8, 0.74), Color(0.62, 0.74, 0.55), Color(0.5, 0.66, 0.8), Color(0.88, 0.7, 0.34)]
+const QUALITY: Array[Color] = [Color("d8d2c4"), Color("9ebd8c"), Color("80a8cc"), Color("e0b257")]
+## Satırın ayrıntısı bununla ayrılır: "Ad\n    ayrıntı". row_label ayrıntıyı küçük ve soluk yazar.
+const DETAIL := "\n    "
 
 static var _icons: Dictionary[String, Texture2D] = {}
 
 
-static func panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.05, 0.9)
-	style.border_color = FRAME
-	style.set_border_width_all(1)
-	style.set_content_margin_all(14)
-	return style
-
-
-static func label(parent: Node, text: String, color: Color = TEXT, size: int = 14) -> Label:
+static func label(parent: Node, text: String, color: Color = TEXT) -> Label:
 	var made := Label.new()
 	made.text = Keybinds.fill(text)
-	made.add_theme_font_size_override("font_size", size)
-	made.add_theme_color_override("font_color", color)
+	if color != TEXT:
+		made.add_theme_color_override("font_color", color)
 	parent.add_child(made)
 	return made
 
 
-## Satırı dolduran yazı; sağına düğme konur.
+## Bölüm başlığı, altında ince çizgi.
+static func heading(parent: Node, text: String) -> Label:
+	var made := label(parent, text)
+	made.theme_type_variation = &"Heading"
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return made
+
+
+## Açıklama yazısı: küçük, soluk, satır kaydırır.
+static func hint(parent: Node, text: String) -> Label:
+	var made := row_label(parent, text)
+	made.theme_type_variation = &"Small"
+	return made
+
+
+## Satırı dolduran yazı; sağına düğme konur. DETAIL'den sonrası alt satıra ayrıntı olarak yazılır; ana yazıyı döndürür.
 static func row_label(parent: Node, text: String, color: Color = TEXT) -> Label:
+	var parts := text.split(DETAIL, true, 1)
+	var holder := parent
+	if parts.size() > 1:
+		holder = VBoxContainer.new()
+		holder.add_theme_constant_override("separation", -2)
+		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		parent.add_child(holder)
+	var made := _wrapping(holder, parts[0], color)
+	if parts.size() > 1:
+		_wrapping(holder, parts[1].replace(DETAIL, "\n"), TEXT).theme_type_variation = &"Small"
+	return made
+
+
+static func _wrapping(parent: Node, text: String, color: Color) -> Label:
 	var made := label(parent, text, color)
 	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -45,17 +73,47 @@ static func button(parent: Node, text: String, action: Callable, enabled: bool =
 	made.text = text
 	made.focus_mode = Control.FOCUS_NONE
 	made.disabled = not enabled
-	made.add_theme_font_size_override("font_size", 13)
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.pressed.connect(action)
 	parent.add_child(made)
 	return made
 
 
-## Onay kutusu; motorun kendi kutusu koyu zeminde seçilmez.
-static func check_box() -> CheckBox:
+## Ekranın asıl işi; bir ekranda en çok bir tane.
+static func primary(parent: Node, text: String, action: Callable, enabled: bool = true) -> Button:
+	var made := button(parent, text, action, enabled)
+	made.theme_type_variation = &"Primary"
+	return made
+
+
+## Yan yana sekmeler; picked seçilenin sırasını alır.
+static func tabs(parent: Node, names: Array, chosen: int, picked: Callable) -> HFlowContainer:
+	var line := flow(parent, 0)
+	for i in names.size():
+		var made := button(line, names[i], picked.bind(i))
+		made.theme_type_variation = &"Tab"
+		made.toggle_mode = true
+		made.set_pressed_no_signal(i == chosen)
+	# Aynı kümede tek sekme seçili kalır; seçili olana basmak onu kaldırmaz.
+	var group := ButtonGroup.new()
+	for made: Button in line.get_children():
+		made.button_group = group
+	return line
+
+
+## Tuş kapağı: [iş] adı verilir, oyuncunun tuşu yazılır.
+static func key_cap(parent: Node, action: String) -> Label:
+	var made := label(parent, action)
+	made.theme_type_variation = &"KeyCap"
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return made
+
+
+static func check_box(text: String = "") -> CheckBox:
 	var made := CheckBox.new()
-	made.add_theme_icon_override("checked", _icon("ui_check_on"))
-	made.add_theme_icon_override("unchecked", _icon("ui_check_off"))
+	made.text = text
+	made.focus_mode = Control.FOCUS_NONE
 	return made
 
 
@@ -75,22 +133,88 @@ static func _icon(file: String) -> Texture2D:
 	return _icons[file]
 
 
-## Satır başına konan küçük resim; oranını korur.
-static func picture(parent: Node, texture: Texture2D, side: float = 30.0) -> TextureRect:
+## Satır başına konan küçük resim, çukur bir karede; oranını korur.
+static func picture(parent: Node, texture: Texture2D, side: float = 34.0) -> TextureRect:
+	var frame := PanelContainer.new()
+	frame.theme_type_variation = &"Slot"
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(frame)
 	var made := TextureRect.new()
 	made.texture = texture
 	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	made.custom_minimum_size = Vector2.ONE * side
-	parent.add_child(made)
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(made)
 	return made
 
 
+## Zeminsiz satır: form alanları ve düğmeler.
 static func row(parent: Node) -> HBoxContainer:
 	var made := HBoxContainer.new()
-	made.add_theme_constant_override("separation", 6)
+	made.add_theme_constant_override("separation", 8)
 	parent.add_child(made)
 	return made
+
+
+## Listedeki bir kayıt: hafif zeminli satır. is_chosen süren ya da seçili olanı belli eder.
+static func entry(parent: Node, is_chosen: bool = false) -> HBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Chosen" if is_chosen else &"Entry"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	return row(card)
+
+
+## Eşya satırı: simge, kalitesinin rengiyle ad, altında bilgileri. Düğmeler döndürülen satıra eklenir.
+static func item_entry(parent: Node, item: Item, facts: Array = []) -> HBoxContainer:
+	var line := entry(parent)
+	picture(line, item_icon(item.def))
+	row_label(line, item_name(item) + (DETAIL + ", ".join(facts) if not facts.is_empty() else ""), QUALITY[item.quality])
+	return line
+
+
+## Yapılacak şeyin adı, altında malzemeleri: elde olan yeşil, eksik olan kızıl. needs: [yazı, yetiyor mu].
+static func needs_label(parent: Node, title: String, needs: Array[Array]) -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", -2)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(column)
+	var is_ready := needs.all(func(one: Array) -> bool: return one[1])
+	label(column, title, TEXT if is_ready else DIM)
+	var line := flow(column, 0)
+	line.add_theme_constant_override("h_separation", 12)
+	for one in needs:
+		label(line, one[0], GOOD if one[1] else WARN).theme_type_variation = &"Small"
+
+
+## Sığmayınca alt satıra geçen dizi.
+static func flow(parent: Node, gap: int = 6) -> HFlowContainer:
+	var made := HFlowContainer.new()
+	made.add_theme_constant_override("h_separation", gap)
+	made.add_theme_constant_override("v_separation", gap)
+	parent.add_child(made)
+	return made
+
+
+## Düşeyde kayan sütun; üstündeki kabı doldurur.
+static func scroll(parent: Node) -> VBoxContainer:
+	var frame := ScrollContainer.new()
+	frame.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(frame)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Çubuk içeriğe yapışmasın.
+	margin.add_theme_constant_override("margin_right", 8)
+	frame.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	margin.add_child(column)
+	return column
 
 
 static func number_box(parent: Node, highest: int, value: int) -> SpinBox:
@@ -98,7 +222,17 @@ static func number_box(parent: Node, highest: int, value: int) -> SpinBox:
 	made.max_value = highest
 	made.value = value
 	made.custom_minimum_size.x = 96
-	made.get_line_edit().add_theme_font_size_override("font_size", 13)
+	parent.add_child(made)
+	return made
+
+
+static func choice(parent: Node, options: Array, chosen: int = 0) -> OptionButton:
+	var made := OptionButton.new()
+	made.focus_mode = Control.FOCUS_NONE
+	for one: String in options:
+		made.add_item(one)
+	if not options.is_empty():
+		made.select(clampi(chosen, 0, options.size() - 1))
 	parent.add_child(made)
 	return made
 

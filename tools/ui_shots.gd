@@ -1,0 +1,185 @@
+extends Node
+## Oyunun bütün ekranlarını sırayla açıp out/ui/ altına kaydeder: giriş, yaratım, oyun ekranı, paneller, her iş yeri türü.
+## Arayüze dokunan iş bunlara bakarak denetlenir: tools/ui_shots.sh [çıktı klasörü] [genişlikxyükseklik] [arayüz boyu]
+
+const OUT := "UI_SHOTS"
+## Bir arada görülmesi gereken eşyalar.
+const KITS: Array[String] = ["siege"]
+
+var _folder := OS.get_environment(OUT)
+var _game: OnlineGame
+var _count := 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var fast := Settings.new()
+	fast.shadows = 0
+	fast.smoothing = 0
+	fast.sharpness = 0.5
+	fast.ui_scale = maxf(0.8, OS.get_environment("UI_SCALE").to_float()) if OS.get_environment("UI_SCALE") else 1.0
+	Settings.current = fast
+	fast.apply(get_window())
+	Menu._started = true
+	var menu: Menu = (load(LaunchOptions.MENU_SCENE) as PackedScene).instantiate()
+	get_tree().root.add_child(menu)
+	await _wait(0.5)
+	await _shoot("giris")
+	for card: GameWindow in menu._cards:
+		menu._show_card(card)
+		await _shoot("giris-%d" % (menu._cards.keys().find(card) + 1))
+	menu.queue_free()
+	var creator := CharacterPanel.new()
+	add_child(creator)
+	await _wait(0.5)
+	await _shoot("yaratim")
+	creator.queue_free()
+	await _open_world()
+	await _shoot_hud()
+	await _shoot_panels()
+	await _shoot_stations()
+	get_tree().quit()
+
+
+func _open_world() -> void:
+	var options := LaunchOptions.new()
+	options.port = 24990
+	options.be_test(true)
+	LaunchOptions.current = options
+	_game = (load(LaunchOptions.ONLINE_SCENE) as PackedScene).instantiate()
+	get_tree().root.add_child(_game)
+	while not _game._views.has(_game.player_id) or not _game._hud.admin.visible:
+		await get_tree().physics_frame
+	# Yavaş makinede ilk yüklemede bağlantı bir kez kopup dönebilir.
+	await _wait(1.0)
+	await _order(Admin.Order.GOD)
+	await _order(Admin.Order.MONEY, 5000)
+	await _order(Admin.Order.CHART)
+	await _order(Admin.Order.GUILD)
+	await _wait(0.5)
+
+
+func _order(order: Admin.Order, amount: int = 0, target: int = 0, text: String = "") -> void:
+	while _game.client == null or _game.client.phase != MatchClient.Phase.PLAYING:
+		await get_tree().physics_frame
+	_game.client.command(order, amount, target, text)
+
+
+func _shoot_hud() -> void:
+	_game._toggle_panels(false)
+	await _order(Admin.Order.PATH, 0, 3)
+	await _wait(0.6)
+	var hud := _game._hud
+	hud.add_news("Topladın: Şifalı ot")
+	hud.add_news("Satın aldın: Demir külçe, 24 para. Terminale teslim edilecek")
+	await _shoot("oyun")
+	await _order(Admin.Order.FIRST_STEPS)
+	await _wait(0.4)
+	await _shoot("ilk-adimlar")
+	hud.show_help(true)
+	await _shoot("tuslar")
+	hud.show_help(false)
+	hud.menu.open("Dövüştesin. Çıksan da karakterin bir süre dünyada kalır ve vurulabilir.")
+	await _shoot("menu")
+	for tab in 4:
+		hud.menu._show_settings(true)
+		hud.menu.settings._tabs.current_tab = tab
+		await _shoot("ayarlar-%d" % (tab + 1))
+	hud.menu.close()
+	hud.fall.open(["Demir kılıç", "Şifalı ot x4", "Deri yelek"], 1, "kuzeydoğu yönünde, aşağı yukarı 85 m")
+	hud.refresh_help()
+	await _shoot("ilk-olum")
+	hud.fall.visible = false
+
+
+func _shoot_panels() -> void:
+	for kit in KITS:
+		await _order(Admin.Order.KIT, 0, 0, kit)
+	for key: String in ["warden_blade", "steel_sword", "parchment", "compass", "herb"]:
+		await _order(Admin.Order.GIVE, 1 | 2 << 16, ItemCatalog.shared(Balance).by_key(key).id)
+	await _wait(0.4)
+	_game._toggle_panels(true)
+	await _shoot("canta")
+	_game._hud.bag._select(0)
+	await _shoot("canta-secili")
+	_game._hud.stall.is_portable = true
+	_game._show_panels()
+	await _shoot("elde-uretim")
+	_game._toggle_path(true)
+	for tab: int in PathPanel.Tab.size():
+		_game._hud.path.open_tab(tab)
+		await _shoot("yolun-%d" % (tab + 1))
+	_game._toggle_path(false)
+	_game._toggle_map(true)
+	await _wait(0.3)
+	await _shoot("harita")
+	_game._hud.map._pick(MapPanel.Tool.MARK)
+	await _shoot("harita-isaret")
+	_game._toggle_map(false)
+	for tab in _game._hud.admin._tabs.get_tab_count():
+		_game._hud.admin._tabs.current_tab = tab
+		_game._toggle_admin(true)
+		await _shoot("test-paneli-%d" % (tab + 1))
+	_game._toggle_admin(false)
+	var trade := NetMessages.TradeView.new()
+	trade.partner = _game.player_id
+	trade.my_items = [0, 1]
+	trade.my_money = 40
+	trade.their_money = 120
+	trade.their_items = [_game.client.belongings.bag[2]]
+	trade.is_their_locked = true
+	_game.client.trade = trade
+	_game._show_panels()
+	await _shoot("takas")
+	_game.client.trade = NetMessages.TradeView.new()
+	_game._toggle_panels(false)
+
+
+## Her iş yeri türünden birine gider ve açar.
+func _shoot_stations() -> void:
+	var layout := _game.client.layout
+	var seen: Dictionary[String, bool] = {}
+	for i in layout.stations.size():
+		var station := layout.stations[i]
+		if seen.has(station.kind) or station.room >= 0:
+			continue
+		seen[station.kind] = true
+		await _order(Admin.Order.GO, i, Admin.Spot.STATION)
+		await _wait(0.5)
+		_game.client.request(GameWorld.Op.OPEN, -1, 0, i)
+		for tries in 60:
+			if _game.client.stall.kind:
+				break
+			await get_tree().physics_frame
+		if _game.client.stall.kind.is_empty():
+			print("AÇILMADI ", station.kind)
+			continue
+		await _shoot("yer-" + station.kind)
+		var tabs := _tab_buttons(_game._hud.stall).size()
+		for tab in range(1, tabs):
+			_tab_buttons(_game._hud.stall)[tab].pressed.emit()
+			await _wait(0.2)
+			await _shoot("yer-%s-%d" % [station.kind, tab + 1])
+		_game._toggle_panels(false)
+		await _wait(0.2)
+
+
+func _tab_buttons(under: Node) -> Array[Node]:
+	return under.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.theme_type_variation == &"Tab")
+
+
+func _wait(seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		await get_tree().physics_frame
+
+
+func _shoot(title: String) -> void:
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_count += 1
+	get_viewport().get_texture().get_image().save_jpg("%s/%02d-%s.jpg" % [_folder, _count, title], 0.92)
+	print("EKRAN ", title)

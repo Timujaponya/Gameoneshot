@@ -242,7 +242,8 @@ func _set_up_air() -> void:
 func _dress(part: MeshInstance3D) -> void:
 	var paint := part.material_override as ShaderMaterial
 	if paint:
-		part.material_override = _ground_material()
+		if paint.shader.code == RegionView.GROUND_SHADER:
+			part.material_override = _ground_material()
 		return
 	var source := part.owner.scene_file_path if part.owner else ""
 	var plain := part.mesh

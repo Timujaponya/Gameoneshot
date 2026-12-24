@@ -32,13 +32,13 @@ func _init(view: Dictionary, old_drafts: Dictionary, asked: Callable) -> void:
 
 func _show_custody(held: Dictionary) -> void:
 	var total := int(held.fine) + int(held.owed)
-	UiKit.label(self, "Nezarettesin", UiKit.TITLE)
+	UiKit.heading(self, "Nezarettesin")
 	_show_cases()
 	UiKit.row_label(self, "Ceza %d, tazminat %d. Kalan süre %s; oyundan çıksan da işler." % [int(held.fine), int(held.owed), _span(int(held.left))], UiKit.WARN)
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	UiKit.row_label(line, "Öde ve hemen çık")
 	UiKit.button(line, "%d para öde" % total, func() -> void: ask.call(Op.PAY_FINE, 0, 0, ""))
-	line = UiKit.row(self)
+	line = UiKit.entry(self)
 	UiKit.row_label(line, "Sürgünü seç: hemen çıkarsın, %d saat bu yerleşim sana hizmet vermez. Tazminat paran yettiğince alınır."
 			% int(Balance.num("law.exile_hours")))
 	UiKit.button(line, "Sürgün", func() -> void: ask.call(Op.EXILE, 0, 0, ""))
@@ -46,12 +46,12 @@ func _show_custody(held: Dictionary) -> void:
 
 func _show_standing() -> void:
 	if _view.get("wanted", false):
-		UiKit.row_label(self, "Burada aranıyorsun. Teslim olmak için U'ya bas ve kıpırdama.", UiKit.WARN)
+		UiKit.row_label(self, "Burada aranıyorsun. Teslim olmak için [surrender] tuşuna bas ve kıpırdama.", UiKit.WARN)
 		_show_cases()
 	elif int(_view.get("exile", 0)) > 0:
 		UiKit.row_label(self, "Sürgünsün: %s daha hizmet alamazsın." % _span(int(_view.exile)), UiKit.WARN)
 	else:
-		UiKit.row_label(self, "Burada aranmıyorsun.", UiKit.DIM)
+		UiKit.hint(self, "Burada aranmıyorsun.")
 
 
 ## Yargıcın yazdığı sözleşme borcu (12.5, 12.8).
@@ -59,7 +59,7 @@ func _show_debt() -> void:
 	var debt := int(_view.get("debt", 0))
 	if debt == 0:
 		return
-	var line := UiKit.row(self)
+	var line := UiKit.entry(self)
 	UiKit.row_label(line, "Yargıç kararıyla %d para borcun var. Ödeyene dek bu otoritenin yerleşimleri sana hizmet vermez." % debt, UiKit.WARN)
 	UiKit.button(line, "%d para öde" % debt, func() -> void: ask.call(Op.PAY_DEBT, 0, 0, ""))
 
@@ -71,9 +71,9 @@ func _show_cases() -> void:
 
 
 func _show_report() -> void:
-	UiKit.label(self, "Gördüğünü anlat", UiKit.TITLE)
-	UiKit.row_label(self, "Muhafız görmediği suçu bilmez. Tek anlatı yetmez; başka tanık ya da kavgayı gösteren bir görüntü (J) inandırıcılığı artırır."
-			+ (" Buradaki kutsal muhafız yalanı anlar." if _view.get("holy", false) else ""), UiKit.DIM)
+	UiKit.heading(self, "Gördüğünü anlat")
+	UiKit.hint(self, "Muhafız görmediği suçu bilmez. Tek anlatı yetmez; başka tanık ya da kavgayı gösteren bir görüntü ([evidence]) inandırıcılığı artırır."
+			+ (" Buradaki kutsal muhafız yalanı anlar." if _view.get("holy", false) else ""))
 	var line := UiKit.row(self)
 	var who := People.box(line, drafts, "accused")
 	var crime := _choice(line, "crime", Law.REPORTABLE.map(func(one: Law.Crime) -> String: return CRIMES[one]))
@@ -91,12 +91,8 @@ func _show_report() -> void:
 
 
 func _choice(line: Control, key: String, labels: Array) -> OptionButton:
-	var one := OptionButton.new()
-	for label: String in labels:
-		one.add_item(label)
-	one.selected = clampi(drafts.get(key, 0), 0, labels.size() - 1)
+	var one := UiKit.choice(line, labels, drafts.get(key, 0))
 	one.item_selected.connect(func(index: int) -> void: drafts[key] = index)
-	line.add_child(one)
 	return one
 
 

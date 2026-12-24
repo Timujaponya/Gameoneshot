@@ -1,32 +1,34 @@
 class_name PathPanel
-extends PanelContainer
-## Sınıf, mastery, beceriler ve puanlar (K). İsteği yalnızca bildirir; kuralı sunucu uygular (B8, 9.16).
+extends GameWindow
+## Sınıf, mastery, beceriler, dizilimler ve hesap (K), her biri kendi sekmesinde. İsteği yalnızca bildirir; kuralı
+## sunucu uygular (B8, 9.16).
 
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 
 const Op := GameWorld.Op
+enum Tab { CLASS, SKILLS, LOADOUTS, ACCOUNT }
+const TABS: Array[String] = ["Sınıf ve mastery", "Beceriler", "Dizilimler", "Hesabım"]
 
-## Hesap kodu, parola ve sunucu kodu (V-41); yalnızca istenince görünür.
+## Hesap kodu, parola ve sunucu kodu (V-41); yalnızca kendi sekmesinde görünür.
 var account := AccountRows.new()
 
-var _is_account_shown := false
+var _tab := Tab.CLASS
 var _path := 0
 var _mastery := 0
 ## Bakılan sınıf; seçilmiş olması gerekmez.
 var _viewed := 1
 var _growth: Growth
 var _explored := 0
-var _column := VBoxContainer.new()
+var _head := VBoxContainer.new()
+var _column: VBoxContainer
 var _book: AbilityBook
 var _skills: SkillBook
 
 
 func _ready() -> void:
-	visible = false
-	add_theme_stylebox_override("panel", UiKit.panel_style())
-	_column.add_theme_constant_override("separation", 6)
-	_column.custom_minimum_size.x = 640
-	add_child(_column)
+	build("Yolun", Place.MIDDLE, Vector2(780, 580))
+	body.add_child(_head)
+	_column = scroll_body()
 	_book = AbilityBook.shared(Balance)
 	_skills = SkillBook.shared(Balance)
 	_growth = Growth.new(_skills)
@@ -42,33 +44,37 @@ func show_growth(growth: Growth, explored: int, s: FighterState) -> void:
 	refresh()
 
 
+func open_tab(tab: Tab) -> void:
+	_tab = tab
+	account.forget()
+	refresh()
+
+
 func refresh() -> void:
 	if not is_node_ready() or not visible:
 		return
+	UiKit.clear(_head)
 	UiKit.clear(_column)
 	var level := _growth.general_level(_skills, _explored)
-	var into := inverse_lerp(_skills.general_xp_for(level), _skills.general_xp_for(level + 1), _growth.general + _explored)
-	var head := UiKit.row(_column)
-	UiKit.row_label(head, "Yolun     Genel seviye %d  (%%%d)" % [level, floori(into * 100.0)], UiKit.TITLE)
-	if account.code:
-		UiKit.button(head, "Hesabı gizle" if _is_account_shown else "Hesabım", func() -> void:
-			_is_account_shown = not _is_account_shown
-			account.forget()
-			refresh())
-		if _is_account_shown:
-			# İki bölüm birlikte ekrana sığmaz.
+	set_note("Genel seviye %d  ·  sonrakine %%%d" % [level, _share(_growth.general + _explored, _skills.general_xp_for(level), _skills.general_xp_for(level + 1))])
+	var names := TABS.duplicate()
+	if account.code.is_empty():
+		names.pop_back()
+	UiKit.tabs(_head, names, _tab, func(tab: int) -> void: open_tab.call_deferred(tab))
+	match _tab:
+		Tab.CLASS:
+			_show_classes()
+		Tab.SKILLS:
+			_show_skills()
+		Tab.LOADOUTS:
+			_show_loadouts()
+		Tab.ACCOUNT:
 			account.show_in(_column, refresh)
-			return
-	if _path == 0:
-		UiKit.label(_column, "Bir sınıf seç. Sonradan şehirde hemen, arazide kısa bir hazırlıkla değiştirebilirsin; hiçbir gelişim kaybolmaz.", UiKit.DIM, 13)
-	var tabs := UiKit.row(_column)
-	for path: AbilityBook.Path in _book.paths.slice(1):
-		var made := UiKit.button(tabs, path.name, _view.bind(path.id))
-		made.add_theme_color_override("font_color", UiKit.QUALITY[3] if path.id == _path else (UiKit.TEXT if path.id == _viewed else UiKit.DIM))
-	_show_path(_book.path_of(_viewed))
-	_show_loadouts()
-	_column.add_child(HSeparator.new())
-	_show_skills()
+
+
+## İki eşik arasında yüzde kaç yol alındığı.
+static func _share(xp: float, from: float, to: float) -> int:
+	return clampi(floori(inverse_lerp(from, to, xp) * 100.0), 0, 100)
 
 
 func _view(id: int) -> void:
@@ -76,25 +82,43 @@ func _view(id: int) -> void:
 	refresh()
 
 
+func _show_classes() -> void:
+	if _path == 0:
+		UiKit.hint(_column, "Bir sınıf seç. Sonradan şehirde hemen, arazide kısa bir hazırlıkla değiştirebilirsin; hiçbir gelişim kaybolmaz.")
+	var line := UiKit.flow(_column)
+	for path: AbilityBook.Path in _book.paths.slice(1):
+		var made := UiKit.button(line, path.name, _view.bind(path.id))
+		made.toggle_mode = true
+		made.set_pressed_no_signal(path.id == _viewed)
+		if path.id == _path:
+			made.add_theme_color_override("font_color", UiKit.QUALITY[3])
+			made.tooltip_text = "Seçili sınıfın"
+	_show_path(_book.path_of(_viewed))
+
+
 func _show_path(path: AbilityBook.Path) -> void:
-	var head := UiKit.row(_column)
-	UiKit.row_label(head, "%s: %s. Pasif: %s +%%%d" % [path.name, path.nature.to_lower(), Edges.NAMES[path.passive],
-			roundi(path.passive_share * 100.0)], UiKit.TITLE)
-	UiKit.button(head, "Seçili" if path.id == _path else "Bu sınıfı seç", func() -> void: asked.emit(Op.PATH, -1, 0, path.id), path.id != _path)
+	var head := UiKit.entry(_column, path.id == _path)
+	UiKit.row_label(head, "%s\n    %s. Pasif: %s +%%%d" % [path.name, path.nature.left(1).to_upper() + path.nature.substr(1).to_lower(), Edges.NAMES[path.passive],
+			roundi(path.passive_share * 100.0)]).theme_type_variation = &"Strong"
+	if path.id == _path:
+		UiKit.label(head, "Sınıfın", UiKit.TITLE)
+	else:
+		UiKit.primary(head, "Bu sınıfı seç", func() -> void: asked.emit(Op.PATH, -1, 0, path.id))
+	UiKit.heading(_column, "Yetenekleri")
 	for ability in path.abilities:
 		_show_ability(ability)
+	UiKit.heading(_column, "Mastery: birini etkin tutarsın")
 	for mastery: AbilityBook.Mastery in _book.masteries.slice(1):
 		if mastery.path != path.id:
 			continue
-		var line := UiKit.row(_column)
+		var is_active := mastery.id == _mastery
+		var line := UiKit.entry(_column, is_active)
 		UiKit.picture(line, UiKit.ability_icon(mastery.ability))
 		var skill := _skill_of(path)
 		var text_of := mastery.ability.text
 		if mastery.ability.is_lasting() and path.id == _path:
 			text_of += " Yoldaş seviyesi %d." % _skills.level_of(_growth.companion)
-		UiKit.row_label(line, "%s: %s Pasif: %s +%%%d" % [mastery.name, text_of, Edges.NAMES[mastery.passive],
-				roundi(mastery.passive_share * 100.0)], UiKit.TEXT)
-		var is_active := mastery.id == _mastery
+		UiKit.row_label(line, "%s\n    %s Pasif: %s +%%%d" % [mastery.name, text_of, Edges.NAMES[mastery.passive], roundi(mastery.passive_share * 100.0)])
 		var is_open := path.id == _path and _growth.level(skill, _skills) >= _skills.mastery_from
 		var text := "Bırak" if is_active else ("Etkinleştir" if is_open else "%s %d gerekir" % [path.name, _skills.mastery_from])
 		UiKit.button(line, text, func() -> void: asked.emit(Op.MASTERY, -1, 0, 0 if is_active else mastery.id), is_active or is_open)
@@ -108,19 +132,23 @@ func _show_ability(ability: AbilityDef) -> void:
 		cost.append("%d soluk" % roundi(ability.stamina))
 	if ability.blood > 0.0:
 		cost.append("%d can" % roundi(ability.blood))
-	var line := UiKit.row(_column)
+	cost.append("%d sn" % roundi(ability.cooldown * CombatRules.DT))
+	var line := UiKit.entry(_column)
 	UiKit.picture(line, UiKit.ability_icon(ability))
-	UiKit.row_label(line, "%s (%s, %d sn): %s" % [ability.name, ", ".join(cost), roundi(ability.cooldown * CombatRules.DT), ability.text])
+	UiKit.row_label(line, "%s\n    %s" % [ability.name, ability.text])
+	UiKit.label(line, " · ".join(cost), UiKit.DIM)
 
 
 ## Kayıtlı dizilimler (9.16).
 func _show_loadouts() -> void:
 	if _path == 0:
+		UiKit.hint(_column, "Önce bir sınıf seç.")
 		return
+	UiKit.hint(_column, "Dizilim sınıfını, mastery'ni ve iki silahını birlikte hatırlar.")
 	var catalog := ItemCatalog.shared(Balance)
 	for i in Loadout.COUNT:
 		var one := _growth.loadouts[i]
-		var line := UiKit.row(_column)
+		var line := UiKit.entry(_column)
 		var parts: PackedStringArray = []
 		if one.path != 0:
 			parts.append(_book.path_of(one.path).name)
@@ -129,7 +157,7 @@ func _show_loadouts() -> void:
 			for id: int in [one.weapon, one.spare]:
 				if catalog.by_id(id):
 					parts.append(catalog.by_id(id).name)
-		UiKit.row_label(line, "Dizilim %d: %s" % [i + 1, ", ".join(parts) if one.path != 0 else "boş"], UiKit.TEXT if one.path != 0 else UiKit.DIM)
+		UiKit.row_label(line, "Dizilim %d\n    %s" % [i + 1, ", ".join(parts) if one.path != 0 else "boş"], UiKit.TEXT if one.path != 0 else UiKit.DIM)
 		UiKit.button(line, "Şimdikini kaydet", func() -> void: asked.emit(Op.SAVE_LOADOUT, -1, 0, i))
 		UiKit.button(line, "Uygula", func() -> void: asked.emit(Op.USE_LOADOUT, -1, 0, i), one.path != 0)
 
@@ -137,36 +165,62 @@ func _show_loadouts() -> void:
 func _show_skills() -> void:
 	var surpass := _growth.free_surpass(_skills, _explored)
 	var craft := _growth.free_craft(_skills, _explored)
-	UiKit.label(_column, "Beceriler kullandıkça gelişir     Aşım puanı: %d     Zanaatkârlık puanı: %d" % [surpass, craft], UiKit.TITLE)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 14)
-	_column.add_child(grid)
-	for skill in _skills.all:
-		if skill.path != 0 and skill.path != _path and _growth.xp[skill.index] <= 0.0:
-			continue
-		var level := _growth.level(skill, _skills)
-		var cell := UiKit.row(grid)
-		cell.custom_minimum_size.x = 204
-		var extra := ""
-		if _growth.surpass[skill.index] > 0:
-			extra = " +%.1f" % (_growth.effective_level(skill, _skills) - level)
-		if skill.is_trade and _growth.craft[skill.index] > 0:
-			extra += "  (%d puan)" % _growth.craft[skill.index]
-		var into := inverse_lerp(_skills.xp_for(level), _skills.xp_for(level + 1), _growth.xp[skill.index]) if level < _skills.cap else 1.0
-		UiKit.row_label(cell, "%s %d%s  %%%d" % [skill.name, level, extra, floori(into * 100.0)], UiKit.TEXT if level > 0 else UiKit.DIM)
-		if surpass > 0 and level >= _skills.cap:
-			UiKit.button(cell, "Aş", func() -> void: asked.emit(Op.SURPASS, -1, 0, skill.index))
-		if craft > 0 and skill.is_trade:
-			UiKit.button(cell, "+", func() -> void: asked.emit(Op.CRAFT_POINT, -1, 0, skill.index))
+	UiKit.hint(_column, "Beceriler kullandıkça gelişir. Boştaki aşım puanı: %d, zanaatkârlık puanı: %d." % [surpass, craft])
+	var shown := _skills.all.filter(func(skill: SkillBook.Skill) -> bool:
+		return skill.path == 0 or skill.path == _path or _growth.xp[skill.index] > 0.0)
+	_list_skills("Dövüş ve beden", shown.filter(func(skill: SkillBook.Skill) -> bool: return skill.path == 0 and not skill.is_trade), surpass, craft)
+	_list_skills("Zanaat", shown.filter(func(skill: SkillBook.Skill) -> bool: return skill.is_trade), surpass, craft)
+	_list_skills("Sınıflar", shown.filter(func(skill: SkillBook.Skill) -> bool: return skill.path != 0), surpass, craft)
 	var used: bool = Array(_growth.surpass).max() > 0
 	var sworn: bool = Array(_growth.craft).max() > 0
 	if used or sworn:
+		UiKit.heading(_column, "Puanlarını geri al")
+		UiKit.hint(_column, "Ruh bağı taşında ya da Inner Domain'de ritüelle: %d %s ve %d para." % [roundi(Balance.num("offering.count")),
+				ItemCatalog.shared(Balance).by_key(Balance.text("offering.item")).name.to_lower(), roundi(Balance.num("offering.money"))])
 		var line := UiKit.row(_column)
-		UiKit.row_label(line, "Ritüel, ruh bağı taşında ya da Inner Domain'de: %d %s ve %d para" % [roundi(Balance.num("offering.count")),
-				ItemCatalog.shared(Balance).by_key(Balance.text("offering.item")).name.to_lower(), roundi(Balance.num("offering.money"))], UiKit.DIM)
 		UiKit.button(line, "Aşım puanlarını geri al", func() -> void: asked.emit(Op.FREE_SURPASS, -1, 0, 0), used)
 		UiKit.button(line, "Ustalık Yemini", func() -> void: asked.emit(Op.OATH, -1, 0, 0), sworn)
+
+
+func _list_skills(title: String, skills: Array, surpass: int, craft: int) -> void:
+	if skills.is_empty():
+		return
+	UiKit.heading(_column, title)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_column.add_child(grid)
+	for skill: SkillBook.Skill in skills:
+		_show_skill(grid, skill, surpass, craft)
+
+
+func _show_skill(grid: Node, skill: SkillBook.Skill, surpass: int, craft: int) -> void:
+	var level := _growth.level(skill, _skills)
+	var line := UiKit.entry(grid)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.size_flags_vertical = SIZE_SHRINK_CENTER
+	line.add_child(column)
+	var head := UiKit.row(column)
+	UiKit.row_label(head, skill.name, UiKit.TEXT if level > 0 else UiKit.DIM)
+	var extra := ""
+	if _growth.surpass[skill.index] > 0:
+		extra = " +%.1f" % (_growth.effective_level(skill, _skills) - level)
+	if skill.is_trade and _growth.craft[skill.index] > 0:
+		extra += "  (%d puan)" % _growth.craft[skill.index]
+	UiKit.label(head, "%d%s" % [level, extra], UiKit.TITLE if level > 0 else UiKit.DIM)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 3
+	bar.value = 100 if level >= _skills.cap else _share(_growth.xp[skill.index], _skills.xp_for(level), _skills.xp_for(level + 1))
+	bar.tooltip_text = "Sonraki seviyeye %%%d" % roundi(bar.value) if level < _skills.cap else "En üst seviye"
+	column.add_child(bar)
+	if surpass > 0 and level >= _skills.cap:
+		UiKit.button(line, "Aş", func() -> void: asked.emit(Op.SURPASS, -1, 0, skill.index))
+	if craft > 0 and skill.is_trade:
+		UiKit.button(line, "+", func() -> void: asked.emit(Op.CRAFT_POINT, -1, 0, skill.index))
 
 
 func _skill_of(path: AbilityBook.Path) -> SkillBook.Skill:
