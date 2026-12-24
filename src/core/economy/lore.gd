@@ -21,13 +21,13 @@ var recent: PackedInt32Array = []
 ## Temel tarif meslek seviyesiyle açılır; nadir olan ayrıca öğrenilmiş, planlı olan planı elde olmalıdır. İlk eksik döner.
 ## plans: çantadaki plan sayısı.
 func lack_of(recipe: RecipeBook.Recipe, level: int, plans: int, is_trusted: bool) -> Lack:
-	if recipe.plan and plans <= 0:
-		return Lack.PLAN
 	if recipe.is_rare and not known.has(recipe.output.key):
 		return Lack.UNKNOWN
 	if level < recipe.level and not known.has(EVERYTHING):
 		return Lack.LEVEL
-	return Lack.TRUST if recipe.needs_trust and not is_trusted else Lack.NONE
+	if recipe.needs_trust and not is_trusted:
+		return Lack.TRUST
+	return Lack.PLAN if recipe.plan and plans <= 0 else Lack.NONE
 
 
 func renown_in(town: String) -> float:

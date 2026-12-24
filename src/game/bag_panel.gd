@@ -266,8 +266,9 @@ func _offer_spells(actions: Node, item: Item) -> void:
 			needs.append(["%s %d/%d" % [row[0].name.to_lower(), have, row[1]], have >= row[1]])
 			is_ready = is_ready and have >= row[1]
 		var line := UiKit.entry(_details)
-		UiKit.needs_label(line, "%s büyüsü: %s" % [spells[i].name, UiKit.spell_effect(spells[i])], needs)
+		UiKit.needs_label(line, "%s büyüsü" % spells[i].name, needs)
 		_ask_button(line, "İşle (%d)" % Enchanting.price_of(item, Balance), Op.ENCHANT, -1, i + 1, _selected, is_ready)
+		UiKit.hint(_details, UiKit.spell_effect(spells[i]))
 	if item.spell:
 		UiKit.hint(_details, "Bir eşya tek büyü tutar; yenisi eskisini siler ve iki kat pahalıdır.")
 

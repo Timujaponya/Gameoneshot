@@ -364,10 +364,10 @@ func _show_rod(s: FighterState) -> void:
 	if _rod == null:
 		_rod = Node3D.new()
 		var wood := Color(0.34, 0.24, 0.14)
-		var pole := PreyShape.add_box(_rod, Vector3(0.03, 0.03, 1.7), Vector3(0.25, 1.55, -1.05), wood)
+		var pole := Makeshift.add_box(_rod, Vector3(0.03, 0.03, 1.7), Vector3(0.25, 1.55, -1.05), wood)
 		pole.rotation.x = 0.45
-		PreyShape.add_box(_rod, Vector3(0.006, 1.95, 0.006), Vector3(0.25, 0.95, -1.82), Color(0.8, 0.8, 0.75))
-		PreyShape.add_box(_rod, Vector3(0.08, 0.1, 0.08), Vector3(0.25, 0.0, -1.82), Color(0.7, 0.18, 0.12)).name = "Float"
+		Makeshift.add_box(_rod, Vector3(0.006, 1.95, 0.006), Vector3(0.25, 0.95, -1.82), Color(0.8, 0.8, 0.75))
+		Makeshift.add_box(_rod, Vector3(0.08, 0.1, 0.08), Vector3(0.25, 0.0, -1.82), Color(0.7, 0.18, 0.12)).name = "Float"
 		add_child(_rod)
 	(_rod.get_node("Float") as Node3D).position.y = -0.35 + (0.06 * sin(s.channel_tick) if s.line == Fishing.Line.WAITING else -0.14)
 
