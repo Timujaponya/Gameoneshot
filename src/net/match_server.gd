@@ -85,6 +85,7 @@ var _create_wait_s := 0.0
 var _greet_wait_s := 0.0
 var _balance: Node
 var _sight: Sightlines
+var _site_cells: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
@@ -514,6 +515,10 @@ func _broadcast() -> void:
 	var written: Dictionary[RefCounted, PackedByteArray] = {}
 	if game.admin:
 		_send_admin()
+	# Herkesin kapalı yeri bir kez bulunur; her bakan için yeniden aranmaz.
+	var inside: Dictionary[int, Enclosure] = {}
+	for id in world.fighters:
+		inside[id] = game.layout.arena.enclosure_at(world.fighters[id].position)
 	for session in _sessions:
 		if session.peer == 0:
 			continue
@@ -525,7 +530,7 @@ func _broadcast() -> void:
 		for id in world.fighters:
 			var there := world.fighters[id].position
 			if id != session.fighter_id and there.distance_to(here) < _view_range \
-					and _sight.keeps_seeing(session.seen, id, here, there, world.tick):
+					and _sight.keeps_seeing(session.seen, id, here, there, inside[session.fighter_id], inside[id], world.tick):
 				message.others.append(world.fighters[id])
 		# Numaralar ardışıktır: istemcinin bildiklerine hiç bakılmaz.
 		for i in range(maxi(0, session.last_event + 1 - _events[0].number) if not _events.is_empty() else 0, _events.size()):
@@ -537,8 +542,8 @@ func _broadcast() -> void:
 			if not is_private and is_near and _is_witnessed(session, numbered.event, here):
 				message.events.append(numbered)
 		message.objects = _near_objects(here)
-		for site in game.nodes.active:
-			if game.nodes.active[site].is_open_to(session.fighter_id) \
+		for site in _sites_near(here):
+			if game.nodes.active.has(site) and game.nodes.active[site].is_open_to(session.fighter_id) \
 					and game.layout.sites[site].position.distance_to(here) < _object_range and _sight.is_open(here, game.layout.sites[site].position):
 				message.veins[site] = game.nodes.active[site]
 		message.tents = _near_tents(here)
@@ -679,6 +684,26 @@ func _send_news(session: Session) -> void:
 	if not player.messages.is_empty():
 		_transport.send(session.peer, NetCodec.notes(player.messages), true)
 		player.messages.clear()
+
+
+## Yatakların yeri değişmez: büyük haritada her oyuncu için hepsi değil, çevresindeki dokuz karedekiler bakılır.
+func _sites_near(at: Vector3) -> PackedInt32Array:
+	if _site_cells.is_empty():
+		for i in game.layout.sites.size():
+			var of := _site_cell(game.layout.sites[i].position)
+			if not _site_cells.has(of):
+				_site_cells[of] = PackedInt32Array()
+			_site_cells[of].append(i)
+	var near := PackedInt32Array()
+	var middle := _site_cell(at)
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			near.append_array(_site_cells.get(middle + Vector2i(x, z), PackedInt32Array()))
+	return near
+
+
+func _site_cell(at: Vector3) -> Vector2i:
+	return Vector2i(floori(at.x / _object_range), floori(at.z / _object_range))
 
 
 func _near_objects(at: Vector3) -> Array[WorldObject]:
