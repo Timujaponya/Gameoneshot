@@ -59,7 +59,7 @@ func _show_soldiers() -> void:
 		var line := UiKit.entry(self)
 		UiKit.row_label(line, "%s, %s\n    komutan %s" % ["Yürüyor" if row.following else "Nöbette", row.place, People.name_of(int(row.by))])
 		if soldiers.may:
-			UiKit.button(line, "Bırak", func() -> void: ask.call(Op.DISMISS_SOLDIER, 0, int(row.id), ""))
+			UiKit.button(line, "İşten çıkar", func() -> void: ask.call(Op.DISMISS_SOLDIER, 0, int(row.id), ""))
 	if not soldiers.may:
 		return
 	var line := UiKit.row(self)
@@ -123,6 +123,8 @@ func _show_guild() -> void:
 	if _view.places.is_empty():
 		UiKit.hint(self, "Yok. Yerleşimlerden uzakta [toggle_build] tuşuyla inşa edilir.")
 	_show_soldiers()
+	# Geri alınmaz iş, üstteki düğmelerden ayrı durur.
+	UiKit.heading(self, "Üyelik")
 	UiKit.button(self, "Loncadan ayrıl", func() -> void: ask.call(Op.LEAVE_GUILD, 0, 0, ""))
 
 

@@ -89,6 +89,11 @@ const KEY_NAMES: Dictionary[int, String] = {
 	KEY_SPACE: "Space", KEY_QUOTELEFT: "1'in solu", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_BACKSPACE: "Geri silme",
 	KEY_UP: "Yukarı ok", KEY_DOWN: "Aşağı ok", KEY_LEFT: "Sol ok", KEY_RIGHT: "Sağ ok",
 }
+## İşaret tuşlarının İngilizce adı yerine işaretin kendisi. Klavyede harf varsa (Türkçe Q'da Ş) harf yazılır.
+const SIGNS: Dictionary[String, String] = {
+	"Semicolon": ";", "Apostrophe": "'", "Comma": ",", "Period": ".", "Slash": "/", "BackSlash": "\\", "Minus": "-", "Equal": "=",
+	"BracketLeft": "[", "BracketRight": "]",
+}
 
 ## İş -> iki yuvası.
 static var _slots: Dictionary[StringName, PackedInt32Array] = {}
@@ -197,7 +202,8 @@ static func name_of(code: int) -> String:
 	if DisplayServer.get_name() != "headless":
 		label = DisplayServer.keyboard_get_label_from_physical(code as Key)
 	var text := OS.get_keycode_string(label as Key)
-	return text if text else OS.get_keycode_string(code as Key)
+	text = text if text else OS.get_keycode_string(code as Key)
+	return SIGNS.get(text, text)
 
 
 ## İşin ilk dolu yuvasının adı.

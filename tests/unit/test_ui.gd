@@ -111,3 +111,13 @@ func test_nothing_overlaps_or_leaves_a_narrow_screen() -> void:
 		game._toggle_admin(false)
 	await _close()
 	tree.root.content_scale_factor = old
+
+
+## Ana menüde yazan sürüm, PROGRESS.md'ye yazılan son Windows paketinin gerisinde kalmaz.
+func test_the_menu_version_keeps_up_with_the_last_package() -> void:
+	var row := RegEx.create_from_string("\\| v([0-9.]+) Windows paketi")
+	var packages := row.search_all(FileAccess.get_file_as_string("res://docs/PROGRESS.md"))
+	check(not packages.is_empty(), "PROGRESS.md'de paket satırı yok")
+	var last := packages[-1].get_string(1)
+	var shown: String = ProjectSettings.get_setting("application/config/version")
+	check(shown.naturalnocasecmp_to(last) >= 0, "menüde %s yazıyor, son paket %s" % [shown, last])
