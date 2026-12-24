@@ -11,6 +11,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Godot'yu kur (bulut/Linux) | `tools/install_godot.sh` (`~/.local/bin` PATH'te olmalı) |
 | Bütün testler | `tools/test.sh` (dosyalar paralel, `ISCI=4` süreç sayısı; bulutta yaklaşık 4 dk). Yalnızca kalanların çıktısını ve toplamı basar; hepsi `out/test.log`'da, ekrana istenirse `--verbose` |
 | Adı eşleşen testler | `tools/test.sh dodge` (tam çıktı) |
+| Süitin bir parçası (CI böyle böler) | `PARCA=2/4 tools/test.sh` |
 | Oyunu çalıştır | `godot --path .` |
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
 | Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |

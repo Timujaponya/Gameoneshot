@@ -3,6 +3,7 @@
 #   tools/test.sh             hepsi, özet çıktı: yalnızca kalan dosyaların tam çıktısı ve toplam
 #   tools/test.sh --verbose   hepsi, her dosyanın tam çıktısı (DETAY=1 de olur)
 #   tools/test.sh dodge       adında "dodge" geçenler, tam çıktı
+#   PARCA=2/4 tools/test.sh   dosyaların dörtte biri (CI dört makineye böyle bölüşür; dört parça birlikte bütün süittir)
 # Özet modunda da her dosyanın tam çıktısı out/test.log içine yazılır.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,7 +34,13 @@ trap 'rm -rf "$logs"' EXIT
 export logs
 status=0
 # Çıktı dosya dosya yazılır ki süreçlerin satırları karışmasın.
-ls tests/unit/test_*.gd | xargs -P "${ISCI:-4}" -I{} bash -c '
+# Sıralı listede her N dosyada bir: yeni dosya kendiliğinden bir parçaya girer.
+part="${PARCA:-1/1}"
+if ! [[ "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
+	echo "PARCA biçimi sıra/toplam olmalı (örnek 2/4), gelen: $part"
+	exit 2
+fi
+ls tests/unit/test_*.gd | awk -v i="${BASH_REMATCH[1]}" -v n="${BASH_REMATCH[2]}" '(NR - 1) % n == i - 1' | xargs -P "${ISCI:-4}" -I{} bash -c '
 	name="$(basename "$1" .gd)"
 	code=0
 	"$GODOT" --headless --path . -s res://tests/run_tests.gd -- "$name::" > "$logs/$name" 2>&1 || code=$?
