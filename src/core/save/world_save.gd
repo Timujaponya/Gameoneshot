@@ -38,7 +38,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
 		"engines": world.engines.to_data(world.wagons.stabled), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
-		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
+		"workers": world.workers.to_data(), "soldiers": world.soldiers.to_data(world), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
 		"legends": world.legends.to_data(tick), "grandmaster": world.grandmaster.to_data(tick),
 		"workshops": world.workshops.to_data(tick),
@@ -112,6 +112,7 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.crews.apply_data(data.get("crews", []), world)
 	world.rigs.apply_data(data.get("rigs", []))
 	world.workers.apply_data(data.get("workers", []), world, true)
+	world.soldiers.apply_data(data.get("soldiers", []), world)
 	world.folk.apply_data(data.get("folk", []), tick)
 	world.world_events.apply_data(data.get("events", {}), world)
 	world.mounts.apply_data(data.get("mounts", []), world, true)

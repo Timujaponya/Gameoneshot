@@ -200,6 +200,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.steed = Mounts.KEYS.find(FighterDef.KINDS[kind])
 		"deer", "hare", "boar", "wolf":
 			view.prey = FighterDef.KINDS[kind]
+		"soldier":
+			view.cloth = Color(0.2, 0.12, 0.12)
+			view.accent = Color(0.5, 0.42, 0.24)
 		"escort":
 			view.cloth = Color(0.2, 0.18, 0.14)
 			view.accent = Color(0.36, 0.38, 0.22)

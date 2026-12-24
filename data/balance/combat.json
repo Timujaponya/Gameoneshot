@@ -464,6 +464,10 @@
       "health": 140, "stamina": 130, "poise": 45, "mass": 1.3, "windup_factor": 1.2, "armor_poise": 25,
       "gear": ["steel_sword", "iron_helm", "leather_vest", "leather_bracers", "leather_greaves"]
     },
+    "soldier": {
+      "health": 150, "stamina": 130, "poise": 45, "mass": 1.3, "windup_factor": 1.2, "armor_poise": 25,
+      "gear": ["steel_sword", "iron_helm", "leather_vest", "leather_bracers", "leather_greaves"]
+    },
     "guard": {
       "health": 180, "stamina": 140, "poise": 60, "mass": 1.6, "windup_factor": 1.1, "armor_poise": 30,
       "gear": ["steel_sword", "iron_helm", "iron_cuirass", "leather_bracers", "leather_greaves"]

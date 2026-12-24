@@ -47,6 +47,13 @@ const TEXTS: Dictionary[int, String] = {
 	Note.BODY_ARMS: "En ağır yara kollarında",
 	Note.BODY_LEGS: "En ağır yara bacaklarında",
 	Note.BODY_UNKNOWN: "Cesetten bir şey anlaşılmıyor",
+	Note.SOLDIER_HIRED: "Asker loncanın hizmetinde; peşinden gelir",
+	Note.SOLDIER_LIMIT: "Lonca daha çok asker tutamaz",
+	Note.SOLDIER_HOLDS: "Asker burada nöbet tutacak",
+	Note.SOLDIER_FOLLOWS: "Asker peşinde",
+	Note.SOLDIER_NOT_HERE: "Yerleşimde nöbet tutulmaz",
+	Note.SOLDIER_DIED: "Loncanın bir askeri öldü",
+	Note.SOLDIER_UNPAID: "Kasa maaşa yetmedi, bir asker ayrıldı",
 	Note.ESCORT_HIRED: "Yol muhafızı {amount} dakika seninle",
 	Note.ESCORT_LIMIT: "Daha çok muhafız tutamazsın",
 	Note.ESCORT_DIED: "Muhafızın öldü",
@@ -317,7 +324,7 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
-	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
+	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "soldier": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "deer": "geyik", "hare": "tavşan", "boar": "yaban domuzu", "wolf": "kurt", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]

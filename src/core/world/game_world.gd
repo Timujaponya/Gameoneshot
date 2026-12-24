@@ -45,6 +45,8 @@ enum Op {
 	HIRE_CREW,
 	## target: Workers.TRADES; açık işçide target: tarif; amount: yatırılan ücret; - (Workers).
 	HIRE_WORKER, SET_WORK, PAY_WORKER, DISMISS_WORKER,
+	## -; -; target: asker; target: asker (Soldiers).
+	HIRE_SOLDIER, LEAD_SOLDIERS, DISMISS_SOLDIER, ORDER_SOLDIER,
 	## target: eşya türü, amount: yatak sayısı; - (Garden).
 	SOW, REAP,
 	## Kâtibe siparişteki eşyayı bırak; target: sözleşme (Notary).
@@ -136,6 +138,7 @@ var buildings: Buildings
 var engines: Engines
 var crews: Crews
 var workers: Workers
+var soldiers: Soldiers
 var folk: Townsfolk
 var world_events: WorldEvents
 var mounts: Mounts
@@ -232,6 +235,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	_scene.engines = engines
 	crews = Crews.new(balance)
 	workers = Workers.new(balance)
+	soldiers = Soldiers.new(balance, random_seed)
 	folk = Townsfolk.new(balance, region, random_seed)
 	world_events = WorldEvents.new(balance, region, random_seed)
 	mounts = Mounts.new(balance)
@@ -416,13 +420,14 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	var all_inputs := inputs.duplicate()
 	# Dumanın içindeki görünmez; çağrılar da hedef olur.
 	var seen: Array[FighterState] = []
-	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self) + mounts.states(self) + escorts.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
+	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + soldiers.states(self) + folk.states(self) + mounts.states(self) + escorts.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
 	creatures.think(all_inputs, seen, people)
 	wildlife.think(self, all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
 	guides.think(self, all_inputs)
 	crews.think(self, all_inputs)
 	workers.think(self, all_inputs)
+	soldiers.think(self, all_inputs)
 	folk.think(self, all_inputs)
 	world_events.think(self, all_inputs, seen)
 	mounts.think(self, all_inputs)
@@ -474,6 +479,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	guides.after_step(self, events)
 	crews.after_step(self, events)
 	workers.after_step(self, events)
+	soldiers.after_step(self, events)
 	folk.after_step(self, events)
 	world_events.step(self, events)
 	mounts.after_step(self, events)
@@ -560,6 +566,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return guides.act(self, id, op, target)
 		Op.HIRE_CREW:
 			return crews.hire(self, id)
+		Op.HIRE_SOLDIER, Op.LEAD_SOLDIERS, Op.DISMISS_SOLDIER, Op.ORDER_SOLDIER:
+			return soldiers.act(self, id, op, target)
 		Op.HIRE_WORKER, Op.SET_WORK, Op.PAY_WORKER, Op.DISMISS_WORKER:
 			return workers.act(self, id, op, amount, target)
 		Op.FOLK_GIFT, Op.FOLK_NEED, Op.FOLK_AID:
@@ -724,7 +732,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 				player.is_changed = true
 				events.append(CombatEvent.create(Type.BOUND, id, s.position))
 		job = Interaction.new()
-	elif job.kind in [Interaction.Kind.STATION, Interaction.Kind.CAMP, Interaction.Kind.STRUCTURE, Interaction.Kind.WORKER, Interaction.Kind.CARGO]:
+	elif job.kind in [Interaction.Kind.STATION, Interaction.Kind.CAMP, Interaction.Kind.STRUCTURE, Interaction.Kind.WORKER, Interaction.Kind.CARGO, Interaction.Kind.SOLDIER]:
 		# İş yeri ve kamp iletiyle açılır (Op.OPEN).
 		job = Interaction.new()
 	if not _may_continue(id, job, is_disturbed):

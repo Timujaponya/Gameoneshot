@@ -45,6 +45,8 @@ enum Order {
 	ANIMAL, HIDDEN,
 	## Bütün kozmetikler açılır (kayda girmez).
 	COSMETICS,
+	## target: 0 kendi loncanın, 1 rakip loncanın askeri (Soldiers).
+	SOLDIER,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -206,6 +208,8 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			world.dungeons.energy.fill(1.0)
 		Order.GUILD:
 			return _own_guild(world, player)
+		Order.SOLDIER:
+			return _soldier(world, id, target == 1)
 		Order.FORT:
 			return _face_fort(world, id)
 		Order.WANTED:
@@ -599,6 +603,26 @@ func _rival_guild(world: GameWorld) -> Guilds.Guild:
 	var guilds := world.society.hall.guilds
 	var guild := guilds.by_name(RIVAL_GUILD)
 	return guild if guild else guilds.found(RIVAL_GUILD, RIVAL_ACCOUNT, world.combat.tick)
+
+
+## Ücretsiz asker: kendi loncanınki peşine takılır, rakibinki önünde nöbete durur. Maaşı kasadan sürer.
+func _soldier(world: GameWorld, id: int, is_rival: bool) -> Answer:
+	var player := world.players[id]
+	var s := world.combat.fighters[id]
+	if s.is_down() or world.combat.held.has(id) or player.room >= 0:
+		return Answer.NOT_NOW
+	var guild: Guilds.Guild = _rival_guild(world) if is_rival else world.society.hall.guilds.of(player.account)
+	if guild == null:
+		_own_guild(world, player)
+		guild = world.society.hall.guilds.of(player.account)
+	if world.soldiers.of(guild.id).size() >= int(_balance.num("soldiers.per_guild")):
+		return Answer.LIMIT
+	guild.purse += int(_balance.num("soldiers.wage")) * 3
+	var away := 6.0 if is_rival else 1.5
+	var one := world.soldiers.enlist(world, guild.id, RIVAL_ACCOUNT if is_rival else player.account, s.position + s.forward() * away, s.yaw + (PI if is_rival else 0.0))
+	one.is_following = not is_rival
+	world.economy.refresh_stalls(world, "registry")
+	return Answer.DONE
 
 
 ## En yakın yerleşim onu görülmüş bir cinayetten arar.

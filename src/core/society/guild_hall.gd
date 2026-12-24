@@ -287,6 +287,7 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	shown.crew = {"price": int(world.crews.num("price")), "minutes": roundi(world.crews.num("contract_s") / 60.0),
 			"mine": world.crews.count_of(player.account), "most": int(world.crews.num("per_player"))}
 	shown.workers = world.workers.view_hire(world, player, false)
+	shown.soldiers = world.soldiers.view(world, player)
 	return shown
 
 

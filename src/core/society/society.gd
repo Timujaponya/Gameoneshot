@@ -166,6 +166,8 @@ func _build(world: GameWorld, id: int, op: Op, amount: int, target: int) -> bool
 ## Birinin yapısına zarar veren saldırgandır: gören muhafız işaretler, savunanın karşılığı suç olmaz (B15, 12.2).
 func on_raid(world: GameWorld, id: int, building: Building, crime: Law.Crime = Law.Crime.SABOTAGE) -> void:
 	var guild: Guilds.Guild = hall.guilds.all.get(building.guild)
+	if guild:
+		world.soldiers.anger(world, guild.id, id)
 	if guild and justice.raid(world, id, building.id, crime, guild.leader()):
 		hall.tell_guild(world, guild.id, Note.UNDER_ATTACK)
 

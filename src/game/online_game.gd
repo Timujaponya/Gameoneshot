@@ -308,6 +308,9 @@ func _ask_by_key(event: InputEvent) -> bool:
 		if job.kind == Interaction.Kind.CARGO and not _hud.has_open_panel():
 			client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.WORKER_PLACE + Wagons.BED_PLACE + job.target)
 			return true
+		if job.kind == Interaction.Kind.SOLDIER and not _hud.has_open_panel():
+			client.request(GameWorld.Op.ORDER_SOLDIER, -1, 0, job.target)
+			return true
 		var is_worker := job.kind == Interaction.Kind.WORKER
 		if not (is_tent or is_worker or job.kind == Interaction.Kind.STATION) or _hud.has_open_panel():
 			return false
@@ -1036,6 +1039,8 @@ func _prompt(me: FighterState) -> String:
 			return "" if _hud.has_open_panel() else "[interact]: %s" % client.layout.stations[job.target].name
 		Interaction.Kind.WORKER:
 			return "" if _hud.has_open_panel() else "[interact]: konuş" if Townsfolk.is_one(job.target) else "[interact]: heybe     [ride]: bin" if Mounts.is_beast(job.target) else "[interact]: işçin"
+		Interaction.Kind.SOLDIER:
+			return "" if _hud.has_open_panel() else "[interact]: askere emir ver (nöbet ya da peşimden)"
 		Interaction.Kind.CARGO:
 			return "" if _hud.has_open_panel() else "[interact]: kasayı aç     Önünden: dizgini al"
 		Interaction.Kind.CAMP:
