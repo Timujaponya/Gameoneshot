@@ -22,6 +22,15 @@ func _init(kind: int, has_saddle: bool = true) -> void:
 	(model.find_child("Saddle") as Node3D).visible = has_saddle
 
 
+## Binicinin kazandığı eyer örtüsü rengi (CharacterSheet.worn).
+func dress_saddle(worn: PackedByteArray) -> void:
+	if worn.is_empty():
+		return
+	var cloth := Profiles.worn(Balance, Profiles.Kind.SADDLE, worn[Profiles.Kind.SADDLE])
+	if cloth:
+		ModelPaint.paint(self, "mat_red", Color(cloth.color))
+
+
 ## Yürüyüş: çapraz ayaklar birlikte atılır.
 func stride(speed: float, delta: float) -> void:
 	_phase = fposmod(_phase + speed * delta * 2.1, TAU)

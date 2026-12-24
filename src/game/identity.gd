@@ -14,6 +14,19 @@ static func key_for(options: LaunchOptions) -> String:
 	return "%s@%s#%d" % [options.profile, place, options.slot]
 
 
+## Global profilin bu kurulumdaki gizli anahtarı (B8); ilk istenişte üretilir. Sunucu sertifikasına bağlıdır: aynı
+## kurulumun bütün dünyalarında birdir, başka bir sunucu onu göremez.
+static func profile_key(options: LaunchOptions, certificate: String) -> PackedByteArray:
+	if options.profile.is_empty() or certificate.is_empty():
+		return PackedByteArray()
+	var key := "profil:%s#%d@%s" % [options.profile, options.slot, certificate.sha256_text()]
+	var known := recall(key)
+	if known.size() != NetCodec.TOKEN_SIZE:
+		known = Crypto.new().generate_random_bytes(NetCodec.TOKEN_SIZE)
+		remember(key, known)
+	return known
+
+
 static func recall(key: String) -> PackedByteArray:
 	return (_read().get(key, "") as String).hex_decode() if key else PackedByteArray()
 

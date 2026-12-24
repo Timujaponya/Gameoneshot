@@ -274,6 +274,10 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 	if player.sheet:
 		data.name = player.sheet.name
 		data.look = Array(player.sheet.look)
+		data.cosmetics = range(Profiles.KINDS.size()).map(func(kind: int) -> String:
+			return Profiles.worn(world.profiles.balance, kind, player.sheet.worn[kind]).get("id", ""))
+	if player.profile:
+		data.profile = player.profile
 	if player.motto:
 		data.motto = [player.motto, player.motto_state]
 	if player.left_as:
@@ -323,6 +327,10 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.sheet.name = data.name
 		for i in mini(data.look.size(), player.sheet.look.size()):
 			player.sheet.look[i] = int(data.look[i])
+		var cosmetics: Array = data.get("cosmetics", [])
+		for kind in mini(cosmetics.size(), Profiles.KINDS.size()):
+			player.sheet.worn[kind] = Profiles.number_of(world.profiles.balance, kind, cosmetics[kind])
+	player.profile = data.get("profile", "")
 	if data.has("motto"):
 		player.motto = data.motto[0]
 		player.motto_state = int(data.motto[1]) as WorldPlayer.Motto

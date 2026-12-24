@@ -59,6 +59,8 @@ var _newcomers: Dictionary[int, float] = {}
 var _strangers: Dictionary[int, float] = {}
 ## Parolası sınanan bağlantı -> denediği ad.
 var _checking: Dictionary[int, String] = {}
+## Bağlantının HELLO'da verdiği profilin adı (anahtarın özeti).
+var _profile_names: Dictionary[int, String] = {}
 ## Oyunda olmayan bağlantıların bu adımdaki paketleri.
 var _loads: Dictionary[int, int] = {}
 var _throttle: Throttle
@@ -162,6 +164,8 @@ func store() -> bool:
 
 
 func _saved_world() -> Dictionary:
+	# Profil dünyayla birlikte yazılır; ayrılmış oyuncununki de.
+	game.profiles.publish(game)
 	var data := WorldSave.write(game)
 	data.accounts = accounts.to_data()
 	return data
@@ -270,6 +274,7 @@ func _greet(peer: int, hello: Array) -> void:
 			_throttle.fail("sunucu " + address, _now)
 			_refuse(peer, NetMessages.Reject.PASSWORD)
 			return
+	_profile_names[peer] = Accounts.digest_of(hello[3])
 	var account := accounts.account_of(hello[1])
 	_admit(peer, account, hello[1], null)
 	if accounts.is_revoked(hello[1]):
@@ -360,6 +365,8 @@ func _create(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 		if problem != CharacterSheet.Refusal.NONE:
 			_transport.send(peer, NetCodec.newcomer(problem), true)
 			return
+	# Kozmetik yaratımda seçilmez; yalnızca kazanılınca sunucu takar (V-120).
+	sheet.worn = CharacterSheet.bare()
 	_admit(peer, account, token, sheet)
 
 
@@ -413,6 +420,10 @@ func _admit(peer: int, account: String, token: PackedByteArray, sheet: Character
 	session.last_event = _event_number
 	session.heard_at = _now
 	var player := game.players[session.fighter_id]
+	# İlk bağlanan profil kalır: parolayla başka bilgisayardan giren de aynı profili sürdürür.
+	if player.profile.is_empty():
+		player.profile = _profile_names.get(peer, "")
+	game.profiles.forget(player.profile)
 	player.is_changed = true
 	player.is_growth_changed = true
 	player.is_ink_changed = true
@@ -462,6 +473,7 @@ func _on_peer_joined(peer: int) -> void:
 
 
 func _on_peer_left(peer: int) -> void:
+	_profile_names.erase(peer)
 	_newcomers.erase(peer)
 	_strangers.erase(peer)
 	_checking.erase(peer)
@@ -635,6 +647,14 @@ func _send_news(session: Session) -> void:
 	if player.is_growth_changed:
 		player.is_growth_changed = false
 		_transport.send(session.peer, NetCodec.growth(player, RecipeBook.shared(_balance)), true)
+	if player.is_profile_changed:
+		player.is_profile_changed = false
+		_transport.send(session.peer, NetCodec.profile_view(game.profiles.view(game, player)), true)
+	if player.is_sheet_changed:
+		player.is_sheet_changed = false
+		for one in _sessions:
+			if one.peer != 0:
+				_transport.send(one.peer, NetCodec.people([player]), true)
 	if player.is_stall_changed:
 		player.is_stall_changed = false
 		_transport.send(session.peer, NetCodec.stall(player, game, _catalog), true)

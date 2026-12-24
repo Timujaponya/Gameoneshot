@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 41
+const VERSION := 42
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 24
@@ -112,25 +112,28 @@ static func is_reliable(data: PackedByteArray) -> bool:
 
 
 ## password: sunucunun parolası; parolasız sunucuda önemsizdir.
-static func hello(token: PackedByteArray, password: String = "") -> PackedByteArray:
+## profile: kurulumun bu kişiye özel gizli anahtarı (Identity.profile_key); boş olabilir.
+static func hello(token: PackedByteArray, password: String = "", profile: PackedByteArray = []) -> PackedByteArray:
 	var out := _start(Kind.HELLO)
 	out.put_u16(VERSION)
 	_put_token(out, token)
 	_put_short(out, password)
+	_put_token(out, profile)
 	return out.data_array
 
 
-## [sürüm, anahtar, sunucu parolası]; anahtar yeni oyuncuda boştur. Başka sürümün gerisi okunmaz, bozuk pakette boş.
+## [sürüm, anahtar, sunucu parolası, profil anahtarı]; anahtar yeni oyuncuda boştur. Başka sürümün gerisi okunmaz, bozuk pakette boş.
 static func read_hello(data: PackedByteArray) -> Array:
 	var reader := _reader(data)
 	var version := reader.u16()
 	if reader.broken:
 		return []
 	if version != VERSION:
-		return [version, PackedByteArray(), ""]
+		return [version, PackedByteArray(), "", PackedByteArray()]
 	var token := _read_token(reader)
 	var password := _read_short(reader)
-	return [version, token, password] if reader.is_done() else []
+	var profile := _read_token(reader)
+	return [version, token, password, profile] if reader.is_done() else []
 
 
 ## Karakterinin adı ve hesabının parolasıyla giriş.
@@ -278,6 +281,7 @@ static func read_people(data: PackedByteArray) -> Dictionary[int, CharacterSheet
 
 static func _put_sheet(out: StreamPeerBuffer, sheet: CharacterSheet) -> void:
 	out.put_data(sheet.look)
+	out.put_data(sheet.worn)
 	var written := sheet.name.to_utf8_buffer().slice(0, MAX_NAME_BYTES)
 	out.put_u8(written.size())
 	out.put_data(written)
@@ -287,6 +291,8 @@ static func _read_sheet(reader: Reader) -> CharacterSheet:
 	var sheet := CharacterSheet.new()
 	for i in sheet.look.size():
 		sheet.look[i] = reader.u8()
+	for i in sheet.worn.size():
+		sheet.worn[i] = reader.u8()
 	var size := reader.u8()
 	if size > MAX_NAME_BYTES or not reader.has(size):
 		reader.broken = true
@@ -532,6 +538,19 @@ static func admin_view(view: Dictionary) -> PackedByteArray:
 
 
 static func read_admin_view(data: PackedByteArray) -> Dictionary:
+	var reader := _reader(data)
+	var view := _read_view(reader)
+	return view if reader.is_done() else {}
+
+
+## Profiles.view; yalnızca sahibine, istenince gider.
+static func profile_view(view: Dictionary) -> PackedByteArray:
+	var out := _start(Kind.PROFILE)
+	_put_view(out, view)
+	return out.data_array
+
+
+static func read_profile_view(data: PackedByteArray) -> Dictionary:
 	var reader := _reader(data)
 	var view := _read_view(reader)
 	return view if reader.is_done() else {}

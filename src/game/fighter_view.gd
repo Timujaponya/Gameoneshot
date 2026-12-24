@@ -61,6 +61,8 @@ var skin := Color(0.55, 0.45, 0.38)
 var accent := Color(0.42, 0.2, 0.13)
 ## Oyuncunun seçtiği görünüş (CharacterSheet.look); boşsa hazır model.
 var look: PackedByteArray = []
+## Takılı kozmetikler (CharacterSheet.worn); boşsa oyuncu değil.
+var worn: PackedByteArray = []
 ## Başının üstünde okunan ad; boşsa yazılmaz.
 var title := ""
 var is_wooden := false
@@ -219,6 +221,11 @@ static func for_sheet(sheet: CharacterSheet) -> FighterView:
 	view.look = sheet.look
 	view.skin = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.SKIN)
 	view.accent = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.CLOAK)
+	# Kazanılmış pelerin ve eyer rengi (V-120).
+	view.worn = sheet.worn.duplicate()
+	var cloak := Profiles.worn(Balance, Profiles.Kind.CLOAK, sheet.worn[Profiles.Kind.CLOAK])
+	if cloak:
+		view.accent = Color(cloak.color)
 	return view
 
 
@@ -352,6 +359,7 @@ func _show_mount(s: FighterState) -> void:
 		_mount = null
 	if _mounted != 0:
 		_mount = MountShape.new(_mounted - 1)
+		_mount.dress_saddle(worn)
 		_mount.position.y = -FighterState.SADDLE
 		add_child(_mount)
 

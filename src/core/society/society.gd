@@ -651,9 +651,9 @@ func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return {"id": job.id, "kind": job.kind, "name": describe(job), "text": job.text, "reward": job.reward, "state": job.state,
 					"done": job.done, "count": job.count, "left": _seconds(job.ends_tick - tick), "from": world.number_of(job.issuer), "to": world.number_of(job.taker),
 					"mine": job.issuer == me, "taken": job.taker == me, "refused": job.was_refused,
-					"complained": reputation.has_complained(me, job.id), "record": _profile(job.issuer)}),
+					"complained": reputation.has_complained(me, job.id), "record": _profile(world, job.issuer)}),
 		"events": world.world_events.view(world, player, world.layout.stations[player.open_station].town if player.open_station >= 0 else ""),
-		"places": places_to_ask(world, player), "bounties": hunted, "protections": protections, "me": _profile(me),
+		"places": places_to_ask(world, player), "bounties": hunted, "protections": protections, "me": _profile(world, me),
 		"evidence": reputation.evidence_of(me).map(func(one: Reputation.Evidence) -> Dictionary: return _describe_evidence(one, world)),
 		"complaints": complaints.map(func(one: Reputation.Complaint) -> Dictionary:
 			var proof := reputation.find_evidence(one.evidence)
@@ -668,9 +668,11 @@ func _describe_evidence(one: Reputation.Evidence, world: GameWorld) -> Dictionar
 	return {"id": one.id, "day": one.day, "place": one.place, "people": one.people.map(world.number_of)}
 
 
-## [ödediği, geri çevirdiği, bitirdiği, bitirmediği, onaylanan şikâyet].
-func _profile(account: String) -> Array:
-	return Array(reputation.record_of(account)) + [reputation.upheld_against(account)]
+## [ödediği, geri çevirdiği, bitirdiği, bitirmediği, onaylanan şikâyet, öteki dünyalarda onaylanan].
+func _profile(world: GameWorld, account: String) -> Array:
+	var owner := world.find_account(account)
+	return Array(reputation.record_of(account)) + [reputation.upheld_against(account),
+			world.profiles.upheld_elsewhere(owner) if owner else 0]
 
 
 func _refresh(world: GameWorld) -> void:

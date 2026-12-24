@@ -533,13 +533,17 @@ func _connect() -> void:
 	if transport == null:
 		_leave("Adres çözülemedi: %s" % _options.address)
 		return
-	pinned.learned.connect(func(text: String) -> void: Identity.remember_server(_options, text))
+	pinned.learned.connect(func(text: String) -> void:
+		Identity.remember_server(_options, text)
+		client.profile_key = Identity.profile_key(_options, text))
 	pinned.refused.connect(_on_stranger_server)
 	if _options.has_bad_link():
 		transport = BadLink.new(transport, _options.lag_ms / 1000.0, _options.jitter_ms / 1000.0,
 				_options.loss_percent / 100.0, randi())
 	client = MatchClient.new(transport, Balance, _token)
 	client.server_password = _options.server_password
+	client.profile_key = Identity.profile_key(_options, _pin.text)
+	client.profile_changed.connect(_show_profile)
 	client.joined.connect(_on_joined)
 	client.login_refused.connect(_on_login_refused)
 	client.secured.connect(_on_secured)
@@ -809,7 +813,8 @@ func _leave(message: String) -> void:
 func _match_views() -> void:
 	for id: int in _views.keys():
 		var look := client.people[id].look if client.people.has(id) else PackedByteArray()
-		if not client.shown.has(id) or _views[id].def != client.def_of(id) or _views[id].look != look:
+		var cosmetics := client.people[id].worn if client.people.has(id) else PackedByteArray()
+		if not client.shown.has(id) or _views[id].def != client.def_of(id) or _views[id].look != look or _views[id].worn != cosmetics:
 			_remove_view(id)
 	for id in client.shown:
 		if not _views.has(id):
@@ -819,7 +824,20 @@ func _match_views() -> void:
 			if id == player_id and client.people.has(id):
 				_hud.portrait.show_face(client.people[id], def)
 		if id != player_id and client.people.has(id):
-			_views[id].title = client.people[id].name if _is_name_seen(client.shown[id]) else ""
+			_views[id].title = _sign_of(client.people[id]) if _is_name_seen(client.shown[id]) else ""
+
+
+## Ad, varsa önünde nişan ve altında unvan.
+func _sign_of(sheet: CharacterSheet) -> String:
+	var emblem := Profiles.worn(Balance, Profiles.Kind.EMBLEM, sheet.worn[Profiles.Kind.EMBLEM])
+	var title := Profiles.worn(Balance, Profiles.Kind.TITLE, sheet.worn[Profiles.Kind.TITLE])
+	var text := "%s %s" % [emblem.glyph, sheet.name] if emblem else sheet.name
+	return "%s\n«%s»" % [text, title.name] if title else text
+
+
+func _show_profile() -> void:
+	_hud.path.profile = client.profile
+	_hud.path.refresh()
 
 
 ## Ad yalnızca yakından okunur; karanlıkta duran daha geç, dumandaki hiç tanınmaz (B17 Gizlilik).
