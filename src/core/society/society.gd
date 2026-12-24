@@ -470,10 +470,10 @@ func _follow(world: GameWorld, event: CombatEvent) -> void:
 				notary.on_fall(world, hunter, target)
 			if not world.players.has(hunter) or hunter == target:
 				return
-			if target >= Creatures.FIRST_ID:
-				_count_prey(world, hunter, target)
-			elif world.players.has(target):
+			if world.players.has(target):
 				_collect(world, hunter, target)
+			else:
+				_count_prey(world, hunter, target)
 
 
 ## Bağlayan, esirin düşürücüsü sayılır: vazgeçerse ödül onundur (B9, B13).
@@ -489,7 +489,7 @@ func collect_alive(world: GameWorld, hunter: int, target: int) -> void:
 
 func _count_prey(world: GameWorld, hunter: int, target: int) -> void:
 	var place := target - Creatures.FIRST_ID
-	if place >= world.creatures.spots.size():
+	if place < 0 or place >= world.creatures.spots.size():
 		return
 	for job in board.hunted(world.players[hunter].account, world.creatures.spots[place].creature):
 		_pay_out(world, job)

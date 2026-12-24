@@ -10,15 +10,20 @@ count="${1:-32}"
 seconds="${2:-30}"
 gates="${3:-2}"
 port="${4:-24560}"
+# Bir istemci süreci yaklaşık 32 oyuncunun şifrelemesine yeter.
+crowd_count=$((count > 64 ? (count + 31) / 32 : 2))
 logs="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$logs"' EXIT
 "$godot" --headless --path . -- --server --world= --port="$port" --gates="$gates" --max-players="$count" \
-	--per-address=$((count * 2)) --quit-after-s="$((seconds + 5))" > "$logs/server.txt" 2>&1 &
+	--per-address=$((count * 2)) --quit-after-s="$((seconds + 12))" > "$logs/server.txt" 2>&1 &
 server=$!
-sleep 3
+# Kapılar açılmadan gelen kapalı kapıya çarpar.
+ready="Sunucu hazır"
+[ "$gates" -gt 0 ] && ready="Kapılar açık"
+for _ in $(seq 100); do grep -q "$ready" "$logs/server.txt" && break; sleep 0.2; done
 crowds=()
-for i in 1 2; do
-	"$godot" --headless --path . -s res://tests/crowd.gd -- --port="$port" --count="$((count / 2))" --seconds="$seconds" --seed="$i" \
+for i in $(seq "$crowd_count"); do
+	"$godot" --headless --path . -s res://tests/crowd.gd -- --port="$port" --count="$((count / crowd_count))" --seconds="$seconds" --seed="$i" \
 		> "$logs/crowd$i.txt" 2>&1 &
 	crowds+=($!)
 done

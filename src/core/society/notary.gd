@@ -24,9 +24,9 @@ func _init(balance: Node) -> void:
 	_guard_range = contracts.num("guard_range")
 
 
-## Teklifin tek sayıya sığan yanı: oyuncu | tür << 12 | teminatlı << 14 | süre sırası << 15 | adet << 17.
+## Teklifin tek sayıya sığan yanı: oyuncu | tür << 16 | teminatlı << 18 | süre sırası << 19 | adet << 21.
 static func pack(worker: int, kind: Kind, is_secured: bool, hours: int, count: int) -> int:
-	return worker & 0xfff | kind << 12 | int(is_secured) << 14 | hours << 15 | count << 17
+	return worker & 0xffff | kind << 16 | int(is_secured) << 18 | hours << 19 | count << 21
 
 
 func bond_for(pay: int) -> int:
@@ -73,17 +73,17 @@ func act(world: GameWorld, id: int, op: Op, amount: int, target: int, text: Stri
 func _offer(world: GameWorld, id: int, pay: int, code: int, text: String) -> bool:
 	var player := world.players[id]
 	var one := Contracts.Contract.new()
-	var kind := code >> 12 & 3
-	var hours := code >> 15 & 3
-	one.worker = world.account_of(code & 0xfff)
-	one.count = code >> 17
+	var kind := code >> 16 & 3
+	var hours := code >> 19 & 3
+	one.worker = world.account_of(code & 0xffff)
+	one.count = code >> 21
 	if kind >= Kind.size() or hours >= _hours.size() or one.worker.is_empty() or one.worker == player.account \
 			or pay <= 0 or pay > int(_balance.num("board.max_reward")):
 		return false
 	one.kind = kind as Kind
 	one.issuer = player.account
 	one.pay = pay
-	one.is_secured = code >> 14 & 1 == 1 or one.kind == Kind.CRAFT
+	one.is_secured = code >> 18 & 1 == 1 or one.kind == Kind.CRAFT
 	one.bond = bond_for(pay) if one.is_secured else 0
 	one.hours = int(_hours[hours])
 	var authority := authority_at(world, id)

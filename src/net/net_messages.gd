@@ -120,18 +120,18 @@ class Listing:
 
 ## Açık iş yeri. kind'e göre tüccar, terminal ya da kamp ("camp") alanları doludur.
 class Stall:
-	const CLOSED := 255
+	const CLOSED := 65535
 	## Açık olan bir iş yeri değil, kamptır.
-	const CAMP := 254
+	const CAMP := 65534
 	## Açık olan, önünde durulan yapı parçasıdır.
-	const STRUCTURE := 253
+	const STRUCTURE := 65533
 	## Açık olan, tuttuğu işçidir.
-	const WORKER := 252
+	const WORKER := 65532
 	## Açık olan, konuşulan yerleşim sakinidir.
-	const PERSON := 251
+	const PERSON := 65531
 	## Açık olan, bineğinin heybesi ya da arabasının kasasıdır.
-	const BAGS := 250
-	const WAGON := 249
+	const BAGS := 65530
+	const WAGON := 65529
 	var station := CLOSED
 	var kind := ""
 	var budget := 0

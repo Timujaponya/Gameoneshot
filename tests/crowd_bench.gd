@@ -88,4 +88,9 @@ func _measure() -> void:
 			_options.count, _options.spread, server.world.fighters.size(), hits, all[all.size() / 2], all[all.size() * 99 / 100],
 			took[took.size() / 2], quiet[quiet.size() / 2],
 			wire.bytes / 1024.0 / ((_options.ticks + 120) * CombatRules.DT) / _options.count, wire.biggest])
+	var began := Time.get_ticks_usec()
+	var world := server._saved_world()
+	var written := Time.get_ticks_usec()
+	var size := JSON.stringify(world).length()
+	print("kaydın hazırlanması=%.1f ms, metne dökülmesi=%.1f ms, %d KB" % [(written - began) / 1000.0, (Time.get_ticks_usec() - written) / 1000.0, size / 1024])
 	get_tree().quit()

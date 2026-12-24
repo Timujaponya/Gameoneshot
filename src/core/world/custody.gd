@@ -30,7 +30,7 @@ func _init(balance: Node) -> void:
 
 ## Bağlanabilen: oyuncular ve test dünyasının dövüşçüleri. Yaratık ve yerleşim sakini bağlanmaz.
 static func is_person(id: int) -> bool:
-	return id < Creatures.FIRST_ID or id >= Admin.FIRST_ID and id <= Admin.LAST_ID
+	return Census.is_player(id) or id >= Admin.FIRST_ID and id <= Admin.LAST_ID
 
 
 func is_bound(id: int) -> bool:

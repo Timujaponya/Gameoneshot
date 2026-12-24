@@ -137,6 +137,11 @@ func _lay_out() -> void:
 			plots[cell] = plot
 			_plots.append(plot)
 		plot.fighters.append(s)
+	if world.tick % (_keep * 100) < _every:
+		# Ayrılanlar birikmesin.
+		for id: int in _outside.keys():
+			if not world.fighters.has(id):
+				_outside.erase(id)
 	_objects = Grid.new()
 	for object: WorldObject in _game.objects.all.values():
 		_objects.put(object.position, object)

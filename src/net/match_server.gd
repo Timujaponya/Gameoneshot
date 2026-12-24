@@ -255,15 +255,7 @@ func _is_current(id: int, request: NetMessages.Action) -> bool:
 ## kalmadıysa 0.
 func _id_for(account: String) -> int:
 	var known := game.number_of(account)
-	if known != 0:
-		return known
-	var taken: Dictionary[int, bool] = {}
-	for player: WorldPlayer in game.players.values() + game.away.values():
-		taken[player.number] = true
-	for id in range(1, Creatures.FIRST_ID):
-		if not taken.has(id):
-			return id
-	return 0
+	return known if known != 0 else Census.free_number(game)
 
 
 func _greet(peer: int, hello: Array) -> void:
