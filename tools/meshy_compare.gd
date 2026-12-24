@@ -78,7 +78,10 @@ func _initialize() -> void:
 			factor = minf(factor, 3.0 / maxf(maxf(box.size.x, box.size.z), 0.01))
 			model.scale = Vector3.ONE * factor
 			model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * factor
-			holder.rotation_degrees.y = 180.0 - 30.0 if item.id != "05_weapon" else 60.0
+			# Oyun modelleri -Z'ye, Meshy'ninkiler +Z'ye bakar.
+			holder.rotation_degrees.y = 150.0 if side[0] == "Şimdiki" else -30.0
+			if item.id == "05_weapon":
+				holder.rotation_degrees.y = 60.0
 			widths.append(maxf(box.size.x, box.size.z) * factor)
 			var label := Label3D.new()
 			label.text = "%s\n%s" % [side[0], "%d üçgen, %.1f m" % [triangles, box.get_longest_axis_size()] if triangles > 0 else "henüz yok"]

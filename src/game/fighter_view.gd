@@ -61,6 +61,8 @@ var skin := Color(0.55, 0.45, 0.38)
 var accent := Color(0.42, 0.2, 0.13)
 ## Oyuncunun seçtiği görünüş (CharacterSheet.look); boşsa hazır model.
 var look: PackedByteArray = []
+## Takılı kozmetikler (CharacterSheet.worn); boşsa oyuncu değil.
+var worn: PackedByteArray = []
 ## Başının üstünde okunan ad; boşsa yazılmaz.
 var title := ""
 var is_wooden := false
@@ -198,6 +200,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.steed = Mounts.KEYS.find(FighterDef.KINDS[kind])
 		"deer", "hare", "boar", "wolf":
 			view.prey = FighterDef.KINDS[kind]
+		"soldier":
+			view.cloth = Color(0.2, 0.12, 0.12)
+			view.accent = Color(0.5, 0.42, 0.24)
 		"escort":
 			view.cloth = Color(0.2, 0.18, 0.14)
 			view.accent = Color(0.36, 0.38, 0.22)
@@ -219,6 +224,11 @@ static func for_sheet(sheet: CharacterSheet) -> FighterView:
 	view.look = sheet.look
 	view.skin = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.SKIN)
 	view.accent = CharacterSheet.color_of(Balance, sheet.look, CharacterSheet.Trait.CLOAK)
+	# Kazanılmış pelerin ve eyer rengi (V-120).
+	view.worn = sheet.worn.duplicate()
+	var cloak := Profiles.worn(Balance, Profiles.Kind.CLOAK, sheet.worn[Profiles.Kind.CLOAK])
+	if cloak:
+		view.accent = Color(cloak.color)
 	return view
 
 
@@ -352,6 +362,7 @@ func _show_mount(s: FighterState) -> void:
 		_mount = null
 	if _mounted != 0:
 		_mount = MountShape.new(_mounted - 1)
+		_mount.dress_saddle(worn)
 		_mount.position.y = -FighterState.SADDLE
 		add_child(_mount)
 

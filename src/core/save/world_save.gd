@@ -38,7 +38,7 @@ static func write(world: GameWorld) -> Dictionary:
 		"merchants": merchants, "firsts": _write_firsts(world),
 		"market": world.economy.market.to_data(tick), "society": world.society.to_data(tick), "buildings": world.buildings.to_data(),
 		"engines": world.engines.to_data(world.wagons.stabled), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
-		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
+		"workers": world.workers.to_data(), "soldiers": world.soldiers.to_data(world), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
 		"legends": world.legends.to_data(tick), "grandmaster": world.grandmaster.to_data(tick),
 		"workshops": world.workshops.to_data(tick),
@@ -112,6 +112,7 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.crews.apply_data(data.get("crews", []), world)
 	world.rigs.apply_data(data.get("rigs", []))
 	world.workers.apply_data(data.get("workers", []), world, true)
+	world.soldiers.apply_data(data.get("soldiers", []), world)
 	world.folk.apply_data(data.get("folk", []), tick)
 	world.world_events.apply_data(data.get("events", {}), world)
 	world.mounts.apply_data(data.get("mounts", []), world, true)
@@ -274,6 +275,10 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 	if player.sheet:
 		data.name = player.sheet.name
 		data.look = Array(player.sheet.look)
+		data.cosmetics = range(Profiles.KINDS.size()).map(func(kind: int) -> String:
+			return Profiles.worn(world.profiles.balance, kind, player.sheet.worn[kind]).get("id", ""))
+	if player.profile:
+		data.profile = player.profile
 	if player.motto:
 		data.motto = [player.motto, player.motto_state]
 	if player.left_as:
@@ -323,6 +328,10 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.sheet.name = data.name
 		for i in mini(data.look.size(), player.sheet.look.size()):
 			player.sheet.look[i] = int(data.look[i])
+		var cosmetics: Array = data.get("cosmetics", [])
+		for kind in mini(cosmetics.size(), Profiles.KINDS.size()):
+			player.sheet.worn[kind] = Profiles.number_of(world.profiles.balance, kind, cosmetics[kind])
+	player.profile = data.get("profile", "")
 	if data.has("motto"):
 		player.motto = data.motto[0]
 		player.motto_state = int(data.motto[1]) as WorldPlayer.Motto

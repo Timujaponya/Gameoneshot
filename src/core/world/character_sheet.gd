@@ -21,6 +21,8 @@ const SYLLABLES: Array[String] = ["ar", "bel", "cor", "dra", "el", "fen", "gor",
 
 var name := ""
 var look := plain_look()
+## Takılı kozmetikler, Profiles.Kind sırasıyla; 0 yok. Yaratımda seçilmez, sunucu koyar (V-120).
+var worn := bare()
 
 
 static func plain_look() -> PackedByteArray:
@@ -29,6 +31,12 @@ static func plain_look() -> PackedByteArray:
 	for one: Trait in [Trait.JAW, Trait.NOSE, Trait.BROW]:
 		plain[one] = MIDDLE
 	return plain
+
+
+static func bare() -> PackedByteArray:
+	var none := PackedByteArray()
+	none.resize(Profiles.KINDS.size())
+	return none
 
 
 static func random(balance: Node, dice: RandomNumberGenerator) -> CharacterSheet:
@@ -114,4 +122,5 @@ func copy() -> CharacterSheet:
 	var twin := CharacterSheet.new()
 	twin.name = name
 	twin.look = look.duplicate()
+	twin.worn = worn.duplicate()
 	return twin

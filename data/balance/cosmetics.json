@@ -1,0 +1,28 @@
+{
+  "cosmetics": {
+    "_kural": "B8 Tek karakter, 10.22 (V-120). Kozmetik güç vermez, satılmaz; oyun içinde kazanılır ve global profilde bütün dünyalarda açık kalır. kind: Profiles.KINDS; stat: Profiles.STATS; need: bütün dünyaların toplamı (level için en yüksek). color: pelerin, çadır bezi ya da eyer örtüsü; pelerin rengi yaratımdakilerden koyu olmaz. glyph: adın önündeki nişan, yazı tipinde bulunmalı. Kayıt id ile, paket kendi türünün sırasıyla yazılır: yenisi sona eklenir",
+    "list": [
+      {"id": "ilk_ayak", "kind": "title", "name": "İlk Ayak", "stat": "firsts", "need": 1},
+      {"id": "yol_bilen", "kind": "title", "name": "Yol Bilen", "stat": "researched", "need": 8},
+      {"id": "usta_eller", "kind": "title", "name": "Usta Eller", "stat": "crafted", "need": 100},
+      {"id": "sozunun_eri", "kind": "title", "name": "Sözünün Eri", "stat": "done", "need": 10},
+      {"id": "kesesi_acik", "kind": "title", "name": "Kesesi Açık", "stat": "paid", "need": 10},
+      {"id": "gezgin", "kind": "title", "name": "Kıdemli Gezgin", "stat": "level", "need": 30},
+      {"id": "kehribar", "kind": "cloak", "name": "Kehribar", "color": "8a5a1c", "stat": "crafted", "need": 40},
+      {"id": "gece_cicegi", "kind": "cloak", "name": "Gece çiçeği", "color": "5a3a6e", "stat": "firsts", "need": 3},
+      {"id": "deniz_kufu", "kind": "cloak", "name": "Deniz küfü", "color": "2f5e57", "stat": "level", "need": 12},
+      {"id": "kizil_toprak", "kind": "cloak", "name": "Kızıl toprak", "color": "8a3a24", "stat": "researched", "need": 5},
+      {"id": "kare", "kind": "emblem", "name": "Taş", "glyph": "■", "stat": "researched", "need": 3},
+      {"id": "ucgen", "kind": "emblem", "name": "Doruk", "glyph": "▲", "stat": "level", "need": 8},
+      {"id": "elmas", "kind": "emblem", "name": "Kor", "glyph": "◆", "stat": "done", "need": 3},
+      {"id": "hancer", "kind": "emblem", "name": "Yemin", "glyph": "†", "stat": "paid", "need": 3},
+      {"id": "cifte", "kind": "emblem", "name": "Çifte hançer", "glyph": "‡", "stat": "firsts", "need": 2},
+      {"id": "tente_pas", "kind": "tent", "name": "Pas tente", "color": "7a3f2a", "stat": "researched", "need": 4},
+      {"id": "tente_mavi", "kind": "tent", "name": "Gece tentesi", "color": "3b506e", "stat": "crafted", "need": 20},
+      {"id": "tente_ak", "kind": "tent", "name": "Ak tente", "color": "a89f8a", "stat": "level", "need": 10},
+      {"id": "eyer_hardal", "kind": "saddle", "name": "Hardal eyer", "color": "8c6d1f", "stat": "done", "need": 5},
+      {"id": "eyer_mavi", "kind": "saddle", "name": "Lacivert eyer", "color": "2c4672", "stat": "researched", "need": 10},
+      {"id": "eyer_ak", "kind": "saddle", "name": "Ak eyer", "color": "b5ad99", "stat": "level", "need": 20}
+    ]
+  }
+}

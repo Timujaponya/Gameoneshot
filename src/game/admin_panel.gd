@@ -116,6 +116,7 @@ func _fill_self(page: VBoxContainer) -> void:
 	line = _flow(page)
 	_ask(line, "İyileş, kalk", Order.HEAL)
 	_ask(line, "Takımını onar", Order.MEND)
+	_ask(line, "Kozmetikleri aç", Order.COSMETICS)
 	_ask(line, "Yere düş", Order.DIE)
 	line = _section(page, "Para")
 	for amount: int in [100, 1000, 10000, 100000]:
@@ -244,6 +245,8 @@ func _fill_society(page: VBoxContainer) -> void:
 	var line := _section(page, "Lonca ve kuşatma")
 	_ask(line, "Kendi loncanı kur", Order.GUILD)
 	_ask(line, "Önüne düşman kalesi dik", Order.FORT)
+	_ask(line, "Lonca askeri al", Order.SOLDIER, 0, 0)
+	_ask(line, "Düşman askeri dik", Order.SOLDIER, 0, 1)
 	_ask(line, "Kuşatma takımı al", Order.KIT, 0, 0, "siege")
 	_ask(line, "İnşaat malzemesi al", Order.KIT, 0, 0, "building")
 	line = _section(page, "Suç ve itibar")

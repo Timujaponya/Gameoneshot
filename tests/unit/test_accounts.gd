@@ -267,5 +267,5 @@ func test_new_packets_survive_garbage() -> void:
 				reader.call(junk)
 	check_eq(NetCodec.read_login(NetCodec.login("Ada Çınar", "gizli")), ["Ada Çınar", "gizli"], "giriş paketi")
 	var token := Crypto.new().generate_random_bytes(16)
-	check_eq(NetCodec.read_hello(NetCodec.hello(token, "kale")), [NetCodec.VERSION, token, "kale"], "selam")
+	check_eq(NetCodec.read_hello(NetCodec.hello(token, "kale", token)), [NetCodec.VERSION, token, "kale", token], "selam")
 	check_eq(NetCodec.read_secure(NetCodec.secure(NetMessages.Secure.CONFIRM, "", token)), [2, "", token], "hesap isteği")

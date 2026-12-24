@@ -65,6 +65,7 @@ func _open_world() -> void:
 	await _order(Admin.Order.MONEY, 5000)
 	await _order(Admin.Order.CHART)
 	await _order(Admin.Order.GUILD)
+	await _order(Admin.Order.SOLDIER)
 	await _wait(0.5)
 
 
@@ -164,6 +165,9 @@ func _shoot_stations() -> void:
 			print("AÇILMADI ", station.kind)
 			continue
 		await _shoot("yer-" + station.kind)
+		if station.kind == "registry":
+			await _scroll(_game._hud.stall, 100000)
+			await _shoot("yer-registry-asker")
 		var tabs := _tab_buttons(_game._hud.stall).size()
 		for tab in range(1, tabs):
 			_tab_buttons(_game._hud.stall)[tab].pressed.emit()

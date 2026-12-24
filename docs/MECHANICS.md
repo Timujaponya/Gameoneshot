@@ -65,6 +65,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
 | Sigorta | B9 Sigorta | 4 | ✅ |
 | Rün, efsanevi öz bağlama, kalıntı | B7, B10 Efsanevi öz | K.14 | ✅ altı rün, beş öz (V-98, V-99); büyü için aşağıya bak |
+| Global profil: istatistik, onaylı şikâyet, kazanılan kozmetik | B8 Tek karakter, B13, 10.22 | S.5 | ✅ V-120 |
 
 ## Üretim ve ekonomi
 
@@ -143,6 +144,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Tanıklık temelli muhafız, işaretleme, teslim olma | B14 | 7 | ✅ yalnızca yerleşimlerde (V-66, V-67) |
 | Ceza sınırları | 12.7–12.9 | 7 | ✅ |
 | Lonca, tüzük, depo | B15, 12.6 | 7 | ✅ |
+| Maaşlı NPC asker: nöbet, peşinden yürüme, sancakta hâkimiyet | B15 | S.5 | ✅ V-121 |
 | Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ✅ on parça, yalnızca loncalar (V-69, V-70) |
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
 | Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
