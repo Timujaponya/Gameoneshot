@@ -12,6 +12,7 @@ func test_loss_and_friendly_fire_differ_by_zone_for_two_clients() -> void:
 	for zone in 4:
 		start_server("red", true, RegionLayouts.Map.WORLD)
 		server.game.creatures.spots.clear()
+		server.game.creatures._spread.clear()
 		for id: int in server.world.fighters.keys():
 			server.world.remove_fighter(id)
 		var one := add_client(100.0, 20.0, 2.0)

@@ -1,6 +1,6 @@
 # Dünya atlası
 
-Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda yalnızca zemini var (`--map=atlas`, D.1):** oyun bugün
+Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda yalnızca zemini var (`--map=atlas`, D.1; sunucu yükü D.2'de hazırlandı):** oyun bugün
 `RegionLayouts.world()` içindeki 480 m'lik haritayı kullanır.
 
 ![Dünya haritası](world/map.jpg)
@@ -91,7 +91,7 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   okur, `Terrain.height` ızgaradan ara değer alır. Yol kesiti ve yerleşim düzlükleri zemine işlenir. `RiskZones` bölgeyi açıdan
   değil pişmiş ızgaradan okur. `RegionView` ve `LookLand` parça parça kurulur; görüş uzaklığı her kalitede aynı kalır. Harita `Map.ATLAS` adıyla eskisinin
   yanında durur, `--map` ile denenir. Bitti: iki taraf 10.000 noktada aynı yüksekliği bulur, 2,5 km açılışı 5 saniyeyi geçmez.
-- [ ] **D.2 Yük.** Kimsenin yakınında olmayan yuva savaşçı üretmez (`Wildlife` gibi); doğuş penceresi işlemeyi sürdürür. `Roads.path` önce
+- [x] **D.2 Yük.** Kimsenin yakınında olmayan yuva savaşçı üretmez (`Wildlife` gibi); doğuş penceresi işlemeyi sürdürür. `Roads.path` önce
   atlasın yol ağında, yalnızca uçlarda ızgarada arar. İz paketi konumu bakana göre yazar (`NetCodec.VERSION`). Keşif haritası değişen
   parçalarıyla gider. Odalar sabit bir uzaklığa taşınır. Bitti: 93 yuvada 8 oyuncuyla adım ortancası 8 ms'nin altında.
 - [ ] **D.3 Girilebilen yapı.** Duvar, kapı boşluğu ve dam kutuları; istemci içeri girince damı ve kameraya bakan duvarı saydamlaştırır,

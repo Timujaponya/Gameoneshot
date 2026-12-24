@@ -136,6 +136,20 @@ func test_chart_crosses_the_network() -> void:
 	check(NetCodec.read_chart_part(PackedByteArray([part[0], 255, 255]) + part.slice(3), size).is_empty(), "haritanın dışındaki parça okundu")
 
 
+## 2,5 km'lik haritanın tamamı açılmış olsa da hiçbir ileti tek pakete sığmayacak kadar büyümez (docs/WORLD.md D.2).
+func test_the_big_chart_goes_in_small_packets() -> void:
+	world = GameWorld.new(balance, AtlasLayout.build(), "yellow", 1)
+	var chart := world.maps.new_chart()
+	var random := RandomNumberGenerator.new()
+	random.seed = 3
+	for i in chart.cells.size():
+		chart.cells[i] = random.randi_range(1, 2)
+	var largest := 0
+	for part in NetCodec.chart_parts(chart.cells):
+		largest = maxi(largest, NetCodec.chart_part(chart.cells, part).size())
+	check(largest > 0 and largest < 9000, "en büyük parça %d bayt" % largest)
+
+
 func test_every_world_place_can_be_researched() -> void:
 	var layout := RegionLayouts.world()
 	for place in layout.places:

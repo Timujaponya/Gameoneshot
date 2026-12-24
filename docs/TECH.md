@@ -66,7 +66,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - `GameWorld.step(girdiler)` bölgenin tamamıdır: `CombatWorld`, yaratıklar, yerdeki nesneler, envanter, ölüm, yeniden
   doğuş. Sunucu bunu çalıştırır. İstemci yalnızca kendi hareketini tahmin eder.
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
-  Inner Domain odaları aynı arenanın sınırından 400 m ötede durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
+  Inner Domain odaları her haritada aynı yerde, x 4.000 m'de (`CombatArena.ROOMS_AT`) durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
   (`arena.rooms`): `is_in_room` ikisini, `is_haven` yalnızca güvenli olan Inner Domain'i söyler. `Dungeons` özleri ve açık zindanı tutar.
 - **Rün ve efsanevi öz (B10):** `Item.rune` ve `Item.legend` (`LegendMark`) eşyada taşınır, `Item.code` içinde `FighterDef`'e gider;
   verdiklerini `Imbuement` söyler. Özün gerçek kaydı `Legends`'tadır: izdeki dönüş sayısı (`serial`) kayıttakiyle aynı değilse iz
@@ -75,7 +75,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - **Yolculuk (B17):** `Mounts` bineğin kaydını tutar; ayakta duran binek 4400–4499 numaralı bir savaşçıdır, binilince savaşçı kalkar ve
   `FighterState.mount` dolar. İnmeyi istemci de tahmin eder (`FighterStep._ride`); zemine göre hız sunucuda `footing` olarak hesaplanır. Yük
   arabası bir `SiegeEngine`'dir (`Kind.WAGON`, kasası `bed`), yolunu ve ahırını `Wagons` yönetir. `Roads.path` rehberlerin ve arabaların ortak yol
-  arayıcısıdır (dünyada yaklaşık 0,1 sn, yalnızca yola çıkarken). `Escorts` (4550–4649) muhafızlardır; `CombatWorld.sworn` ile yalnızca kin
+  arayıcısıdır (dünyada yaklaşık 0,1 sn, yalnızca yola çıkarken). Atlasta uzun yolu `RoadNet`'te (atlasın yol noktaları, `AStar2D`) arar;
+  ızgara yalnızca uçlarda ve üstüne yapı kurulmuş yerde, küçük pencereyle kurulur (20–50 ms, V-122). `Escorts` (4550–4649) muhafızlardır; `CombatWorld.sworn` ile yalnızca kin
   duyduklarına vurabilirler. Heybe ve kasa `Op.OPEN` + `WORKER_PLACE` ile açılır (`open_worker`; arabada `Wagons.BED_PLACE` + numara).
 - **Sakinler ve olaylar:** `Townsfolk` (4200–4299) ve `WorldEvents` (yaratıkları 4300–4399) sabit numaralı savaşçılardır. Evindeki sakinin
   bedeni yoktur; kimse görmüyorsa yerine doğrudan geçer. Olayla yükselen yapı (`RegionLayout.works`) kayda yazılır, istemciye
@@ -107,6 +108,8 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 
 - `Wildlife` hayvanları 3000–3099 numaralarını kullanır ve yalnızca oyuncu yakındayken savaşçıdır; bütünü uyanık tutmak adım süresini
   iki katına çıkarıyordu. Gizli damarı `ResourceNodes.Vein.finders` içinde olmayana sunucu göndermez.
+- **Uyku (V-121):** `Creatures`, `Guards` ve `Townsfolk` da böyledir: canlı olmak (`is_alive`) savaşçısı olmak (`is_awake`, `has_body`)
+  demek değildir. Yaralının hâlini `Slumber` saklar. `combat.fighters[spot.id]` okumadan önce uyanıklığa bak. Testte `place` çevresini uyandırır.
 - Gölet, arazide `Terrain.dig` çanağı ve `RegionLayout.Pond` su yüzüdür; balık yerleri `sites` listesinin sonuna eklenir.
 
 ## Ekonomi ve kayıt (`src/core/economy/`, `src/core/save/`)
@@ -170,9 +173,10 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - **Görüş:** istemciye 48 m içindeki savaşçılar ve 40 m içindeki en yakın 24 nesne gider. Çanta içeriği yalnızca
   sahibine, değişince ve güvenilir paketle yollanır; çanta istekleri eşya numarasını da taşır, eskimiş istek reddedilir.
 - **İz (`TRACKS`):** yarım saniyede bir, güvenilmez paketle, yalnızca o oyuncunun seçebildiği izler gider. İzin sahibi
-  ve hilesi pakette yoktur; yabancı tuzak da ancak seçilecek kadar yaklaşınca yollanır.
+  ve hilesi pakette yoktur; yeri bakana göre yazılır; yabancı tuzak da ancak seçilecek kadar yaklaşınca yollanır.
 - **Grup (`PARTY`):** üyelerin son bilinen yerleri yarım saniyede bir gider. Menzil dışındakinin gerçek yeri pakete girmez.
-- Yanan kamp ateşi 140 m'den gider; kişisel harita (`CHART`) bağlanınca bütün, sonra yalnızca değişen kareleriyle gider.
+- Yanan kamp ateşi 140 m'den gider; kişisel harita (`CHART`) bağlanınca 4.096 karelik
+  parçalarla (`CHART_PART`, yayın başına bir; boş parça gitmez), sonra yalnızca değişen kareleriyle gider.
 - İş yeri içeriği (`STALL`), takas (`TRADE`) ve haberler (`NOTES`) yalnızca ilgilisine, güvenilir paketle gider.
 - **Şifreleme:** bütün trafik ENet'in DTLS'iyle gider. Sunucu ilk açılışta kendinden imzalı bir sertifika üretir
   (`user://sunucu`, `ServerKey`). İstemci (`PinnedTransport`) tanımadığı sunucudan önce sertifikasını ister (`WHO`), sonra yalnızca o

@@ -128,17 +128,26 @@ func test_wagons_can_roll_along_their_way() -> void:
 	check(stuck * 200 < steps, "%d adımın %d tanesinde takılıyor" % [steps, stuck])
 
 
-## Yuvanın yanından geçen patika yerine, varsa uzaktan dolanan yol seçilir (10.16).
+## Yuvanın içinden geçen yol yerine biraz uzunu seçilir (10.16).
 func test_the_way_keeps_off_nests() -> void:
-	atlas()
-	var from := world.layout.bind_points[0].position
-	var to := world.layout.bind_points[4].position
-	var plain := Roads.path(world, from, to, Roads.Wish.new())
-	var at := plain[plain.size() / 2]
-	world.layout.add_camp("ghoul", Vector3(at.x, 0, at.y), 1, 1.0)
+	var layout := RegionLayout.new()
+	layout.arena = CombatArena.new()
+	layout.arena.half_extent = 400.0
+	layout.add_bind_point("Köy", Vector3(-300, 0, 0), 1, 1.0)
+	layout.roads = RoadNet.new()
+	for bend: float in [0.0, 100.0]:
+		var line: PackedVector3Array = []
+		for i in 61:
+			line.append(Vector3(-300 + i * 10, 0, bend * sin(PI * i / 60)))
+		layout.roads.add_road(line, true)
+	world = GameWorld.new(balance, layout, "yellow", 1)
+	var from := Vector3(-300, 0, 5)
+	var to := Vector3(300, 0, 5)
+	check(Array(Roads.path(world, from, to, guide())).any(func(p: Vector2) -> bool: return p.length() < 5.0), "kısa yol seçilmedi")
+	layout.add_camp("ghoul", Vector3.ZERO, 1, 1.0)
+	layout.roads._graphs.clear()
 	var way := Roads.path(world, from, to, guide())
-	check(way.size() > 1, "yol yok")
-	check(not Array(way).any(func(p: Vector2) -> bool: return p.distance_to(at) < 6.0), "yuvanın içinden geçti")
+	check(way.size() > 1 and not Array(way).any(func(p: Vector2) -> bool: return p.length() < 24.0), "yuvanın içinden geçti")
 
 
 ## Eski haritalarda yol ağı yoktur, bütün ızgara aranır.
