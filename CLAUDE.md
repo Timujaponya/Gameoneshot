@@ -20,6 +20,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 4 dk) |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
+| Grafik denemesi: bugünkü ve zengin görünüm (F1), ölçüm için sonuna `-- --shots=klasör` | `godot --path . res://scenes/look_lab.tscn` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh` → `build/windows/Gameoneshot.exe` |
@@ -35,6 +36,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
+- `src/game/look/`: grafik denemesinin gölgelendiricileri ve ışığı (V-107); oyunun kendisi kullanmaz.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.
 - `tests/unit/`: `test_*.gd` dosyaları, `TestCase` sınıfından türer.
