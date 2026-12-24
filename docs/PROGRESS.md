@@ -333,7 +333,7 @@ sınandı), `.exe`'nin Windows'ta açılması.
 
 - Önce [CLAUDE.md](../CLAUDE.md) ve [TECH.md](TECH.md) (Savaş çekirdeği bölümü), sonra [PLAN.md](PLAN.md) içindeki sıradaki aşama.
 - Yeni bulut ortamında `tools/install_godot.sh`; ekran görüntüsü için ayrıca `apt-get update && apt-get install -y mesa-vulkan-drivers`.
-- Çağrıların numarası da büyüktür; yaratık mı diye bakarken numaraya değil `party < 0` değerine bak. Yeni kalıcı alan eklenince `SaveFile` sürümü artar; `test_save.gd` gidiş
+- Çağrıların numarası da büyüktür; yaratık mı diye bakarken numaraya değil `party < 0` değerine bak. Yeni kalıcı alan eklenince `WorldStore` sürümü artar; `test_save.gd` gidiş
   dönüşü sınar. Bölge `RiskZones`'tan konumla okunur, sabit bölge varsayma.
 - İş yerini türüyle ararken oda içindekiler (`room >= 0`) sonda gelir; bu sırayı bozma.
 - Durum paketi yalnızca yakındakileri taşır (TECH.md, Görüş); tek paket yaklaşık 1400 bayttır.

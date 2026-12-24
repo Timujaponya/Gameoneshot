@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal chosen(sheet: CharacterSheet)
 signal code_given(token: PackedByteArray)
+## Var olan karakterinin adı ve parolasıyla girmek istiyor.
+signal password_given(name: String, password: String)
 
 const Trait := CharacterSheet.Trait
 const TITLES: Array[String] = ["Vücut", "Yüz", "Çene", "Burun", "Kaş", "Saç", "Saç rengi", "Sakal", "Ten", "Göz", "Ses", "Pelerin"]
@@ -160,7 +162,7 @@ func _build_form() -> void:
 	_enter.custom_minimum_size.y = 40
 	_be_unsure()
 	column.add_child(HSeparator.new())
-	UiKit.row_label(column, "Bu dünyada zaten karakterin var mı? Hesap kodunu yaz (oyunda K ekranında durur).", UiKit.DIM)
+	UiKit.row_label(column, "Bu dünyada zaten karakterin var mı? Hesap kodunu ya da adını ve parolanı yaz (ikisi de oyunda K ekranında, Hesabım altında).", UiKit.DIM)
 	line = UiKit.row(column)
 	var code := LineEdit.new()
 	code.placeholder_text = "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
@@ -174,6 +176,23 @@ func _build_form() -> void:
 		else:
 			show_problem("")
 			code_given.emit(token))
+	line = UiKit.row(column)
+	var known_name := LineEdit.new()
+	known_name.placeholder_text = "Karakterinin adı"
+	known_name.max_length = int(Balance.num("character.name_max"))
+	var password := LineEdit.new()
+	password.placeholder_text = "Parolan"
+	password.secret = true
+	password.max_length = 64
+	for box: LineEdit in [known_name, password]:
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_font_size_override("font_size", 13)
+		line.add_child(box)
+	var enter := func() -> void:
+		show_problem("Parola sınanıyor...")
+		password_given.emit(CharacterSheet.clean_name(known_name.text), password.text)
+	password.text_submitted.connect(func(_text: String) -> void: enter.call())
+	UiKit.button(line, "Gir", enter)
 
 
 func _add_row(column: Control, which: Trait) -> void:

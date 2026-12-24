@@ -1,6 +1,6 @@
 {
   "net": {
-    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. takeover_s: bağlı istemci bu kadar susunca aynı kimlikle gelen onun yerini alır. view_range: bu uzaklıktan ötesi istemciye gönderilmez",
+    "_kural": "TECH.md Çevrimiçi (ÖNERİ). linger_s: B9 Bağlantı kopması, kopan karakterin dünyada kaldığı süre. takeover_s: bağlı istemci bu kadar susunca aynı kimlikle gelen onun yerini alır. view_range: bu uzaklıktan ötesi istemciye gönderilmez. greet_wait_s: bağlanıp kendini tanıtmayan bu kadar sonra bırakılır. password_*: V-41; rounds PBKDF2 tur sayısı, tries beklemesiz yanlış deneme",
     "port": 24555,
     "max_players": 4,
     "snapshot_every_ticks": 2,
@@ -8,6 +8,11 @@
     "input_repeat_s": 0.25,
     "linger_s": 10.0,
     "timeout_s": 5.0,
+    "greet_wait_s": 10.0,
+    "peers_per_address": 8,
+    "password_rounds": 600000,
+    "password_tries": 5,
+    "password_longest_wait_s": 300.0,
     "takeover_s": 1.5,
     "view_range": 48.0,
     "object_range": 40.0,

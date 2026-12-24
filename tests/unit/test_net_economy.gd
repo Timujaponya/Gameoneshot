@@ -2,7 +2,7 @@ extends NetCase
 ## Üretim ve ekonomi ağ üzerinden: istek, haber, iş yeri içeriği, takas, sunucunun yeniden başlaması.
 
 const Op := GameWorld.Op
-const PATH := "user://test/ag.json"
+const PATH := "user://test/ag_deposu.kayit"
 
 
 func before_each() -> void:
@@ -16,7 +16,7 @@ func before_each() -> void:
 ## Kaydı okuyarak vadide yeni bir sunucu açar; istemciler baştan bağlanır.
 func _open_vale() -> void:
 	start_server("yellow", false, RegionLayouts.Map.VALE)
-	var save := SaveFile.new(PATH)
+	var save := WorldStore.new(PATH)
 	save.read()
 	server = MatchServer.new(hub, balance, RegionLayouts.Map.VALE, "yellow", false, 5, save)
 

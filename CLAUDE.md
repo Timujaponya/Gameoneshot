@@ -43,7 +43,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - AÇIK konudaki varsayımı `docs/ASSUMPTIONS.md`'ye yaz.
 - Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
 - Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
-- İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldSave` sürümü artar.
+- İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldStore.VERSION` artar.
 - Rastgele kritik, hedef kilidi, otomatik nişan, günlük görev, satın alınabilir güç eklenmez.
 - `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.
 - Dal: `feat/`, `fix/`, `asset/`. Commit mesajı kısa, İngilizce ve kural numaralı.

@@ -26,6 +26,11 @@ func send(_peer: int, _data: PackedByteArray, _reliable: bool) -> void:
 	pass
 
 
+## Karşı tarafın ağ adresi; bilinmiyorsa boş.
+func address_of(_peer: int) -> String:
+	return ""
+
+
 ## Tek bir karşı tarafla bağlantıyı keser.
 func drop(_peer: int) -> void:
 	pass

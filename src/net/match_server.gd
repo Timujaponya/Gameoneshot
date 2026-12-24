@@ -16,10 +16,15 @@ class Session:
 	var buildings: Dictionary[int, int] = {}
 	## Bağlı değilse 0.
 	var peer := 0
+	var account := ""
+	## Bu bağlantının girdiği anahtar.
 	var token: PackedByteArray
 	var commands := CommandQueue.new()
 	var last_event := 0
 	var linger_ticks := 0
+	## Yenilenen ama istemcinin henüz sakladığını bildirmediği anahtar.
+	var fresh_token: PackedByteArray
+	var is_securing := false
 	var packets := 0
 	## Son paketin geldiği an, saniye.
 	var heard_at := 0.0
@@ -29,9 +34,12 @@ var game: GameWorld
 ## Kısayol: game.combat.
 var world: CombatWorld
 var tick_events: Array[CombatEvent] = []
+var accounts: Accounts
+## Boş değilse yalnızca bunu bilen bağlanır.
+var password := ""
 
 var _transport: NetTransport
-var _save: SaveFile
+var _save: WorldStore
 var _catalog: ItemCatalog
 var _save_ticks := 0
 var _takeover_s := 0.0
@@ -41,6 +49,13 @@ var _zone := 0
 var _sessions: Array[Session] = []
 ## Karakterini yaratmakta olan bağlantı -> başladığı an.
 var _newcomers: Dictionary[int, float] = {}
+## Henüz kendini tanıtmamış ya da geri çevrilmiş bağlantı -> o an. Beklerse kesilir.
+var _strangers: Dictionary[int, float] = {}
+## Parolası sınanan bağlantı -> denediği ad.
+var _checking: Dictionary[int, String] = {}
+## Oyunda olmayan bağlantıların bu adımdaki paketleri.
+var _loads: Dictionary[int, int] = {}
+var _throttle: Throttle
 var _same_party := false
 var _events: Array[NetMessages.NumberedEvent] = []
 var _event_number := 0
@@ -56,15 +71,19 @@ var _camp_range := 0.0
 var _max_camps := 0
 var _building_range := 0.0
 var _create_wait_s := 0.0
+var _greet_wait_s := 0.0
 var _balance: Node
 
 
 ## save: okunmuş kayıt dosyası; yoksa dünya sunucuyla birlikte biter. zone: tek bölgeli haritanın B17 bölgesi. same_party: bütün oyuncular tek partide mi.
 func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone: String = "red",
-		same_party: bool = false, random_seed: int = 1, save: SaveFile = null) -> void:
+		same_party: bool = false, random_seed: int = 1, save: WorldStore = null) -> void:
 	_transport = transport
 	_balance = balance
 	_create_wait_s = balance.num("character.create_wait_s")
+	_greet_wait_s = balance.num("net.greet_wait_s")
+	accounts = Accounts.new(balance)
+	_throttle = Throttle.new(balance)
 	_map = map
 	_zone = RiskZones.KEYS.find(zone)
 	_same_party = same_party
@@ -84,9 +103,11 @@ func _init(transport: NetTransport, balance: Node, map: RegionLayouts.Map, zone:
 	_catalog = ItemCatalog.shared(balance)
 	_save_ticks = CombatRules.to_ticks(balance.num("save.every_s"))
 	_takeover_s = balance.num("net.takeover_s")
-	if save and save.state == SaveFile.Load.OK:
+	if save and save.state == WorldStore.Load.OK:
 		WorldSave.apply(game, save.data, balance)
+		accounts.apply_data(save.data.get("accounts", {}))
 	world.history = CombatHistory.new(CombatRules.to_ticks(balance.num("net.max_rewind_s")))
+	transport.peer_joined.connect(_on_peer_joined)
 	transport.peer_left.connect(_on_peer_left)
 
 
@@ -95,6 +116,8 @@ func tick(now: float) -> void:
 	_now = now
 	for session in _sessions:
 		session.packets = 0
+	_loads.clear()
+	accounts.poll()
 	for packet in _transport.poll(now):
 		_receive(packet)
 
@@ -111,21 +134,30 @@ func tick(now: float) -> void:
 	for event in tick_events:
 		_log(event)
 	_remove_lingering()
-	_drop_slow_newcomers()
+	_drop_idle()
 	if world.tick % _snapshot_every == 0:
 		_broadcast()
-	if world.tick % _save_ticks == 0:
-		store()
+	if world.tick % _save_ticks == 0 and _save:
+		if not _save.finish():
+			push_warning("Dünya kaydedilemedi: %s" % _save.path)
+		_save.begin(_saved_world())
 
 
-## Dünyayı kaydeder. Yazılamazsa false; oyun sürer, eski kayıt durur.
+## Dünyayı hemen kaydeder: yeni karakter ve hesap değişikliği, haberi istemciye gitmeden diske iner.
+## Yazılamazsa false; oyun sürer, eski kayıt durur.
 func store() -> bool:
 	if _save == null:
 		return true
-	var is_stored := _save.write(WorldSave.write(game))
+	var is_stored := _save.write(_saved_world())
 	if not is_stored:
 		push_warning("Dünya kaydedilemedi: %s" % _save.path)
 	return is_stored
+
+
+func _saved_world() -> Dictionary:
+	var data := WorldSave.write(game)
+	data.accounts = accounts.to_data()
+	return data
 
 
 func player_count() -> int:
@@ -133,6 +165,7 @@ func player_count() -> int:
 
 
 func close() -> void:
+	accounts.close()
 	store()
 	_transport.close()
 
@@ -141,12 +174,28 @@ func _receive(packet: NetTransport.Packet) -> void:
 	var session := _session_of(packet.peer)
 	if session:
 		session.heard_at = _now
+	else:
+		_loads[packet.peer] = _loads.get(packet.peer, 0) + 1
+		if _loads[packet.peer] > PACKETS_PER_TICK:
+			return
 	match NetCodec.kind_of(packet.data):
 		NetCodec.Kind.HELLO:
-			if session == null:
+			if session == null and not _checking.has(packet.peer):
 				_greet(packet.peer, NetCodec.read_hello(packet.data))
+		NetCodec.Kind.LOGIN:
+			if session == null and _newcomers.has(packet.peer) and not _checking.has(packet.peer):
+				var given := NetCodec.read_login(packet.data)
+				if not given.is_empty():
+					_log_in(packet.peer, given[0], given[1])
+		NetCodec.Kind.SECURE:
+			if session == null or session.packets >= PACKETS_PER_TICK:
+				return
+			session.packets += 1
+			var wish := NetCodec.read_secure(packet.data)
+			if not wish.is_empty():
+				_secure(session, wish[0], wish[1], wish[2])
 		NetCodec.Kind.CREATE:
-			if session == null and _newcomers.has(packet.peer):
+			if session == null and _newcomers.has(packet.peer) and not _checking.has(packet.peer):
 				var asked := NetCodec.read_create(packet.data)
 				if not asked.is_empty():
 					_create(packet.peer, asked[0], asked[1])
@@ -176,16 +225,6 @@ func _is_current(id: int, request: NetMessages.Action) -> bool:
 	return item != null and NetCodec.cell_code(item) == request.cell
 
 
-## Kayda anahtarın kendisi değil özeti yazılır.
-static func account_of(token: PackedByteArray) -> String:
-	if token.is_empty():
-		return ""
-	var hashing := HashingContext.new()
-	hashing.start(HashingContext.HASH_SHA256)
-	hashing.update(token)
-	return hashing.finish().hex_encode()
-
-
 ## Hesabın kalıcı numarası (WorldPlayer.number); yeni oyuncuya boş bir numara. Yaratık numaralarına taşmadan yer
 ## kalmadıysa 0.
 func _id_for(account: String) -> int:
@@ -203,28 +242,109 @@ func _id_for(account: String) -> int:
 
 func _greet(peer: int, hello: Array) -> void:
 	if hello.is_empty() or hello[0] != NetCodec.VERSION:
-		_transport.send(peer, NetCodec.reject(NetMessages.Reject.VERSION), true)
+		_refuse(peer, NetMessages.Reject.VERSION)
 		return
-	_admit(peer, hello[1], null)
+	if password:
+		var address := _transport.address_of(peer)
+		if _throttle.wait_s("sunucu " + address, _now) > 0.0 or not _is_same(hello[2], password):
+			_throttle.fail("sunucu " + address, _now)
+			_refuse(peer, NetMessages.Reject.PASSWORD)
+			return
+	var account := accounts.account_of(hello[1])
+	_admit(peer, account, hello[1], null)
+	if accounts.is_revoked(hello[1]):
+		_transport.send(peer, NetCodec.login_refused(NetMessages.LoginProblem.REVOKED), true)
+
+
+## Sürenin uzunluğu parolanın ne kadarının doğru olduğunu ele vermesin.
+static func _is_same(given: String, wanted: String) -> bool:
+	return Accounts.digest_of(given.to_utf8_buffer()) == Accounts.digest_of(wanted.to_utf8_buffer())
+
+
+## Geri çevrilen bağlantı kendisi kapatmazsa kısa süre sonra kesilir.
+func _refuse(peer: int, reason: NetMessages.Reject) -> void:
+	_newcomers.erase(peer)
+	_strangers[peer] = _now
+	_transport.send(peer, NetCodec.reject(reason), true)
+
+
+## Karakterinin adı ve parolasıyla dönen oyuncu (V-41). Ad mı parola mı yanlış, söylenmez.
+func _log_in(peer: int, name: String, given: String) -> void:
+	var keys: Array[String] = ["ad " + CharacterSheet.alike(name), "ağ " + _transport.address_of(peer)]
+	var wait := maxf(_throttle.wait_s(keys[0], _now), _throttle.wait_s(keys[1], _now))
+	if wait > 0.0:
+		_transport.send(peer, NetCodec.login_refused(NetMessages.LoginProblem.WAIT, wait), true)
+		return
+	var owner := Census.named(game, name)
+	var account := owner.account if owner else ""
+	var is_queued := accounts.check_password(account, given, func(is_right: bool) -> void:
+		if is_right:
+			_throttle.succeed(keys[0])
+		else:
+			for key in keys:
+				_throttle.fail(key, _now)
+		if not _checking.erase(peer):
+			return
+		if is_right:
+			_admit(peer, account, PackedByteArray(), null)
+		else:
+			_transport.send(peer, NetCodec.login_refused(NetMessages.LoginProblem.WRONG), true))
+	if is_queued:
+		_checking[peer] = name
+	else:
+		_transport.send(peer, NetCodec.login_refused(NetMessages.LoginProblem.BUSY), true)
+
+
+## Oyundaki oyuncu parolasını koyar ya da kodunu yeniler. Yenilemede eski kod, istemci yenisini sakladığını bildirene
+## dek geçerlidir: bağlantı arada koparsa kimse karakterini yitirmez.
+func _secure(session: Session, what: int, given: String, token: PackedByteArray) -> void:
+	var peer := session.peer
+	match what:
+		NetMessages.Secure.PASSWORD:
+			if not Accounts.is_good_password(given):
+				_transport.send(peer, NetCodec.secured(NetMessages.Secured.BAD_PASSWORD), true)
+			elif session.is_securing or not accounts.set_password(session.account, given, func() -> void:
+					session.is_securing = false
+					store()
+					if session.peer != 0:
+						_transport.send(session.peer, NetCodec.secured(NetMessages.Secured.PASSWORD_SET), true)):
+				_transport.send(peer, NetCodec.secured(NetMessages.Secured.BUSY), true)
+			else:
+				session.is_securing = true
+		NetMessages.Secure.RENEW:
+			if session.fresh_token.is_empty():
+				session.fresh_token = accounts.issue_key(session.account)
+				store()
+			_transport.send(peer, NetCodec.secured(NetMessages.Secured.NEW_KEY, session.fresh_token), true)
+		NetMessages.Secure.CONFIRM:
+			if not session.fresh_token.is_empty() and token == session.fresh_token and accounts.keep_only(session.account, token):
+				session.token = token
+				session.fresh_token = PackedByteArray()
+				store()
+				_transport.send(peer, NetCodec.secured(NetMessages.Secured.RENEWED), true)
 
 
 ## Kural sunucudadır: ad başkasınınsa ya da görünüş geçersizse istemci yeniden seçer.
 func _create(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
-	var account := account_of(token)
+	var account := accounts.account_of(token)
+	if account.is_empty():
+		_transport.send(peer, NetCodec.login_refused(NetMessages.LoginProblem.REVOKED), true)
+		return
 	if not Census.has_character(game, account):
 		var problem := Census.refusal(game, account, sheet, _balance)
 		if problem != CharacterSheet.Refusal.NONE:
 			_transport.send(peer, NetCodec.newcomer(problem), true)
 			return
-	_admit(peer, token, sheet)
+	_admit(peer, account, token, sheet)
 
 
 ## Oyuncuyu dünyaya alır. sheet yalnızca karakteri olmayan hesapta kullanılır: karakter bir kez yaratılır (B8).
-func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
-	var account := account_of(token)
-	var session := _session_with_token(token)
+## token boşsa hesaba yeni bir anahtar verilir (parolayla giriş).
+func _admit(peer: int, account: String, token: PackedByteArray, sheet: CharacterSheet) -> void:
+	_strangers.erase(peer)
+	var session := _session_with_account(account)
 	if session and session.peer != 0 and _now - session.heard_at < _takeover_s:
-		_transport.send(peer, NetCodec.reject(NetMessages.Reject.IN_USE), true)
+		_refuse(peer, NetMessages.Reject.IN_USE)
 		return
 	if session:
 		# Kopan oyuncu karakterine döner; eski bağlantı hâlâ açık görünüyorsa kapatılır.
@@ -234,7 +354,7 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 		if old != 0:
 			_transport.drop(old)
 	elif _sessions.size() >= _max_players or _id_for(account) == 0:
-		_transport.send(peer, NetCodec.reject(NetMessages.Reject.FULL), true)
+		_refuse(peer, NetMessages.Reject.FULL)
 		return
 	elif sheet == null and not Census.has_character(game, account):
 		if not _newcomers.has(peer):
@@ -246,7 +366,7 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 		session.peer = peer
 		# Tanınan anahtar önceki karakterini geri alır. Tanınmayan da kabul edilir: istemci aynı adresteki başka bir
 		# dünyaya girince eski dünyadaki karakterinin anahtarını yitirmesin.
-		session.token = token
+		session.account = account
 		session.fighter_id = _id_for(account)
 		_sessions.append(session)
 		game.add_player(session.fighter_id, account)
@@ -258,6 +378,11 @@ func _admit(peer: int, token: PackedByteArray, sheet: CharacterSheet) -> void:
 		if _same_party:
 			game.parties.join_everyone(game, session.fighter_id)
 	_newcomers.erase(peer)
+	if token.is_empty():
+		token = accounts.issue_key(account)
+		store()
+	session.token = token
+	session.fresh_token = PackedByteArray()
 	session.has_chart = false
 	session.buildings.clear()
 	session.last_event = _event_number
@@ -297,15 +422,24 @@ func _introduce(player: WorldPlayer, peer: int) -> void:
 			_transport.send(session.peer, NetCodec.people([player]), true)
 
 
-func _drop_slow_newcomers() -> void:
+func _drop_idle() -> void:
 	for peer: int in _newcomers.keys():
 		if _now - _newcomers[peer] > _create_wait_s:
-			_newcomers.erase(peer)
-			_transport.send(peer, NetCodec.reject(NetMessages.Reject.SLOW), true)
+			_refuse(peer, NetMessages.Reject.SLOW)
+	for peer: int in _strangers.keys():
+		if _now - _strangers[peer] > _greet_wait_s:
+			_strangers.erase(peer)
+			_transport.drop(peer)
+
+
+func _on_peer_joined(peer: int) -> void:
+	_strangers[peer] = _now
 
 
 func _on_peer_left(peer: int) -> void:
 	_newcomers.erase(peer)
+	_strangers.erase(peer)
+	_checking.erase(peer)
 	var session := _session_of(peer)
 	if session:
 		session.peer = 0
@@ -480,8 +614,8 @@ func _session_of(peer: int) -> Session:
 	return null
 
 
-func _session_with_token(token: PackedByteArray) -> Session:
+func _session_with_account(account: String) -> Session:
 	for session in _sessions:
-		if not token.is_empty() and session.token == token:
+		if account and session.account == account:
 			return session
 	return null

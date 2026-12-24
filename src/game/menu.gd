@@ -6,6 +6,7 @@ extends Control
 static var _started := false
 
 var _address := LineEdit.new()
+var _password := LineEdit.new()
 var _party := CheckBox.new()
 var _notice := Label.new()
 var _who := OptionButton.new()
@@ -23,6 +24,7 @@ func _ready() -> void:
 		elif options.is_host or options.address:
 			_open(LaunchOptions.ONLINE_SCENE)
 	_address.text = LaunchOptions.current.address
+	_password.text = LaunchOptions.current.server_password
 	_notice.text = LaunchOptions.current.notice
 
 
@@ -41,6 +43,10 @@ func join() -> void:
 		_notice.text = "Önce sunucunun adresini yaz. Aynı bilgisayar için 127.0.0.1"
 		_address.grab_focus()
 		return
+	if options.is_code_wrong:
+		_notice.text = "Sunucu kodu yanlış yazılmış. Biçimi: adres#kod"
+		_address.grab_focus()
+		return
 	_open(LaunchOptions.ONLINE_SCENE)
 
 
@@ -53,6 +59,7 @@ func _fresh_options() -> LaunchOptions:
 	options.jitter_ms = old.jitter_ms
 	options.loss_percent = old.loss_percent
 	options.profile = LaunchOptions.DEFAULT_PROFILE
+	options.server_password = _password.text
 	options.slot = _who.selected + 1
 	LaunchOptions.current = options
 	return options
@@ -92,11 +99,16 @@ func _build() -> void:
 	_who.selected = LaunchOptions.current.slot - 1
 	_who.tooltip_text = "Bu bilgisayardaki her kişinin kendi karakteri vardır"
 	line.add_child(_who)
+	_password.placeholder_text = "Sunucu parolası (isteğe bağlı)"
+	_password.tooltip_text = "Kurarken yazarsan yalnızca bilenler girer. Bağlanırken sunucuyu açanın verdiğini yaz"
+	_password.secret = true
+	_password.max_length = 64
+	column.add_child(_password)
 	_add_button(column, "Sunucu kur ve oyna", host)
 	_party.text = "Herkes aynı partide (dost ateşi bölgeye göre)"
 	column.add_child(_party)
 	column.add_child(HSeparator.new())
-	_address.placeholder_text = "Sunucu adresi, örnek 192.168.1.20"
+	_address.placeholder_text = "Adres: 192.168.1.20 ya da adres#sunucu kodu"
 	_address.text_submitted.connect(func(_text: String) -> void: join())
 	column.add_child(_address)
 	_add_button(column, "Bağlan", join)

@@ -3,7 +3,14 @@ extends RefCounted
 ## Sunucu ile istemci arasında gidip gelen iletilerin içeriği. Baytlara NetCodec çevirir.
 
 ## IN_USE: bu kimlikle bağlı ve konuşan başka bir istemci var. SLOW: karakter yaratımı çok uzadı.
-enum Reject { VERSION, FULL, IN_USE, SLOW }
+## PASSWORD: sunucunun parolası eksik ya da yanlış.
+enum Reject { VERSION, FULL, IN_USE, SLOW, PASSWORD }
+## Ad ve parolayla ya da kodla giriş neden olmadı. WAIT: çok yanlış deneme. REVOKED: kod yenilenmiş, bu eskisi.
+enum LoginProblem { WRONG, WAIT, REVOKED, BUSY }
+## Oyundaki oyuncunun hesabıyla ilgili isteği. CONFIRM: yeni kod saklandı, eskileri silinebilir.
+enum Secure { PASSWORD, RENEW, CONFIRM }
+## NEW_KEY: saklanması gereken yeni anahtar; RENEWED: eskileri artık geçersiz.
+enum Secured { PASSWORD_SET, BAD_PASSWORD, BUSY, NEW_KEY, RENEWED }
 
 ## İstemcinin tek adımlık girdisi ve o adımda rakipleri hangi sunucu adımında gördüğü.
 class Command:

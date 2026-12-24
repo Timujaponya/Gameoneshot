@@ -3,7 +3,7 @@ extends NetCase
 
 const Refusal := CharacterSheet.Refusal
 const Trait := CharacterSheet.Trait
-const PATH := "user://test/karakter.json"
+const PATH := "user://test/karakter_deposu.kayit"
 
 
 func _sheet(name: String) -> CharacterSheet:
@@ -208,9 +208,9 @@ func test_names_and_looks_are_saved_and_old_characters_choose_one() -> void:
 	var tokens := [ada.token, eski.token]
 	var numbers := [ada.id, eski.id]
 	DirAccess.remove_absolute(PATH)
-	var save := SaveFile.new(PATH)
+	var save := WorldStore.new(PATH)
 	check(save.write(WorldSave.write(server.game)), "yazılamadı")
-	check_eq(save.read(), SaveFile.Load.OK, "okunamadı")
+	check_eq(save.read(), WorldStore.Load.OK, "okunamadı")
 	hub.close()
 	hub = LoopbackTransport.new()
 	server = MatchServer.new(hub, balance, RegionLayouts.Map.TRAINING, "red", false, 1, save)

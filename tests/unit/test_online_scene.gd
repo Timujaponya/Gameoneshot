@@ -110,7 +110,7 @@ func test_player_creates_a_character_and_returns_with_the_code() -> void:
 	second._creator._name.text = "Bora"
 	second._creator._confirm()
 	second._creator._confirm()
-	check(await _wait(func() -> bool: return second._views.size() == 2, 5.0), "ikinci oyuncu giremedi")
+	check(await _wait(func() -> bool: return second._views.size() == 2 and game._views.has(second.player_id), 5.0), "ikinci oyuncu giremedi")
 	server.world.reset_fighter(second.player_id, server.world.fighters[game.player_id].position + Vector3(0, 0, 3), 0.0)
 	check(await _wait(func() -> bool: return game._views[second.player_id]._sign.text == "Bora", 3.0), "ad başının üstünde değil")
 	server.world.reset_fighter(second.player_id, server.world.fighters[game.player_id].position + Vector3(0, 0, -20), 0.0)

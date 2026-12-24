@@ -6,10 +6,10 @@ signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 
 const Op := GameWorld.Op
 
-## Hesap kodu (V-41); yalnızca istenince görünür.
-var code := ""
+## Hesap kodu, parola ve sunucu kodu (V-41); yalnızca istenince görünür.
+var account := AccountRows.new()
 
-var _is_code_shown := false
+var _is_account_shown := false
 var _path := 0
 var _mastery := 0
 ## Bakılan sınıf; seçilmiş olması gerekmez.
@@ -50,14 +50,15 @@ func refresh() -> void:
 	var into := inverse_lerp(_skills.general_xp_for(level), _skills.general_xp_for(level + 1), _growth.general + _explored)
 	var head := UiKit.row(_column)
 	UiKit.row_label(head, "Yolun     Genel seviye %d  (%%%d)" % [level, floori(into * 100.0)], UiKit.TITLE)
-	if code:
-		UiKit.button(head, "Kodu gizle" if _is_code_shown else "Hesap kodum", func() -> void:
-			_is_code_shown = not _is_code_shown
+	if account.code:
+		UiKit.button(head, "Hesabı gizle" if _is_account_shown else "Hesabım", func() -> void:
+			_is_account_shown = not _is_account_shown
+			account.forget()
 			refresh())
-	if code and _is_code_shown:
-		var line := UiKit.row(_column)
-		UiKit.row_label(line, "%s\nBu dünyadaki karakterine başka bilgisayardan bu kodla girersin. Kimseye verme: kodu bilen karakterine girer." % code, UiKit.WARN)
-		UiKit.button(line, "Kopyala", func() -> void: DisplayServer.clipboard_set(code))
+		if _is_account_shown:
+			# İki bölüm birlikte ekrana sığmaz.
+			account.show_in(_column, refresh)
+			return
 	if _path == 0:
 		UiKit.label(_column, "Bir sınıf seç. Sonradan şehirde hemen, arazide kısa bir hazırlıkla değiştirebilirsin; hiçbir gelişim kaybolmaz.", UiKit.DIM, 13)
 	var tabs := UiKit.row(_column)
