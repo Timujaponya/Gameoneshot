@@ -227,7 +227,8 @@ func _craft(world: GameWorld, id: int, recipe_id: int) -> bool:
 
 func _upgrade(world: GameWorld, id: int, index: int) -> bool:
 	var player := world.players[id]
-	var def := player.inventory.in_bag(index).def
+	var before := player.inventory.in_bag(index)
+	var def := before.def
 	if def.station.is_empty() or not is_near(world, id, [def.station]):
 		return false
 	var result := Crafting.upgrade(index, player.inventory, world.random, _balance)
@@ -235,6 +236,8 @@ func _upgrade(world: GameWorld, id: int, index: int) -> bool:
 		Crafting.Result.DONE: Note.UPGRADED, Crafting.Result.BROKE: Note.UPGRADE_LOST,
 		Crafting.Result.NO_MATERIAL: Note.NO_MATERIAL, Crafting.Result.MAX_QUALITY: Note.MAX_QUALITY,
 	}
+	if result == Crafting.Result.BROKE and before.has_legend():
+		world.legends.release(world, before.legend, LegendMark.Deed.BROKEN)
 	player.tell(notes[result], def)
 	world.sync_gear(id)
 	return result == Crafting.Result.DONE or result == Crafting.Result.BROKE
@@ -265,8 +268,8 @@ func _sell(world: GameWorld, id: int, index: int, amount: int) -> bool:
 	var merchant := _merchant_near(world, id)
 	if amount <= 0 or amount > item.count or merchant == null:
 		return false
-	if item.is_starter or item.def.value <= 0:
-		player.tell(Note.NOT_TRADABLE, item.def)
+	if item.is_starter or item.def.value <= 0 or item.has_legend():
+		player.tell(Note.LEGEND_NOT_SOLD if item.has_legend() else Note.NOT_TRADABLE, item.def)
 		return false
 	var price := merchant.offer_for(item, amount)
 	if price < 0 or price > merchant.budget:

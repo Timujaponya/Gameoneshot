@@ -212,11 +212,11 @@ func is_sheltered(layout: RegionLayout, at: Vector3) -> bool:
 	return layout.station_near(at, _shelter_range) >= 0
 
 
-static func warmth_of(worn: Array[Item]) -> float:
+static func warmth_of(worn: Array[Item], balance: Node) -> float:
 	var total := 0.0
 	for item in worn:
 		total += item.def.warmth if item else 0.0
-	return total
+	return total + Imbuement.sum(worn.map(func(item: Item) -> int: return item.code(0.0) if item else 0), &"warmth", balance)
 
 
 ## Bu sıcaklıkta ve bu giysiyle varılacak üşüme, [0, 1].

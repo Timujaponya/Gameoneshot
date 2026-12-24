@@ -56,6 +56,8 @@ var rig := ""
 var hides_trail := false
 ## Zindan özü mü: durability enerjisi, ceiling bütünlüğüdür (B7, B18).
 var opens_dungeon := false
+## Bağlanmamış efsanevi öz mü (B10).
+var is_legend := false
 
 
 func is_ammo() -> bool:

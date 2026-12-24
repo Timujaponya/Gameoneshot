@@ -15,7 +15,9 @@ enum Kind { DRAKE, RAID, SHORTAGE, TOWER }
 ## RUMOR: akın toplanıyor, henüz yola çıkmadı.
 enum Phase { RUMOR, ACTIVE }
 enum Way { COMBAT, LOGISTICS, PRODUCTION, EXPLORATION, DIPLOMACY }
-enum Tale { DRAKE_SLAIN, DRAKE_LEFT, RAID_BROKEN, TOWN_SACKED, SHORTAGE_ENDED, SHORTAGE_LOST, TOWER_RAISED, TOWER_LEFT, FOLK_DIED }
+enum Tale { DRAKE_SLAIN, DRAKE_LEFT, RAID_BROKEN, TOWN_SACKED, SHORTAGE_ENDED, SHORTAGE_LOST, TOWER_RAISED, TOWER_LEFT, FOLK_DIED,
+		## place: özün adı.
+		LEGEND_FOUND, LEGEND_TAKEN, LEGEND_RETURNED }
 
 
 class Foe:
@@ -389,7 +391,7 @@ func act(world: GameWorld, id: int, op: Op, bag_index: int, amount: int) -> bool
 
 ## Olayın kabul ettiği mal; istemci çantayı aynı ölçüyle süzer.
 static func accepts(item: Item, kind: int, wanted: String, balance: Node) -> bool:
-	if item.is_starter or item.def.value <= 0:
+	if item.is_starter or item.def.value <= 0 or item.has_legend():
 		return false
 	if kind == Kind.SHORTAGE:
 		return item.def.key == wanted

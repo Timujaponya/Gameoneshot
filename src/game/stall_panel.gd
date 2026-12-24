@@ -79,6 +79,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_rows.add_child(GardenRows.new(stall.view, belongings, asked_in_writing.emit))
 		"guide":
 			_rows.add_child(GuideRows.new(stall.view, layout, belongings.money, asked_in_writing.emit))
+		"grandmaster":
+			_rows.add_child(MasterRows.new(stall.view, belongings, asked.emit))
 		"stable":
 			_rows.add_child(StableRows.new(stall.view, belongings, asked_in_writing.emit))
 		"bags":

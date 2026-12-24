@@ -296,6 +296,8 @@ static func _lay_red(layout: RegionLayout, clear: Clear) -> void:
 	arena.add_on_ground(post.x, post.z, STONE_SIZE, 0.5, "bind")
 	arena.add_on_ground(post.x - 5.0, post.z + 4.5, Vector3(5, 3.4, 4), 0.7, "house")
 	_add_station(layout, "forge", "Örs ve ocak", "Donuk Karakol", post, Vector3(1.0, 0, -6.0), Vector3(1.5, 1.4, 1.0))
+	# Dünyanın tek efsanevi ustası insanlardan uzakta çalışır (B12).
+	_add_station(layout, "grandmaster", "Demir Ana", "Donuk Karakol", post, Vector3(-7.2, 0, -2.2), Vector3(1.6, 1.1, 1.0))
 	_add_station(layout, "depot", "Karakol deposu", "Donuk Karakol", post, Vector3(6.4, 0, 2.6), Vector3(1.3, 1.5, 0.9))
 	for i in range(1, 10):
 		var angle := deg_to_rad(i * 36.0)

@@ -40,12 +40,19 @@ static func write(world: GameWorld) -> Dictionary:
 		"engines": world.engines.to_data(world.wagons.stabled), "crews": world.crews.to_data(world), "rigs": world.rigs.to_data(), "lairs": world.dungeons.to_data(),
 		"workers": world.workers.to_data(), "folk": world.folk.to_data(tick), "events": world.world_events.to_data(tick),
 		"mounts": world.mounts.to_data(world), "escorts": world.escorts.to_data(world),
+		"legends": world.legends.to_data(tick), "grandmaster": world.grandmaster.to_data(tick),
 	}
 
 
 ## Yeni kurulmuş, oyuncusuz dünyaya kaydı uygular. Kayıt başka bir haritadansa (sürüm 1 yalnızca vadiydi) oyuncular
 ## eşyaları, paraları ve ilanlarıyla gelir; yere bağlı olanlar (konum, ruh bağı, damarlar, yerdeki eşya) yeniden kurulur.
 static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
+	LegendMark.pool = {}
+	_apply(world, data, balance)
+	LegendMark.pool = null
+
+
+static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	var tick := world.combat.tick
 	var catalog := ItemCatalog.shared(balance)
 	var is_same_map: bool = data.get("map", "vale") == world.layout.key
@@ -67,6 +74,8 @@ static func apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 	world.economy.market.apply_data(data.market, tick, catalog)
 	for listing in world.economy.market.listings:
 		listing.town = _town(listing.town, world)
+	world.legends.apply_data(data.get("legends", []), tick)
+	world.grandmaster.apply_data(data.get("grandmaster", []), tick, catalog)
 	if not is_same_map:
 		world.workers.apply_data(data.get("workers", []), world, false)
 		world.mounts.apply_data(data.get("mounts", []), world, false)

@@ -93,7 +93,8 @@ static func for_gear(balance: Node, kind_id: int, worn: PackedInt32Array) -> Fig
 		for slot in worn.size():
 			var item := ItemCatalog.shared(balance).by_id(Item.id_in(worn[slot]))
 			var wanted := ItemDef.Slot.WEAPON if slot == Inventory.SPARE else slot
-			if worn[slot] != 0 and (item == null or item.slot != wanted or Item.condition_in(worn[slot]) >= Item.Condition.size()):
+			if worn[slot] != 0 and (item == null or item.slot != wanted or Item.condition_in(worn[slot]) >= Item.Condition.size() \
+					or not Imbuement.is_known(worn[slot], balance)):
 				return null
 		balance.cache[key] = _build(balance, KINDS[kind_id], worn)
 	return balance.cache[key]
@@ -139,6 +140,7 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		def.weapon = balance.text(path + "weapon")
 	var base_damage: float = balance.num(path + "damage_factor") if balance.has_value(path + "damage_factor") else 1.0
 	var damage_factor := base_damage
+	var imbued := Imbuement.worn(worn, balance)
 	for slot in Inventory.SPARE:
 		var code := worn[slot]
 		var item := ItemCatalog.shared(balance).by_id(Item.id_in(code))
@@ -147,6 +149,11 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		# Kalite güçlendirir, yıpranma zayıflatır; kırık parça tamamen işe yaramaz olmaz (9.38, 9.39).
 		var power: float = 1.0 + balance.num("quality.power") * Item.quality_in(code)
 		power *= balance.list("condition.weapon" if item.slot == ItemDef.Slot.WEAPON else "condition.armor")[Item.condition_in(code)]
+		var item_weight := item.weight
+		for row in imbued:
+			if row[0] == slot:
+				power *= 1.0 + (row[1].damage if item.slot == ItemDef.Slot.WEAPON else row[1].armor) * row[2]
+				item_weight *= 1.0 + row[1].weight * row[2]
 		if item.slot == ItemDef.Slot.WEAPON:
 			def.weapon = item.weapon
 			def.weapon_power = item.damage_factor * power
@@ -155,7 +162,7 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			var zone := item.slot - ItemDef.Slot.HEAD
 			def.armor[zone] = item.armor * power
 			def.armor_vs[zone] = _material(balance, item.material)
-			def.armor_weight = minf(1.0, def.armor_weight + item.weight)
+			def.armor_weight = minf(1.0, def.armor_weight + item_weight)
 	if balance.has_value(path + "armor_poise"):
 		def.poise += balance.num(path + "armor_poise") * def.armor_weight
 	if balance.has_value(path + "unarmed"):
@@ -164,6 +171,12 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			def.weapon = balance.text(path + "unarmed")
 			damage_factor = base_damage * def.fist_power
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
+	for row in imbued:
+		def.poise += row[1].poise * row[2]
+		def.stamina += row[1].stamina * row[2]
+		for attack: AttackDef in def.attacks + ([def.shot] if def.shot else []):
+			attack.poise_damage *= 1.0 + row[1].poise_damage * row[2]
+			attack.stamina_cost *= 1.0 + row[1].stamina_cost * row[2]
 	if balance.has_value(path + "unarmed"):
 		def.kick_index = def.attacks.size()
 		def.attacks.append(AttackDef.load_from(balance, "grapple.kick", 1.0, 1.0))

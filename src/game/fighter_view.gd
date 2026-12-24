@@ -3,6 +3,8 @@ extends Node3D
 ## Savaşçı durumunu çizer; kurallara hiçbir şey geri vermez. Kukla geçici şekildir (ASSETS_TODO.md).
 ## Aktif evrede kılıç, isabet hesabının kullandığı yolu birebir izler (AttackDef.pose_at).
 
+## Efsanevi özlerin silahtaki ışığı, legends.kinds sırasıyla.
+const LEGEND_COLORS: Array[Color] = [Color(1.0, 0.42, 0.15), Color(0.45, 0.75, 1.0), Color(0.9, 0.8, 0.5), Color(0.75, 0.75, 0.95), Color(0.5, 0.9, 0.6)]
 const Action := FighterState.Action
 const Zone := BodyZones.Zone
 const HIP := 0.8
@@ -831,6 +833,15 @@ func _pose_turret(s: FighterState, rules: CombatRules) -> void:
 
 func _build_weapon(def: FighterDef) -> void:
 	add_child(_sword)
+	var stage := Item.stage_in(def.gear[ItemDef.Slot.WEAPON])
+	if stage > 0:
+		# Efsanevi öz silahta belli olur; gücü arttıkça parlar (B10).
+		var glow := OmniLight3D.new()
+		glow.light_color = LEGEND_COLORS[(Item.legend_in(def.gear[ItemDef.Slot.WEAPON]) - 1) % LEGEND_COLORS.size()]
+		glow.light_energy = 1.5 + 1.2 * stage
+		glow.omni_range = 2.2
+		glow.position = Vector3(0, 0, -0.6)
+		_sword.add_child(glow)
 	if def.weapon == "bow":
 		_bow = WeaponProps.bow()
 		_sword.add_child(_bow)

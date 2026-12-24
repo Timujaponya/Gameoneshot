@@ -62,7 +62,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Tek dayanıklılık modeli, onarım tavanı | 4.1-3, 9.37–9.39, 9.57 | 4 | ✅ |
 | Kalite artırımı, kritik geliştirme | B10 Onarım ve geliştirme | 4 | ✅ |
 | Sigorta | B9 Sigorta | 4 | ✅ |
-| Rün, efsanevi öz bağlama | B10 Efsanevi öz | Sonra | ⬜ |
+| Rün, efsanevi öz bağlama, kalıntı | B7, B10 Efsanevi öz | K.14 | ✅ altı rün, beş öz (V-98, V-99); eşyaya büyü işleme yok |
 
 ## Üretim ve ekonomi
 
@@ -79,7 +79,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kalıcı veri | B1 Dünya modeli | 4 | ✅ tek sunucu, tek dosya |
 | Usta imzası, zanaat sipariş sözleşmesi | B12 Sözleşmeler ve imza | K.13 | ✅ V-89, V-90 |
 | NPC işçi | B12 NPC emeği | K.13 | ✅ V-91 |
-| Efsanevi NPC usta | B12 | K.14 | ⬜ efsanevi özle birlikte |
+| Efsanevi NPC usta | B12 | K.14 | ✅ V-100 |
 
 ## Dünya ve keşif
 

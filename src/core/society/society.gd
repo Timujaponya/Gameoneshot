@@ -394,7 +394,7 @@ func _hand_over(world: GameWorld, id: int, job: JobBoard.Job) -> bool:
 	var left := job.count
 	for i in range(trial.bag.size() - 1, -1, -1):
 		var item := trial.bag[i]
-		if left > 0 and item.def.key == job.what and not item.is_starter and item.durability > 0.0:
+		if left > 0 and item.def.key == job.what and not item.is_starter and not item.has_legend() and item.durability > 0.0:
 			var part := trial.remove_from_bag(i, mini(left, item.count))
 			part.is_insured = false
 			left -= part.count
@@ -601,6 +601,8 @@ func view_at(kind: String, world: GameWorld, player: WorldPlayer) -> Dictionary:
 			return world.guides.view(world, player)
 		"stable":
 			return world.mounts.view(world, player)
+		"grandmaster":
+			return world.grandmaster.view(world, player)
 	return view(world, player)
 
 

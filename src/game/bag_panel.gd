@@ -112,7 +112,7 @@ func _show_details() -> void:
 		UiKit.label(_details, "Bir eşya seç. Sürükleyerek taşı, çift tıklayarak kullan.\nÖlünce çantanın tamamı cesedinde kalır.", UiKit.DIM, 13)
 		return
 	var facts: PackedStringArray = [UiKit.item_name(item)]
-	if item.def.wears_out() or item.def.opens_dungeon:
+	if item.def.wears_out() or item.def.opens_dungeon or item.def.is_legend:
 		facts.append_array(UiKit.facts_of(item))
 	facts.append("%.1f kg" % item.kg())
 	if item.def.warmth > 0.0:
@@ -126,6 +126,8 @@ func _show_details() -> void:
 	if item.is_insured:
 		facts.append("sigortalı")
 	UiKit.row_label(_details, ", ".join(facts), UiKit.QUALITY[item.quality])
+	if item.legend:
+		UiKit.row_label(_details, UiKit.story_of(item), UiKit.DIM)
 	var actions := HFlowContainer.new()
 	_details.add_child(actions)
 	if trade.partner != 0:
@@ -173,7 +175,7 @@ func _offer_bag(actions: Node, item: Item) -> void:
 	_ask_button(actions, "Bırak", Op.DROP, _selected)
 	if item.count > 1:
 		_ask_button(actions, "Yarısını bırak", Op.DROP, _selected, item.count / 2)
-	if stall.kind == "merchant" and not item.is_starter:
+	if stall.kind == "merchant" and not item.is_starter and not item.has_legend():
 		for amount: int in ([1, item.count] if item.count > 1 else [1]):
 			var price := _merchant().offer_for(item, amount)
 			_ask_button(actions, "%d adet sat (%d)" % [amount, price] if price >= 0 else "Tüccar almıyor", Op.SELL, _selected,
@@ -213,6 +215,36 @@ func _offer_care(actions: Node, item: Item) -> void:
 		if is_critical:
 			UiKit.label(_details, "Kritik geliştirme %%%d olasılıkla eşyayı yok eder." % roundi(100.0 * (1.0 - Balance.num("quality.critical_success"))),
 					UiKit.WARN, 13)
+	if stall.kind == item.def.station and stall.kind:
+		_offer_imbue(actions, item)
+
+
+## Rün ve efsanevi öz: bedel ve bağlamanın riskleri işlemden önce yazılır (B10).
+func _offer_imbue(actions: Node, item: Item) -> void:
+	var cost := Legends.rune_cost(item, Balance)
+	var kinds := Imbuement.runes(Balance)
+	var is_offered := false
+	for i in kinds.size():
+		if Legends.takes_rune(item, i + 1, Balance):
+			is_offered = true
+			_ask_button(actions, "%s rünü" % kinds[i].name, Op.CARVE, -1, i + 1, _selected, cost.y <= _belongings.money)
+	if is_offered:
+		UiKit.label(_details, "Rün: %d öz kırığı ve %d para. Bir eşya tek rün tutar%s." % [cost.x, cost.y, ", eskisi silinir" if item.rune else ""], UiKit.DIM, 13)
+	for i in _belongings.bag.size():
+		var essence := _belongings.bag[i]
+		if not Legends.takes_legend(item, essence, Balance):
+			continue
+		_ask_button(actions, "Bağla: %s" % Imbuement.legend(Balance, essence.legend.kind).name, Op.BIND_LEGEND, i, 0, _selected,
+				_belongings.money >= Balance.num("legends.price"))
+		UiKit.row_label(_details, "%s Bedeli %d öz kırığı, %d külçe, %d para. Yalnızca mesleğinin üstadı bağlayabilir%s." % [risk_text("player", item),
+				int(Balance.num("legends.shards")), int(Balance.num("legends.ingots")), int(Balance.num("legends.price")),
+				", rün silinir" if item.rune else ""], UiKit.WARN)
+
+
+static func risk_text(by: String, item: Item) -> String:
+	var odds := Legends.odds(by, item, Balance)
+	return "%%%d tutar. %%%d malzeme boşa gider, %%%d eşya hasar görür, %%%d öz doğaya döner." % [
+			roundi(odds[0] * 100.0), roundi(odds[1] * 100.0), roundi(odds[2] * 100.0), roundi(odds[3] * 100.0)]
 
 
 func _merchant() -> Merchant:

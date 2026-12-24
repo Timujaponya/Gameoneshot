@@ -4,6 +4,19 @@ extends RefCounted
 
 const Note := WorldPlayer.Note
 const TEXTS: Dictionary[int, String] = {
+	Note.RUNE_CARVED: "{rune} rünü işlendi: {item}",
+	Note.IMBUE_REFUSED: "Bu eşya bunu taşıyamaz ya da ustalığın yetmiyor",
+	Note.LEGEND_FOUND: "Efsanevi öz artık sende: {legend}. Kullanılmazsa doğaya döner",
+	Note.LEGEND_BOUND: "{legend} özü tuttu: {item}",
+	Note.LEGEND_MATERIAL_LOST: "Öz tutmadı, malzeme boşa gitti. Öz ve eşya duruyor",
+	Note.LEGEND_HURT: "Öz tutmadı ve eşya hasar gördü: {item}. Öz duruyor",
+	Note.LEGEND_GONE: "{legend} özü doğaya döndü",
+	Note.LEGEND_GREW: "{legend} özü sana alıştı, güçlendi",
+	Note.LEGEND_NOT_SOLD: "Tüccar efsanevi bir öze değer biçemiyor. Pazarda ya da takasta satabilirsin",
+	Note.MASTER_REFUSES: "\"Seni tanımıyorum. İki kasabanın demircisi sana kefil olsun, öyle gel.\"",
+	Note.MASTER_BUSY: "\"Tezgâhım dolu. Elimdeki iş bitmeden yenisini almam.\"",
+	Note.MASTER_TOOK: "\"{item}. {amount} dakikaya hazır olur.\"",
+	Note.MASTER_READY: "Demir Ana'daki siparişin hazır",
 	Note.MOUNT_BOUGHT: "{mount} senin. Ahırdan çıkar, 1'in solundaki tuşla bin",
 	Note.MOUNT_LIMIT: "Daha çok bineğin olamaz",
 	Note.MOUNT_NONE: "Yakında bineğin yok. Ahırdan alınır ya da çıkarılır",
@@ -324,13 +337,18 @@ static func danger_text(code: int) -> String:
 	return text + (", %s yönünde" % Navigation.NORTH[code >> 2 & 7] if code & Danger.Known.DIRECTION else "")
 
 
+static func _imbued(all: Array[Imbuement], number: int) -> String:
+	return all[clampi(number, 1, all.size()) - 1].name
+
+
 static func text_of(message: WorldPlayer.Message, layout: RegionLayout) -> String:
 	var def := ItemCatalog.shared(Balance).by_id(message.item)
 	var book := AbilityBook.shared(Balance)
 	var path := book.path_of(message.amount)
 	var mastery := book.mastery_of(message.amount)
 	var skills := SkillBook.shared(Balance).all
-	return TEXTS[message.note].format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
+	return TEXTS[message.note].format({"mount": Mounts.NAMES[clampi(message.amount, 0, Mounts.NAMES.size() - 1)], "rune": _imbued(Imbuement.runes(Balance), message.amount), "legend": _imbued(Imbuement.legends(Balance), message.amount),
+			"path": path.name if path else "", "mastery": mastery.name if mastery else "yok",
 			"track": track_text(message.amount) if message.note == Note.TRACK_READ else "",
 			"danger": danger_text(message.amount) if message.note == Note.DANGER_NEAR else "",
 			"worker": WORKER_WORDS.get(message.amount, ""),

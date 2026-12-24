@@ -23,6 +23,10 @@ var cell := Vector2i.ZERO
 var sheet: MapSheet
 ## Yapan üstadın imzası (B12); imzasızsa null.
 var mark: MakerMark
+## İşlenen rün: runes.kinds sırası, 1'den başlar (B10); yoksa 0.
+var rune := 0
+## Bağlı efsanevi öz ya da ondan kalan iz; yoksa null.
+var legend: LegendMark
 
 
 static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int = 1) -> Item:
@@ -35,7 +39,7 @@ static func create(item_def: ItemDef, durability_left: float = 1.0, amount: int 
 
 func copy() -> Item:
 	var other := Item.new()
-	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet", &"mark"]:
+	for field: StringName in [&"def", &"count", &"durability", &"ceiling", &"quality", &"patches", &"is_starter", &"is_insured", &"cell", &"sheet", &"mark", &"rune", &"legend"]:
 		other.set(field, get(field))
 	return other
 
@@ -56,7 +60,13 @@ func condition(damaged_below: float) -> Condition:
 
 ## Kuşanılan eşyanın savaşa etki eden özeti: tür, kalite ve durum tek sayıda. Ağda ve FighterDef'te kullanılır.
 func code(damaged_below: float) -> int:
-	return def.id | quality << 8 | condition(damaged_below) << 10
+	var made := def.id | quality << 8 | condition(damaged_below) << 10 | rune << 12
+	return made | legend.kind << 16 | legend.stage << 20 if has_legend() else made
+
+
+## Güç veren bir öz taşıyor mu; kalıntı taşımaz.
+func has_legend() -> bool:
+	return legend != null and legend.is_alive()
 
 
 static func id_in(gear_code: int) -> int:
@@ -68,4 +78,17 @@ static func quality_in(gear_code: int) -> int:
 
 
 static func condition_in(gear_code: int) -> int:
-	return gear_code >> 10
+	return gear_code >> 10 & 3
+
+
+static func rune_in(gear_code: int) -> int:
+	return gear_code >> 12 & 15
+
+
+static func legend_in(gear_code: int) -> int:
+	return gear_code >> 16 & 15
+
+
+## Özün güç basamağı, 1-3; özsüzde 0.
+static func stage_in(gear_code: int) -> int:
+	return gear_code >> 20 & 3
