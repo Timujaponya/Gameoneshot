@@ -77,6 +77,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_posing:
+		return
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		match (event as InputEventKey).physical_keycode:
 			KEY_F1:
@@ -154,7 +156,7 @@ func _take_shots(folder: String, only: PackedStringArray, is_new_only: bool) -> 
 	var screen := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(screen, true)
 	var is_software := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU
-	var lines: PackedStringArray = ["%s, %s" % [RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size]]
+	var lines: PackedStringArray = ["%s, %s" % [RenderingServer.get_video_adapter_name(), get_window().size]]
 	for shot in SHOTS:
 		if not only.is_empty() and not shot[0] in only:
 			continue

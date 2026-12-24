@@ -5,6 +5,8 @@ uniform vec3 tone : source_color;
 uniform float rough = 0.9;
 uniform float metal = 0.0;
 uniform float streak = 0.0;
+// Parçaları kaynaşık modelde damarın ekseni; eksiyse COLOR.g geçer.
+uniform float axis = -1.0;
 uniform float relief = 1.0;
 uniform float moss = 0.0;
 uniform float sway = 0.0;
@@ -14,11 +16,17 @@ instance uniform float ground_y = -1000.0;
 varying vec3 at;
 varying vec3 facing;
 varying vec3 world_at;
+varying vec3 axis_x;
+varying vec3 axis_y;
+varying vec3 axis_z;
 
 void vertex() {
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	at = VERTEX * size;
 	facing = NORMAL;
+	axis_x = MODEL_MATRIX[0].xyz / size.x;
+	axis_y = MODEL_MATRIX[1].xyz / size.y;
+	axis_z = MODEL_MATRIX[2].xyz / size.z;
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (sway > 0.0) {
 		float reach = clamp(at.y * 0.12, 0.0, 1.0);
@@ -31,14 +39,14 @@ vec3 painted(vec3 p, vec3 w) {
 	return texture(paint, p.zy).rgb * w.x + texture(paint, p.xz).rgb * w.y + texture(paint, p.xy).rgb * w.z;
 }
 
-vec3 bump(vec3 view, vec3 normal, float height, float strength) {
-	vec3 dx = dFdx(view);
-	vec3 dy = dFdy(view);
-	vec3 r1 = cross(dy, normal);
-	vec3 r2 = cross(normal, dx);
-	float area = dot(dx, r1);
-	vec3 slope = sign(area) * (dFdx(height) * r1 + dFdy(height) * r2);
-	return normalize(abs(area) * normal - strength * slope);
+// Kabartı yüzün baktığı eksenden okunur. Eğim sabit aralıkla ölçülür; ekran türevi yakın planda dokuma gibi çizgi çizer.
+float rise(vec3 p, vec3 stretch, vec3 n) {
+	vec3 a = abs(n);
+	vec2 far = a.x > a.y && a.x > a.z ? p.zy * 0.35 : (a.y > a.z ? p.xz * 0.35 : p.xy * 0.35);
+	vec3 q = p * stretch;
+	vec2 near = a.x > a.y && a.x > a.z ? q.zy : (a.y > a.z ? q.xz : q.xy);
+	vec3 close = texture(paint, near).rgb;
+	return mix(texture(paint, far).r * 0.6 + close.g * 0.4, close.r * 0.5 + close.b * 0.5, streak);
 }
 
 void fragment() {
@@ -46,9 +54,11 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	float piece = COLOR.r;
 	vec3 p = at + piece * vec3(3.1, 5.7, 1.9);
-	vec3 along = COLOR.g < 0.25 ? vec3(0.08, 1.0, 1.0) : (COLOR.g < 0.75 ? vec3(1.0, 0.08, 1.0) : vec3(1.0, 1.0, 0.08));
+	float lengthwise = axis < 0.0 ? COLOR.g : axis;
+	vec3 along = lengthwise < 0.25 ? vec3(0.08, 1.0, 1.0) : (lengthwise < 0.75 ? vec3(1.0, 0.08, 1.0) : vec3(1.0, 1.0, 0.08));
 	vec3 broad = painted(p * 0.35, w);
-	vec3 fine = painted(p * mix(vec3(1.1), along * 2.6, streak), w);
+	vec3 stretch = mix(vec3(1.1), along * 2.6, streak);
+	vec3 fine = painted(p * stretch, w);
 	float height = mix(broad.r * 0.6 + fine.g * 0.4, fine.r * 0.5 + fine.b * 0.5, streak);
 	vec3 color = tone * mix(0.72, 1.3, piece) * mix(0.62, 1.42, height);
 	// Yer yer soğuk, yer yer sıcak ton.
@@ -68,5 +78,9 @@ void fragment() {
 	ROUGHNESS = clamp(worn, 0.05, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.35;
-	NORMAL = bump(VERTEX, NORMAL, height, 0.028 * relief);
+	vec3 n = normalize(facing);
+	float here = rise(p, stretch, n);
+	vec3 slope = vec3(rise(p + vec3(0.012, 0.0, 0.0), stretch, n), rise(p + vec3(0.0, 0.012, 0.0), stretch, n), rise(p + vec3(0.0, 0.0, 0.012), stretch, n)) - here;
+	slope = (slope - n * dot(slope, n)) / 0.012 * 0.03 * relief;
+	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(axis_x * slope.x + axis_y * slope.y + axis_z * slope.z, 0.0)).xyz);
 }

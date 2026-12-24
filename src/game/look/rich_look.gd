@@ -27,7 +27,7 @@ const SKY_RIM: Array[Color] = [Color(0.6, 0.62, 0.6), Color(0.36, 0.33, 0.35), C
 const CLOUD: Array[Color] = [Color(0.5, 0.52, 0.54), Color(0.36, 0.29, 0.31), Color(0.06, 0.075, 0.105)]
 const SKY_GLOW: Array[Color] = [Color(0.7, 0.66, 0.55), Color(1.0, 0.5, 0.22), Color(0.3, 0.38, 0.5)]
 const AMBIENT: Array[Color] = [Color(0.52, 0.58, 0.64), Color(0.38, 0.47, 0.64), Color(0.36, 0.42, 0.5)]
-const AMBIENT_ENERGY: Array[float] = [0.85, 1.25, 0.9]
+const AMBIENT_ENERGY: Array[float] = [0.85, 1.25, 1.2]
 const MIST: Array[Color] = [Color(0.62, 0.66, 0.68), Color(0.5, 0.54, 0.62), Color(0.45, 0.5, 0.56)]
 const EXPOSURE: Array[float] = [1.0, 1.1, 1.35]
 
@@ -82,6 +82,7 @@ func apply_settings() -> void:
 
 
 func light(sun: DirectionalLight3D, dark: float) -> void:
+	_soften(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 	if _rest.is_empty():
 		for field: StringName in [&"transform", &"light_angular_distance", &"directional_shadow_max_distance", &"light_volumetric_fog_energy", &"shadow_blur"]:
 			_rest[field] = sun.get(field)
@@ -89,8 +90,8 @@ func light(sun: DirectionalLight3D, dark: float) -> void:
 	sun.transform = Transform3D(Basis.looking_at(-from.normalized()), sun.position)
 	sun.light_color = _at(SUN_COLOR, dark)
 	sun.light_energy = _at(SUN_ENERGY, dark)
-	sun.light_angular_distance = 0.8
-	sun.shadow_blur = 1.4
+	sun.light_angular_distance = 0.35
+	sun.shadow_blur = 1.0
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_volumetric_fog_energy = lerpf(0.9, 1.3, 1.0 - absf(dark * 2.0 - 1.0))
 	for pair: Array in [[&"top", SKY_TOP], [&"rim", SKY_RIM], [&"cloud", CLOUD], [&"glow", SKY_GLOW]]:
@@ -104,8 +105,15 @@ func light(sun: DirectionalLight3D, dark: float) -> void:
 
 ## Güneşi oyunun bugünkü ayarına döndürür.
 func dull(sun: DirectionalLight3D) -> void:
+	_soften(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
 	for field in _rest:
 		sun.set(field, _rest[field])
+
+
+## Az örnekli yumuşak gölgenin kenarı noktalı görünür.
+static func _soften(quality: RenderingServer.ShadowQuality) -> void:
+	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
+	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
 
 
 ## Savaşçılar iki görünümde ortaktır: malzemelerine yalnızca zengin görünümde fırça izi ve kenar ışığı eklenir.
@@ -123,7 +131,7 @@ func touch_up(fighter: Node3D, is_rich: bool) -> void:
 			material.uv1_triplanar = is_rich
 			material.uv1_scale = Vector3.ONE * 1.3
 			material.rim_enabled = is_rich
-			material.rim = 0.35
+			material.rim = 0.2
 			material.rim_tint = 0.6
 
 
@@ -258,7 +266,7 @@ func _dressed(mesh: Mesh, source: String) -> Mesh:
 
 
 ## Işıyan ve ışıksız malzeme kendisi kalır.
-func _surface_for(material: Material, _source: String) -> Material:
+func _surface_for(material: Material, source: String) -> Material:
 	var old := material as StandardMaterial3D
 	if old == null:
 		return material
@@ -270,7 +278,9 @@ func _surface_for(material: Material, _source: String) -> Material:
 		return veil
 	if old.emission_enabled or old.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 		return ModelPaint.painted(old, old.albedo_color, 3.2) if old.emission_enabled else old
-	var key := [old.resource_name, old.albedo_color]
+	# Çitin kazıkları birbirine kaynaşıktır; damar yine de dikey iner.
+	var is_fence := source.contains("palisade")
+	var key := [old.resource_name, old.albedo_color, is_fence]
 	if _materials.has(key):
 		return _materials[key]
 	var kind: Array = KINDS[""]
@@ -286,6 +296,8 @@ func _surface_for(material: Material, _source: String) -> Material:
 	var names: Array[String] = ["rough", "metal", "streak", "relief", "moss"]
 	for i in names.size():
 		made.set_shader_parameter(names[i], kind[i])
+	if is_fence:
+		made.set_shader_parameter("axis", 0.5)
 	if old.resource_name == "mat_needles":
 		made.set_shader_parameter("leaf", 0.6)
 	if old.resource_name in ["mat_needles", "mat_bark"]:
