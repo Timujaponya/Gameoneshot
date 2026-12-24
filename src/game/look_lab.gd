@@ -178,6 +178,8 @@ func _put(id: int, at: Vector3, yaw: float) -> void:
 ## Aynı kameradan her kalitenin karesi ve ekran kartındaki süresi.
 func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringArray) -> void:
 	_is_posing = true
+	# Çekim sırasında oynayan fare kamerayı çevirmesin.
+	set_process_unhandled_input(false)
 	DirAccess.make_dir_recursive_absolute(folder)
 	Engine.max_fps = 0
 	$Facing.scale = Vector3.ZERO

@@ -28,7 +28,8 @@ func _init() -> void:
 		for x in SIZE:
 			var one := Color(layers[0].get_pixel(x, y).r, layers[1].get_pixel(x, y).r, layers[2].get_pixel(x, y).r)
 			image.set_pixel(x, y, one)
-			var shade := 0.6 + (one.r + one.g * 2.0 + one.b) * 0.1
+			# Savaşçıya biner: iz görünür ama onu karartmaz.
+			var shade := 0.8 + (one.r + one.g * 2.0 + one.b) * 0.05
 			soft.set_pixel(x, y, Color(shade, shade, shade))
 	image.generate_mipmaps()
 	soft.generate_mipmaps()

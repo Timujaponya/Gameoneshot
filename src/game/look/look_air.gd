@@ -17,8 +17,8 @@ const AMBIENT: Array[Color] = [Color(0.52, 0.58, 0.64), Color(0.38, 0.47, 0.64),
 const AMBIENT_ENERGY: Array[float] = [0.85, 1.25, 1.2]
 const MIST: Array[Color] = [Color(0.62, 0.66, 0.68), Color(0.5, 0.54, 0.62), Color(0.45, 0.5, 0.56)]
 const EXPOSURE: Array[float] = [1.0, 1.1, 1.35]
-## Kapalı havanın göğü ve toz fırtınasının göğü.
-const OVERCAST: Array[Color] = [Color(0.4, 0.43, 0.46), Color(0.22, 0.23, 0.27), Color(0.05, 0.06, 0.08)]
+## Kapalı havanın göğü (DaySky.CLOUD kadar koyu: açık renkli iskelet sisin önünde seçilir) ve toz fırtınasının göğü.
+const OVERCAST: Array[Color] = [Color(0.27, 0.295, 0.32), Color(0.19, 0.2, 0.235), Color(0.05, 0.06, 0.08)]
 const DUST: Array[Color] = [Color(0.5, 0.4, 0.28), Color(0.34, 0.23, 0.16), Color(0.08, 0.065, 0.05)]
 ## Mevsim sırasıyla: otun kuruluğu, dağdaki karın kalınlığı.
 const DRY: Array[float] = [0.1, 0.35, 0.85, 0.7]
@@ -86,17 +86,17 @@ func light(sun: DirectionalLight3D, dark: float, air: Climate.Air) -> void:
 	var from: Vector3 = at_hour(SUN_FROM, dark)
 	sun.transform = Transform3D(Basis.looking_at(-from.normalized()), sun.position)
 	sun.light_color = (at_hour(SUN_COLOR, dark) as Color).lerp(veil.lightened(0.5), cover * 0.7)
-	sun.light_energy = at_hour(SUN_ENERGY, dark) * lerpf(1.0, lerpf(0.35, 0.95, dark), cover)
+	sun.light_energy = at_hour(SUN_ENERGY, dark) * lerpf(1.0, lerpf(1.1, 0.95, dark), cover)
 	sun.shadow_opacity = lerpf(1.0, 0.35, cover)
 	# Kapalı havada su göğü yansıtır; güneş parıltısı zemini kırağı gibi gösterir.
-	sun.light_specular = 1.0 - cover
+	sun.light_specular = clampf(1.0 - cover * 1.6, 0.0, 1.0)
 	sun.light_volumetric_fog_energy = lerpf(0.9, 1.3, 1.0 - absf(dark * 2.0 - 1.0)) * lerpf(1.0, 0.5, cover)
 	var top := (at_hour(SKY_TOP, dark) as Color).lerp(veil * 0.8, cover)
 	var rim := (at_hour(SKY_RIM, dark) as Color).lerp(veil, cover)
 	_show_sky(top, rim, (at_hour(CLOUD, dark) as Color).lerp(veil * 0.75, cover), (at_hour(SKY_GLOW, dark) as Color) * (1.0 - cover), cover)
 	environment.ambient_light_color = (at_hour(AMBIENT, dark) as Color).lerp(veil.lightened(0.3), cover * 0.4)
 	# Kapalı havada güneşin, gecede ayın yerini göğün donuk ışığı tutar; savaşçılar sade görünümdeki kadar seçilir.
-	environment.ambient_light_energy = at_hour(AMBIENT_ENERGY, dark) * (1.0 + lerpf(0.35, 1.3, dark) * cover)
+	environment.ambient_light_energy = at_hour(AMBIENT_ENERGY, dark) * (1.0 + lerpf(1.6, 1.3, dark) * cover)
 	environment.tonemap_exposure = at_hour(EXPOSURE, dark)
 	environment.fog_light_color = rim.lerp(top, 0.35 * (1.0 - cover))
 	# Gök de sisin rengine döner; yoksa sisli tepe gökten parlak durur.
@@ -117,7 +117,7 @@ func light_inside(sun: DirectionalLight3D) -> void:
 	sun.light_volumetric_fog_energy = 0.6
 	_show_sky(Color(0.035, 0.025, 0.06), Color(0.09, 0.065, 0.14), Color(0.07, 0.05, 0.12), Color(0.2, 0.16, 0.34), 0.0)
 	environment.ambient_light_color = Color(0.42, 0.4, 0.55)
-	environment.ambient_light_energy = 1.4
+	environment.ambient_light_energy = 2.0
 	environment.tonemap_exposure = 1.25
 	environment.fog_sky_affect = 0.3
 	environment.fog_light_color = Color(0.07, 0.05, 0.11)

@@ -91,7 +91,7 @@ void fragment() {
 	color *= mix(1.0, 0.55, damp);
 	ALBEDO = mix(color, vec3(0.012, 0.012, 0.011), pool * 0.8);
 	ROUGHNESS = mix(mix(0.95, 0.38, damp), 0.08, smoothstep(0.4, 0.9, pool));
-	SPECULAR = mix(mix(0.2, 0.42, damp), 0.5, pool);
+	SPECULAR = mix(mix(0.2, 0.42, damp), 0.7, pool);
 	float here = rise(p, mud);
 	vec2 slope = vec2(rise(p + vec2(0.04, 0.0), mud), rise(p + vec2(0.0, 0.04), mud)) - here;
 	vec3 lean = vec3(-slope.x, 0.0, -slope.y) / 0.04 * mix(0.1, 0.0, smoothstep(0.2, 0.7, pool)) * mix(1.0, 0.45, snow) * mix(1.0, 0.4, damp);
