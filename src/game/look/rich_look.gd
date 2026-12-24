@@ -223,8 +223,9 @@ func _finish() -> void:
 	_extras.add_child(_backdrop)
 	_extras.add_child(_pebbles)
 	_light_works()
+	# Büyük haritanın kasabalarında çit yoktur; ışıkları TownKit ve iş yerleri verir.
 	for point in _layout.bind_points:
-		if _layout.stations.any(func(one: RegionLayout.Station) -> bool: return one.kind == "terminal" and one.town == point.name):
+		if _layout.stage == 0 and _layout.stations.any(func(one: RegionLayout.Station) -> bool: return one.kind == "terminal" and one.town == point.name):
 			_hang_torches(point.position)
 	_extras.visible = quality > 0
 	_grass.build(_layout.arena, quality)

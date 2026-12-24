@@ -14,7 +14,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Süitin bir parçası (CI böyle böler) | `PARCA=2/4 tools/test.sh` |
 | Oyunu çalıştır | `godot --path .` |
 | Ekransız sunucu | `godot --headless --path . -- --server` (seçenekler `src/game/launch_options.gd`) |
-| Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=world` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |
+| Sunucu ve iki bot istemci, kötü hatta | `tools/net_try.sh 30 100 20 2` (sn, ms, ms, %); başına `HARITA=atlas` konursa dünyada, `SINIF="mage rogue"` konursa o sınıflarla |
 | Havayı ve mevsimi seçerek dene | `--host --world= --weather=storm --season=winter` (`net_try.sh` için `HAVA="..."`) |
 | Dünya olayı başlatarak dene | `--host --world= --event=raid` (drake, raid, shortage, tower) |
 | Test dünyası ve admin paneli (F10) | `godot --path . -- --test` (kaydetmesin: `--world=`, baştan: `--reset`) |
@@ -24,7 +24,8 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Görünümü sunucusuz gez (F1 kalite, F2 saat, F4 yer, F5 hava, F6 mevsim); ölçüm için sonuna `-- --shots=klasör`, süzmek için `--only=zindan --quality=2` | `godot --path . res://scenes/look_lab.tscn` |
 | Ortak fırça dokusunu yeniden üret | `godot --headless --path . -s res://tools/bake_look_paint.gd` |
 | Dünya atlasını ve pişmiş zemini (`data/world/`) kur, denetle (`docs/WORLD.md`) | `python3 tools/atlas/build.py` (yalnızca denetim: `--check`) |
-| Yeni haritanın zeminini gez (sunucusuz: look_lab'a `-- --map=atlas`) | `godot --path . -- --host --map=atlas` |
+| Büyük haritayı sunucusuz gez; bir yerin kareleri için `--only=yer-0-havadan` (sıra ekrana yazılır) | look_lab'a `-- --map=atlas` |
+| Eski 480 m'lik harita (verilmezse büyük harita; adsız kaydedilmez) | `godot --path . -- --host --map=world` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
 | Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
@@ -36,8 +37,8 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/combat/`: 60 Hz savaş adımı (`CombatWorld`). Test tabanı `tests/combat_case.gd`.
 - `src/core/ability/`: yetenek, mermi, tuzak, etki, yay (`abilities.json`); `src/core/growth/`: beceri, seviye, puan. Test tabanı `tests/ability_case.gd`.
 - `src/core/world/`: bölge, yaratık, ölüm (`GameWorld`), risk bölgeleri, girilebilen yapı ve mağara (`Enclosure`, `Sightlines`), iklim ve hava, av hayvanları, balıkçılık, kamp, keşif, Inner Domain, zindan, dünya olayları, binekler, efsanevi özler, yol arama; `src/core/items/`: eşya, çanta, ganimet. Test tabanı `tests/world_case.gd`.
-- `src/core/economy/`: üretim, tarif öğrenme, atölye itibarı, büyü işleme, tüccar, pazar, takas; `src/core/save/`: dünya kaydı. Test tabanı `tests/economy_case.gd`.
-- `src/core/society/`: pano, bounty, itibar, muhafız, lonca, yerleşim sakinleri, efsanevi usta; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
+- `src/core/economy/`: üretim, tarif öğrenme, atölye itibarı, büyü işleme, tüccar, pazar, takas; `src/core/save/`: dünya kaydı, eski haritadan taşıma (`MapMove`). Test tabanı `tests/economy_case.gd`.
+- `src/core/society/`: pano, bounty, itibar, muhafız, lonca, kiralık bina, yerleşim sakinleri, efsanevi usta; `src/core/building/`: yapı, kuşatma aracı ve yük arabası.
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.

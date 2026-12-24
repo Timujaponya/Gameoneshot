@@ -108,7 +108,7 @@ func _court_wall(long: float, deep: float, tall: float) -> void:
 	_put("mat_shingle", Vector3(0, tall + 0.08, 0), Vector3(long + 0.1, 0.16, deep + 0.34))
 	var bays := maxi(1, roundi(long / 3.4))
 	for i in bays + 1:
-		_put(STONE, Vector3((float(i) / bays - 0.5) * long, tall * 0.5 - 0.1, 0), Vector3(0.62, tall + 0.7, deep + 0.36))
+		_put(STONE, Vector3((float(i) / bays - 0.5) * long, tall * 0.5 + 0.1, 0), Vector3(0.7, tall + 1.0, deep + 0.7))
 	for i in int(long * tall / 3.6):
 		_put(STONE, Vector3(_dice(i + 5, -0.5, 0.5) * maxf(0.0, long - 1.0), _dice(i + 60, 0.9, tall - 0.5), (-1.0 if i % 2 else 1.0) * deep * 0.4),
 				Vector3(_dice(i + 90, 0.45, 0.95), _dice(i + 120, 0.24, 0.42), 0.12))
@@ -127,7 +127,7 @@ func _broken_wall() -> void:
 		_put(STONE, Vector3(((i + 0.5) / parts - 0.5) * long, high * 0.5 - 0.5, 0), Vector3(long / parts + 0.02, high + 1.0, deep * _dice(i + 30, 0.86, 1.0)))
 	_put(STONE, Vector3(0, 0.05, 0), Vector3(long, 1.3, deep + 0.2))
 	for side: float in [-1.0, 1.0]:
-		_put(STONE, Vector3(side * long * 0.5, tall * 0.5 - 0.3, 0), Vector3(deep * 0.8, tall * _dice(3 + int(side), 0.98, 1.14) + 0.6, deep * 1.12), Basis(Vector3.UP, _dice(8 + int(side), -0.2, 0.2)))
+		_put(STONE, Vector3(side * long * 0.5, tall * 0.5 - 0.3, 0), Vector3(deep * 1.15, tall * _dice(3 + int(side), 0.98, 1.14) + 0.6, deep * 1.12), Basis(Vector3.UP, _dice(8 + int(side), -0.2, 0.2)))
 	for i in int(long * tall / 2.6):
 		_put(STONE, Vector3(_dice(i + 60, -0.5, 0.5) * maxf(0.0, long - 0.8), _dice(i + 90, 0.8, tall * 0.8), (-1.0 if i % 2 else 1.0) * deep * 0.46),
 				Vector3(_dice(i + 120, 0.45, 1.0), _dice(i + 150, 0.26, 0.46), 0.18), Basis(Vector3.BACK, _dice(i + 180, -0.05, 0.05)))
@@ -144,7 +144,7 @@ func _bastion() -> void:
 		_drum(up, up + 0.24, wide * 0.5 + 0.12, wide * 0.5 + 0.12)
 	for i in int(wide * tall / 1.6):
 		var face := Basis(Vector3.UP, int(_dice(i + 300, 0.0, 7.99)) * PI * 0.25)
-		_put(STONE, face * Vector3(_dice(i + 330, -0.14, 0.14) * wide, _dice(i + 360, 1.6, tall - 0.7), wide * 0.5), Vector3(_dice(i + 390, 0.45, 0.9), _dice(i + 420, 0.26, 0.44), 0.16), face)
+		_put(STONE, face * Vector3(_dice(i + 330, -0.14, 0.14) * wide, _dice(i + 360, 1.6, tall * 0.62 - 0.8), wide * 0.5), Vector3(_dice(i + 390, 0.45, 0.9), _dice(i + 420, 0.26, 0.44), 0.16), face)
 	_put(DARK, Vector3(0, tall + 0.1, 0), Vector3(wide + 0.9, 0.24, wide + 0.9))
 	for i in 4:
 		var turn := Basis(Vector3.UP, i * PI * 0.5)

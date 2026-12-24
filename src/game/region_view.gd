@@ -98,7 +98,7 @@ const CHUNK := 48.0
 const FAR := 130.0
 ## Sur ve ev uzaktan da görünür; bütün kalitelerde aynıdır.
 ## Döşeme taşının kenarı.
-const SLAB := 1.15
+const SLAB := 0.85
 const FAR_TOWN := 190.0
 ## Şehrin karesinde duran hazır modeller.
 const TOWN_MODELS: Array[String] = ["wood", "ruin", "pillar", "dungeon", "fire", "wagon"]
@@ -282,7 +282,7 @@ func _lay_stones(ring: PackedVector2Array) -> void:
 	var many := Vector2i((frame.size / SLAB).ceil())
 	for i in many.x * many.y:
 		var row := i / many.x
-		var at := frame.position + Vector2((i % many.x + 0.5 * (row % 2)) * SLAB, row * SLAB) + Vector2(sin(i * 2.3), sin(i * 3.7)) * 0.07
+		var at := frame.position + Vector2((i % many.x + 0.5 * (row % 2)) * SLAB, row * SLAB) + Vector2(sin(i * 2.3), sin(i * 3.7)) * 0.03
 		if not Geometry2D.is_point_in_polygon(at, ring):
 			continue
 		var edge := INF
@@ -293,7 +293,7 @@ func _lay_stones(ring: PackedVector2Array) -> void:
 		var here := arena.base_height(at.x, at.y)
 		var up := Vector3(here - arena.base_height(at.x + 0.5, at.y), 0.5, here - arena.base_height(at.x, at.y + 0.5)).normalized()
 		var side := up.cross(Vector3(sin(i * 5.1) * 0.08, 0, 1)).normalized()
-		var spot := Vector3(at.x, here - 0.05 + 0.02 * sin(i * 7.7), at.y)
+		var spot := Vector3(at.x, here - 0.07 + 0.006 * sin(i * 7.7), at.y)
 		var shape := Vector3(SLAB * (0.9 + 0.06 * sin(i * 4.1)), 0.2, SLAB * (0.9 + 0.06 * sin(i * 6.3)))
 		_paving.get_or_add(Patches.cell_of(spot, CHUNK), []).append(Transform3D(Basis(side, up, side.cross(up)).scaled_local(shape), spot))
 

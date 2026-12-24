@@ -490,7 +490,7 @@ def tozluhan():
                                              (23, -9.5, 9, 7.6, -8, "w", "Kervan konağı", "hall"), (22.4, 8, 8, 9, 5, "w", "Yolcu odası", "house")):
         p.turned(x, z, w, d, rot, door, name, h=4, use=use, **({"hearth": (-2.4 if x < 0 else 2.6, -2.2, 1, 1.4)} if name in ("Yolcu odası", "Kervan konağı") else {}))
     p.station("bank", -23.6, 8.8, "Kiralık depo", 90); p.station("guild", 24.6, -8.4, "Kervan konağı", -90)
-    p.box("wall", -13.5, 18.4, 15, 1.2, -7, 4.4); p.box("wall", 11, 17.8, 9, 1.2, 12, 4.4); p.box("shed", 20, 17.5, 6, 3, -20, 3)
+    p.box("wall", -13.5, 18.4, 15, 1.2, -7, 4.4); p.box("wall", 11, 17.8, 9, 1.2, 12, 4.4); p.box("shed", 19.4, 16.2, 5, 2.6, -14, 3)
     p.box("wall", -21.4, 16, 6, 1.2, 84, 4.4); p.box("wall", 25, 15.6, 5.6, 1.2, 80, 4.4); p.box("tower", -5.4, 17.4, 2.8, 2.8, -7, 5.4); p.box("tower", 6, 18.8, 2.8, 2.8, 12, 5.4)
     p.street(9, (0, 20), (0, 40), (-6, 66)); p.street(8, (-66, 0), (-46, 4), (-32, 28), (0, 40)); p.street(8, (66, -5), (44, 2), (34, 28), (0, 40)); p.street(5, (-46, 4), (-42, -26), (-14, -44), (20, -44), (42, -26), (44, 2))
     p.area("plaza", 20, 50, 9, None, "Hayvan Pazarı")

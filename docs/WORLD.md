@@ -1,14 +1,14 @@
 # Dünya atlası
 
-Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasarım bitti; oyunda zemini ve deneme yapıları var (`--map=atlas`, D.1–D.3):** oyun bugün
-`RegionLayouts.world()` içindeki 480 m'lik haritayı kullanır.
+Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Birinci açılışı (1,2 km, 30 yer) oyunun haritasıdır (D.1–D.4).**
+480 m'lik eski harita `--map=world` ile durur.
 
 ![Dünya haritası](world/map.jpg)
 
 | Dosya | Ne |
 |---|---|
 | `tools/atlas/sites.py` | Yerler, boyalı biyom ve risk haritası (125 m kareler), yükseltiler, akarsular, yol bağlantıları. **Elle değiştirilen kaynak.** |
-| `tools/atlas/plans.py` | 25 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
+| `tools/atlas/plans.py` | 33 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
 | `tools/atlas/carve.py` | Salon ve geçitten serbest biçimli zindan zemini ve duvarı çıkarır |
 | `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
 | `data/world/atlas.json` | Oyunun okuyacağı sonuç: yer, yol kesiti, yapı kutuları. Elle değiştirilmez |
@@ -28,7 +28,7 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Tasa
 
 ## Kaynaşmış bölgeler
 
-Araziyi coğrafya belirler: Ak Baş kütlesinden doğuya ve ortaya inen sırtın batısı ormanlı ve sulak, doğusu ve kuzeyi kuraktır; ayrı bir dağ
+Araziyi coğrafya belirler: Buzul Doruğu kütlesinden doğuya ve ortaya inen sırtın batısı ormanlı ve sulak, doğusu ve kuzeyi kuraktır; ayrı bir dağ
 güneyde, küçük bir sönmüş yanardağ batıda, yanık kır güneydoğudadır. Risk bundan bağımsız yükselir.
 
 | Geçiş | Nasıl karışır |
@@ -56,6 +56,10 @@ yürünür, araba ahıra girer, yapılar iç içe geçmez, sokağın üstünde y
 **Girilebilen yapı** (D.3): `Plan.room(..., use=, h=, doors=, hearth=, ring=)`. `ring` dış çizgidir ve her çokgen olabilir: çarpık, L,
 eğri kanatlı (`limb(orta çizgi, en)`), yuvarlak uçlu. Verilmezse dikdörtgen çarpıtılır. Duvar kutuları, kapı boşluğu, dam ve içerideki
 gözler bu çizgiden çıkar; `atlas.json`'da alanın `points` ve `shell` alanlarıdır, duvarı `of` ile alanına bağlıdır. Kapı en az 2,6 m.
+**Planın oyuna verdikleri** (D.4): `p.station(tür, x, z, ad, rot)` iş yeri; `p.mark("npc", ..., trade=)` sakin, `guard` ve `holy`
+muhafız, `watch` gözcü kulesinin yeri, `foe` ve `boss` yuva, `secret` sır, `ore` damar, `bind` ruh taşıdır; `people` ve `ways` sakinin evini ve
+kapıdan meydana giden yolu verir. `AtlasLayout` hepsini okur; yaratığın türünü `sites.py`, yerini plan söyler.
+
 Oyulmuş plan `p.cover(h)` ile mağara olur: `ground.py` çevresine tepe yığar, zeminini yerin düzlüğünde bırakır, `mouths` ağızlarıdır.
 
 ## Yer türleri
@@ -103,10 +107,10 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   içi görünmeyenin içini sunucu da göndermez. Barınma ve sıcaklık içeride geçer. Mağara, kazılmış yarığın üstüne konmuş damdır: arazi tek
   yüksekliklidir, üst üste iki zemin yalnızca kutularla olur. Ev, han ve Kaçakçı İni ile denenir.
   Denendiği yerler (`AtlasLayout.TRIALS`): Dörtyol Hanı, Kaçakçı İni ve geçici olarak Akçapınar'ın ortasındaki dört yapılık örnek sokak.
-- [ ] **D.4 Birinci açılış, 1,2 km.** 30 yer. Atlas okuyucusu planlardan kutu, iş yeri, muhafız ve sakin yeri kurar. Bugünkü bütün adlar
+- [x] **D.4 Birinci açılış, 1,2 km.** 30 yer. Atlas okuyucusu planlardan kutu, iş yeri, muhafız ve sakin yeri kurar. Bugünkü bütün adlar
   korunur; `first_steps` yerleri (Kuru Dere, Unutulmuş Mezarlık, Söğüt Taşı) başkentin çevresindedir. `WorldStore.VERSION` artar: karakter
   bağlı olduğu yerleşimde uyanır, yerdeki eşya ve kamp yerleşimin deposuna, lonca yapısı sahibine malzeme olarak döner; kayıt önce
-  yedeklenir. Yeni harita varsayılan olur.
+  yedeklenir. Yeni harita varsayılan olur. Kayıt taşıması `MapMove`'dadır (V-126), kiralık lonca binası `Leases`'tedir (V-125).
 - [ ] **D.5 İkinci açılış, 1,8 km.** 33 yer: Kamışlı, Gölbaşı, Yelköy ve oba, Şifa Avlusu, Avcılar Ocağı, iki karakol, iki düşman kampı daha, mağaralar,
   Buz Tahtı, Karataş.
 - [ ] **D.6 Üçüncü açılış, 2,5 km.** 42 yer: Kızılkum, uzak köyler, Son Ateş, Batık Tapınak, Kök Ana, Taş Boğa, Ejder Yuvası, Uyuyan Ocak,

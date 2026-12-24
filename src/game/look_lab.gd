@@ -38,7 +38,7 @@ const ATLAS_SHOTS: Array[Array] = [
 	["#çay", 9.0, 40.0, 1, Climate.Kind.CLEAR, Climate.Season.SPRING],
 	["Dörtyol Kulesi", 4.0, 0.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["Demirkapı", 6.0, 30.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
-	["Ak Baş Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
+	["Buzul Doruğu", 0.0, 130.0, 1, Climate.Kind.CLEAR, Climate.Season.AUTUMN],
 	["Kızılkum", 6.0, -40.0, 0, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 	["Uyuyan Ocak", 2.0, 60.0, 1, Climate.Kind.CLEAR, Climate.Season.SUMMER],
 ]

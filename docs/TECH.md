@@ -89,7 +89,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 - Bölge `RegionLayout` verisidir (`RegionLayouts.vale()`): arazi, engel kutuları, doğuş ve yaratık yerleri. İstemci aynı
   bölgeyi adından kurar, ağdan geometri gitmez. Görünüm `src/game/region_view.gd`'dedir. Zeminin hesabı
   arka planda sürer, oyun ağı işlemeye devam eder; tek karede kurulursa yavaş bilgisayarda bağlantı `net.timeout_s` ile kopar.
-- **Pişmiş zemin** (`Map.ATLAS`, `--map=atlas`): `tools/atlas/ground.py`, atlasın `height`, `biome_share` ve `zone_index` işlevlerini
+- **Pişmiş zemin** (`Map.ATLAS`, oyunun haritası): `tools/atlas/ground.py`, atlasın `height`, `biome_share` ve `zone_index` işlevlerini
   2 m ızgarada çağırıp yolları ve su yatağını zemine işler, `data/world/ground.bin`'i yazar (LFS, 4,3 MB). `GroundGrid` onu okur;
   `Terrain.height`, `RegionLayout.biome_at` ve `RiskZones.at` ızgara varsa yalnızca ona bakar. Biyom ve bölge her biçimde ve birkaç
   parça olabilir; koda biçim, dilim ya da yer yazılmaz. `Terrain.flatten`, `raise` ve `dig` burada çalışmaz: düzlük atlasta açılır.

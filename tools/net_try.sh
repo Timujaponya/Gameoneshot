@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ayrı süreçlerde ekransız bir sunucu ve iki bot istemci çalıştırır, sonunda özetlerini yazar.
 #   tools/net_try.sh [süre sn] [gidiş dönüş ms] [dalgalanma ms] [kayıp %] [kapı]
-# HARITA=world ya da vale verilirse o harita, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
+# HARITA=atlas (oyunun haritası), world ya da vale verilirse o harita, yoksa küçük dövüş alanı. Dövüş alanında üç özetteki sayılar aynı olmalıdır
 # (son yarım saniyedeki olaylar dışında); ötekilerde istemci yalnızca çevresindekileri görür.
 # HAVA="--weather=storm --season=winter" sunucuya havayı ve mevsimi söyler (yalnızca world ve vale'de hava vardır).
 # KAPILAR=2 sunucuyu iki kapı süreciyle açar (kapı numarası ve bir fazlası kullanılır).

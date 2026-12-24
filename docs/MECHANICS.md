@@ -95,8 +95,10 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mekanik | Kural | Aşama | Durum |
 |---|---|---|---|
 | Dört risk bölgesi | B17 Risk bölgeleri | 5 | ✅ |
-| Yeni 2,5 km haritanın zemini | B17 Harita iskeleti, Biyomlar | S.4 D.1 | 🟨 arazi, yol, su; `--map=atlas` ile denenir; şehir ve yaratık yok |
-| Girilebilen ev, han ve mağara; içerisi dışarıdan görünmez, yağmur girmez, ocak ısıtır | B17, docs/WORLD.md | S.4 D.3 | 🟨 yalnızca `--map=atlas` deneme yapıları |
+| Yeni 2,5 km haritanın zemini | B17 Harita iskeleti, Biyomlar | S.4 D.1 | ✅ ilk 1,2 km açık; kalanı D.5, D.6 |
+| Şehir, köy, karakol, han, kamp, açık zindan ve maden | B17, B18, docs/WORLD.md | S.4 D.4 | ✅ birinci açılış, V-124 |
+| Eski kaydın yeni haritaya taşınması | docs/WORLD.md | S.4 D.4 | ✅ V-126 |
+| Girilebilen ev, han ve mağara; içerisi dışarıdan görünmez, yağmur girmez, ocak ısıtır | B17, docs/WORLD.md | S.4 D.3 | ✅ V-123 |
 | Uzaktaki yuva, muhafız ve sakinin uyuması; yol ağında arama | B1, B18, 10.16, B17 | S.4 D.2 | ✅ V-121, V-122 |
 | Sisli harita, fiziksel keşif | 10.1, 10.11, 10.18 | 5 | ✅ |
 | Keşif aşamaları ve XP | 10.20–10.24 | 5 | ✅ XP genel seviyeye gider |
@@ -146,6 +148,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Ceza sınırları | 12.7–12.9 | 7 | ✅ |
 | Lonca, tüzük, depo | B15, 12.6 | 7 | ✅ |
 | Maaşlı NPC asker: nöbet, peşinden yürüme, sancakta hâkimiyet | B15 | S.5 | ✅ V-121 |
+| Kiralık lonca binası: ortak sandık, güçlü muhafız, alarm | B15 | S.4 D.4 | ✅ V-125 |
 | Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ✅ on parça, yalnızca loncalar (V-69, V-70) |
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |
 | Acil ve kapsamlı onarım, güçlendirme | 9.56–9.58 | 7 | ✅ |
