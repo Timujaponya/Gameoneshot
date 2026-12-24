@@ -34,7 +34,7 @@ const MODELS: Dictionary[String, Array] = {
 	"forge": [preload("res://assets/models/prop_forge.glb"), Vector3(1.5, 1.4, 1.0)],
 	"bench": [preload("res://assets/models/prop_bench.glb"), Vector3(1.8, 1.35, 0.9)],
 	"cauldron": [preload("res://assets/models/prop_cauldron.glb"), Vector3(1.0, 1.3, 1.0)],
-	"merchant": [preload("res://assets/models/prop_stall.glb"), Vector3(2.4, 1.4, 0.9)],
+	"merchant": [preload("res://assets/models/prop_stall_meshy.glb"), Vector3(2.4, 1.4, 0.9)],
 	"terminal": [preload("res://assets/models/prop_terminal.glb"), Vector3(1.0, 2.8, 0.6)],
 	"gate": [preload("res://assets/models/prop_essence_gate.glb"), Vector3(1.8, 3.2, 0.5)],
 	"door": [preload("res://assets/models/prop_domain_door.glb"), Vector3(1.8, 3.2, 0.5)],
