@@ -8,6 +8,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/tex_ground_moss_dirt_albedo.png" id="6_ground"]
 
+[ext_resource type="PackedScene" path="res://assets/models/prop_torch.glb" id="7_torch"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.055, 0.067, 0.078, 1)
@@ -60,11 +62,17 @@ light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.2
 omni_range = 7.0
 
+[node name="Torch" parent="FireLeft" instance=ExtResource("7_torch")]
+transform = Transform3D(0.3894, 0, -0.9211, 0, 1, 0, 0.9211, 0, 0.3894, -0.67022, -0.5, 0.50288)
+
 [node name="FireRight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2.4, 2.9)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.2
 omni_range = 7.0
+
+[node name="Torch" parent="FireRight" instance=ExtResource("7_torch")]
+transform = Transform3D(0.1987, 0, 0.9801, 0, 1, 0, -0.9801, 0, 0.1987, 0.65502, -0.5, 0.55074)
 
 [node name="Facing" type="Node3D" parent="."]
 

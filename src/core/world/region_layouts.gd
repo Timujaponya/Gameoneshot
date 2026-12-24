@@ -68,15 +68,15 @@ static func training() -> RegionLayout:
 	var arena := CombatArena.new()
 	layout.arena = arena
 	arena.half_extent = 16.0
-	arena.add_box(Vector3(-6, 1.5, -5), Vector3(5, 3, 0.7), 0.35)
-	arena.add_box(Vector3(6.5, 1.1, -4), Vector3(0.8, 2.2, 5), 0.2)
-	arena.add_box(Vector3(-5.5, 1.6, 3), Vector3(0.9, 3.2, 0.9), 0.4)
-	arena.add_box(Vector3(5.5, 1.6, 3.5), Vector3(0.9, 3.2, 0.9), -0.2)
-	arena.add_box(Vector3(0, 0.12, -9), Vector3(7, 0.24, 4))
-	arena.add_box(Vector3(3, 0.35, 8.5), Vector3(1.2, 0.7, 1.2), 0.5)
+	arena.add_box(Vector3(-6, 1.5, -5), Vector3(5, 3, 0.7), 0.35, "dungeon")
+	arena.add_box(Vector3(6.5, 1.1, -4), Vector3(0.8, 2.2, 5), 0.2, "dungeon")
+	arena.add_box(Vector3(-5.5, 1.6, 3), Vector3(0.9, 3.2, 0.9), 0.4, "pillar")
+	arena.add_box(Vector3(5.5, 1.6, 3.5), Vector3(0.9, 3.2, 0.9), -0.2, "pillar")
+	arena.add_box(Vector3(0, 0.12, -9), Vector3(7, 0.24, 4), 0.0, "slab")
+	arena.add_box(Vector3(3, 0.35, 8.5), Vector3(1.2, 0.7, 1.2), 0.5, "rock")
 	for side: float in [-1.0, 1.0]:
-		arena.add_box(Vector3(side * 16.2, 1.0, 0), Vector3(0.8, 2.0, 33))
-		arena.add_box(Vector3(0, 1.0, side * 16.2), Vector3(33, 2.0, 0.8))
+		arena.add_box(Vector3(side * 16.2, 1.0, 0), Vector3(0.8, 2.0, 33), 0.0, "dungeon")
+		arena.add_box(Vector3(0, 1.0, side * 16.2), Vector3(33, 2.0, 0.8), 0.0, "dungeon")
 	# Doğuş yerlerinin hepsi alanın ortasına bakar.
 	var point := RegionLayout.BindPoint.new()
 	point.name = layout.name

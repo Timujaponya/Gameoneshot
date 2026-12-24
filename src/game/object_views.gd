@@ -141,7 +141,8 @@ static func _model_of(def: ItemDef) -> Node3D:
 	if def.slot < ItemDef.Slot.HEAD:
 		return null
 	# Kuşanılan ağın aynısı, yere indirilmiş.
-	var gear: Node3D = (FighterView.PLATE_GEAR if def.material == "plate" else FighterView.LEATHER_GEAR).instantiate()
+	var gear: Node3D = (FighterView.PLATE_GEAR if def.material == "plate"
+			else (FighterView.FUR_GEAR if def.key.begins_with("fur_") else FighterView.LEATHER_GEAR)).instantiate()
 	var root := Node3D.new()
 	for path: String in FighterView.GEAR_PARTS[def.slot - ItemDef.Slot.HEAD]:
 		var part := MeshInstance3D.new()

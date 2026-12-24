@@ -41,10 +41,7 @@ func _ready() -> void:
 	_add_fighter(PLAYER, "player", PLAYER_START, 0.0, FighterView.new())
 	var dummy_view := FighterView.new()
 	dummy_view.is_wooden = true
-	dummy_view.cloth = Color(0.36, 0.27, 0.17)
-	dummy_view.skin = Color(0.46, 0.35, 0.22)
-	dummy_view.plate = Color(0.3, 0.2, 0.13)
-	dummy_view.accent = Color(0.5, 0.16, 0.1)
+	dummy_view.outfit = FighterView.OUTFITS["dummy"]
 	_add_fighter(DUMMY, "dummy", DUMMY_START, PI, dummy_view)
 	choose(1, 0)
 	_take_weapons(0)
