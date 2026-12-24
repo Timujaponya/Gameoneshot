@@ -14,6 +14,11 @@ class Guard:
 	var post := Vector3.ZERO
 	var brain: CreatureBrain
 	var is_alive := false
+	## Canlıyken savaşçısı var mı; yakınında oyuncu olmayanın yoktur (docs/WORLD.md D.2).
+	var is_awake := false
+	var hurt: Slumber
+	## Görev yerine gelebilecek yuva yaratıkları.
+	var beasts: Array[Creatures.Spot] = []
 	var back_at := 0
 	## Bir sese bakmaya gittiği süre.
 	var curious_until := 0
@@ -63,7 +68,7 @@ func is_holy(town: String) -> bool:
 func towns_seeing(world: GameWorld, s: FighterState) -> Array[String]:
 	var towns: Array[String] = []
 	for guard in all:
-		if guard.is_alive and not towns.has(guard.town) and guard.post.distance_to(s.position) < _leash + _sight * 2.0 \
+		if guard.is_awake and not towns.has(guard.town) and guard.post.distance_to(s.position) < _leash + _sight * 2.0 \
 				and world.senses.notices(world.combat.fighters[guard.id], s, _sight):
 			towns.append(guard.town)
 	return towns
@@ -72,12 +77,14 @@ func towns_seeing(world: GameWorld, s: FighterState) -> Array[String]:
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 	var combat := world.combat
 	for guard in all:
-		if not guard.is_alive:
-			if combat.tick >= guard.back_at:
-				_take_post(world, guard)
+		if not guard.is_alive and combat.tick >= guard.back_at:
+			_take_post(world, guard)
+		if guard.is_alive and combat.tick % Creatures.TEND_EVERY == 0:
+			_tend_sleep(world, guard)
+		if not guard.is_awake:
 			continue
 		var me := combat.fighters[guard.id]
-		if not _is_awake(world, guard, me):
+		if not _is_acting(world, guard, me):
 			continue
 		var foes: Array[FighterState] = []
 		var allowed: Dictionary = {}
@@ -92,9 +99,8 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 			elif not combat.is_hidden(s):
 				foes.append(s)
 				allowed[id] = true
-		for spot in world.creatures.spots:
-			if spot.is_alive and spot.home.distance_to(guard.post) < _leash * 2.0 \
-					and combat.fighters[spot.id].position.distance_to(guard.post) < _beast_range:
+		for spot in guard.beasts:
+			if spot.is_awake and combat.fighters[spot.id].position.distance_to(guard.post) < _beast_range:
 				foes.append(combat.fighters[spot.id])
 				allowed[spot.id] = true
 		for s in world.world_events.states(world):
@@ -123,12 +129,13 @@ func after_step(world: GameWorld, events: Array[CombatEvent]) -> void:
 		var fallen := by_id(event.target) if event.type == Type.DIED else null
 		if fallen:
 			fallen.is_alive = false
+			fallen.is_awake = false
 			fallen.back_at = world.combat.tick + _respawn
 			world.combat.sworn.erase(fallen.id)
 		if not NOISES.has(event.type) or by_id(event.source) != null:
 			continue
 		for guard in all:
-			if guard.is_alive and guard.post.distance_to(event.position) < _leash \
+			if guard.is_awake and guard.post.distance_to(event.position) < _leash \
 					and world.combat.fighters[guard.id].position.distance_to(event.position) < _hearing:
 				guard.curious_until = world.combat.tick + _curious
 				guard.brain.home = event.position
@@ -137,7 +144,7 @@ func after_step(world: GameWorld, events: Array[CombatEvent]) -> void:
 ## Yardım çağrısını duyan muhafızlar oraya bakar (B18 yardım çağırma).
 func call_to(world: GameWorld, town: String, at: Vector3) -> void:
 	for guard in all:
-		if guard.is_alive and guard.town == town and guard.post.distance_to(at) < _leash:
+		if guard.is_awake and guard.town == town and guard.post.distance_to(at) < _leash:
 			guard.curious_until = world.combat.tick + _curious
 			guard.brain.home = at
 
@@ -146,7 +153,7 @@ func call_to(world: GameWorld, town: String, at: Vector3) -> void:
 func arrests(world: GameWorld) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
 	for guard in all:
-		if not guard.is_alive:
+		if not guard.is_awake:
 			continue
 		for id in world.players:
 			var s := world.combat.fighters[id]
@@ -157,18 +164,45 @@ func arrests(world: GameWorld) -> Array[Vector2i]:
 	return found
 
 
-func _is_awake(world: GameWorld, guard: Guard, me: FighterState) -> bool:
-	if guard.brain.is_away(me):
-		return true
-	return world.players.keys().any(func(id: int) -> bool:
-		return world.combat.fighters[id].position.distance_to(guard.post) < _leash + _sight)
+func _is_acting(world: GameWorld, guard: Guard, me: FighterState) -> bool:
+	return guard.brain.is_away(me) or _nearest(world, guard.post) < _leash + _sight
+
+
+func _nearest(world: GameWorld, at: Vector3) -> float:
+	var nearest := INF
+	for id in world.players:
+		nearest = minf(nearest, world.combat.fighters[id].position.distance_to(at))
+	return nearest
+
+
+## Suç görebileceği uzaklıkta (towns_seeing) oyuncu varsa ayaktadır.
+func _tend_sleep(world: GameWorld, guard: Guard) -> void:
+	var reach := _leash + _sight * 2.0
+	if not guard.is_awake:
+		if _nearest(world, guard.post) < reach:
+			_wake(world, guard)
+		return
+	var me := world.combat.fighters[guard.id]
+	if not me.is_down() and not me.in_combat() and _nearest(world, guard.post) > reach * Creatures.SLEEP_FACTOR \
+			and _nearest(world, me.position) > reach:
+		guard.is_awake = false
+		guard.hurt = Slumber.begin(world.combat, guard.id)
 
 
 func _take_post(world: GameWorld, guard: Guard) -> void:
 	if world.combat.fighters.has(guard.id):
 		world.combat.remove_fighter(guard.id)
 	guard.is_alive = true
+	guard.hurt = null
+
+
+func _wake(world: GameWorld, guard: Guard) -> void:
+	guard.is_awake = true
 	guard.brain = CreatureBrain.new(_balance, "guard", guard.post, _random)
 	guard.brain.hurries = true
 	world.combat.add_fighter(guard.id, FighterDef.load_from(_balance, guard.kind), guard.post, _random.randf_range(-PI, PI))
 	world.combat.sworn[guard.id] = {}
+	if guard.hurt:
+		guard.hurt.end(world.combat, guard.id)
+		guard.hurt = null
+	guard.beasts = world.creatures.spots.filter(func(spot: Creatures.Spot) -> bool: return spot.home.distance_to(guard.post) < _leash * 2.0)

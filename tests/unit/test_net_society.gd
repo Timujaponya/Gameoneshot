@@ -151,7 +151,8 @@ func test_guild_builds_and_a_rival_breaks_in_and_takes_over() -> void:
 	var one: Building = server.game.buildings.all.values()[0]
 	check(ada.buildings.all[one.id].is_mine, "sahibi kendi yapısını tanımıyor")
 
-	_put(bora, site + Vector3(0, 0, 0.6))
+	# Doğduğu yön boş doğuş yerine göre değişir; sancağı kendi baktığı yöne alır.
+	_put(bora, one.center_of(one.find(Piece.Kind.BANNER)) - real(bora).forward() * 1.2)
 	_put(ada, site + Vector3(60, 0, 0))
 	run(60)
 	check_eq(bora.buildings.all[one.id].pieces.size(), 2, "yapı rakibe görünmüyor")

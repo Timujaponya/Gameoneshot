@@ -90,9 +90,6 @@ class Belongings:
 
 
 class ChartView:
-	## Bütün kareler mi, yalnızca değişenler mi.
-	var is_whole := false
-	var cells: PackedByteArray = []
 	## [kare, değer] çiftleri art arda.
 	var changes: PackedInt32Array = []
 	var xp := 0

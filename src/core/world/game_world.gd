@@ -321,6 +321,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	parties.welcome(self, id)
 	mounts.welcome(self, id)
 	sync_gear(id)
+	creatures.tend_sleep(_people())
 	return s
 
 
@@ -412,7 +413,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	# Dumanın içindeki görünmez; çağrılar da hedef olur.
 	var seen: Array[FighterState] = []
 	seen.assign((people + servants.states() + guides.states(self) + crews.states(self) + workers.states(self) + folk.states(self) + mounts.states(self) + escorts.states(self)).filter(func(s: FighterState) -> bool: return not combat.is_hidden(s)))
-	creatures.think(all_inputs, seen)
+	creatures.think(all_inputs, seen, people)
 	wildlife.think(self, all_inputs, seen)
 	society.justice.guards.think(self, all_inputs)
 	guides.think(self, all_inputs)

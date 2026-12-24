@@ -163,7 +163,7 @@ static func _start(key: String, name: String, half_extent: float) -> RegionLayou
 ## En son çağrılır: yerleşimlerin iş yerleri listede önce gelir. Inner Domain odaları haritanın çok uzağındadır; aynı anda bu kadar oyuncunun alanı açık olabilir.
 static func _dig_rooms(layout: RegionLayout) -> void:
 	for i in ROOMS:
-		layout.rooms.append(Vector3(layout.arena.half_extent + CombatArena.ROOM_GAP + 200.0 + i * 120.0, 0, 0))
+		layout.rooms.append(Vector3(CombatArena.ROOMS_AT + i * 120.0, 0, 0))
 	layout.arena.rooms = layout.rooms.duplicate()
 	layout.arena.haven_count = ROOMS
 	for i in ROOMS:

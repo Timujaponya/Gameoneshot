@@ -1,8 +1,9 @@
 {
   "creatures": {
-    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]",
+    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]. sleep_range: bundan uzaktaki oyuncuya yaratık davranmaz; wake_range: yuva ancak oyuncu bu kadar yakındayken savaşçı olarak vardır (görüş uzaklığından büyük kalmalı)",
     "body_s": 14.0,
     "sleep_range": 50.0,
+    "wake_range": 64.0,
     "strike_gap_s": 1.5,
     "ghoul": {
       "notice_range": 11.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 24.0,

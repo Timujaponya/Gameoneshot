@@ -1,11 +1,13 @@
 class_name AtlasLayout
 extends RefCounted
 ## Yaban atlasının bölgesi (docs/WORLD.md): zemin GroundGrid'den, yerler data/world/atlas.json'dan gelir. Koda yer
-## yazılmaz; atlas yeniden kurulunca harita kendiliğinden değişir. Şimdilik yalnızca zemin, su, ağaç, kaya, ruh taşları
-## ve yer adları vardır; yapı, yaratık ve iş yeri sonraki adımdadır.
+## yazılmaz; atlas yeniden kurulunca harita kendiliğinden değişir. Şimdilik yalnızca zemin, su, yol ağı, ağaç, kaya,
+## ruh taşları ve yer adları vardır; yapı, yaratık ve iş yeri sonraki adımdadır.
 
 const PATH := "res://data/world/atlas.json"
 const LAST_STAGE := 3
+## Yolun sınıfı: 1 taş, 2 toprak, 3 patika.
+const TRAIL := 3
 ## Ruh taşı olan türler; ilk açılışın şehri başa gelir, yeni oyuncu orada uyanır.
 const BINDING: Array[String] = ["city", "town", "village", "outpost", "hub", "stone"]
 ## Ağaç ve kayanın tür dairesinin tamamında bitmediği yerler; ötekilerin yalnızca ortası boştur.
@@ -58,6 +60,13 @@ static func build(stage: int = LAST_STAGE) -> RegionLayout:
 			for point: Array in entry.points:
 				stream.points.append(Vector3(point[0], point[2], point[1]))
 			layout.streams.append(stream)
+	layout.roads = RoadNet.new()
+	for road: Dictionary in atlas.roads:
+		if int(road.stage) <= stage:
+			var line: PackedVector3Array = []
+			for point: Array in road.points:
+				line.append(Vector3(point[0], point[2], point[1]))
+			layout.roads.add_road(line, int(road["class"]) < TRAIL)
 	_scatter(layout, clear)
 	RegionLayouts._dig_rooms(layout)
 	return layout

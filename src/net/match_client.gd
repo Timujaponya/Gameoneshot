@@ -302,6 +302,7 @@ func _handle(data: PackedByteArray) -> void:
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]), layout)
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
+				chart.cells.fill(Chart.Cell.UNKNOWN)
 				climate = Climate.new(_balance)
 				climate.day = welcome.day
 				climate.days = welcome.days
@@ -371,6 +372,11 @@ func _handle(data: PackedByteArray) -> void:
 			if message:
 				ink = message
 				ink_changed.emit()
+		NetCodec.Kind.CHART_PART:
+			var part := NetCodec.read_chart_part(data, chart.cells.size())
+			if not part.is_empty():
+				chart.cells = chart.cells.slice(0, part[0]) + part[1] + chart.cells.slice(part[0] + part[1].size())
+				chart_changed.emit()
 		NetCodec.Kind.TRACKS:
 			var message := NetCodec.read_tracks(data)
 			if not message.is_empty() and message[0] > _prints_tick:
@@ -418,8 +424,6 @@ func _handle(data: PackedByteArray) -> void:
 
 
 func _take_chart(message: NetMessages.ChartView) -> void:
-	if message.is_whole:
-		chart.cells = message.cells
 	for i in range(0, message.changes.size(), 2):
 		chart.cells[message.changes[i]] = message.changes[i + 1]
 	chart.xp = message.xp

@@ -62,6 +62,7 @@ func test_hunt_counts_only_the_takers_own_kills() -> void:
 	ask(A, Op.POST_JOB, 60, code(Kind.HUNT, society.board.prey.find("ghoul"), 1))
 	var job := society.board.all[0]
 	ask(B, Op.TAKE_JOB, 0, job.id)
+	place(B, Vector3(60, 0, -60))
 	world._queued.append(world.combat.kill(Creatures.FIRST_ID, A))
 	run(1)
 	check_eq(job.done, 0, "başkasının avı sayıldı")

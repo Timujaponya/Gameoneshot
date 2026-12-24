@@ -88,6 +88,23 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 - Bilinen: çayın kıyısı sert çizgilidir, geçidin sığ olduğu uzaktan anlaşılmaz; yaban yamaçları yer yer 2,7 eğime çıkar.
   Gerçek ekran kartında denenmedi.
 
-**D.2'ye kalanlar:** keşif haritası girişte tek parça 62 KB gider ve kötü hatta paket düşürür; iz paketi 1.024 m'den ötede taşar;
-`Roads.path` büyük haritada saniyeler sürer; odalar sınırla birlikte kayar. **D.4 için:** `AtlasLayout` yapı, iş yeri ve yuvaları
-`plans` ile `foes` alanlarından eklemeli; ilk açılış `AtlasLayout.build(1)`'dir; `ground.bin` değişen her sürümde `NetCodec.VERSION` artmalıdır.
+**D.4 için:** `AtlasLayout` yapı, iş yeri ve yuvaları `plans` ile `foes` alanlarından eklemeli; ilk açılış `AtlasLayout.build(1)`'dir;
+`ground.bin` değişen her sürümde `NetCodec.VERSION` artmalıdır.
+
+## Büyük haritanın sunucu yükü (S.4, D.2)
+
+- Yakınında oyuncu olmayan yuva, muhafız ve sakinin savaşçısı yoktur; yarası, yeri ve doğuş penceresi işler (B1, B18, V-121).
+- Rehber ve araba uzun yolu atlasın yollarından bulur (10.16, B17, V-122). Eski haritalarda arama aynıdır.
+- Keşif haritası girişte küçük parçalarla, iz paketi bakana göre gider; Inner Domain ve zindan odaları her haritada aynı yerdedir. Eski
+  kayıttaki oda eşyaları yeni yerine taşınır.
+- Ölçüm (bulut, `tools/test.sh big_world`; 2,5 km, uydurma 93 yuva x 4 yaratık, 18 yerleşimde 72 muhafız ve 72 sakin, 8 oyuncu): adım
+  ortancası 55 ms'den 5–7 ms'ye indi (hedef 8), en yavaş yüzde bir 8–11 ms. Süit paralel koştuğundan testin kendisi 16,7 ms'yi denetler.
+- Yol araması 2,9 sn'den 20–50 ms'ye indi; yolu tümden kapalı yer 90–150 ms sürer. Bunlar o tek adımı geciktirir.
+- Paket sürümü 41, kayıt sürümü 27.
+
+**D.4 için:**
+- Üç toprak yolun 15 noktası arabanın çıkabildiği eğimi aşar, araba orada durur: Yelköy–Dikilitaş, Sınırköy–Son Ateş,
+  Değirmenli–Avcılar. `ground.py` kesiti kavşaklarda ve dönüşlerde yumuşatmalı.
+- Demirkapı, Kara Sırt Geçidi, Kül Kapanı ve Kum Kapısı'na başkentten yalnızca yasasız bölgeden yol var; rehber oraya götürmez.
+- Sakin numaraları 100 kişiyle (4200–4299), adları 32 ile sınırlıdır; ad bitince başka yerleşimde yinelenir.
+- Uyuyan yaratığın, muhafızın ve sakinin `combat.fighters` içinde kaydı yoktur: yeni kod önce `is_awake` ya da `Townsfolk.has_body` sorar.

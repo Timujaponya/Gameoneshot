@@ -143,3 +143,25 @@ func test_random_dealings_never_duplicate() -> void:
 			check(player(one).money >= 0, "eksi bakiye")
 	for op: int in [Op.LIST, Op.PURCHASE, Op.WITHDRAW, Op.COLLECT, Op.TRADE_OFFER, Op.TRADE_CONFIRM, Op.WEAR]:
 		check(done.get(op, 0) >= 3, "%s hiç denenmedi: %d" % [GameWorld.Op.find_key(op), done.get(op, 0)])
+
+
+func test_old_rooms_and_maps_move_to_their_new_place() -> void:
+	# Sürüm 26: odalar sınırın 400 m ötesindeydi (burada 500), harita sıkıştırılmadan yazılıyordu.
+	player(A).chart.cells[3] = Chart.Cell.WALKED
+	var cells := player(A).chart.cells.duplicate()
+	world.objects.drop_item(item("bandage"), Vector3(5, 0, 5), world.combat.tick)
+	world.objects.drop_item(item("steel_sword"), Vector3(100.0 + 400.0 + 122.0, 0, 3), world.combat.tick)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(WorldSave.write(world), "", false, true))
+	check(data.players.ada.chart.length() < cells.size(), "harita sıkıştırılmadı")
+	for old: bool in [false, true]:
+		if old:
+			data.players.ada.erase("chart")
+			data.players.ada.known = Marshalls.raw_to_base64(cells)
+		world = GameWorld.new(balance, world.layout, "yellow", 77)
+		WorldSave.apply(world, data, balance)
+		check_eq(world.away["ada"].chart.cells, cells, "keşif haritası, eski biçim: %s" % old)
+		var at := {}
+		for object: WorldObject in world.objects.all.values():
+			if object.kind == WorldObject.Kind.ITEM:
+				at[object.items[0].def.key] = object.position
+		check_eq([at.bandage, at.steel_sword], [Vector3(5, 0, 5), Vector3(CombatArena.ROOMS_AT + 122.0, 0, 3)], "yerdeki eşya")

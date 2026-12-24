@@ -202,7 +202,7 @@ func test_map_packets_round_trip() -> void:
 	var packet := NetCodec.sheet(sheet, world.layout)
 	var got := NetCodec.read_sheet(packet, world.layout, cells)
 	check_eq([got.id, got.cells, got.places, got.ink.to_data()], [sheet.id, sheet.cells, sheet.places, sheet.ink.to_data()], "harita")
-	for cut in [3, 200, packet.size() - 2]:
+	for cut: int in [3, packet.size() / 2, packet.size() - 2]:
 		check(NetCodec.read_sheet(packet.slice(0, cut), world.layout, cells) == null, "kesik harita okundu")
 	check(NetCodec.read_ink(NetCodec.ink(player(A).ink).slice(0, 12)) == null, "kesik defter okundu")
 	var held := NetCodec.read_belongings(NetCodec.belongings(player(A)), ItemCatalog.shared(balance)).bag[0]

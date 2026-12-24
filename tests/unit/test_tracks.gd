@@ -201,10 +201,20 @@ func test_foreign_traps_show_only_up_close() -> void:
 
 func test_track_packets_hide_the_owner() -> void:
 	leave_tracks()
-	var sent := NetCodec.tracks(seen(A), world.combat.tick, 0, func(_one: Tracks.Print) -> bool: return false)
+	var sent := NetCodec.tracks(seen(A), world.combat.tick, a.position, 0, func(_one: Tracks.Print) -> bool: return false)
 	var got := NetCodec.read_tracks(sent)
 	check_eq(got[0], world.combat.tick, "adım")
 	var first: Tracks.Print = got[1][0]
 	check_eq([got[1].size(), first.id, first.owner, first.trail, first.gait], [player(A).prints.size(), player(A).prints[0].id, 0, 0, 0], "iz")
 	check(first.at.distance_to(player(A).prints[0].at) < 0.05, "yer")
 	check(NetCodec.read_tracks(sent.slice(0, sent.size() - 1)).is_empty(), "kesik paket okundu")
+
+
+## Yer bakana göre yazılır: 2,5 km'lik haritanın ucunda da santimetrelerle doğrudur (docs/WORLD.md D.2).
+func test_track_packets_reach_the_edge_of_the_big_world() -> void:
+	leave_tracks()
+	var prints := seen(A)
+	var viewer := Vector3(1240, 0, -1236)
+	prints[0].at = Vector2(viewer.x + 7.31, viewer.z - 5.77)
+	var got := NetCodec.read_tracks(NetCodec.tracks(prints.slice(0, 1), world.combat.tick, viewer, 0, func(_one: Tracks.Print) -> bool: return false))
+	check(got[1][0].at.distance_to(prints[0].at) < 0.05, "yer %s" % got[1][0].at)
