@@ -4,6 +4,116 @@ Oynanış tasarımı, sürüm 4.1, Aralık 2026. `Oyun_Tasarim_Belgesi_Oynanis.p
 kural numaraları ve etiketler korunmuştur. Konsept görseller, kapak ve sayfa numaraları alınmadı. Tasarım kararıdır,
 geliştirme sırasında değiştirilmez.
 
+<!-- dizin:başla (tools/gdd_index.py üretir) -->
+**Dizin.** Kuralı satır aralığıyla oku (`Read` offset/limit); karar numarası “Kararlar” sütununda aranır
+(o numaranın geçtiği her bölüm yazılıdır).
+
+| Bölüm | Satır | Kararlar |
+|---|---|---|
+| Bölüm 00 · Belgeyi Okuma | 117–126 | 4.1-3, 9.24 |
+| Bölüm 01 · Vizyon ve Çekirdek Döngü | 128–170 |  |
+| ↳ Çözülen sorun | 134–136 |  |
+| ↳ Tasarım hedefleri | 138–145 |  |
+| ↳ Dünya modeli | 147–150 |  |
+| ↳ Beş sütun | 152–160 |  |
+| ↳ Referansların görevi | 162–170 |  |
+| Bölüm 02 · Kamera, Nişan ve Okunabilirlik | 172–193 |  |
+| ↳ Kamera | 174–177 |  |
+| ↳ 4.1-4 Nişan kameradan bağımsız | 179–181 | 4.1-4, 9.10 |
+| ↳ Fiziksel isabet | 183–187 |  |
+| ↳ Okunabilirlik | 189–193 | 9.23 |
+| Bölüm 03 · Savaş · Kontrol, Savunma ve Yetenekler | 195–250 |  |
+| ↳ Kontrol ve savunma (9.1–9.12) | 199–214 | 9.1–9.12 |
+| ↳ Silah setleri ve yetenek hazırlığı (9.13–9.16) | 216–223 | 9.13–9.16 |
+| ↳ Cast tipleri | 225–234 |  |
+| ↳ Stamina | 236–239 |  |
+| ↳ Kaçış (dodge) `ÖNERİ` | 241–250 |  |
+| Bölüm 04 · Savaş · Kaynaklar, İsabet, Zırh ve Menzil | 252–309 |  |
+| ↳ Öz enerjisi ve büyü | 254–260 |  |
+| ↳ Ağırlık, tüketilebilir ve yenilenme (9.17–9.22) | 262–271 | 9.17–9.22 |
+| ↳ İsabet, hasar ve zırh (9.23–9.29) | 273–283 | 9.23–9.29 |
+| ↳ Menzilli savaş (9.30–9.36) | 285–295 | 9.30–9.36 |
+| ↳ Dost ateşi | 297–309 |  |
+| Bölüm 05 · Dayanıklılık, Yakın Dövüş ve Dünya Nesneleri | 311–364 |  |
+| ↳ 4.1-3 Tek dayanıklılık modeli | 313–327 | 4.1-3, 9.37–9.39, 9.57, 9.63 |
+| ↳ Yakın dövüş (9.40–9.44) | 329–337 | 9.40–9.44 |
+| ↳ 4.1-2 Dünya nesnesi bütçesi | 339–353 | 4.1-2, 9.31, 9.45–9.50, 9.53, 10.13–10.15 |
+| ↳ Silah düşürme ve doğaçlama (9.45–9.50) | 355–364 | 9.45–9.50 |
+| Bölüm 06 · Yapılar ve Kuşatma | 366–398 |  |
+| ↳ Yıkım ve çöküş (9.51–9.55) | 368–376 | 4.1-3, 9.51–9.55 |
+| ↳ Onarım ve güçlendirme (9.56–9.58) | 378–384 | 4.1-3, 9.56–9.58 |
+| ↳ Kuşatma araçları (9.59–9.65) | 386–398 | 4.1-3, 9.59–9.65 |
+| Bölüm 07 · Evrensel Öz ve Domain Kozmolojisi | 400–425 |  |
+| ↳ Inner Domain | 414–420 | 10.36 |
+| ↳ Öz döngüsü | 422–425 |  |
+| Bölüm 08 · Karakter, Sınıflar ve İlerleme | 427–469 |  |
+| ↳ Kullanıma dayalı gelişim | 429–436 | 11.2, 12.8 |
+| ↳ Sınıflar ve mastery | 438–454 |  |
+| ↳ Tek karakter | 456–459 |  |
+| ↳ Zanaatkârlık puanları | 461–465 |  |
+| ↳ Karakter yaratımı `ÖNERİ` | 467–469 |  |
+| Bölüm 09 · Ölüm, Yaralanma, Kayıp ve Yeniden Doğuş | 471–515 |  |
+| ↳ Düşme ve yara | 473–484 | 4.1-2 |
+| ↳ Yeniden doğuş (11.1–11.2) | 486–491 | 11.1–11.2 |
+| ↳ Ekipman kaybı | 493–504 |  |
+| ↳ Sigorta | 506–511 |  |
+| ↳ Binekler ölümde | 513–515 |  |
+| Bölüm 10 · Ganimet ve Ekipman | 517–543 |  |
+| ↳ Sabit havuz, kargaşa prensibi | 519–524 | 4.1-2 |
+| ↳ Bölgesel hasar ve düşen ekipman | 526–529 |  |
+| ↳ Onarım ve geliştirme | 531–535 | 4.1-3 |
+| ↳ Efsanevi öz | 537–543 |  |
+| Bölüm 11 · Ekonomi ve Ticaret | 545–582 |  |
+| ↳ Tek para birimi | 547–549 |  |
+| ↳ 4.1-1 İki katmanlı pazar | 551–558 | 4.1-1 |
+| ↳ Para giderleri | 560–574 | 4.1-1 |
+| ↳ Oyuncular arası görev panosu | 576–582 |  |
+| Bölüm 12 · Zanaatkârlık, Atölye ve İstihdam | 584–608 |  |
+| ↳ Üretim | 586–594 |  |
+| ↳ Sözleşmeler ve imza | 596–599 |  |
+| ↳ NPC emeği ve efsanevi ustalar | 601–604 |  |
+| ↳ Toplama | 606–608 |  |
+| Bölüm 13 · Bounty, Paralı Askerlik ve İtibar | 610–631 |  |
+| ↳ Üç katmanlı bounty zinciri | 612–624 | 12.4 |
+| ↳ İtibar ve dolandırıcılığa karşı | 626–631 | 12.9 |
+| Bölüm 14 · Hukuk, Suç ve Tanıklık | 633–665 |  |
+| ↳ Tanıklık temelli muhafızlar | 635–644 |  |
+| ↳ Savaş, misilleme ve yargı (12.1–12.9) | 646–658 | 12.1–12.9 |
+| ↳ Türetilen ortak kurallar | 660–665 |  |
+| Bölüm 15 · Loncalar, Yapılar ve Diplomasi | 667–685 |  |
+| ↳ Fiilî kontrol, serbest inşa | 669–674 |  |
+| ↳ Bakım ve işgal | 676–679 |  |
+| ↳ Yönetim ve depo | 681–685 |  |
+| Bölüm 16 · Keşif ve Navigasyon | 687–731 |  |
+| ↳ Harita ve bilgi (10.1–10.6) | 689–698 | 10.1–10.6 |
+| ↳ İz, tehlike ve arazi (10.7–10.11) | 700–708 | 10.7–10.11 |
+| ↳ Kamp (10.12–10.15) | 710–717 | 4.1-2, 10.12–10.15 |
+| ↳ Rehberlik, grup ve keşif ödülü (10.16–10.36) | 719–731 | 10.16–10.36 |
+| Bölüm 17 · Dünya, Bölgeler, İklim ve Lojistik | 733–793 |  |
+| ↳ Risk bölgeleri | 735–746 |  |
+| ↳ Harita iskeleti `ÖNERİ` | 748–753 |  |
+| ↳ Kesintisiz dünya | 755–758 |  |
+| ↳ Bilgi arayüzden değil, dünyadan gelir | 760–762 |  |
+| ↳ Biyomlar, iklim ve zaman | 764–769 |  |
+| ↳ Gizlilik ve farkındalık | 771–773 |  |
+| ↳ Kaynaklar ve lojistik | 775–780 | 4.1-1 |
+| ↳ Binekler `ÖNERİ` | 782–793 |  |
+| Bölüm 18 · PvE, NPC Toplumu ve Dünya Olayları | 795–828 |  |
+| ↳ Yaratıklar ve bosslar | 797–802 |  |
+| ↳ Zindanlar | 804–808 |  |
+| ↳ NPC toplumu | 810–821 |  |
+| ↳ Dünya olayları | 823–828 |  |
+| Bölüm 19 · Arayüz ve Yeni Oyuncu Deneyimi | 830–860 |  |
+| ↳ Arayüz dili `ÖNERİ` | 832–846 | 9.17 |
+| ↳ İlk otuz dakika `ÖNERİ` | 848–860 |  |
+| Bölüm 20 · Atmosfer ve Görsel Okunabilirlik | 862–871 |  |
+| Bölüm 21 · Motivasyon ve Geç Oyun | 873–888 |  |
+| ↳ Neden her gün girersin? | 875–881 |  |
+| ↳ Geç oyun eksenleri `ÖNERİ` | 883–888 |  |
+| Bölüm 22 · Açık Tasarım Soruları | 890–901 | 4.1-1–4.1-2, 10.22–10.23, 10.36, 12.3 |
+| Bölüm 23 · Fikir Havuzu | 903–923 | 12.9 |
+<!-- dizin:bitti -->
+
 ## Bölüm 00 · Belgeyi Okuma
 
 Bu belge oyunun yalnızca oynanış tasarımını anlatır: kurallar, sistemler, dünya ve oyuncu deneyimi. Hangi araçlarla, hangi sırayla ve hangi altyapıyla geliştirileceği bu belgenin konusu değildir.
