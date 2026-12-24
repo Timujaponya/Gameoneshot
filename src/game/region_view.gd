@@ -4,15 +4,44 @@ extends Node3D
 
 const STEP := 2.0
 const ROCK := preload("res://assets/models/prop_rock.glb")
-const TREE := preload("res://assets/models/prop_tree_dead.glb")
+## Biyomun ağacı; hepsinin boyu ve pivotu aynıdır.
+const TREES: Dictionary[String, PackedScene] = {
+	"forest": preload("res://assets/models/prop_tree_dead.glb"),
+	"swamp": preload("res://assets/models/prop_tree_swamp.glb"),
+	"steppe": preload("res://assets/models/prop_tree_steppe.glb"),
+	"mountain": preload("res://assets/models/prop_tree_snow.glb"),
+	"volcanic": preload("res://assets/models/prop_tree_burnt.glb"),
+}
 const TREE_HEIGHT := 6.5
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
-const GROUND := preload("res://assets/textures/tex_ground_moss_dirt_albedo.png")
+## Biyomun zemin dokusu ve dokunun ortalama rengi. İlki varsayılandır, ötekiler köşe payıyla karışır.
+const GROUNDS: Dictionary[String, Array] = {
+	"forest": [preload("res://assets/textures/tex_ground_moss_dirt_albedo.png"), Color(0.267, 0.224, 0.188)],
+	"swamp": [preload("res://assets/textures/tex_ground_swamp_albedo.png"), Color(0.222, 0.239, 0.173)],
+	"steppe": [preload("res://assets/textures/tex_ground_steppe_albedo.png"), Color(0.335, 0.281, 0.205)],
+	"mountain": [preload("res://assets/textures/tex_ground_snow_albedo.png"), Color(0.374, 0.403, 0.422)],
+	"volcanic": [preload("res://assets/textures/tex_ground_volcanic_albedo.png"), Color(0.229, 0.206, 0.202)],
+}
+const GROUND_SHADER := """shader_type spatial;
+render_mode specular_disabled;
+uniform sampler2D maps[5] : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tones[5] : source_color;
+varying vec4 share;
+void vertex() { share = CUSTOM0; }
+void fragment() {
+	float parts[5] = float[](max(0.0, 1.0 - dot(share, vec4(1.0))), share.r, share.g, share.b, share.a);
+	vec2 dx = dFdx(UV);
+	vec2 dy = dFdy(UV);
+	vec3 grain = vec3(0.0);
+	for (int i = 0; i < 5; i++) {
+		if (parts[i] > 0.004) { grain += parts[i] * textureGrad(maps[i], UV, dx, dy).rgb / tones[i]; }
+	}
+	vec3 dark = COLOR.rgb;
+	ALBEDO = mix(dark / 12.92, pow((dark + 0.055) / 1.055, vec3(2.4)), step(0.04045, dark)) * grain;
+	ROUGHNESS = 0.95;
+}"""
+const BLEND: Array[Vector2] = [Vector2(-7, -7), Vector2(7, -7), Vector2(-7, 7), Vector2(7, 7)]
 const GROUND_SIZE := 4.0
-## Dokunun ortalama parlaklığı; köşe rengi bununla bölünür ki arazi istenen tonda kalsın.
-const GROUND_TONE := Color(0.267, 0.224, 0.188)
-## Köşe rengi 1'de kesilir; kar gibi dokudan açık zeminler için malzeme bu kadar parlatılır.
-const GROUND_RANGE := 3.0
 ## Pivotu çarpışma kutusunun merkezinde olan modeller ve hangi kutu ölçüsü için yapıldıkları.
 const MODELS: Dictionary[String, Array] = {
 	"house": [preload("res://assets/models/prop_house_vale.glb"), Vector3(5, 3.4, 4)],
@@ -274,7 +303,7 @@ func _plant_crowds() -> void:
 	for key: Array in _crowds:
 		var kind := [key[1], key[2]]
 		if not meshes.has(kind):
-			meshes[kind] = _crowd_mesh(key[1], BIOMES[key[2]])
+			meshes[kind] = _crowd_mesh(key[1], key[2])
 		var places: Array = _crowds[key]
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
@@ -294,16 +323,21 @@ func _plant_crowds() -> void:
 
 
 ## Modelin biyom renklerindeki kopyası.
-static func _crowd_mesh(look: String, colors: Array) -> Mesh:
-	var model: Node3D = (ROCK if look == "rock" else TREE).instantiate()
+static func _crowd_mesh(look: String, biome: String) -> Mesh:
+	var colors := BIOMES[biome]
+	var model: Node3D = (ROCK if look == "rock" else TREES[biome]).instantiate()
 	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var mesh: Mesh = part.mesh.duplicate()
 	model.free()
 	for i in mesh.get_surface_count():
 		var shared: StandardMaterial3D = mesh.surface_get_material(i)
-		var color: Color = shared.albedo_color * colors[3]
-		if look == "tree":
-			color = colors[2] if shared.resource_name == "mat_needles" else colors[1]
+		var color: Color = shared.albedo_color
+		if look == "rock":
+			color *= colors[3]
+		elif shared.resource_name == "mat_needles":
+			color = colors[2]
+		elif shared.resource_name == "mat_bark":
+			color = colors[1]
 		mesh.surface_set_material(i, ModelPaint.painted(shared, color))
 	return mesh
 
@@ -339,6 +373,7 @@ func _build_terrain(layout: RegionLayout) -> void:
 	var edge := layout.arena.half_extent + 24.0
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA8_UNORM)
 	var count := int(edge * 2.0 / STEP) + 1
 	map_image = Image.create_empty(count, count, false, Image.FORMAT_RGB8)
 	map_across = count * STEP
@@ -360,7 +395,8 @@ func _build_terrain(layout: RegionLayout) -> void:
 			# Yamacın kuzeybatıya bakan yüzü açık, ötekisi koyudur.
 			var slope := y - terrain.height(x - STEP, z - STEP)
 			map_image.set_pixel(ix, iz, (tint * 1.5).lightened(clampf(slope * 0.12, 0.0, 0.25)).darkened(clampf(-slope * 0.2, 0.0, 0.4)))
-			tool.set_color(tint / GROUND_TONE / GROUND_RANGE)
+			tool.set_color(tint)
+			tool.set_custom(0, _ground_share(x, z))
 			tool.set_uv(Vector2(x, z) / GROUND_SIZE)
 			tool.add_vertex(Vector3(x, y, z))
 	for iz in count - 1:
@@ -371,20 +407,29 @@ func _build_terrain(layout: RegionLayout) -> void:
 	tool.generate_normals()
 	var ground := MeshInstance3D.new()
 	ground.mesh = tool.commit()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.albedo_texture = GROUND
-	material.albedo_color = Color(GROUND_RANGE, GROUND_RANGE, GROUND_RANGE)
-	material.roughness = 0.95
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = GROUND_SHADER
+	material.set_shader_parameter("maps", GROUNDS.values().map(func(one: Array) -> Texture2D: return one[0]))
+	material.set_shader_parameter("tones", PackedColorArray(GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
 	ground.material_override = material
 	add_child(ground)
+
+
+## Zemin dokularının köşedeki payı; GROUNDS'un ilki kalan paydır.
+func _ground_share(x: float, z: float) -> Color:
+	var share := Color(0, 0, 0, 0)
+	for offset: Vector2 in BLEND:
+		var kind := GROUNDS.keys().find(_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y)))
+		if kind > 0:
+			share[kind - 1] += 0.25
+	return share
 
 
 ## Biyom sınırında renk yumuşak geçer.
 func _ground_color(x: float, z: float) -> Color:
 	var color := Color(0, 0, 0)
-	for offset: Vector2 in [Vector2(-7, -7), Vector2(7, -7), Vector2(-7, 7), Vector2(7, 7)]:
+	for offset: Vector2 in BLEND:
 		color += BIOMES[_layout.biome_at(Vector3(x + offset.x, 0, z + offset.y))][0] * 0.25
 	return color
 
