@@ -132,11 +132,16 @@ func hold(kind: int) -> void:
 	held = kind if kind >= 0 and kind < KINDS.size() else FREE
 
 
-## O yerin havası. Biyomu olmayan harita (antrenman alanı) ve Inner Domain havasızdır.
+## O yerin havası. Biyomu olmayan harita (antrenman alanı), Inner Domain ve kapalı yerin içi havasızdır.
 func sky_at(layout: RegionLayout, at: Vector3) -> Air:
-	if layout.biomes.is_empty() or layout.arena.is_in_room(at):
+	if not layout.has_climate() or layout.arena.is_in_room(at) or layout.arena.enclosure_at(at):
 		return _still
 	return sky_of(layout.biome_at(at))
+
+
+## O yerin üstündeki gök; altında dam olsa da.
+func sky_over(layout: RegionLayout, at: Vector3) -> Air:
+	return sky_of(layout.biome_at(at)) if layout.has_climate() else _still
 
 
 func sky_of(biome: String) -> Air:

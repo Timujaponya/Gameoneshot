@@ -111,6 +111,8 @@ var map_across: float:
 	get:
 		return _ground.picture_across if _ground else 0.0
 
+var enclosures: EnclosureViews
+
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _layout: RegionLayout
 var _drawn_works: Dictionary[int, bool] = {}
@@ -136,7 +138,7 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 		add_child(_ground)
 		_ground.start(layout)
 	for box in layout.arena.boxes:
-		if box.look == "watchtower":
+		if box.look == "watchtower" or box.is_shell or box.look in AtlasLayout.FURNITURE:
 			continue
 		if box.look == "tree" or box.look == "rock":
 			_add_to_crowd(box)
@@ -144,6 +146,8 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_build_box(box)
 	_woods = Patches.new(CHUNK, FAR + 24.0, _plant_crowd)
 	add_child(_woods)
+	enclosures = EnclosureViews.new(layout, _ground)
+	add_child(enclosures)
 	for room in layout.rooms:
 		_build_room(room)
 	for lair in layout.lairs:
@@ -186,6 +190,7 @@ func follow(at: Vector3) -> void:
 	if _ground:
 		_ground.follow(at, is_whole)
 	_woods.follow(at, is_whole)
+	enclosures.follow(at, is_whole)
 
 
 func share_image() -> Image:
@@ -350,7 +355,7 @@ static func crowd_of(kinds: Dictionary, size: float, cell: Vector2i, far: float,
 		var places: Array = kinds[kind]
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = _crowd_mesh(kind[0], kind[1])
+		many.mesh = crowd_mesh(kind[0], kind[1])
 		many.instance_count = places.size()
 		for i in places.size():
 			many.set_instance_transform(i, (places[i] as Transform3D).translated(-root.position))
@@ -365,7 +370,7 @@ static func crowd_of(kinds: Dictionary, size: float, cell: Vector2i, far: float,
 
 
 ## Modelin biyom renklerindeki kopyası.
-static func _crowd_mesh(look: String, biome: String) -> Mesh:
+static func crowd_mesh(look: String, biome: String) -> Mesh:
 	if _crowd_meshes.has([look, biome]):
 		return _crowd_meshes[[look, biome]]
 	var colors := BIOMES[biome]

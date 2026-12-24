@@ -149,6 +149,11 @@ var works: Array[Work] = []
 var rooms: Array[Vector3] = []
 
 
+## Biyomu olan harita; antrenman alanında hava ve mevsim yoktur.
+func has_climate() -> bool:
+	return ground != null or not biomes.is_empty()
+
+
 func slices_or(zone: String) -> PackedInt32Array:
 	return slices if not slices.is_empty() else PackedInt32Array([RiskZones.KEYS.find(zone)])
 

@@ -4,7 +4,9 @@ fonksiyonlardan gelir, dilim ya da dikdörtgen varsayılmaz."""
 import io, json, zlib
 import numpy as np
 from PIL import Image
-from build import GRADE, S, STREAM, biome_share, height, to_line, zone_index
+import plans
+from build import GRADE, S, SEAT, STREAM, biome_share, height, to_line, zone_index
+from carve import far, to_path
 from sites import *
 
 STEP = 2                        # yükseklik, biyom, bölge ve su ızgarası, m
@@ -86,6 +88,31 @@ def grade_roads(h, roads):
         r["points"] = [[round(float(x), 1), round(float(z), 1), round(float(y), 1)] for (x, z), y in zip(points, sample(h, points))]
 
 
+def cave_span(key, plan, x, z):
+    """Mağara zemininin kenarına uzaklık; içeride eksi. Ağızlar dışarı doğru sürer ki tepe girişi kapatmasın."""
+    u, v = x - S[key]["x"], z - S[key]["z"]
+    edge = np.full(np.shape(u), 1e9)
+    inside = np.zeros(np.shape(u), bool)
+    for ring in plan.d["floor"]:
+        edge = np.minimum(edge, to_path(u, v, ring + ring[:1]))
+        inside ^= far(("poly", ring), u, v) < 0
+    way = np.min([to_path(u, v, [m[2][0], tuple(np.array(m[2][0]) + (np.array(m[2][1]) - m[2][0]) * 4)]) - m[1] / 2 for m in plan.mouths], 0)
+    return np.minimum(np.where(inside, -edge, edge), way)
+
+
+def dig_caves(h, gx, gz):
+    """Mağaranın çevresini dam boyunca yükseltir, içini yerin düzlüğünde bırakır: yarık kazılmış, üstü örtülmüş olur.
+    Yamaç duvar kayalarının ardında, zeminden bir kare (2 m) ötede başlar; yoksa ara değer içeriyi de eğer."""
+    rise = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    for key, plan in plans.caves().items():
+        half, seat = plan.d["half"], float(SEAT[key])
+        away = np.hypot(gx - S[key]["x"], gz - S[key]["z"])
+        near = away < half + 26
+        span = cave_span(key, plan, gx[near], gz[near])
+        want = seat + (plan.d["cave"] + .5) * rise(2, 4.8, span) * (1 - rise(8, 22, span))
+        h[near] += (want - h[near]) * (1 - rise(half + 2, half + 24, away[near]))
+
+
 def paint_wear(roads):
     side = EDGE * 2             # 1 m; değer karenin ortasındadır
     wear = np.full((side, side), -WEAR)
@@ -97,6 +124,12 @@ def paint_wear(roads):
         if s["kind"] == "lake":
             part, far, _ = nearby(np.array([[s["x"], s["z"]]] * 2, float), .5 - EDGE, 1, side, s["r"] + WEAR)
             wear[part] = np.maximum(wear[part], s["r"] - 1 - far)
+    axis = np.arange(side) + .5 - EDGE
+    for key, plan in plans.caves().items():
+        half = plan.d["half"] + 3
+        i, j = (np.abs(axis - S[key][k]) < half for k in "xz")
+        x, z = np.meshgrid(axis[i], axis[j])
+        wear[np.ix_(j, i)] = np.maximum(wear[np.ix_(j, i)], 1 - cave_span(key, plan, x, z))
     return np.round((np.clip(wear, -WEAR, WEAR) + WEAR) / (2 * WEAR) * 255).astype("u1")
 
 
@@ -149,6 +182,7 @@ def bake(roads):
     axis = np.arange(side) * float(STEP) - EDGE
     gx, gz = np.meshgrid(axis, axis)
     h = height(gx, gz)
+    dig_caves(h, gx, gz)
     grade_roads(h, roads)
     if np.abs(h).max() * UNIT > 32767:
         raise SystemExit("yükseklik 16 bite sığmıyor: %.0f m" % np.abs(h).max())

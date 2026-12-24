@@ -24,6 +24,13 @@ Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli d
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
+## Şehir ve yapı parçaları (D.3, D.4)
+
+Girilebilen yapılar şimdilik koddan çizilir (`src/game/enclosure_view.gd`, `MeshKit`); duvar eğri olduğundan hazır ev modeli değil, kısa
+ve yinelenebilen parça gerekir. İstenenler: 2 m duvar parçası (taş dip, sıva, dikme), kapı kasası, pencere, ocak, tezgâh, masa ve tabure,
+raf, yatak, fener, mağara kayası (en az üç değişik), mağara ağzı; ayrıca sur parçası ve kapı kulesi. Kaya ve tahta malzeme adları
+`MeshKit.COLORS`'taki gibi olmalı.
+
 ## Simgeler
 
 - Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.

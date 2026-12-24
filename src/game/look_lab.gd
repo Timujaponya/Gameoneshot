@@ -69,6 +69,8 @@ var _weather := WeatherView.new()
 var _hour := 0
 var _place := 0
 var _is_posing := false
+## Karelerin serbest kamerası.
+var _drone := Camera3D.new()
 
 
 func _ready() -> void:
@@ -85,6 +87,7 @@ func _ready() -> void:
 		_layout = RegionLayouts.world()
 	world = CombatWorld.new(rules, _layout.arena)
 	add_child(_weather)
+	add_child(_drone)
 	_set_up_stage(_layout)
 	print("Dünya %d ms'de kuruldu" % (Time.get_ticks_msec() - from))
 	_add_fighter(PLAYER, "player")
@@ -152,7 +155,7 @@ func _process(delta: float) -> void:
 		_light_room(at, delta)
 	else:
 		var is_snow := _climate.is_snow(_layout, at)
-		_weather.show_sky(_climate.sky_at(_layout, at), is_snow, at, delta)
+		_weather.show_sky(_climate.sky_over(_layout, at), is_snow, at, delta, _layout.arena.enclosure_at(at) != null)
 		_light_world(_climate, _weather.sky, at, is_snow, delta)
 	_hud.show_mode("Kalite: %s\n%s, %s, %s\n%d kare/sn" % [QUALITIES[_look.quality], HOURS[_hour][0], Climate.SEASON_NAMES[_climate.season()],
 			_climate.sky_text(_layout, at), Engine.get_frames_per_second()])
@@ -176,6 +179,36 @@ func _atlas_shots() -> Array[Array]:
 		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
 			var name := "%02d-%s" % [shots.size(), "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"]
 			shots.append([name, at, entry[2], mode, entry[3], entry[4], entry[5]])
+	for shell in _layout.arena.enclosures:
+		shots.append_array(_shell_shots(shell))
+	return shots
+
+
+## Girilebilen yapının kareleri: kapısının önünden ve içinden iki kamerayla, havadan, ocağın önünden. Adı "inn-0-icten-ustten" gibidir.
+func _shell_shots(shell: Enclosure) -> Array[Array]:
+	var shots: Array[Array] = []
+	var door := shell.doors[0]
+	var way := door.side().cross(Vector3.UP)
+	var probe := door.position + way * 1.5
+	if not shell.covers(Vector2(probe.x, probe.z)):
+		way = -way
+	var yaw := rad_to_deg(atan2(-way.x, -way.z))
+	var order := _layout.arena.enclosures.filter(func(one: Enclosure) -> bool: return one.kind == shell.kind).find(shell)
+	for is_inside: bool in [false, true]:
+		var at := door.position + way * ((9.0 if shell.is_cave() else 2.4) if is_inside else (-15.0 if shell.kind == "inn" else (-9.0 if shell.is_cave() else -5.0)))
+		for mode: CameraRig.Mode in [CameraRig.Mode.THIRD_PERSON, CameraRig.Mode.ISOMETRIC]:
+			var name := "%s-%d-%s-%s" % [shell.kind, order, "icten" if is_inside else "distan", "ustten" if mode == CameraRig.Mode.ISOMETRIC else "arkadan"]
+			shots.append([name, at, yaw, mode, 1, Climate.Kind.CLEAR, Climate.Season.SPRING])
+	# Damın bütünü ve ocağın önü, oyuncudan bağımsız kamerayla.
+	var middle := Vector3(shell.bounds.get_center().x, shell.level, shell.bounds.get_center().y)
+	var free: Dictionary[String, Transform3D] = {
+		"havadan": Transform3D(Basis.IDENTITY, middle + (Vector3(0, 0.75, 0) - way * 0.8) * shell.bounds.size.length()).looking_at(middle)}
+	if shell.has_hearth:
+		var out := (middle - shell.hearth).normalized()
+		free["ocak"] = Transform3D(Basis.IDENTITY, shell.hearth + out * 3.2 + Vector3.UP * 1.5).looking_at(shell.hearth + Vector3.UP * 0.7)
+	for name in free:
+		shots.append(["%s-%d-%s" % [shell.kind, order, name], door.position - way * 5.0, yaw, CameraRig.Mode.THIRD_PERSON, 1, Climate.Kind.CLEAR,
+				Climate.Season.SPRING, free[name]])
 	return shots
 
 
@@ -195,8 +228,15 @@ func _pose(shot: Array) -> void:
 		at = _layout.lairs.filter(func(one: RegionLayout.Lair) -> bool: return one.is_closed())[0].center
 	var yaw := deg_to_rad(shot[2])
 	_put(PLAYER, at, yaw)
+	var is_alone := _layout.arena.enclosures.any(func(shell: Enclosure) -> bool: return shell.bounds.grow(20.0).has_point(Vector2(at.x, at.z)))
 	for i in CROWD.size():
+		_views[PLAYER + 1 + i].visible = not is_alone
 		_put(PLAYER + 1 + i, at + (CROWD[i][1] as Vector3).rotated(Vector3.UP, yaw), yaw + deg_to_rad(CROWD[i][2]))
+	if shot.size() > 7:
+		_drone.global_transform = shot[7]
+		_drone.make_current()
+	elif _drone.current:
+		_drone.clear_current()
 	_camera.mode = shot[3]
 	_camera.snap_to(world.fighters[PLAYER].position, yaw)
 	_hour = shot[4]

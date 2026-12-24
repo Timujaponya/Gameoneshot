@@ -1,7 +1,8 @@
 {
   "senses": {
-    "_kural": "B17 Gizlilik ve farkındalık (ÖNERİ, V-66). Fark etme uzaklığının çarpanları. dark: gece yarısı ışıksız yerde; still: savaş dışında dururken; sprint: koşarken (yaratığın kendi sprint_factor'ı öne geçer); noise: hareket eden en ağır zırhın ses payı, karanlıkta da eklenir; behind: bakanın arkasında",
+    "_kural": "B17 Gizlilik ve farkındalık (ÖNERİ, V-66). Fark etme uzaklığının çarpanları. dark: gece yarısı ışıksız yerde; cave: mağaranın gündüz de süren karanlığı (0..1, V-123); still: savaş dışında dururken; sprint: koşarken (yaratığın kendi sprint_factor'ı öne geçer); noise: hareket eden en ağır zırhın ses payı, karanlıkta da eklenir; behind: bakanın arkasında",
     "dark": 0.5,
+    "cave": 0.8,
     "still": 0.75,
     "sprint": 1.3,
     "noise": 0.3,

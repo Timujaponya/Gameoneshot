@@ -28,6 +28,7 @@
 | Yeni görünüm | Bitti (24 Aralık 2026), beğeni Arda'da | v0.22, PR 96 |
 | S.5 Global profil ve kozmetik | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | PR 104, V-120 |
 | S.5 Maaşlı lonca askeri | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-121 |
+| S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Eski sürümler
@@ -53,6 +54,24 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 - Paket sürümü 38, kayıt sürümü 26. 912 test geçti; ekranlar ve balık tutma sanal ekranda görüldü, dünyada iki botla kötü hatta denendi.
 
 **Denenmedi:** insan eliyle oyun; tarif seviyeleri, itibar ve olta süresinin dengesi. Hayvanlar ve yeni eşyalar geçici şekildedir, sesleri yok.
+
+## S.4 D.3 Girilebilen yapı
+
+- Ev, dükkân, han, konak ve mağara eğri, çarpık ya da L biçimli dış çizgiden kurulur (WORLD.md "Yapıların biçimi", V-123). Dam, kapı,
+  tavan, barınma ve içeriyi gizleyen görüş kuralları sunucuda; paket sürümü 44, kayıt sürümü 29 değişmedi.
+- `--host --map=atlas` ile Akçapınar'ın ortasında dört örnek yapı, 540 m doğuda Dörtyol Hanı, haritanın güneybatısında Kaçakçı İni.
+  Uzağa F10 ile gidilir (`-- --test --map=atlas`). Kareler: `look_lab` `--map=atlas --shots=... --only=inn-0-icten-ustten`.
+
+**Denenmedi:** insan eliyle oyun ve gerçek ekran kartı; kareler bulutta yazılımla çizildi. Mağara tepesinin kenarı, saman damın mahyası ve
+ocağın közü kaba. Binekle kapıdan geçiş elle denenmedi. Orta kalitede lamba duvarın dışına da ışık vurur.
+
+**D.4 için:**
+- Bütün planlar `AtlasLayout.build_shells(arena, plan, yer)` ile kurulur; `TRIALS` kalkar, `ev_icleri` Akçapınar'dan silinir. Sur, kule,
+  çit, iş yeri ve işaretler (`marks`) henüz okunmaz.
+- Handaki ruh taşı (Dörtyol) kapının karşısında duruyor; plandaki `bind` işareti yerine yerin ortası kullanılıyor.
+- Eski Maden ve öteki oyulmuş yerler `p.cover(h)` bekliyor; damı olan yerin tepesine ağaç ve yuva konmamalı.
+- Yapı sayısı artınca `EnclosureViews` kuruluşu arka plana alınmalı: yapı başına bir düğüm kümesi, karede en çok bir yapı.
+- Şehir evleri için ocaklı ve ocaksız oranı ısınma dengesini belirler. Tüccar gibi işler içeri girince `station_near` duvarı bilmez.
 
 ## Sonraki thread için
 

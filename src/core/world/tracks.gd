@@ -114,7 +114,7 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 	for id: int in world.combat.fighters:
 		_walk(world, world.combat.fighters[id])
 	_watch_camps(world)
-	if world.combat.tick % WASH_EVERY == 0 and not world.layout.biomes.is_empty():
+	if world.combat.tick % WASH_EVERY == 0 and world.layout.has_climate():
 		for biome in _soils:
 			_soils[biome].washed += world.climate.sky_of(biome).harsh() * _wash * WASH_EVERY
 	if world.combat.tick % SWEEP_EVERY == 0:
@@ -160,9 +160,9 @@ func _walk(world: GameWorld, s: FighterState) -> void:
 	_add(world, print, here)
 
 
-## Kayaya, köprüye, tırmanırken ve sıkışmış yerleşim toprağına iz çıkmaz (10.8 çevreyle gizlenme).
+## Kapalı yerin döşemesine, kayaya, köprüye, tırmanırken ve sıkışmış yerleşim toprağına iz çıkmaz (10.8 çevreyle gizlenme).
 func is_soft(world: GameWorld, s: FighterState) -> bool:
-	return s.grounded and not world.layout.arena.is_in_room(s.position) and not world.is_in_town(s.position) \
+	return s.grounded and not world.layout.arena.is_in_room(s.position) and not world.layout.arena.enclosure_at(s.position) and not world.is_in_town(s.position) \
 			and s.position.y < world.layout.arena.base_height(s.position.x, s.position.z) + 0.2
 
 

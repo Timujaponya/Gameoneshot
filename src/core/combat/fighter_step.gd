@@ -562,6 +562,11 @@ static func _move(s: FighterState, input: CombatInput, def: FighterDef, rules: C
 
 	s.velocity = Vector3(flat.x, s.velocity.y - rules.gravity * CombatRules.DT, flat.y)
 	s.position += s.velocity * CombatRules.DT
+	if s.velocity.y > 0.0:
+		var room := arena.ceiling(s.position) - def.height()
+		if s.position.y > room:
+			s.position.y = room
+			s.velocity.y = 0.0
 	var feet := s.position.y
 	if s.grounded:
 		s.position.y = arena.foothold(s.position, def.radius())

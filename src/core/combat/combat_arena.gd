@@ -18,6 +18,10 @@ class Box:
 	var look := "stone"
 	## Yapı parçasıysa Piece; dünyanın kendi engellerinde null.
 	var owner: RefCounted
+	## Girilen bir yerin duvarı ya da damı: içeriyi dışarıdan ayırır.
+	var is_shell := false
+	## Dam ya da kapı üstü: altından geçilir, gövdeyi yana itmez, başı durdurur.
+	var is_overhead := false
 	var cells: Array[Vector2i] = []
 
 	func to_local(point: Vector3) -> Vector3:
@@ -43,6 +47,8 @@ var half_extent := 30.0
 var rooms: Array[Vector3] = []
 ## İlk kaç oda Inner Domain'dir; orada kimse zarar görmez (B7). Ötekiler HALL_HALF genişliğindedir.
 var haven_count := 0
+## İçine girilen yerler: ev, han, mağara.
+var enclosures: Array[Enclosure] = []
 ## Yoksa zemin düzdür.
 var terrain: Terrain
 
@@ -50,6 +56,7 @@ var terrain: Terrain
 const CELL := 8.0
 const CELL_MARGIN := 1.0
 var _cells: Dictionary[Vector2i, Array] = {}
+var _enclosed: Dictionary[Vector2i, Array] = {}
 
 
 func add_box(center: Vector3, size: Vector3, yaw: float = 0.0, look: String = "stone") -> Box:
@@ -75,6 +82,38 @@ func _enter_cells(box: Box) -> void:
 		for z in range(low.y, high.y + 1):
 			_cells.get_or_add(Vector2i(x, z), []).append(box)
 			box.cells.append(Vector2i(x, z))
+
+
+func add_enclosure(shell: Enclosure) -> void:
+	enclosures.append(shell)
+	var low := _cell(Vector3(shell.bounds.position.x, 0, shell.bounds.position.y))
+	var high := _cell(Vector3(shell.bounds.end.x, 0, shell.bounds.end.y))
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			_enclosed.get_or_add(Vector2i(x, z), []).append(shell)
+
+
+## Noktanın içinde olduğu kapalı yer; açıktaysa ve damın üstündeyse null.
+func enclosure_at(point: Vector3) -> Enclosure:
+	if enclosures.is_empty():
+		return null
+	for shell: Enclosure in _enclosed.get(_cell(point), []):
+		if shell.contains(point):
+			return shell
+	return null
+
+
+## Ayağı burada olanın başının üstündeki en alçak tavan; yoksa INF.
+func ceiling(point: Vector3) -> float:
+	var lowest := INF
+	if enclosures.is_empty():
+		return lowest
+	for box: Box in _cells.get(_cell(point), []):
+		if box.is_overhead and box.bottom() > point.y and box.bottom() < lowest:
+			var local := box.to_local(point)
+			if absf(local.x) <= box.size.x * 0.5 and absf(local.z) <= box.size.z * 0.5:
+				lowest = box.bottom()
+	return lowest
 
 
 func remove_box(box: Box) -> void:
@@ -232,7 +271,7 @@ func foothold(point: Vector3, radius: float) -> float:
 ## Dikey silindiri engellerin ve sınırın dışına iter.
 func push_out(point: Vector3, radius: float, height: float) -> Vector3:
 	for box: Box in _cells.get(_cell(point), []):
-		if box.top() <= point.y + STEP_HEIGHT or box.bottom() >= point.y + height:
+		if box.is_overhead or box.top() <= point.y + STEP_HEIGHT or box.bottom() >= point.y + height:
 			continue
 		var local := box.to_local(point)
 		var half := Vector2(box.size.x, box.size.z) * 0.5

@@ -56,6 +56,10 @@ func screen_yaw() -> float:
 	return _iso_yaw if mode == Mode.ISOMETRIC else aim_yaw
 
 
+func eye() -> Vector3:
+	return _camera.global_position
+
+
 func toggle(body: Vector3) -> void:
 	_cursor_moved = false
 	mode = Mode.THIRD_PERSON if mode == Mode.ISOMETRIC else Mode.ISOMETRIC

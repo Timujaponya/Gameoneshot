@@ -10,6 +10,8 @@ var _climate: Climate
 var _camps: Campsites
 var _layout: RegionLayout
 var _dark := 1.0
+## Mağaranın gündüz de süren karanlığı, 0..1.
+var _cave := 0.0
 var _still := 1.0
 var _sprint := 1.0
 var _noise := 0.0
@@ -24,7 +26,7 @@ func _init(balance: Node, combat: CombatWorld, climate: Climate, camps: Campsite
 	_climate = climate
 	_camps = camps
 	_layout = layout
-	for key: String in ["dark", "still", "sprint", "noise", "behind"]:
+	for key: String in ["dark", "cave", "still", "sprint", "noise", "behind"]:
 		set("_" + key, balance.num("senses." + key))
 	_shelter = balance.num("climate.shelter_range")
 	for key in Mounts.KEYS:
@@ -33,8 +35,15 @@ func _init(balance: Node, combat: CombatWorld, climate: Climate, camps: Campsite
 
 ## Koşma payı dışındaki görünürlük. sprint: bakanın koşana verdiği pay.
 func visibility(s: FighterState, sprint: float = _sprint) -> float:
-	var is_lit := _layout.station_near(s.position, _shelter) >= 0 or _camps.is_warm(s.position)
-	return measure(s, _combat.defs.get(s.id), 0.0 if is_lit else _climate.darkness(), sprint, _climate.sky_at(_layout, s.position))
+	return measure(s, _combat.defs.get(s.id), 0.0 if _camps.is_warm(s.position) else gloom(_layout, _climate, s.position), sprint, _climate.sky_at(_layout, s.position))
+
+
+## Işıksız yerin karanlığı, 0..1: ocaklı yapı ve yerleşim aydınlık, mağara gündüz de loştur.
+func gloom(layout: RegionLayout, climate: Climate, at: Vector3) -> float:
+	var shell := layout.arena.enclosure_at(at)
+	if shell and shell.has_hearth or layout.station_near(at, _shelter) >= 0:
+		return 0.0
+	return maxf(climate.darkness(), _cave) if shell and shell.is_cave() else climate.darkness()
 
 
 ## İstemci kendi görünürlüğünü göstermek için de bunu kullanır.
