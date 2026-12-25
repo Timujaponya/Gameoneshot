@@ -164,7 +164,8 @@ func _check_arrival(game: OnlineGame) -> void:
 		spot.y = game.client.layout.arena.base_height(spot.x, spot.z) + 0.1
 		server.world.fighters[game.player_id].position = spot
 		var is_veiled := false
-		for i in 1200:
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < 20000:
 			await tree.process_frame
 			if game._is_arriving:
 				is_veiled = true
@@ -174,7 +175,7 @@ func _check_arrival(game: OnlineGame) -> void:
 				Input.action_release(&"move_forward")
 			elif is_veiled:
 				break
-		check(is_veiled and not game._is_arriving, "%s: perde %s" % [spot, "kalkmadı" if is_veiled else "inmedi"])
+		check(is_veiled and not game._is_arriving, "%s: perde %s, oyuncu %s" % [spot, "kalkmadı" if is_veiled else "inmedi", game.client.shown[game.player_id].position])
 	for i in 200:
 		if not game._hud._veil.visible:
 			break

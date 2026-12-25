@@ -250,6 +250,9 @@ func gather(at: Vector3) -> bool:
 	if not is_done or not _jobs.is_empty():
 		return false
 	enclosures.lit.emit()
+	# Kurulan yerden, daha hiç çizilmeden ışınlanan da perdeyle varır.
+	_is_followed = true
+	_last_at = at
 	return true
 
 
