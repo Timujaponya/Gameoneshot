@@ -181,8 +181,15 @@ def chr_hair_braid(m):
     paints(m)
     n = m.node()
     scalp(n, .011, front=.066, side=-.015, back=-.06)
+    # Two flat plaits start at the brow, lie on the skull over the ears and meet in the hanging braid.
     for s in (-1, 1):
-        n.tube([(s * .035, .135, -.06), (s * .093, .075, -.045), (s * .1, .02, .04), (s * .03, -.02, .118)], [.012, .016, .016, .013], "hair_dark", 5)
+        for i in range(12):
+            k = i / 11
+            a = pi * (k - .5)
+            y = .098 - .02 * k - .1 * k ** 2.4
+            low = max(0, 1 - max(0, (y - .03) / .109) ** 2.3) ** .5
+            x, z = .106 * low * cos(a) ** .85, .004 + .114 * low * abs(sin(a)) ** .85 * (1 if a > 0 else -1)
+            n.ball((.03, .026, .032), (s * max(x, .008), y, z), "hair_dark" if i % 2 else "hair", (0, s * a, .5 * (-1) ** i))
     for i in range(9):
         s = -1 if i % 2 else 1
         k = 1 - .055 * i

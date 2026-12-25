@@ -15,6 +15,12 @@ const HOUND_MODEL := preload("res://assets/models/chr_hound.glb")
 const HERALD_MODEL := preload("res://assets/models/chr_herald.glb")
 const DEMON_MODEL := preload("res://assets/models/chr_demon.glb")
 const DRAKE_MODEL := preload("res://assets/models/chr_drake.glb")
+## Kendi bedeni olan yaratıklar (claude_foes.py). Dünyada henüz yeri olmayanlar da buradadır; türü eklenince görünür (docs/ASSETS_TODO.md).
+const FOES: Dictionary[String, PackedScene] = {
+	"starved_ghoul": preload("res://assets/models/chr_ghoul_starved.glb"), "frost_ghoul": preload("res://assets/models/chr_ghoul_frost.glb"),
+	"ash_ghoul": preload("res://assets/models/chr_ghoul_ash.glb"), "root_mother": preload("res://assets/models/chr_root_mother.glb"),
+	"rime_mother": preload("res://assets/models/chr_rime_mother.glb"), "sleeping_forge": preload("res://assets/models/chr_sleeping_forge.glb"),
+}
 const FUR_GEAR := preload("res://assets/models/gear_fur.glb")
 ## Bedenin üstüne giyilen kıyafetler (docs/ASSETS_TODO.md, Takım bağlama).
 const OUTFITS: Dictionary[String, PackedScene] = {
@@ -22,6 +28,8 @@ const OUTFITS: Dictionary[String, PackedScene] = {
 	"house_guard": preload("res://assets/models/gear_guard.glb"),
 	"guide": preload("res://assets/models/gear_guide.glb"), "crewman": preload("res://assets/models/gear_crew.glb"),
 	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
+	"ember_warden": preload("res://assets/models/gear_ember_warden.glb"), "ash_soldier": preload("res://assets/models/gear_ash_soldier.glb"),
+	"keep_lord": preload("res://assets/models/gear_keep_lord.glb"), "black_regent": preload("res://assets/models/gear_black_regent.glb"),
 	"dummy": preload("res://assets/models/gear_dummy.glb"), "grandmaster": preload("res://assets/models/gear_grandmaster.glb"),
 }
 const ROD_MODEL := preload("res://assets/models/wpn_fishing_rod.glb")
@@ -114,7 +122,7 @@ var _mount: MountShape
 var _mounted := 0
 ## 1 altında yarı saydam (hayalet).
 var solidity := 1.0
-## Yaratık modelinin rengini değiştirir; aynı model her risk bölgesinde ayrı okunur (B2 Okunabilirlik).
+## Yaratık modelinin rengini değiştirir; çağrılan gulyabani yabandakinden ayrılır (B2 Okunabilirlik).
 var tint := Color.WHITE
 
 ## Çizilen tanım; kuşanılan değişince görünüm yeniden kurulur.
@@ -173,24 +181,24 @@ var _sign := Label3D.new()
 
 ## Türün renkleri ve duruşu. accent oyuncunun pelerin rengidir.
 static func for_kind(kind: int, cloak: Color) -> FighterView:
+	return for_name(FighterDef.KINDS[kind], cloak)
+
+
+static func for_name(key: String, cloak: Color) -> FighterView:
 	var view := FighterView.new()
 	view.accent = cloak
-	view.outfit = OUTFITS.get(FighterDef.KINDS[kind])
-	match FighterDef.KINDS[kind]:
+	view.outfit = OUTFITS.get(key)
+	if FOES.has(key):
+		view.is_beast = true
+		view.beast_model = FOES[key]
+	match key:
 		"ghoul":
 			view.is_beast = true
 			view.skin = Color(0.4, 0.43, 0.33)
 			view.cloth = Color(0.3, 0.32, 0.25)
 			view.accent = Color(0.2, 0.17, 0.12)
-		"starved_ghoul":
-			view.is_beast = true
-			view.tint = Color(1.35, 1.15, 0.95)
-		"frost_ghoul":
-			view.is_beast = true
-			view.tint = Color(1.1, 1.6, 2.1)
-		"ash_ghoul":
-			view.is_beast = true
-			view.tint = Color(0.75, 0.32, 0.24)
+		"root_mother", "rime_mother":
+			view.has_skirt = true
 		"ember_warden":
 			view.cloth = Color(0.1, 0.08, 0.08)
 			view.skin = Color(0.35, 0.2, 0.16)
@@ -244,9 +252,9 @@ static func for_kind(kind: int, cloak: Color) -> FighterView:
 			view.cloth = Color(0.12, 0.09, 0.09)
 			view.accent = Color(0.66, 0.16, 0.08)
 		"horse", "mule", "goat", "strider":
-			view.steed = Mounts.KEYS.find(FighterDef.KINDS[kind])
-		"deer", "hare", "boar", "wolf":
-			view.prey = FighterDef.KINDS[kind]
+			view.steed = Mounts.KEYS.find(key)
+		"deer", "hare", "boar", "wolf", "stone_bull":
+			view.prey = key
 		"soldier":
 			view.cloth = Color(0.2, 0.12, 0.12)
 			view.accent = Color(0.5, 0.42, 0.24)
@@ -987,6 +995,9 @@ func _build_model(def: FighterDef) -> void:
 				material.albedo_color = cloth
 			if is_beast:
 				material.albedo_color *= tint
+			if material.resource_name.ends_with("glow"):
+				# Köz ve göz karanlıkta da okunur; ışığı kendindendir.
+				material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			if solidity < 1.0:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				material.albedo_color.a = solidity

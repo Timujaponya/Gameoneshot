@@ -1,13 +1,14 @@
 class_name PreyShape
 extends Node3D
-## Av hayvanının modeli. -Z'ye bakar, ayakları kökün hizasındadır; duruşu yalnızca görüntüdür.
+## Av hayvanının ve dört ayaklı bossun modeli. -Z'ye bakar, ayakları kökün hizasındadır; duruşu yalnızca görüntüdür.
 
 const MODELS: Dictionary[String, PackedScene] = {
 	"deer": preload("res://assets/models/chr_deer.glb"), "hare": preload("res://assets/models/chr_hare.glb"),
 	"boar": preload("res://assets/models/chr_boar.glb"), "wolf": preload("res://assets/models/chr_wolf.glb"),
+	"stone_bull": preload("res://assets/models/chr_stone_bull.glb"),
 }
 ## Otlarken boynun eğildiği açı; avcı yalnızca yeri koklar.
-const GRAZE: Dictionary[String, float] = {"deer": -1.45, "hare": -0.45, "boar": -0.4, "wolf": -0.35}
+const GRAZE: Dictionary[String, float] = {"deer": -1.45, "hare": -0.45, "boar": -0.4, "wolf": -0.35, "stone_bull": -0.3}
 ## Başın yerde ve yukarıda geçirdiği sürenin toplamı, sn.
 const GRAZE_S := 9.0
 
