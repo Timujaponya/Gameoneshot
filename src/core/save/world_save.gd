@@ -33,6 +33,7 @@ static func write(world: GameWorld) -> Dictionary:
 		merchants[world.layout.stations[station].town] = world.economy.merchants[station].to_data()
 	return {
 		"map": world.layout.key, "players": people, "objects": objects, "creatures": creatures,
+		"herds": world.herds.to_data(), "wildlife": world.wildlife.to_data(),
 		"nodes": world.nodes.to_data(tick), "day": world.climate.day, "days": world.climate.days, "weather": world.climate.weather_seed,
 		"camps": world.camps.all.values().map(_write_tent),
 		"merchants": merchants, "firsts": _write_firsts(world),
@@ -99,6 +100,8 @@ static func _apply(world: GameWorld, data: Dictionary, balance: Node) -> void:
 		# Kapalı zindan kayda girmez; yeniden açılmayı bekler.
 		if data.creatures[i] > 0 and world.creatures.spots[i].born_at < Creatures.NEVER:
 			world.creatures.keep_dead(i, tick + int(data.creatures[i]))
+	world.herds.apply_data(data.get("herds", {}))
+	world.wildlife.apply_data(data.get("wildlife", {}))
 	world.dungeons.apply_data(data.get("lairs", {}))
 	if data.has("nodes"):
 		world.nodes.apply_data(data.nodes, tick)
@@ -289,7 +292,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		var s := player.left_as
 		data.state = {"at": _numbers(s.position), "yaw": s.yaw, "health": s.health, "stamina": s.stamina,
 				"essence": s.essence, "cooldowns": Array(s.cooldowns),
-				"wounds": Array(s.wounds), "fatigue": s.fatigue_ticks, "chill": s.chill}
+				"wounds": Array(s.wounds), "fatigue": s.fatigue_ticks, "chill": s.chill, "heat": s.heat}
 	return data
 
 
@@ -374,6 +377,7 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		s.wounds = PackedFloat32Array(data.state.wounds)
 		s.fatigue_ticks = int(data.state.fatigue)
 		s.chill = data.state.get("chill", 0.0)
+		s.heat = data.state.get("heat", 0.0)
 		player.left_as = s
 	return player
 

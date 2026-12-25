@@ -595,7 +595,7 @@ static func _regenerate(s: FighterState, def: FighterDef, rules: CombatRules) ->
 		rate *= 1.0 - rules.wound_stamina_regen * wound_effect(s, BodyZones.Zone.HEAD, rules)
 		if s.fatigue_ticks > 0:
 			rate *= 1.0 - rules.fatigue_stamina_regen
-		rate *= 1.0 - rules.chill_stamina_regen * s.chill
+		rate *= (1.0 - rules.chill_stamina_regen * s.chill) * (1.0 - rules.heat_stamina_regen * s.heat)
 		s.stamina = minf(def.stamina, s.stamina + rate * CombatRules.DT)
 	if s.essence_delay > 0:
 		s.essence_delay -= 1
@@ -610,6 +610,6 @@ static func _regenerate(s: FighterState, def: FighterDef, rules: CombatRules) ->
 		# 9.21: yara doğal iyileşmeyi engeller.
 		var healing := def.health * rules.rest_health_fraction * CombatRules.DT * Effects.healing(s, rules)
 		healing *= 1.0 - rules.wound_health_regen * wound_effect(s, BodyZones.Zone.TORSO, rules)
-		healing *= 1.0 - rules.chill_health_regen * s.chill
+		healing *= (1.0 - rules.chill_health_regen * s.chill) * (1.0 - rules.heat_health_regen * s.heat)
 		s.health = maxf(s.health, minf(max_health(s, def, rules), s.health + healing))
 		recover(s, 1.0, 1, rules)

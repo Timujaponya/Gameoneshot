@@ -122,6 +122,7 @@ var enchanting: Enchanting
 var wildlife: Wildlife
 var fishing: Fishing
 var climate: Climate
+var herds: Herds
 var weathering: Weathering
 var camps: Campsites
 var maps: Cartography
@@ -216,6 +217,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	weathering = Weathering.new(balance)
 	nodes.climate = climate
 	creatures.climate = climate
+	herds = Herds.new(balance, region, creatures, climate, risk, random_seed)
 	for merchant: Merchant in economy.merchants.values():
 		merchant.climate = climate
 	combat.wind_at = func(at: Vector3) -> Vector2: return climate.sky_at(layout, at).wind
@@ -328,7 +330,7 @@ func add_player(id: int, account: String = "") -> FighterState:
 	elif player.left_as:
 		s.position = layout.arena.push_out(player.left_as.position, BodyZones.RADIUS, BodyZones.HEIGHT)
 		s.position.y = layout.arena.ground_height(s.position + Vector3.UP * 0.5)
-		for field: StringName in [&"yaw", &"health", &"stamina", &"essence", &"cooldowns", &"wounds", &"fatigue_ticks", &"chill"]:
+		for field: StringName in [&"yaw", &"health", &"stamina", &"essence", &"cooldowns", &"wounds", &"fatigue_ticks", &"chill", &"heat"]:
 			s.set(field, player.left_as.get(field))
 	player.is_dead_away = false
 	player.left_as = null
@@ -465,6 +467,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		if event.type == Type.DIED and players.has(event.target):
 			_die(event.target, event.source)
 	creatures.after_step(events, people)
+	herds.step(self)
 	wildlife.step(self, events, people)
 	_respawn_dead(events)
 	nodes.step(combat.tick, people)

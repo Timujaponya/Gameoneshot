@@ -9,7 +9,7 @@
       "ready": { "name": "Başlangıç", "quality": 1, "items": [["steel_sword", 1], ["leather_hood", 1], ["leather_vest", 1], ["leather_bracers", 1], ["leather_greaves", 1], ["large_potion", 3], ["stamina_tonic", 5], ["bandage", 5]] },
       "weapons": { "name": "Bütün silahlar", "quality": 2, "items": [["steel_sword", 1], ["warden_blade", 1], ["hunting_bow", 1], ["light_crossbow", 1], ["heavy_crossbow", 1], ["guard_sword", 1], ["throwing_axe", 3], ["ember_arrow", 40], ["venom_bolt", 30]] },
       "armor": { "name": "Ağır zırh", "quality": 2, "items": [["warden_helm", 1], ["warden_cuirass", 1], ["warden_gauntlets", 1], ["warden_greaves", 1]] },
-      "supplies": { "name": "İksir ve onarım", "quality": 0, "items": [["large_potion", 6], ["small_potion", 10], ["stamina_tonic", 10], ["warm_broth", 5], ["bandage", 10], ["repair_kit", 5]] },
+      "supplies": { "name": "İksir ve onarım", "quality": 0, "items": [["large_potion", 6], ["small_potion", 10], ["stamina_tonic", 10], ["warm_broth", 5], ["mint_water", 5], ["bandage", 10], ["repair_kit", 5]] },
       "travel": { "name": "Keşif ve kamp", "quality": 0, "items": [["camp_kit", 1], ["compass", 1], ["parchment", 5], ["trail_kit", 1], ["rope", 2], ["bridge", 1], ["fur_hood", 1], ["fur_vest", 1]] },
       "crafting": { "name": "Üretim malzemesi", "quality": 1, "items": [["iron_ingot", 30], ["iron_ore", 20], ["wood", 30], ["hide", 20], ["herb", 20], ["barley", 20], ["essence_shard", 10], ["iron_pickaxe", 1], ["iron_axe", 1]] },
       "hunting": { "name": "Av ve olta", "quality": 1, "items": [["hunting_bow", 1], ["hunting_knife", 1], ["fishing_rod", 1], ["iron_arrow", 20], ["wood", 5], ["herb", 10]] },

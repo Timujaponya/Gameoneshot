@@ -18,6 +18,8 @@ var steering := Steering.new()
 var hunger := 1.0
 ## Yuvası (muhafızda baktığı yer) uzaktaysa oraya koşar adım gider.
 var hurries := false
+## Göçte: home'un peşinden oyalanmadan yürür.
+var marches := false
 
 var _random: RandomNumberGenerator
 var _notice_range := 0.0
@@ -147,6 +149,9 @@ func _notices(me: FighterState, s: FighterState, arena: CombatArena) -> bool:
 func _stroll(input: CombatInput, me: FighterState, arena: CombatArena) -> void:
 	if _is_returning:
 		steering.walk(input, me, home, 0.5, 1.0, arena)
+		return
+	if marches:
+		steering.walk(input, me, home, 0.5, 0.55, arena)
 		return
 	_wander_wait -= 1
 	if _wander_wait <= 0:

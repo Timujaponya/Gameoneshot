@@ -55,6 +55,8 @@ var _suited: Dictionary[String, Array] = {}
 ## Risk bölgesi -> [yer, biyom].
 var _grounds: Dictionary[int, Array] = {}
 var _waiting: Array[Litter] = []
+## "bölge tür" -> son avların sayısı; zamanla unutulur (B18 av baskısı).
+var _pressure: Dictionary[String, float] = {}
 
 
 func _init(balance: Node, layout: RegionLayout, risk: RiskZones, random_seed: int) -> void:
@@ -93,6 +95,42 @@ func _is_near_town(at: Vector3) -> bool:
 	return _layout.bind_points.any(func(point: RegionLayout.BindPoint) -> bool: return point.position.distance_to(at) < num("town_gap"))
 
 
+## Türün bu biyomda bu mevsim bulunma payı, 0..1 (B18 göç).
+func share_in(world: GameWorld, kind: String, at: Vector3) -> float:
+	var path := "wildlife.kinds.%s.roam.%s" % [kind, _layout.biome_at(at)]
+	return world.climate.seasonal(_balance.list(path)) if _balance.has_value(path) else 1.0
+
+
+## Mevsimi geçen yerdeki bir hayvan, bakan yokken türünün sevdiği yere geçer.
+func _roam_on(world: GameWorld) -> void:
+	var resting := all.values().filter(func(one: Animal) -> bool: return not one.is_awake and one.body_left == 0 and one.zone >= 0)
+	if resting.is_empty():
+		return
+	var one: Animal = resting[_random.randi_range(0, resting.size() - 1)]
+	if one.health < FighterDef.load_from(_balance, one.kind).health or _random.randf() < share_in(world, one.kind, one.home):
+		return
+	_remove(world, one)
+	var litter := Litter.new()
+	litter.kind = one.kind
+	litter.zone = one.zone
+	litter.last = one.home
+	_waiting.append(litter)
+
+
+## Çok avlanan türün yenisi geç belirir.
+func slowness(zone: int, kind: String) -> float:
+	return minf(num("pressure.most"), 1.0 + num("pressure.slows") * _pressure.get("%d %s" % [zone, kind], 0.0))
+
+
+func to_data() -> Dictionary:
+	return _pressure.duplicate()
+
+
+func apply_data(rows: Dictionary) -> void:
+	for key: String in rows:
+		_pressure[key] = maxf(0.0, rows[key])
+
+
 # ---- Belirme
 
 func step(world: GameWorld, events: Array[CombatEvent], people: Array[FighterState]) -> void:
@@ -110,7 +148,13 @@ func step(world: GameWorld, events: Array[CombatEvent], people: Array[FighterSta
 			one.body_left -= 1
 			if one.body_left == 0:
 				_remove(world, one)
+	if world.combat.tick % CombatRules.to_ticks(num("roam_every_s")) == 0:
+		_roam_on(world)
 	if world.combat.tick % SECOND == 1:
+		for key: String in _pressure.keys():
+			_pressure[key] -= 1.0 / num("pressure.forget_s")
+			if _pressure[key] <= 0.0:
+				_pressure.erase(key)
 		for litter: Litter in _waiting.duplicate():
 			if litter.ready_tick <= world.combat.tick and _settle(world, litter, people):
 				_waiting.erase(litter)
@@ -126,7 +170,7 @@ func _settle(world: GameWorld, litter: Litter, people: Array[FighterState]) -> b
 	# Rastgele birkaç yer denenir; hiçbiri uymazsa sonraki saniye yine bakılır. Hepsini saymak kalabalıkta adımı geciktiriyordu.
 	for i in mini(TRIES, grounds.size()):
 		var at: Vector3 = grounds[_random.randi_range(0, grounds.size() - 1)]
-		if litter.last.distance_to(at) > absence \
+		if litter.last.distance_to(at) > absence and _random.randf() <= share_in(world, litter.kind, at) \
 				and not all.values().any(func(other: Animal) -> bool: return other.home.distance_to(at) < 6.0) \
 				and not people.any(func(s: FighterState) -> bool: return s.position.distance_to(at) < absence):
 			return _add(world, litter.kind, at, litter.zone) != null
@@ -285,8 +329,10 @@ func _fall(world: GameWorld, one: Animal) -> void:
 	litter.kind = one.kind
 	litter.zone = one.zone
 	litter.last = world.combat.fighters[one.id].position
+	var key := "%d %s" % [one.zone, one.kind]
+	_pressure[key] = _pressure.get(key, 0.0) + 1.0
 	var window: Vector2 = _balance.num_range("wildlife.kinds.%s.regrow_s" % one.kind)
-	litter.ready_tick = world.combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * world.climate.factor("respawn"))
+	litter.ready_tick = world.combat.tick + CombatRules.to_ticks(_random.randf_range(window.x, window.y) * world.climate.factor("respawn") * slowness(one.zone, one.kind))
 	_waiting.append(litter)
 
 

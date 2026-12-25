@@ -10,6 +10,11 @@ const CRIMES: Array[String] = ["birine saldırdı", "birini öldürdü", "hırs�
 const YOUR_CRIMES: Array[String] = ["birine saldırdın", "birini öldürdün", "hırsızlık yaptın", "bir yapıya zarar verdin", "muhafıza karşı geldin", "yalan söyledin"]
 const EVENTS: Array[String] = ["bir ejder inmiş", "yağmacılar toplanıyormuş", "erzak kalmamış", "gözcü kulesi yapılacakmış"]
 
+## Herds.State sırasıyla.
+const HERDS: Array[String] = ["%s yakınında %s seyrelmiş", "%s yakınında %s çoğalmış, aç geziyorlar", "%s tarafına %s göçüyormuş"]
+const BEASTS: Dictionary[String, String] = {"ghoul": "gulyabaniler", "starved_ghoul": "cılız gulyabaniler", "frost_ghoul": "buz gulyabanileri",
+	"ash_ghoul": "kül gulyabanileri", "raider": "haydutlar", "wolf": "kurtlar", "boar": "domuzlar"}
+
 
 ## asked: (Op, bag_index, amount, target)
 func _init(view: Dictionary, story: Story, bag: Array[Item], asked: Callable) -> void:
@@ -98,6 +103,9 @@ static func tell(news: Dictionary) -> String:
 			text = "%s yakınında biri öldü" % news.place
 		About.EVENT:
 			text = "%s tarafında %s" % [news.place, EVENTS[int(news.detail)]]
+		About.HERD:
+			var kind := FighterDef.KINDS[mini(int(news.detail) >> 2, FighterDef.KINDS.size() - 1)]
+			text = HERDS[mini(int(news.detail) & 3, HERDS.size() - 1)] % [news.place, BEASTS.get(kind, "yaratıklar")]
 	var age := int(news.age)
 	text = ("Bugün " if age == 0 else "Dün " if age == 1 else "%d gün önce " % age) + text + "."
 	if news.from:

@@ -31,6 +31,7 @@
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
 | S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
+| S.4 D.7 Yaşayan dünya, ilk kısım | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-129, V-130 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
@@ -44,6 +45,17 @@
 - Yaklaşılan şehir karesi ve yapı arka planda dizilir, yürürken oyunu bekletmez; ışınlanınca hepsi hemen kurulur. 1064 test geçti.
 
 **Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eskisinden yaklaşık 2 kat yavaş.
+
+## S.4 D.7 Yaşayan dünya, ilk kısım (25 Aralık 2026)
+
+- Sıradan yuvaların nüfusu avlanmaya, bölgeye, iklime ve mevsime göre değişir; kalabalık yuvadan boşalana üç yaratığa kadar göçülür
+  (B18, V-129). Göçen sürü gerçekten yürür, yolda avlanabilir. Avcı ve hancı bunu anlatır. Çok avlanan bölgede av hayvanı azalır.
+- Sıcak artık bunaltır: volkan ve yaz bozkırı kürk ve ağır zırhla yorar; gölge, su, gece ve yeni Nane suyu serinletir (B17, V-130).
+- F10 panelinde yakındaki yuvayı seyreltme, kalabalıklaştırma ve göç başlatma düğmeleri vardır.
+- Düzeltilen hata: üçüncü açılıştaki haydut ve kurt yuvalarının doğuş penceresi ve kurdun ganimeti yazılı değildi.
+- Paket sürümü 48, kayıt sürümü 32. Büyük haritada iki botla sunucu adımı ortanca 5,1 ms; eski kayıtta yuvalar mevsimin sayısıyla başlar.
+
+**Bekleyen:** Obalı Yurdu'nun mevsimlik göçü D.5'le gelir. **Denenmedi:** insan eliyle oynanış; nüfus ve sıcak sayıları denge denemesi ister.
 
 ## S.4 D.8 Kişisel hikâye ve büyüyen Inner Domain (25 Aralık 2026)
 

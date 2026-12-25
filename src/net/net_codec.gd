@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE, STORY, HOME }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 47
+const VERSION := 48
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 48
@@ -40,7 +40,7 @@ const OWN: Dictionary[StringName, As] = {
 	&"pushed_ticks": As.U16, &"regen_delay": As.U16, &"combat_ticks": As.U16, &"poise_decay_delay": As.U16,
 	&"stagger_grace": As.U16, &"held_buttons": As.U32, &"buffered_button": As.U32, &"buffered_ticks": As.U16,
 	&"kind": As.U8, &"gear": As.GEAR, &"blood_ticks": As.U16, &"wounds": As.WOUNDS, &"fatigue_ticks": As.U16,
-	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"line": As.U8, &"chill": As.FLOAT,
+	&"channel_tick": As.U16, &"channel_length": As.U16, &"load": As.FLOAT, &"drinking": As.U8, &"line": As.U8, &"chill": As.FLOAT, &"heat": As.FLOAT,
 	&"party": As.S16, &"master": As.U16, &"essence": As.FLOAT, &"essence_delay": As.U16, &"focusing": As.U8,
 	&"cast_id": As.U8, &"cast_hold": As.U16, &"cast_held": As.U16, &"cooldowns": As.TIMERS, &"effects": As.TIMERS,
 	&"control_step": As.U8, &"control_ticks": As.U16, &"path": As.U8, &"mastery": As.U8, &"edges": As.EDGES,
@@ -1531,6 +1531,7 @@ static func _put_own(out: StreamPeerBuffer, s: FighterState) -> void:
 	out.put_u8(s.drinking)
 	out.put_u8(s.line)
 	out.put_float(s.chill)
+	out.put_float(s.heat)
 	out.put_16(s.party)
 	out.put_u16(clampi(s.master, 0, 65535))
 	out.put_float(s.essence)

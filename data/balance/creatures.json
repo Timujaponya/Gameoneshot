@@ -15,11 +15,13 @@
     },
     "boar": {
       "notice_range": 9.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 26.0, "strike_range": 1.4, "special_range": 0.0, "keep_range": 0.8, "pause_s": 0.8,
-      "pattern": ["heavy", "pause", "light", "pause"]
+      "pattern": ["heavy", "pause", "light", "pause"],
+      "respawn_s": [80.0, 130.0], "needs_absence": 18.0, "pool": "boar"
     },
     "wolf": {
       "notice_range": 14.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.4, "special_range": 0.0, "keep_range": 0.9, "pause_s": 0.6,
-      "pattern": ["light", "light", "pause", "heavy", "pause"]
+      "pattern": ["light", "light", "pause", "heavy", "pause"],
+      "respawn_s": [80.0, 130.0], "needs_absence": 18.0, "pool": "wolf"
     },
     "crypt_keeper": {
       "notice_range": 13.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 16.0, "strike_range": 2.2, "special_range": 3.8, "keep_range": 1.2, "pause_s": 0.75,
@@ -68,15 +70,18 @@
     },
     "raider": {
       "notice_range": 14.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.6,
-      "pattern": ["light", "light", "pause", "heavy", "pause", "light", "pause"], "pool": "raider"
+      "pattern": ["light", "light", "pause", "heavy", "pause", "light", "pause"],
+      "respawn_s": [90.0, 150.0], "needs_absence": 24.0, "pool": "raider"
     },
     "raid_chief": {
       "notice_range": 16.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,
-      "pattern": ["light", "light", "heavy", "pause", "light", "pause", "heavy", "pause"], "pool": "raid_chief"
+      "pattern": ["light", "light", "heavy", "pause", "light", "pause", "heavy", "pause"],
+      "respawn_s": [300.0, 480.0], "needs_absence": 24.0, "pool": "raid_chief"
     },
     "drake": {
       "notice_range": 26.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 34.0, "strike_range": 2.8, "special_range": 5.5, "keep_range": 1.4, "pause_s": 0.7,
-      "pattern": ["light", "light", "pause", "special", "pause", "heavy", "pause", "light", "special", "pause"], "pool": "drake"
+      "pattern": ["light", "light", "pause", "special", "pause", "heavy", "pause", "light", "special", "pause"],
+      "respawn_s": [600.0, 900.0], "needs_absence": 0.0, "pool": "drake"
     },
     "escort": {
       "notice_range": 24.0, "behind_factor": 0.8, "sprint_factor": 1.3, "leash": 24.0,
@@ -94,8 +99,26 @@
       "pattern": ["light", "light", "pause", "heavy", "pause"]
     }
   },
+  "herds": {
+    "_kural": "B18 yaratık popülasyonu (ÖNERİ, V-129). Yalnızca zindan dışındaki sıradan yuvalar. kill_cost: öldürülen başına yuvanın yitirdiği pay (1 olsa her ölüm bir yer kapatırdı); least: yuvada hep kalabilen; crowd: yuva haritadaki sayının en çok bu katına çıkar. refill_s: boş yuvanın dolma süresi, zone_pace ile hızlanır, kışın yavaşlar. likes: türün sevdiği ortalama sıcaklık aralığı °C; orada besin best_fit katı, fit_span uzakta worst_fit katıdır, yazmayan tür etkilenmez. hungry, wary: kalabalık ya da kırılmış yuvanın fark etme uzaklığına etkisi. thin_below, crowded_from: avcının haber saydığı doluluk. trek: every_s arayla, doluluk farkı gap'i aşan iki yuva arasında en çok party yaratık göçer; range m'den uzağa gidilmez, yerleşime town_gap'ten çok yaklaşılmaz, speed m/sn",
+    "kill_cost": 0.35,
+    "least": 1,
+    "crowd": 1.5,
+    "refill_s": 1800.0,
+    "zone_pace": { "green": 1.5, "yellow": 1.0, "red": 0.85, "black": 0.7 },
+    "likes": { "starved_ghoul": [0, 6], "ghoul": [0, 6], "frost_ghoul": [-60, -24], "ash_ghoul": [20, 60], "raider": [10, 24], "wolf": [-8, 20] },
+    "best_fit": 1.25,
+    "worst_fit": 0.5,
+    "fit_span": 16.0,
+    "hungry": 0.4,
+    "wary": 0.3,
+    "thin_below": 0.5,
+    "crowded_from": 1.24,
+    "heard_from": 700.0,
+    "trek": { "every_s": 600.0, "gap": 0.35, "party": 3, "range": 700.0, "town_gap": 60.0, "speed": 1.5 }
+  },
   "wildlife": {
-    "_kural": "B12 avcılık, B17 Kaynaklar (ÖNERİ, V-110). count: risk bölgesi başına yaşayan hayvan; ölen, regrow_s sonra aynı bölgenin başka bir yerinde belirir (absence m içinde kimse yokken). temper: timid kaçar, wary yalnızca vurulunca dövüşür, fierce saldırır. notice: iyi ışıkta fark ettiği uzaklık, m. meat, hide: yüzünce çıkan; heart: hayvan yüreği olasılığı. clean_hits: bu kadar ya da az vuruşta devrilenin postu bir kalite iyidir. Yüzmek skin_s sürer, bıçakla knife katı; extra_per_level avcılık seviyesi başına fazladan parça olasılığı",
+    "_kural": "B12 avcılık, B17 Kaynaklar (ÖNERİ, V-110). count: risk bölgesi başına yaşayan hayvan; ölen, regrow_s sonra aynı bölgenin başka bir yerinde belirir (absence m içinde kimse yokken). temper: timid kaçar, wary yalnızca vurulunca dövüşür, fierce saldırır. notice: iyi ışıkta fark ettiği uzaklık, m. meat, hide: yüzünce çıkan; heart: hayvan yüreği olasılığı. clean_hits: bu kadar ya da az vuruşta devrilenin postu bir kalite iyidir. Yüzmek skin_s sürer, bıçakla knife katı; extra_per_level avcılık seviyesi başına fazladan parça olasılığı. pressure (V-129): bölgede o türden her av, yenisinin belirme süresini slows kadar uzatır, en çok most katına; forget_s'de bir av unutulur. roam: biyom -> mevsim sırasıyla orada bulunma payı (yazmayan 1); roam_every_s'de bir, mevsimi geçen yerdeki bir hayvan kimse yakınında değilken göçer",
     "body_s": 90.0,
     "absence": 38.0,
     "awake_range": 54.0,
@@ -106,11 +129,13 @@
     "knife": 0.5,
     "clean_hits": 2,
     "extra_per_level": 0.012,
+    "pressure": { "slows": 0.2, "most": 3.0, "forget_s": 1200.0 },
+    "roam_every_s": 30.0,
     "kinds": {
-      "deer": { "temper": "timid", "notice": 19.0, "biomes": ["forest", "swamp", "steppe", "mountain"], "count": { "green": 5, "yellow": 4, "red": 2, "black": 0 }, "meat": 3, "hide": 2, "heart": 0.12, "regrow_s": [240, 420] },
-      "hare": { "temper": "timid", "notice": 12.0, "biomes": ["forest", "swamp", "steppe"], "count": { "green": 5, "yellow": 5, "red": 0, "black": 0 }, "meat": 1, "hide": 1, "heart": 0.02, "regrow_s": [150, 300] },
-      "boar": { "temper": "wary", "notice": 9.0, "biomes": ["forest", "swamp"], "count": { "green": 2, "yellow": 3, "red": 0, "black": 0 }, "meat": 4, "hide": 2, "heart": 0.3, "regrow_s": [300, 540] },
-      "wolf": { "temper": "fierce", "notice": 14.0, "biomes": ["mountain", "volcanic"], "count": { "green": 0, "yellow": 0, "red": 5, "black": 3 }, "meat": 1, "hide": 3, "heart": 0.35, "regrow_s": [300, 540] }
+      "deer": { "temper": "timid", "notice": 19.0, "biomes": ["forest", "swamp", "steppe", "mountain"], "roam": { "mountain": [0.6, 1.0, 0.4, 0.05], "steppe": [1.0, 0.3, 1.0, 0.7], "swamp": [0.6, 0.6, 0.8, 1.0] }, "count": { "green": 5, "yellow": 4, "red": 2, "black": 0 }, "meat": 3, "hide": 2, "heart": 0.12, "regrow_s": [240, 420] },
+      "hare": { "temper": "timid", "notice": 12.0, "biomes": ["forest", "swamp", "steppe"], "roam": { "steppe": [1.0, 0.5, 1.0, 0.4] }, "count": { "green": 5, "yellow": 5, "red": 0, "black": 0 }, "meat": 1, "hide": 1, "heart": 0.02, "regrow_s": [150, 300] },
+      "boar": { "temper": "wary", "notice": 9.0, "biomes": ["forest", "swamp"], "roam": { "swamp": [1.0, 1.0, 0.6, 0.3] }, "count": { "green": 2, "yellow": 3, "red": 0, "black": 0 }, "meat": 4, "hide": 2, "heart": 0.3, "regrow_s": [300, 540] },
+      "wolf": { "temper": "fierce", "notice": 14.0, "biomes": ["mountain", "volcanic"], "roam": { "mountain": [1.0, 1.0, 1.0, 0.5] }, "count": { "green": 0, "yellow": 0, "red": 5, "black": 3 }, "meat": 1, "hide": 3, "heart": 0.35, "regrow_s": [300, 540] }
     }
   }
 }

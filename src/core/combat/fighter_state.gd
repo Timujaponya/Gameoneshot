@@ -15,7 +15,7 @@ const FIELDS: Array[StringName] = [
 	&"pushed_ticks", &"regen_delay", &"combat_ticks", &"poise_decay_delay", &"stagger_grace",
 	&"held_buttons", &"buffered_button", &"buffered_ticks",
 	&"kind", &"gear", &"blood_ticks", &"wounds", &"fatigue_ticks", &"channel_tick", &"channel_length",
-	&"load", &"drinking", &"line", &"chill",
+	&"load", &"drinking", &"line", &"chill", &"heat",
 	&"party", &"master", &"essence", &"essence_delay", &"focusing", &"cast_id", &"cast_hold", &"cast_held",
 	&"cooldowns", &"effects", &"control_step", &"control_ticks", &"path", &"mastery", &"edges", &"ammo", &"ammo_left",
 	&"mark", &"crew", &"grip", &"struggle", &"grip_wait", &"brawl", &"loaded", &"spare_loaded", &"gait", &"footing", &"mount", &"tow", &"haul",
@@ -71,6 +71,8 @@ var drinking := 0
 var line := 0
 ## Üşüme, 0..1 (B17 Sıcaklık): stamina ve can yenilenmesini düşürür.
 var chill := 0.0
+## Bunalma, 0..1: sıcağın aynı etkisi.
+var heat := 0.0
 ## Zeminin yürüyüşe bıraktığı pay; çamur ve taze kar düşürür (B17).
 var footing := 1.0
 ## Bindiği binek: Mounts.KEYS sırası + 1; 0 yaya (B17 Binekler).
@@ -211,6 +213,7 @@ func copy() -> FighterState:
 	other.drinking = drinking
 	other.line = line
 	other.chill = chill
+	other.heat = heat
 	other.party = party
 	other.master = master
 	other.essence = essence

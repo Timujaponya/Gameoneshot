@@ -10,7 +10,7 @@ const WIDTH := 540.0
 const CREATURES: Dictionary[String, String] = {
 	"starved_ghoul": "Aç gulyabani", "ghoul": "Gulyabani", "frost_ghoul": "Ayaz gulyabanisi", "ash_ghoul": "Kül gulyabanisi",
 	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı",
-	"raid_chief": "Yağmacı başı", "drake": "Ejder",
+	"raid_chief": "Yağmacı başı", "drake": "Ejder", "wolf": "Kurt", "boar": "Yaban domuzu",
 }
 const HOURS: Dictionary[String, int] = {"Şafak": 6, "Öğle": 12, "Akşam": 19, "Gece yarısı": 0}
 const ANSWERS: Array[String] = ["", "Yapıldı.", "Bu dünyada yetkin yok.", "Anahtar tutmadı.",
@@ -218,6 +218,9 @@ func _fill_world(page: VBoxContainer) -> void:
 	_ask(line, "Gizli kaynakları göster, en yakınına git", Order.HIDDEN)
 	_ask(line, "Yuvaları doldur", Order.WAKE_NESTS)
 	_ask(line, "Zindan enerjisini doldur", Order.FILL_DUNGEONS)
+	_ask(line, "Yakındaki yuvayı seyrelt", Order.HERD, 0)
+	_ask(line, "Yakındaki yuvayı kalabalıklaştır", Order.HERD, 1)
+	_ask(line, "Göç başlat, yanına git", Order.HERD, 2)
 
 
 func _fill_foes(page: VBoxContainer) -> void:
