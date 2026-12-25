@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SHEETS = os.path.join(ROOT, "docs/reference/sheets")
 TURNS = ["front", "side", "back", "three_quarter"]
 SHOTS = TURNS + ["detail", "scale", "game_close", "game_play"]
+# Sitedeki dörtlü resimde yeri: sütun, satır.
+GRID = {"detail": (0, 0), "game_close": (1, 0), "game_play": (0, 1), "scale": (1, 1)}
+CELL = (960, 720)
 GROUPS = {"characters": "Characters", "bosses": "Bosses", "foes": "Common enemies"}
 # Metinden 3B yapan araçların istek sınırı.
 SHORT = 600
@@ -210,8 +213,10 @@ def build(asset, brief, out, site):
     os.makedirs(os.path.join(pack_dir, "pictures"))
     shots = os.path.join(out, "html", asset["id"])
     os.makedirs(shots)
-    os.makedirs(os.path.join(site, asset["id"]))
+    os.makedirs(site, exist_ok=True)
     strip = []
+    # Dört kare tek dosyada: yayımlanan sayfanın dosya sayısı sınırlıdır.
+    grid = Image.new("RGB", (CELL[0] * 2, CELL[1] * 2), "#b9bec2")
     for name in SHOTS:
         with Image.open(os.path.join(folder, name + ".png")) as shot:
             shot = shot.convert("RGB")
@@ -222,14 +227,16 @@ def build(asset, brief, out, site):
                 strip.append(shot.resize((round(shot.width * 800 / shot.height), 800), Image.LANCZOS))
             else:
                 shutil.copy(os.path.join(shots, name + ".jpg"), os.path.join(pack_dir, "pictures"))
-                shot.thumbnail((1100, 1000), Image.LANCZOS)
-                shot.save(os.path.join(site, asset["id"], name + ".jpg"), quality=82)
+                shot.thumbnail(CELL, Image.LANCZOS)
+                column, row = GRID[name]
+                grid.paste(shot, (CELL[0] * column + (CELL[0] - shot.width) // 2, CELL[1] * row + (CELL[1] - shot.height) // 2))
     turn = Image.new("RGB", (sum(one.width for one in strip), 800))
     x = 0
     for one in strip:
         turn.paste(one, (x, 0))
         x += one.width
-    turn.save(os.path.join(site, asset["id"], "turnaround.jpg"), quality=84)
+    turn.save(os.path.join(site, asset["id"] + "-turnaround.jpg"), quality=84)
+    grid.save(os.path.join(site, asset["id"] + "-pictures.jpg"), quality=84)
     shutil.copy(os.path.join(folder, "model.glb"), os.path.join(pack_dir, "current-model.glb"))
     with open(os.path.join(out, "html", asset["id"] + ".html"), "w", encoding="utf-8") as file:
         file.write(sheet(asset, brief, measure, asset["id"]))

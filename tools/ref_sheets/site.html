@@ -21,7 +21,7 @@ main>*{margin-block:26px}.top{display:flex;flex-wrap:wrap;justify-content:space-
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px 36px}
 ul{margin:0;padding-left:20px}li{margin-bottom:5px}
 .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
-figure{margin:0}.pics img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#b9bec2;display:block}figcaption{color:var(--dim);margin-top:4px}
+figure{margin:0}.pics div{aspect-ratio:4/3;background-size:200% 200%}figcaption{color:var(--dim);margin-top:4px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}dt{font-weight:700}dd{margin:0}
 .sw{display:flex;flex-wrap:wrap;gap:12px}.sw div{flex:1 1 110px}.sw i{display:block;height:44px;border:1px solid var(--line);margin-bottom:4px}
 .ask{background:var(--field);padding:18px 20px}.ask p{max-width:80ch;margin:0 0 14px}
@@ -58,13 +58,16 @@ const show = () => {
 	now = data.assets.find((a) => '#' + a.id.replaceAll('_', '-') === location.hash) || data.assets[0];
 	for (const a of document.querySelectorAll('nav a')) a.removeAttribute('aria-current');
 	$('go-' + now.id).setAttribute('aria-current', 'page');
-	Object.assign($('turn'), {src: now.id + '/turnaround.jpg', alt: now.title + ' from the front, side, back and three-quarter', width: now.wide, height: now.tall});
+	Object.assign($('turn'), {src: now.id + '-turnaround.jpg', alt: now.title + ' from the front, side, back and three-quarter', width: now.wide, height: now.tall});
 	$('title').textContent = now.title;
 	$('role').textContent = now.role;
 	$('facts').replaceChildren(...now.facts.flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
-	$('pics').replaceChildren(...[['detail', 'Close-up'], ['game_close', 'In the game, close'], ['game_play', 'In the game, high camera angle'], ['scale', 'Size next to a player']].map(([file, text]) => {
+	$('pics').replaceChildren(...[['0% 0%', 'Close-up'], ['100% 0%', 'In the game, close'], ['0% 100%', 'In the game, high camera angle'], ['100% 100%', 'Size next to a player']].map(([at, text]) => {
 		const figure = make('figure');
-		figure.append(make('img', '', {src: now.id + '/' + file + '.jpg', alt: now.title + ', ' + text.toLowerCase()}), make('figcaption', text));
+		const picture = make('div', '', {role: 'img', ariaLabel: now.title + ', ' + text.toLowerCase()});
+		picture.style.backgroundImage = `url(${now.id}-pictures.jpg)`;
+		picture.style.backgroundPosition = at;
+		figure.append(picture, make('figcaption', text));
 		return figure;
 	}));
 	list('look', now.look); list('keep', now.keep); list('improve', now.improve); list('faults', now.faults);
