@@ -35,7 +35,7 @@ func follow(at: Vector3, is_whole: bool = false) -> bool:
 	return is_built
 
 
-## Çevredeki eksikleri, saat until'e (Time.get_ticks_msec) varana dek kurar; hepsi bittiyse true. Ağır yeri tek karede kurmamak içindir.
+## Varılan yerin eksiklerini, saat until'e (Time.get_ticks_msec) varana dek kurar; hepsi bittiyse true.
 func gather(at: Vector3, until: int) -> bool:
 	var middle := cell_of(at, _size)
 	if middle != _middle:

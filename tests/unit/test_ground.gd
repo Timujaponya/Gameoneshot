@@ -148,11 +148,40 @@ func test_the_wide_world_opens_in_time() -> void:
 	check(spent < 15000, "%d ms sürdü" % spent)
 	check_eq(game._retries, 0, "bağlantı koptu")
 	check(game._region.map_image.get_width() > 600 and game._hud.has_map(), "harita yok")
+	await _check_arrival(game)
 	game.queue_free()
 	await tree.process_frame
 	LaunchOptions.current = LaunchOptions.new()
 	Settings.current = Settings.new()
 	LookPaint.set_rich(tree, false)
+
+
+## Işınlanınca (ölüm, Inner Domain, panel) şehir perde arkasında kurulur: oyun donmaz, oyuncu görmediği yerde yürümez.
+func _check_arrival(game: OnlineGame) -> void:
+	var server: MatchServer = game.find_children("*", "ServerHost", true, false)[0].server
+	var way := 1.0 if game.client.shown[game.player_id].position.x < 0.0 else -1.0
+	for spot: Vector3 in [Vector3(560 * way, 0, -560), game.client.layout.places[0].position]:
+		spot.y = game.client.layout.arena.base_height(spot.x, spot.z) + 0.1
+		server.world.fighters[game.player_id].position = spot
+		var is_veiled := false
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < 20000:
+			await tree.process_frame
+			if game._is_arriving:
+				is_veiled = true
+				check(game._hud._veil.visible and game._hud._veil.modulate.a == 1.0, "perde inmedi")
+				Input.action_press(&"move_forward")
+				check(game._read_input().move == Vector2.ZERO, "perde arkasında yürüdü")
+				Input.action_release(&"move_forward")
+			elif is_veiled:
+				break
+		check(is_veiled and not game._is_arriving, "%s: perde %s, oyuncu %s" % [spot, "kalkmadı" if is_veiled else "inmedi", game.client.shown[game.player_id].position])
+	for i in 200:
+		if not game._hud._veil.visible:
+			break
+		await tree.process_frame
+	check(not game._hud._veil.visible and game._hud._notice == "", "perde kalkmadı")
+	check_eq(game._retries, 0, "ışınlanınca bağlantı koptu")
 
 
 func test_running_downhill_on_a_road_keeps_the_feet_down() -> void:

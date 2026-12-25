@@ -17,8 +17,10 @@ const TREE_HEIGHT := 6.5
 ## Mağara duvarının kayaları; birim kutuyu doldurur.
 const CAVE_ROCKS: Array[PackedScene] = [preload("res://assets/models/prop_cave_rock_a.glb"), preload("res://assets/models/prop_cave_rock_b.glb"),
 	preload("res://assets/models/prop_cave_rock_c.glb")]
-## Girişte bir karede kurulum için en uzun süre, ms; başlanan parça bitirilir.
-const GATHER_MS := 30
+## Varışta bir karede kurulum için en uzun süre, ms; başlanan parça bitirilir.
+const GATHER_MS := 12
+## İki kare arasında bundan uzağa giden yürümemiş, ışınlanmıştır.
+const LEAP := 20.0
 ## Kapının iki burcu arasındaki en büyük açıklık.
 const GATE_SPAN := 15.0
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
@@ -151,7 +153,13 @@ var _jobs: Array[Array] = []
 var _is_laid := true
 var _home: HomeView
 var _is_followed := false
+var _last_at := Vector3.ZERO
+## Ekransız çizicide iki iş parçacığı birden ağ üretemez: varış orada arka plana iş bırakmaz.
+var _is_alone := DisplayServer.get_name() == "headless"
 var _is_gathering := false
+
+## Işınlanılan yerin çevresi kurulduysa doğru; değilse sahne perdelenir.
+var is_settled := true
 
 static var _crowd_meshes: Dictionary[Array, Mesh] = {}
 
@@ -223,32 +231,53 @@ func is_ready() -> bool:
 	return _is_laid
 
 
-## Dünyaya girmeden önce çevreyi karelere bölerek kurar; bittiyse true. Tek karede kurulan şehir yavaş bilgisayarda
-## net.timeout_s'yi aşıp bağlantıyı koparıyordu. Ardından gelen follow'a iş kalmaz.
+## Girilen ya da ışınlanılan yerin çevresini arka planda ve karelere bölerek kurar; bittiyse true. Tek karede kurulan şehir
+## oyunu donduruyor, yavaş bilgisayarda net.timeout_s'yi aşıp bağlantıyı koparıyordu. Ardından gelen follow'a iş kalmaz.
 func gather(at: Vector3) -> bool:
 	if _layout.arena.is_in_room(at):
 		return true
 	var until := Time.get_ticks_msec() + GATHER_MS
-	# Her şehir karesi bitmeden ötekine geçilmez: ağ üretimi ekransız çizicide iki iş parçacığından birden yapılamaz.
+	if _is_alone:
+		_finish_town(true)
+		enclosures.finish()
 	_is_gathering = true
-	var is_done := _woods.gather(at, until) and _houses.gather(at, until) and enclosures.gather(at, until)
+	var is_done := (_ground == null or _ground.gather(at, until)) and _woods.gather(at, until)
+	is_done = _houses.gather(at, until) and is_done
+	is_done = enclosures.gather(at, until, _is_alone) and is_done
 	_is_gathering = false
-	return is_done
+	_finish_town(false, until)
+	if not is_done or not _jobs.is_empty():
+		return false
+	enclosures.lit.emit()
+	# Kurulan yerden, daha hiç çizilmeden ışınlanan da perdeyle varır.
+	_is_followed = true
+	_last_at = at
+	return true
 
 
-## Oyuncunun çevresini kurar; her karede çağrılır. İlk çağrıda (dünyaya giriş) çevrenin tamamı beklenir.
+## Oyuncunun çevresini kurar; her karede çağrılır. İlk çağrıda, önce gather ile kurulmadıysa, çevrenin tamamı beklenir.
+## Işınlanınca çevre karelere bölünür; bitene dek is_settled yanlıştır.
 func follow(at: Vector3) -> void:
-	if not _is_laid or _layout.arena.is_in_room(at):
+	if not _is_laid:
 		return
+	if _layout.arena.is_in_room(at):
+		is_settled = true
+		return
+	if _is_followed and at.distance_to(_last_at) > LEAP:
+		is_settled = false
+	_last_at = at
+	if not is_settled:
+		is_settled = gather(at)
+		if not is_settled:
+			return
 	var is_whole := not _is_followed
 	_is_followed = true
 	if _ground:
 		_ground.follow(at, is_whole)
 	_woods.follow(at, is_whole)
-	var waiting := _jobs.size()
 	var is_built := _houses.follow(at, is_whole)
-	# Çevresi bir kerede kurulan yerde (giriş, ışınlanma) boş arsa görünmez.
-	_finish_town(is_whole or _jobs.size() - waiting > Patches.PER_FRAME)
+	# Çevresi bir kerede kurulan yerde boş arsa görünmez.
+	_finish_town(is_whole)
 	if is_built:
 		enclosures.lit.emit()
 	enclosures.follow(at, is_whole)
@@ -303,8 +332,7 @@ func _build_town(cell: Vector2i) -> Node3D:
 	var root := Node3D.new()
 	# Seyrek eş ağın tamamı uzaklaşınca çizilir; kare dörde bölünür ki yanı başındaki ev bütün mahalleyi ayrıntılı tutmasın.
 	var kits: Dictionary[Vector2i, MeshKit] = {}
-	for slab: Transform3D in _paving.get(cell, []):
-		kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new()).box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+	var slabs: Array = _paving.get(cell, [])
 	var stamped: Array[CombatArena.Box] = []
 	for box: CombatArena.Box in _town.get(cell, []):
 		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
@@ -325,19 +353,28 @@ func _build_town(cell: Vector2i) -> Node3D:
 	LookPaint.dress(root)
 	var made: Array[MeshInstance3D] = []
 	var work := func() -> void:
+		for slab: Transform3D in slabs:
+			kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new()).box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
 		for box in stamped:
 			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new())).add(box)
 		for kit: MeshKit in kits.values():
 			made.append(kit.build())
-	_jobs.append([WorkerThreadPool.add_task(work, false, "town"), root, made])
-	if _is_gathering:
-		_finish_town(true)
+	if _is_gathering and _is_alone:
+		work.call()
+		for part in made:
+			root.add_child(part)
+		LookPaint.dress(root)
+	else:
+		# Perde arkasında beklenen iş öne geçer ve bütün çekirdekleri kullanır.
+		_jobs.append([WorkerThreadPool.add_task(work, _is_gathering, "town"), root, made])
 	return root
 
 
-## Dizilmiş kareleri yerine koyar; is_waiting ise bitmeyenleri de bekler.
-func _finish_town(is_waiting: bool) -> void:
+## Dizilmiş kareleri, saat until'e varana dek yerine koyar; is_waiting ise bitmeyenleri de bekler.
+func _finish_town(is_waiting: bool, until: int = 1 << 60) -> void:
 	for job: Array in _jobs.duplicate():
+		if Time.get_ticks_msec() >= until:
+			return
 		if not is_waiting and not WorkerThreadPool.is_task_completed(job[0]):
 			continue
 		WorkerThreadPool.wait_for_task_completion(job[0])
