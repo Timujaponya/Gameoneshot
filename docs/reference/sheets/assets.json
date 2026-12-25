@@ -1,0 +1,881 @@
+{
+ "_not": "Referans sayfalarının metinleri (docs/reference/sheets/README.md). Metin İngilizcedir: sayfa dışarıya gider. scale yalnızca dünyada henüz olmayanın tasarlanan boyudur (ÖNERİ).",
+ "assets": [
+  {
+   "id": "wanderer",
+   "kind": "player",
+   "place": "forest",
+   "group": "characters",
+   "file": "chr_wanderer.glb",
+   "rig": "person",
+   "title": "Wanderer (player character)",
+   "tr": "Oyuncu karakteri",
+   "role": "The body every player wears and the base every human character is built on. Seen all the time, mostly from behind and from above.",
+   "look": [
+    "Lean traveller in a dark blue-grey padded suit with a close hood",
+    "Brown leather vest buckled down the middle, rounded leather shoulder caps, strapped bracers and wrapped greaves",
+    "Thick rust-red cowl round the neck that runs into a knee-length torn cape",
+    "Short dark beard, calm face, closed fists"
+   ],
+   "keep": [
+    "Rust-red cowl and cape as the one strong colour: it is how players find themselves on screen",
+    "Each armour piece (vest, shoulders, bracers, greaves) can be taken off and must leave a finished body underneath",
+    "Neutral build that other outfits can be worn over"
+   ],
+   "improve": [
+    "Real cloth folds in the cowl and a cape with weight",
+    "Hand-painted wear on the leather, visible stitching at buckle size only",
+    "A face with character; hands with proper fingers closed round a grip"
+   ],
+   "prompt": "Lean medieval wanderer in a dark blue-grey padded suit and close hood, brown leather vest with central buckles, leather shoulder caps, strapped bracers and greaves, thick rust-red cowl and knee-length torn rust-red cape, short dark beard",
+   "faults": [
+    "The hood sits on the head like a ball. It should fall from the head to the shoulders."
+   ]
+  },
+  {
+   "id": "town_guard",
+   "kind": "guard",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_guard.glb",
+   "rig": "person",
+   "title": "Town Guard",
+   "tr": "Yerleşim muhafızı",
+   "role": "Keeps the law in every settlement. Players must know from far away that attacking near this figure has a price.",
+   "look": [
+    "Wide-brimmed iron kettle hat with a chin strap over a blue padded coif",
+    "Long bright blue tabard over dark mail, small gold shield badge on the chest",
+    "Layered dark iron shoulder plates, brown leather bracers and greaves",
+    "Blue cape to the knee"
+   ],
+   "keep": [
+    "The wide flat hat brim is the silhouette",
+    "Blue belongs to town guards alone",
+    "Gold shield badge on the chest"
+   ],
+   "improve": [
+    "Tabard that hangs and creases over the mail",
+    "Dents and rim wear on the hat",
+    "Tidy, issued look: a uniform, not a hero costume"
+   ],
+   "prompt": "Medieval town guard, wide-brimmed iron kettle hat over a blue coif, long blue tabard over dark chain mail with a small gold shield badge, dark iron shoulder plates, brown leather bracers and greaves, blue knee-length cape"
+  },
+  {
+   "id": "holy_guard",
+   "kind": "holy_guard",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_holy_guard.glb",
+   "rig": "person",
+   "title": "Holy Guard",
+   "tr": "Kutsal muhafız",
+   "role": "Protects the green zone and the temple. The strongest guard, and the calmest looking one.",
+   "look": [
+    "Closed pale helm with a barred visor, a gold cross ridge down the face and upright gold wings at the temples",
+    "Pale ivory plate, gold trim and a gold sun on the breastplate",
+    "Gold-edged shoulder plates, gold knee points",
+    "Plain off-white mantle to the calf"
+   ],
+   "keep": [
+    "Winged closed helm",
+    "Pale ivory with gold, no other strong colour",
+    "Sun emblem on the chest"
+   ],
+   "improve": [
+    "Wings built from layered feathers instead of three spikes",
+    "Soft worn ivory enamel over metal, not shiny white",
+    "Heavy mantle folds"
+   ],
+   "prompt": "Holy temple knight, closed ivory helm with barred visor, gold ridge down the face and upright golden wings at the temples, pale ivory plate armor with gold trim, golden sun emblem on the breastplate, plain off-white mantle"
+  },
+  {
+   "id": "house_guard",
+   "kind": "house_guard",
+   "place": "steppe",
+   "group": "characters",
+   "file": "gear_house_guard.glb",
+   "rig": "person",
+   "title": "Hall Guard",
+   "tr": "Kiralık bina muhafızı",
+   "role": "Doorkeeper of a rented guild hall. Must look expensive and must not be taken for a town guard.",
+   "look": [
+    "Closed iron helm with a T-shaped eye slit and a wide wine-red crest running from ear to ear",
+    "Dark iron cuirass with gold edges and a wine shield carrying a gold key",
+    "Wine-red mantle on the left shoulder only, cut on a slant with a gold hem",
+    "Iron arms and greaves, gold knee points, keys on the belt"
+   ],
+   "keep": [
+    "Ear-to-ear crest like an open fan",
+    "One-sided slanted mantle",
+    "The gold key on the chest"
+   ],
+   "improve": [
+    "Crest made of bristle clumps",
+    "Mantle with real drape and a brooch",
+    "Subtle engraving on the plate edges"
+   ],
+   "prompt": "Elite medieval hall guard, closed iron helm with T-shaped eye slit and a wide wine-red crest running ear to ear like a fan, dark iron cuirass with gold edges, wine-red chest shield with a gold key, one-sided slanted wine-red mantle, gold knee points"
+  },
+  {
+   "id": "guild_soldier",
+   "kind": "soldier",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_guild_soldier.glb",
+   "rig": "person",
+   "title": "Guild Soldier",
+   "tr": "Lonca askeri",
+   "role": "Paid soldier that a player guild sends to hold ground. Many can stand together, so the banner has to read above the crowd.",
+   "look": [
+    "Steel sallet with a long tail behind the neck",
+    "Padded coat split down the middle: mustard on one half, soot grey on the other, legs swapped",
+    "Rounded steel shoulder plates and one round steel chest plate",
+    "Tall two-coloured banner with a ring on a wooden pole strapped to the back"
+   ],
+   "keep": [
+    "Back banner that rises about half a metre above the helm",
+    "The halved mustard and soot coat",
+    "Banner cloth as its own material (mat_guild): the game will recolour it per guild"
+   ],
+   "improve": [
+    "Quilting on the padded coat as broad rolls",
+    "Banner cloth with weight and a worn lower edge",
+    "Believable leather harness holding the pole"
+   ],
+   "prompt": "Medieval guild soldier, steel sallet helm with a long neck tail, padded gambeson halved in mustard yellow and soot grey, rounded steel shoulder plates, round chest plate, tall narrow banner in the same two colors on a wooden pole strapped to the back"
+  },
+  {
+   "id": "road_guard",
+   "kind": "escort",
+   "place": "steppe",
+   "group": "characters",
+   "file": "gear_road_guard.glb",
+   "rig": "person",
+   "title": "Road Guard",
+   "tr": "Yol muhafızı",
+   "role": "Walks beside trade wagons on long roads. Practical and dusty, the opposite of the parade guards.",
+   "look": [
+    "Tall pointed iron helm with a nose guard",
+    "Rust-red scarf wound round the neck with long loose ends down the back",
+    "Long sand-coloured coat split for walking, rust hem, small leather plates sewn on the chest",
+    "Grey blanket roll slung from the left shoulder to the right hip, signal horn on the belt"
+   ],
+   "keep": [
+    "Pointed helm",
+    "Diagonal blanket roll across the chest",
+    "Long dusty coat"
+   ],
+   "improve": [
+    "Layers of travel dirt that get lighter towards the hem",
+    "Blanket roll with soft wool folds and tight straps",
+    "Used, repaired leather"
+   ],
+   "prompt": "Medieval caravan road guard, tall pointed iron helm with nose guard, rust-red scarf with long loose ends, long sand-colored split travel coat with sewn leather plates, rolled grey blanket slung diagonally across the chest, signal horn on the belt"
+  },
+  {
+   "id": "folk_elder",
+   "kind": "folk_elder",
+   "rules": "townsman",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_folk_elder.glb",
+   "rig": "person",
+   "title": "Village Elder",
+   "tr": "Muhtar",
+   "role": "Head of a settlement and the first face a new player looks for in a village.",
+   "look": [
+    "Tall flat-topped felt cap in muted purple with a fur ring and a gold pin",
+    "Floor-length purple robe with wide sleeves and a pale fur stole down the front",
+    "Gold chain of office with a red seal stone",
+    "White hair, older face, no weapon"
+   ],
+   "keep": [
+    "Tall cap in a fur ring",
+    "Robe that reaches the ground",
+    "Chain and seal of office"
+   ],
+   "improve": [
+    "Lined, kind but tired face",
+    "Thick fur stole with clumped tufts",
+    "Faded embroidery on hem and cuffs, broad shapes only"
+   ],
+   "prompt": "Old medieval village elder, tall flat-topped purple felt cap with a pale fur ring and gold pin, floor-length muted purple robe with wide sleeves, pale fur stole, gold chain of office with a red seal stone, white hair, wise tired face",
+   "faults": [
+    "In the game picture the robe splits round each leg like trousers. It should be one closed skirt."
+   ]
+  },
+  {
+   "id": "folk_trader",
+   "kind": "folk_trader",
+   "rules": "townsman",
+   "place": "steppe",
+   "group": "characters",
+   "file": "gear_folk_trader.glb",
+   "rig": "person",
+   "title": "Stallholder",
+   "tr": "Tezgâhtar",
+   "role": "Runs the market stall. The most colourful person in the square.",
+   "look": [
+    "Large ochre turban with a hanging end, gold pin and one thin plume",
+    "Open ochre vest with teal edging over a cream shirt",
+    "Broad teal sash, baggy teal trousers, curled cloth shoes",
+    "Ledger bag on a strap, small pair of scales and a coin pouch on the belt"
+   ],
+   "keep": [
+    "Big wound turban",
+    "Ochre and teal pairing",
+    "Scales and ledger as the trade signs"
+   ],
+   "improve": [
+    "Turban with real wraps of cloth",
+    "Lively, shrewd expression",
+    "Layered fabrics with simple woven bands"
+   ],
+   "prompt": "Medieval market trader, large ochre wound turban with a hanging end and thin plume, open ochre vest with teal edging over a cream shirt, broad teal sash, baggy teal trousers, curled cloth shoes, ledger bag on a strap, small brass scales on the belt"
+  },
+  {
+   "id": "folk_smith",
+   "kind": "folk_smith",
+   "rules": "townsman",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_folk_smith.glb",
+   "rig": "person",
+   "title": "Blacksmith",
+   "tr": "Demirci",
+   "role": "Works the forge in town. Players come here for weapons and repairs.",
+   "look": [
+    "Long scorched brown leather apron with burn holes",
+    "Red headband and red neckerchief",
+    "Heavy leather shoulder guard on one side, thick work gauntlets",
+    "Sledgehammer slung across the back, tongs and a small hammer on the belt"
+   ],
+   "keep": [
+    "Huge sledge head showing over the shoulder",
+    "Full-length leather apron",
+    "Broad, strong build"
+   ],
+   "improve": [
+    "Thick stiff leather with soot and burn marks",
+    "Bare forearms with believable muscle",
+    "Steel-shod work boots"
+   ],
+   "prompt": "Strong medieval blacksmith, long scorched brown leather apron with burn holes, red headband and neckerchief, leather shoulder guard on one side, thick work gauntlets, big sledgehammer slung across the back, tongs and small hammer on the belt"
+  },
+  {
+   "id": "folk_healer",
+   "kind": "folk_healer",
+   "rules": "townsman",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_folk_healer.glb",
+   "rig": "person",
+   "title": "Healer",
+   "tr": "Şifacı",
+   "role": "Tends wounds and sells remedies. Should feel safe and clean in a dirty world.",
+   "look": [
+    "Sage-green hood and short mantle over a floor-length off-white robe",
+    "Long green front panel, green hems",
+    "Diagonal strap across the chest holding four small coloured vials",
+    "Woven basket of flowering herbs on the hip"
+   ],
+   "keep": [
+    "White robe under a green hood",
+    "Row of coloured vials across the chest",
+    "Herb basket on the hip"
+   ],
+   "improve": [
+    "Soft linen folds, slightly stained hem",
+    "Glass vials with coloured liquid, no glow",
+    "Calm, gentle face inside the hood"
+   ],
+   "prompt": "Medieval healer, sage-green hood and short mantle over a floor-length off-white linen robe, long green front panel, diagonal leather strap across the chest with four small colored glass vials, woven basket of flowering herbs on the hip, calm face",
+   "faults": [
+    "In the game picture the robe splits round each leg like trousers. It should be one closed skirt."
+   ]
+  },
+  {
+   "id": "folk_hunter",
+   "kind": "folk_hunter",
+   "rules": "townsman",
+   "place": "mountain",
+   "group": "characters",
+   "file": "gear_folk_hunter.glb",
+   "rig": "person",
+   "title": "Hunter",
+   "tr": "Avcı",
+   "role": "Lives from the forest and buys hides. Dangerous looking but friendly.",
+   "look": [
+    "Wolf head worn as a hood, grey hide tied round the shoulders and hanging down the back",
+    "Olive-green laced tunic, dark green trousers",
+    "Wrapped leather bracers and fur-topped boots",
+    "Quiver with red-fletched arrows and an unstrung bow on the back, a hare on the belt"
+   ],
+   "keep": [
+    "Wolf-head hood with ears",
+    "Bow and quiver on the back",
+    "Olive green under grey fur"
+   ],
+   "improve": [
+    "Convincing fur: big clumps, not single hairs",
+    "Paws tied at the chest",
+    "Weathered outdoor face"
+   ],
+   "prompt": "Medieval hunter wearing a grey wolf head as a hood with the hide tied around the shoulders and hanging down the back, olive-green laced tunic, dark green trousers, wrapped leather bracers, fur-topped boots, quiver with red-fletched arrows and a bow on the back"
+  },
+  {
+   "id": "folk_innkeeper",
+   "kind": "folk_innkeeper",
+   "rules": "townsman",
+   "place": "forest",
+   "group": "characters",
+   "file": "gear_folk_innkeeper.glb",
+   "rig": "person",
+   "title": "Innkeeper",
+   "tr": "Hancı",
+   "role": "Owns the tavern where players rest and hear rumours. Warm, loud, well fed.",
+   "look": [
+    "Round belly in a brick-red waistcoat with brass buttons",
+    "Long white apron tied at the back",
+    "White towel with red stripes over the left shoulder, soft red cap",
+    "Cream shirt with sleeves rolled above the elbow, wooden tankard and keys on the belt"
+   ],
+   "keep": [
+    "Round belly silhouette",
+    "White apron and shoulder towel",
+    "Tankard on the belt"
+   ],
+   "improve": [
+    "Cheerful face with full cheeks",
+    "Grease and wine stains on the apron",
+    "Waistcoat straining at the buttons"
+   ],
+   "prompt": "Stout cheerful medieval innkeeper with a round belly, brick-red waistcoat with brass buttons, cream shirt with rolled sleeves, long white apron, striped white towel over the shoulder, soft red cap, wooden tankard and keys on the belt"
+  },
+  {
+   "id": "warden",
+   "kind": "warden",
+   "place": "forest",
+   "group": "bosses",
+   "file": "gear_warden.glb",
+   "rig": "person",
+   "title": "The Warden",
+   "tr": "Bekçi",
+   "role": "First boss of the game: a silent armoured keeper of a ruin, slow and heavy, fights with a greatsword.",
+   "look": [
+    "Closed bucket-like iron helm with one thin horizontal slit",
+    "Broad layered iron shoulder plates, banded breastplate with thin rust lines between the bands",
+    "Blood-red cowl and torn knee-length cape",
+    "Dark cloth between the plates, brown belt and boots"
+   ],
+   "keep": [
+    "The single dark eye slit: no face, no glow",
+    "Massive layered shoulders",
+    "Blood-red cowl and cape against grey iron"
+   ],
+   "improve": [
+    "Old battle damage: dents, scratches, one cracked plate",
+    "Thick torn cape with weight",
+    "Heavier, more oppressive proportions"
+   ],
+   "prompt": "Towering undead-like knight warden, closed iron bucket helm with a single thin horizontal eye slit, massive layered iron shoulder plates, banded iron breastplate, blood-red cowl and torn blood-red cape, dark cloth between the plates, dented ancient armor"
+  },
+  {
+   "id": "ember_warden",
+   "kind": "ember_warden",
+   "place": "volcano",
+   "group": "bosses",
+   "file": "gear_ember_warden.glb",
+   "rig": "person",
+   "title": "Ember Warden",
+   "tr": "Kor Bekçisi",
+   "role": "Boss of the volcanic vault: the Warden's dead brother, burning from inside. Its blows set players on fire.",
+   "look": [
+    "Dark grey-brown plate with glowing orange seams between the bands",
+    "Closed helm with a burning visor and a broken ring of flame-shaped horns",
+    "Shoulders with three long upward spikes",
+    "Charred brown cape"
+   ],
+   "keep": [
+    "Ring of broken horns round the helm",
+    "Embers visible only in the seams and the visor",
+    "Clearly the same order as the Warden: same build and plate layout"
+   ],
+   "improve": [
+    "Plates warped and blistered by heat",
+    "Embers that look deep inside, with dark crust around them",
+    "Burnt cape edge"
+   ],
+   "prompt": "Towering burning knight, dark charred plate armor with glowing orange ember seams between the bands, closed helm with a burning visor and a broken ring of flame-shaped horns, spiked shoulder plates, charred brown cape"
+  },
+  {
+   "id": "crypt_keeper",
+   "kind": "crypt_keeper",
+   "place": "forest",
+   "group": "bosses",
+   "file": "gear_crypt_keeper.glb",
+   "rig": "person",
+   "title": "Crypt Keeper",
+   "tr": "Mahzen Bekçisi",
+   "role": "Boss of the crypt dungeon: a skeleton that still guards the dead.",
+   "look": [
+    "Bare skeleton with a wide, short crown-helm in corroded green bronze and gold",
+    "Open green cuirass with gold edges; the ribs and a small turquoise glow show between its halves",
+    "Dark green grave cloak to the knee",
+    "Thin bone arms and legs, black eye sockets with small turquoise lights"
+   ],
+   "keep": [
+    "Open chest with the pale turquoise glow",
+    "Low gold-rimmed crown-helm",
+    "Dark green and bone as the only main colours"
+   ],
+   "improve": [
+    "The plainest model of the set: needs the most new design",
+    "Corroded bronze with verdigris, broken plates on arms or legs",
+    "Skull with a menacing shape, old burial jewellery"
+   ],
+   "prompt": "Skeletal crypt guardian king, bare bones, low wide crown-helm of corroded green bronze and gold, open corroded green cuirass with gold edges showing ribs and a small turquoise glow in the chest, dark green tattered grave cloak",
+   "faults": [
+    "The arms end without hands and the belt hangs in the air. Give it bony hands and a belt that rests on something."
+   ]
+  },
+  {
+   "id": "drake",
+   "kind": "drake",
+   "place": "volcano",
+   "group": "bosses",
+   "file": "chr_drake.glb",
+   "rig": "winged",
+   "title": "The Drake",
+   "tr": "Ejder",
+   "role": "World-event boss that attacks settlements. The largest creature in the game; a whole group fights it.",
+   "look": [
+    "Upright winged drake on two legs with clawed arms",
+    "Dark red scales, ochre belly plates, a row of dark spikes down the back",
+    "Huge torn-edged red wings on dark finger bones",
+    "Long tail, narrow jaw, ivory horns swept back"
+   ],
+   "keep": [
+    "Stands upright and strikes with its arms",
+    "Wide wings behind the shoulders, open at rest",
+    "Dark red with an ochre belly"
+   ],
+   "improve": [
+    "More weight in chest and neck, stronger head",
+    "Broad overlapping scales on back and shoulders only",
+    "Thin wing skin with veins and old tears"
+   ],
+   "prompt": "Upright two-legged winged drake with clawed arms, dark red scales, ochre belly plates, dark spikes down the back, huge ragged red wings with dark finger bones, long tail, narrow jaw, swept-back ivory horns, menacing",
+   "faults": [
+    "Some tail spikes float next to the tail, and the upper belly plates sink into the chest."
+   ]
+  },
+  {
+   "id": "keep_lord",
+   "kind": "keep_lord",
+   "rules": "warden",
+   "scale": 1.6,
+   "place": "mountain",
+   "group": "bosses",
+   "file": "gear_keep_lord.glb",
+   "rig": "person",
+   "title": "Lord of the Keep",
+   "tr": "Kale Beyi",
+   "role": "Boss of the bottomless keep: a lord who has become his own castle. Planned, not in the open world yet.",
+   "look": [
+    "Helm shaped like a gatehouse tower: battlements on top, a dark portcullis for a face with two faint pale blue eyes",
+    "Shoulders shaped like small battlements",
+    "Breastplate built from stone blocks, gold chain of office and belt",
+    "Wine-red cloak with a pale fur collar, black studded greatsword"
+   ],
+   "keep": [
+    "Head is a castle tower with a portcullis",
+    "Battlement shoulders",
+    "Armour that reads as masonry"
+   ],
+   "improve": [
+    "Stone and iron mixed convincingly: mortar lines, chipped blocks, moss",
+    "Portcullis with real depth behind it",
+    "Royal details: key, seal, worn gold"
+   ],
+   "prompt": "Giant castle lord, helm shaped like a stone gatehouse tower with battlements on top and a dark iron portcullis for a face, battlement-shaped shoulder plates, breastplate of grey stone blocks, gold chain of office, wine-red cloak with pale fur collar"
+  },
+  {
+   "id": "black_regent",
+   "kind": "black_regent",
+   "rules": "raid_chief",
+   "scale": 1.45,
+   "place": "steppe",
+   "group": "bosses",
+   "file": "gear_black_regent.glb",
+   "rig": "person",
+   "title": "Regent of Blackrock",
+   "tr": "Karataş Naibi",
+   "role": "Boss of a fallen city: a judge ruling an empty court, with black rock growing through the body. Planned, not in the open world yet.",
+   "look": [
+    "Pale stone mask with narrow red eyes, cracked on one side",
+    "Half a gold crown: tall points on one side, black crystal on the other",
+    "High flared collar, black outside and red inside with a gold edge",
+    "Long black judge's robe with a red front panel and gold chain; black shards burst from one shoulder and the back"
+   ],
+   "keep": [
+    "Pale mask inside the high dark collar",
+    "Half crown, half black rock",
+    "Asymmetry: the rock grows on one side only"
+   ],
+   "improve": [
+    "Rock that visibly breaks through cloth and skin",
+    "Heavy court fabric with worn gold thread",
+    "Elegant, thin, upright: threat without bulk"
+   ],
+   "prompt": "Thin sinister regent judge in a long black robe with a red front panel and gold chain, pale cracked stone mask with narrow red eyes, half a golden crown, high flared collar black outside and red inside, sharp black rock shards growing out of one shoulder and the back"
+  },
+  {
+   "id": "root_mother",
+   "kind": "root_mother",
+   "rules": "ghoul",
+   "scale": 1.9,
+   "place": "forest",
+   "group": "bosses",
+   "file": "chr_root_mother.glb",
+   "rig": "robed",
+   "title": "Root Mother",
+   "tr": "Kök Ana",
+   "role": "Forest boss: a dead tree that walks. Planned, not in the open world yet.",
+   "look": [
+    "Hollow twisted trunk as a torso with amber sap light inside",
+    "Calm carved wooden face with a dark mouth",
+    "Tall crown of bare branches with a few last green leaves",
+    "Skirt of roots instead of legs, long branch arms, moss on the shoulders"
+   ],
+   "keep": [
+    "Branch crown, about a quarter of the height",
+    "Amber light deep inside the hollow chest",
+    "Root skirt that touches the ground all round"
+   ],
+   "improve": [
+    "Bark in large twisting planes",
+    "A face that seems grown, not carved",
+    "Mushrooms, moss and torn roots in a few strong clusters"
+   ],
+   "prompt": "Walking dead tree mother, hollow twisted trunk torso with amber sap glowing inside, calm mask-like wooden face, tall crown of bare branches with a few green leaves, long branch arms, skirt of thick roots touching the ground, moss on the shoulders"
+  },
+  {
+   "id": "rime_mother",
+   "kind": "rime_mother",
+   "rules": "ghoul",
+   "scale": 1.6,
+   "place": "mountain",
+   "group": "bosses",
+   "file": "chr_rime_mother.glb",
+   "rig": "robed",
+   "title": "Rime Mother",
+   "tr": "Kırağı Anası",
+   "role": "Boss of the frozen throne: a queen turned to ice. Planned, not in the open world yet.",
+   "look": [
+    "Slender pale blue woman with an ice crown of tall spikes",
+    "Large fan of white ice blades behind head and shoulders, hair frozen as if still blowing to one side",
+    "Deep blue fitted gown with a V of frost, icicle belt and icicle hem",
+    "Thin arms with icicles hanging from the forearms"
+   ],
+   "keep": [
+    "Ice fan behind the head",
+    "Floor-length gown ending in icicles",
+    "Hair frozen to one side"
+   ],
+   "improve": [
+    "Ice with depth: lighter edges, darker core",
+    "Cold, sorrowful face",
+    "Fewer, larger and better grouped spikes"
+   ],
+   "prompt": "Slender frozen queen with pale blue skin, tall spiked crown of ice, large fan of white ice blades behind the head and shoulders, hair frozen blowing to one side, deep blue gown with frost trim and icicle hem, icicles hanging from thin forearms, sorrowful face"
+  },
+  {
+   "id": "sleeping_forge",
+   "kind": "sleeping_forge",
+   "rules": "ghoul",
+   "scale": 1.9,
+   "place": "volcano",
+   "group": "bosses",
+   "file": "chr_sleeping_forge.glb",
+   "rig": "creature",
+   "title": "The Sleeping Forge",
+   "tr": "Uyuyan Ocak",
+   "role": "Mountain boss: a living furnace of basalt that is still half asleep. Planned, not in the open world yet.",
+   "look": [
+    "Massive body of dark basalt slabs with orange heat in the gaps",
+    "Arched iron furnace grate glowing in the chest",
+    "Two chimneys rising from the back, embers at the rims",
+    "Small heavy head with sleepy, half-closed glowing eyes, huge stone fists"
+   ],
+   "keep": [
+    "Furnace grate in the chest",
+    "Two uneven chimneys above the head",
+    "Sleepy face"
+   ],
+   "improve": [
+    "Slabs that look stacked and heavy, not like a robot",
+    "Soot, slag and cooled lava runs",
+    "Old forge ironwork: rivets, hinges, a hanging chain"
+   ],
+   "prompt": "Massive golem of dark basalt slabs with orange heat glowing in the gaps, arched iron furnace grate glowing in the chest, two stone chimneys rising from the back with ember rims, small heavy head with sleepy half-closed glowing eyes, huge stone fists"
+  },
+  {
+   "id": "stone_bull",
+   "kind": "stone_bull",
+   "rules": "boar",
+   "scale": 1.7,
+   "place": "steppe",
+   "group": "bosses",
+   "file": "chr_stone_bull.glb",
+   "rig": "quadruped",
+   "title": "The Stone Bull",
+   "tr": "Taş Boğa",
+   "role": "Steppe boss: a standing stone that got up. Charges in straight lines. Planned, not in the open world yet.",
+   "look": [
+    "Huge hump built from stacked grey standing stones, tufts of grass between them",
+    "Very wide curved ivory horns with dark bands at the base",
+    "Low head with a pale square muzzle, dark nose ring, small amber eyes",
+    "Short thick legs, thin tail with a stone tip"
+   ],
+   "keep": [
+    "All the weight in the shoulder hump",
+    "Horns almost as wide as the body is tall",
+    "Reads as rock first, animal second"
+   ],
+   "improve": [
+    "Weathered stone with lichen and worn carved marks",
+    "Muscle movement suggested under the slabs",
+    "Heavier hooves and a stronger neck"
+   ],
+   "prompt": "Huge stone bull, massive shoulder hump built from stacked grey standing stones with tufts of grass between them, very wide curved ivory horns with dark bands, low head with pale square muzzle and dark nose ring, small amber eyes, short thick legs"
+  },
+  {
+   "id": "ghoul",
+   "kind": "ghoul",
+   "place": "forest",
+   "group": "foes",
+   "file": "chr_ghoul.glb",
+   "rig": "creature",
+   "title": "Ghoul",
+   "tr": "Gulyabani",
+   "role": "The most common enemy, met in packs. All other ghouls are variants of it.",
+   "look": [
+    "Thin naked corpse with pale grey-green skin",
+    "Bald head, large black eye sockets, downturned mouth",
+    "Visible ribs, narrow waist, knobby knees and elbows",
+    "Short torn dark loincloth on a rope belt"
+   ],
+   "keep": [
+    "Pale sickly skin that shows against dark ground",
+    "Bald head with big black eyes",
+    "Thin limbs, human size"
+   ],
+   "improve": [
+    "A frightening face with teeth and a real jaw",
+    "Stretched skin over bone and tendon",
+    "Long-fingered hands that suit big claws",
+    "A slight hunch and a forward head"
+   ],
+   "prompt": "Gaunt undead ghoul, pale grey-green skin stretched over bones, bald head with large black sunken eyes and a grim mouth, visible ribs, narrow waist, knobby joints, long fingers, short torn dark loincloth"
+  },
+  {
+   "id": "starved_ghoul",
+   "kind": "starved_ghoul",
+   "place": "forest",
+   "group": "foes",
+   "file": "chr_ghoul_starved.glb",
+   "rig": "creature",
+   "title": "Starved Ghoul",
+   "tr": "Aç gulyabani",
+   "role": "The weakest ghoul, found in marshes and graveyards. Attacks wounded players more often and may flee.",
+   "look": [
+    "Almost a skeleton: bone-coloured, wide flared ribs over a caved-in belly",
+    "Oversized head with a hanging open jaw and long yellowed teeth",
+    "A few long strands of dark greasy hair",
+    "Brown rag at the hips, dark brown hands"
+   ],
+   "keep": [
+    "Flared ribs over an empty belly",
+    "Hanging jaw",
+    "Long thin hair strands"
+   ],
+   "improve": [
+    "Dry skin between the bones so it is not a clean skeleton",
+    "Desperate, hungry expression",
+    "Bent, weak posture"
+   ],
+   "prompt": "Starved skeletal ghoul, bone-colored dry skin, wide flared ribs over a caved-in belly, oversized head with a hanging open jaw and long yellowed teeth, a few long strands of dark greasy hair, brown rag at the hips"
+  },
+  {
+   "id": "frost_ghoul",
+   "kind": "frost_ghoul",
+   "place": "mountain",
+   "group": "foes",
+   "file": "chr_ghoul_frost.glb",
+   "rig": "creature",
+   "title": "Frost Ghoul",
+   "tr": "Ayaz gulyabanisi",
+   "role": "Mountain ghoul. Slow to anger; its ground strike slows and freezes.",
+   "look": [
+    "Heavy broad corpse with dark blue-grey frozen skin",
+    "Ridge of pale blue ice growing out of back and shoulders",
+    "One forearm swallowed by a block of ice",
+    "Beard and brow of icicles, glowing pale eyes, torn brown loincloth"
+   ],
+   "keep": [
+    "Ice ridge on the back",
+    "One arm heavier than the other because of the ice block",
+    "Dark body, light ice"
+   ],
+   "improve": [
+    "Ice that grows out of the flesh, with frost around the roots",
+    "Broken frozen skin",
+    "More bulk than the common ghoul"
+   ],
+   "prompt": "Heavy frozen undead ghoul, dark blue-grey skin, ridge of pale blue ice crystals growing out of the back and shoulders, one forearm encased in a block of ice, beard and brow of icicles, pale glowing eyes, torn brown loincloth"
+  },
+  {
+   "id": "ash_ghoul",
+   "kind": "ash_ghoul",
+   "place": "volcano",
+   "group": "foes",
+   "file": "chr_ghoul_ash.glb",
+   "rig": "creature",
+   "title": "Ash Ghoul",
+   "tr": "Kül gulyabanisi",
+   "role": "Volcanic ghoul. Leaps, burns and explodes in embers when badly hurt.",
+   "look": [
+    "Charred dark grey-brown body with cracks of orange ember",
+    "Ribcage open on a live coal",
+    "Rows of cinder spikes on shoulders and back, three uneven horn-like points on the head",
+    "Burning eyes and mouth, grey ash rag at the hips"
+   ],
+   "keep": [
+    "Glowing coal in the open ribs",
+    "Cinder spikes on shoulders and back",
+    "Embers only in cracks: the body stays dark"
+   ],
+   "improve": [
+    "Layered burnt crust that flakes",
+    "Feral, angry face",
+    "Spikes that look like burnt bone, not armour"
+   ],
+   "prompt": "Charred burning ghoul, dark grey-brown burnt crust skin with cracks of glowing orange ember, open ribcage with a live coal inside, cinder spikes on the shoulders and back, burning eyes and mouth, grey ash rag at the hips, feral"
+  },
+  {
+   "id": "ash_soldier",
+   "kind": "ash_soldier",
+   "rules": "raider",
+   "scale": 1.0,
+   "place": "volcano",
+   "group": "foes",
+   "file": "gear_ash_soldier.glb",
+   "rig": "person",
+   "title": "Ash Soldier",
+   "tr": "Kül Neferi",
+   "role": "Soldier of a routed army who still stands watch under the ash. Planned, not in the open world yet.",
+   "look": [
+    "Dried dead face with bared teeth and small glowing orange eyes",
+    "Dented iron brimmed helmet with a torn red crest",
+    "Rust-red tabard with a pale diamond, dark mail and plates on the shoulders, brown sleeves",
+    "Broken pole with a torn red standard on the back, an arrow still in the chest, pale ash on the back of the shoulders"
+   ],
+   "keep": [
+    "Torn standard on the back",
+    "Red tabard with the diamond",
+    "Pale ash settled on shoulders and helmet"
+   ],
+   "improve": [
+    "Mummified face",
+    "More ash than now: on every upward surface, with cloth stiff from it",
+    "One clear story detail: the arrow"
+   ],
+   "prompt": "Undead soldier covered in pale ash, dried mummified face with bared teeth and small glowing orange eyes, dented iron brimmed helmet, torn rust-red tabard with a pale diamond, dark chain mail, broken pole with a torn red standard on the back, arrow stuck in the chest"
+  },
+  {
+   "id": "wraith",
+   "kind": "wraith",
+   "place": "steppe",
+   "group": "foes",
+   "file": "chr_wraith.glb",
+   "rig": "robed",
+   "title": "Wraith",
+   "tr": "Hayalet",
+   "role": "Ghost that players and the crypt can raise. Drawn about 70 percent opaque by the game.",
+   "look": [
+    "Tall deep hood with a black void and two small white eyes, no face",
+    "Dark slate-blue robe with layered shoulder cape and wide dark cloth belt",
+    "Pale blue-grey edges on hood and hem",
+    "Wide torn sleeves, thin pale hands, ragged hem instead of feet"
+   ],
+   "keep": [
+    "Empty hood with two points of light",
+    "Ragged hem, no visible feet",
+    "Dark slate blue, nothing warm"
+   ],
+   "improve": [
+    "Cloth that seems to drift: long torn strips",
+    "Bony, elegant hands",
+    "Deliver it opaque: the game adds the transparency"
+   ],
+   "prompt": "Hooded wraith, deep empty hood with a black void and two small white glowing eyes, dark slate-blue tattered robe with layered shoulder cape and cloth belt, pale blue-grey edges, wide torn sleeves, thin bony pale hands, ragged hem instead of feet"
+  },
+  {
+   "id": "wolf",
+   "kind": "wolf",
+   "place": "forest",
+   "group": "foes",
+   "file": "chr_wolf.glb",
+   "rig": "quadruped",
+   "title": "Wolf",
+   "tr": "Kurt",
+   "role": "Hunts in packs in forests and mountains, and is hunted for its hide.",
+   "look": [
+    "Lean long-legged grey wolf",
+    "Thick ruff at neck and shoulders, darker mane line along the spine",
+    "Pale muzzle, chest and paws, dark tail tip",
+    "Large upright ears, small amber eyes"
+   ],
+   "keep": [
+    "Large ears and the shoulder ruff",
+    "Pale legs under a grey body",
+    "Natural animal: no armour, no glow"
+   ],
+   "improve": [
+    "Better anatomy in legs and head",
+    "Fur as big painted clumps",
+    "Hungry, lean look"
+   ],
+   "prompt": "Lean grey wolf standing, thick fur ruff at neck and shoulders, darker mane line along the spine, pale muzzle, chest and paws, dark tail tip, large upright ears, small amber eyes, natural animal"
+  },
+  {
+   "id": "boar",
+   "kind": "boar",
+   "place": "steppe",
+   "group": "foes",
+   "file": "chr_boar.glb",
+   "rig": "quadruped",
+   "title": "Wild Boar",
+   "tr": "Yaban domuzu",
+   "role": "Charges when provoked and gives meat and hide.",
+   "look": [
+    "Heavy dark brown body, high shoulders, narrow rump",
+    "Tall crest of black bristles along the spine",
+    "Long head with a pink-brown snout and curved ivory tusks",
+    "Short thin legs, small tufted tail, small amber eyes"
+   ],
+   "keep": [
+    "Wedge shape: heavy front, light back",
+    "Bristle crest",
+    "Tusks visible from above"
+   ],
+   "improve": [
+    "Coarse bristles in thick clumps",
+    "Scars and dried mud on the flanks",
+    "Stronger snout and jaw"
+   ],
+   "prompt": "Heavy wild boar standing, dark brown coarse fur, high shoulders and narrow rump, tall crest of black bristles along the spine, long head with pink-brown snout, curved ivory tusks, short legs, small amber eyes, natural animal"
+  }
+ ]
+}

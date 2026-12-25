@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Model reference sheets</title>
+<meta name="claude:search" content="Reference sheets for remaking the 3D models of a dark fantasy game: characters, bosses and common enemies. Pick a model to see it from four sides and in the game, read what must stay and what to improve, and copy a ready prompt. A dark model gallery, also called a character turnaround or art brief.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#1b1e20);--ink:light-dark(#1e2124,#e6e4df);--dim:light-dark(#55595a,#a9aeb0);--field:light-dark(#fff,#262a2d);--hot:light-dark(#8a2f1c,#e58a6a);--line:light-dark(#c9ccce,#3c4246)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",sans-serif;overflow-x:clip}
+main,nav{padding-inline:max(4vw,16px);max-width:1320px;margin:auto}
+h1{font:700 clamp(32px,5vw,52px)/1.05 Alegreya,serif;margin:0}h2{font:700 22px/1.15 Alegreya,serif;margin:0 0 6px;color:var(--hot)}
+.stage{background:#b9bec2}.stage div{max-width:1500px;margin:auto;overflow-x:auto}.stage img{display:block;width:100%;min-width:760px;height:auto}
+nav{padding-block:14px}nav p{margin:8px 0 6px;font-weight:700}
+.row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.row a{flex:none;color:var(--ink);text-decoration:none;padding:9px 13px;min-height:44px;border:1px solid var(--line);background:var(--field)}
+.row a[aria-current]{background:var(--hot);color:var(--bg);border-color:var(--hot)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media(min-width:900px){.row{flex-wrap:wrap}.top>div{flex:1}.top dl{flex:none;max-width:52%}}
+main>*{margin-block:26px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 40px;align-items:end}.top p{margin:8px 0 0;max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px 36px}
+ul{margin:0;padding-left:20px}li{margin-bottom:5px}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+figure{margin:0}.pics img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#b9bec2;display:block}figcaption{color:var(--dim);margin-top:4px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}dt{font-weight:700}dd{margin:0}
+.sw{display:flex;flex-wrap:wrap;gap:12px}.sw div{flex:1 1 110px}.sw i{display:block;height:44px;border:1px solid var(--line);margin-bottom:4px}
+.ask{background:var(--field);padding:18px 20px}.ask p{max-width:80ch;margin:0 0 14px}
+button{font:700 17px "Alegreya Sans",sans-serif;min-height:44px;padding:8px 18px;border:0;background:var(--hot);color:var(--bg);cursor:pointer;margin:0 8px 8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 "Alegreya Sans",sans-serif;margin:14px 0 0}
+summary{cursor:pointer;min-height:44px;padding-block:10px}
+</style></head><body>
+<nav id="nav" aria-label="Models"></nav>
+<div class="stage"><div><img id="turn" alt=""></div></div>
+<main>
+<div class="top"><div><h1 id="title"></h1><p id="role"></p></div><dl id="facts"></dl></div>
+<div class="pics" id="pics"></div>
+<div class="cols"><div><h2>What it looks like</h2><ul id="look"></ul></div><div><h2>Must stay</h2><ul id="keep"></ul></div><div><h2>Please improve</h2><ul id="improve"></ul></div><div><h2>Ignore in the old model</h2><ul id="faults"></ul></div></div>
+<div class="sw" id="colors"></div>
+<div class="ask"><h2>Prompt for AI 3D generators</h2><p id="short"></p>
+<button id="copy-short" type="button">Copy prompt</button><button id="copy-full" type="button">Copy full brief</button><span id="said" role="status"></span>
+<details><summary>Full brief, for a 3D artist or a chat AI</summary><pre id="full"></pre></details></div>
+</main>
+<script>
+{
+const data = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const make = (tag, text, more) => Object.assign(document.createElement(tag), {textContent: text || ''}, more);
+let now = null;
+for (const [key, name] of Object.entries(data.groups)) {
+	const row = make('div', '', {className: 'row'});
+	for (const one of data.assets.filter((a) => a.group === key)) {
+		row.append(make('a', one.title, {href: '#' + one.id.replaceAll('_', '-'), id: 'go-' + one.id, title: one.tr}));
+	}
+	$('nav').append(make('p', name), row);
+}
+const list = (id, lines) => $(id).replaceChildren(...lines.map((line) => make('li', line)));
+const show = () => {
+	now = data.assets.find((a) => '#' + a.id.replaceAll('_', '-') === location.hash) || data.assets[0];
+	for (const a of document.querySelectorAll('nav a')) a.removeAttribute('aria-current');
+	$('go-' + now.id).setAttribute('aria-current', 'page');
+	Object.assign($('turn'), {src: now.id + '/turnaround.jpg', alt: now.title + ' from the front, side, back and three-quarter', width: now.wide, height: now.tall});
+	$('title').textContent = now.title;
+	$('role').textContent = now.role;
+	$('facts').replaceChildren(...now.facts.flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
+	$('pics').replaceChildren(...[['detail', 'Close-up'], ['game_close', 'In the game, close'], ['game_play', 'In the game, high camera angle'], ['scale', 'Size next to a player']].map(([file, text]) => {
+		const figure = make('figure');
+		figure.append(make('img', '', {src: now.id + '/' + file + '.jpg', alt: now.title + ', ' + text.toLowerCase()}), make('figcaption', text));
+		return figure;
+	}));
+	list('look', now.look); list('keep', now.keep); list('improve', now.improve); list('faults', now.faults);
+	$('colors').replaceChildren(...now.colors.map(([hex, name]) => {
+		const box = make('div'), field = make('i');
+		field.style.background = hex;
+		box.append(field, make('b', hex), make('br'), name);
+		return box;
+	}));
+	$('short').textContent = now.short;
+	$('full').textContent = now.full;
+	$('said').textContent = '';
+};
+const copy = async (text) => {
+	try {
+		await navigator.clipboard.writeText(text);
+		$('said').textContent = 'Copied';
+	} catch {
+		$('said').textContent = 'Copying is blocked here: select the text by hand';
+		document.querySelector('details').open = true;
+	}
+};
+$('copy-short').onclick = () => copy(now.short);
+$('copy-full').onclick = () => copy(now.full);
+addEventListener('hashchange', () => { show(); scrollTo(0, $('nav').offsetHeight); });
+show();
+}
+</script></body></html>

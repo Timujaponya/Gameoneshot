@@ -1,0 +1,66 @@
+{
+ "_not": "Bütün referans sayfalarında aynı olan metin (docs/reference/sheets/README.md). Kural docs/ART_GUIDE.md'den gelir; orası değişince burası da güncellenir.",
+ "game": "Dark fantasy open-world sandbox RPG for PC. Players see characters from behind the shoulder and from a high isometric camera, so a model has to read both close up and at a few centimetres on screen.",
+ "style": [
+  "Dark, stylised 3D: large simple forms, strong silhouette, slightly heroic proportions. Not photoreal, not cartoon.",
+  "Hand-painted, matte surfaces. No micro detail, noise or fine patterns: they flicker at game distance.",
+  "Metal, leather, cloth and stone differ clearly in colour and roughness.",
+  "Do not paint light, shadow or glow into the texture; the game lights the model.",
+  "At most four main colours and one accent. Keep dark areas above about 26% brightness, or they turn into a black hole against the light.",
+  "Original work only: no characters, symbols, logos or designs taken from any existing game, film or book. No text or watermarks."
+ ],
+ "faults": [
+  "Flat facets, straight cuts between body parts, tube-like limbs and mitten hands come from the simple method we used. They are not part of the design."
+ ],
+ "prompt_style": "Dark fantasy stylized 3D game model, large simple shapes, strong silhouette, hand-painted matte textures, muted colors, no baked lighting, plain background.",
+ "prompt_pose": {
+  "person": "Full body, light A-pose, arms away from body, closed fists, no weapon.",
+  "robed": "Full body, light A-pose, arms away from body, no weapon.",
+  "creature": "Full body, light A-pose, arms away from body, no weapon.",
+  "winged": "Full body, arms away from body, wings half open.",
+  "quadruped": "Full body, standing on four straight legs, mouth closed."
+ },
+ "file": [
+  "One GLB file (glTF 2.0), Y up, facing -Z, 1 unit = 1 metre, all transforms applied. If your tool exports +Z forward, say so.",
+  "Feet on the ground at height 0, origin on the ground between the feet.",
+  "Also send the source file (.blend or similar) and the textures as separate PNG files.",
+  "Up to 8,000 triangles. A boss may use up to 16,000 if we agree first. Spend them on the silhouette.",
+  "One 1024 × 1024 texture set: base colour, normal (OpenGL, +Y), roughness/metallic. Textures may be embedded in the GLB.",
+  "Clean closed surfaces, normals facing out, no hidden inner faces, no lights or cameras in the file."
+ ],
+ "rig": {
+  "person": [
+   "Preferred: one skinned mesh set on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck, shoulders and fingers are optional. Common auto-rig bone names are recognised.",
+   "Rest pose: T-pose or light A-pose, palms down, thumbs forward, fingers closed as if round a grip.",
+   "Removable armour as separate meshes with these names: Armor_Head, Armor_Torso, Armor_Arms_L, Armor_Arms_R, Armor_Legs_L, Armor_Legs_R, Shoulder_L, Shoulder_R, Cape. The body under them must be finished, because players lose armour pieces in play.",
+   "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
+   "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body.",
+   "Weapons and shields are separate models. Do not attach them."
+  ],
+  "robed": [
+   "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot, also under the skirt: the hem has to follow the steps.",
+   "Rest pose: T-pose or light A-pose, palms down.",
+   "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
+   "No rig possible? Send the model unrigged in the same pose, with the arms clear of the body."
+  ],
+  "creature": [
+   "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck and fingers are optional.",
+   "Rest pose: T-pose or light A-pose, palms down.",
+   "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
+   "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body."
+  ],
+  "winged": [
+   "Preferred: one skinned mesh on one skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Wing and tail bones are welcome as extras.",
+   "Rest pose: light A-pose with the wings half open, clear of the arms.",
+   "Name materials by body zone: mat_head_…, mat_torso_… (wings and tail too), mat_arms_…, mat_legs_…. One material must not cover two zones.",
+   "No rig possible? Send the model unrigged in the same pose."
+  ],
+  "quadruped": [
+   "Either rigid parts or a skeleton, with these names: Leg_1 front right, Leg_2 front left, Leg_3 back right, Leg_4 back left (pivot at the top of the leg) and Neck (pivot at the base of the neck, carries the head).",
+   "Rest pose: standing, legs straight down, head level."
+  ]
+ },
+ "claws": "The long claws in the game pictures are a separate model that the game adds to the hands. Do not model them.",
+ "animation": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, stagger, down.",
+ "animation_quadruped": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, down."
+}
