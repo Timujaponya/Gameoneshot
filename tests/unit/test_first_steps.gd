@@ -71,7 +71,7 @@ func test_first_fall_by_death_or_by_clearing_the_graveyard() -> void:
 	check(has(Step.FALL), "ölen öğrenmedi")
 	check(was_told(A, Note.LOST_ITEM), "ne kaybettiği söylenmedi")
 	var nest := world.creatures.spots.filter(func(s: Creatures.Spot) -> bool:
-		return s.home.distance_to(GRAVE) < 12.0)
+		return s.is_alive and s.home.distance_to(GRAVE) < 12.0)
 	place(B, GRAVE + Vector3(30, 0, 0))
 	check_eq(nest.size(), 3, "mezarlık")
 	for i in 3:
