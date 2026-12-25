@@ -75,6 +75,25 @@ func stamp(name: String, at: Transform3D) -> void:
 		heap.colors.append_array(part.colors[shade * 2 + int(is_across)])
 
 
+## Şu ana dek basılanların yeri; bend buradan sonrasını büker.
+func mark() -> Dictionary[Heap, int]:
+	var sizes: Dictionary[Heap, int] = {}
+	for heap: Heap in _heaps.values():
+		sizes[heap] = heap.points.size()
+		if heap.far:
+			sizes[heap.far] = heap.far.points.size()
+	return sizes
+
+
+## since'ten sonra basılan köşeleri reshape(Vector3) -> Vector3 ile yerinden oynatır.
+func bend(since: Dictionary[Heap, int], reshape: Callable) -> void:
+	for near: Heap in _heaps.values():
+		for heap: Heap in [near, near.far]:
+			if heap:
+				for i in range(since.get(heap, 0), heap.points.size()):
+					heap.points[i] = reshape.call(heap.points[i])
+
+
 static func _stamps_of(name: String) -> Array:
 	if _stamps.has(name):
 		return _stamps[name]

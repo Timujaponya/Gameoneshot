@@ -10,9 +10,9 @@ const FADE_S := 0.22
 const BASE := 0.9
 const STUB := 1.1
 const PLANK := 0.42
-## Damın eğimi ve en çok yükseltisi.
+## Damın eğimi ve en çok yükseltisi; geniş yapıda eğim azalır, tepe düzleşmez.
 const PITCH := 0.72
-const RISE := 3.0
+const RISE := 3.6
 const EAVE := 0.3
 ## Dam yüzeyinin örnek aralığı; mahya bu incelikte oturur.
 const GRAIN := 0.45
@@ -36,6 +36,7 @@ var shell: Enclosure
 
 var _arena: CombatArena
 var _parts: Array[Part] = []
+var _pitch := PITCH
 var _flames: Array[MeshInstance3D] = []
 var _time := 0.0
 
@@ -155,7 +156,7 @@ func _wall(box: CombatArena.Box) -> MeshKit:
 	var low := maxf(box.bottom(), shell.level + BASE - 0.14)
 	var tall := box.top() - low
 	var out := _outward(box)
-	kit.box("mat_plaster", Vector3(box.center.x, low + tall * 0.5, box.center.z), Vector3(box.size.x, tall, box.size.z - 0.14), turn)
+	kit.box("mat_plaster", Vector3(box.center.x, low + tall * 0.5, box.center.z), Vector3(box.size.x, tall, maxf(0.06, box.size.z - 0.34)), turn)
 	if box.is_overhead:
 		for side in 2:
 			if tall > 1.4:
@@ -170,11 +171,41 @@ func _wall(box: CombatArena.Box) -> MeshKit:
 		var windows: Array[int] = []
 		if out != Vector3.ZERO:
 			# Pencere iki yüzde aynı gözdedir; arka yüzün sırası terstir.
-			for i in range(0, bays, 2):
-				windows.append(i if side == 0 else bays - 1 - i)
+			var last := -2
+			for i in bays:
+				if i - last > 1 and _has_room(box.center + turn.x * ((i + 0.5) / bays - 0.5) * box.size.x):
+					last = i
+					windows.append(i if side == 0 else bays - 1 - i)
 		HouseParts.wall(kit, _face(box, side), box.size.x, low - shell.level, box.top() - shell.level, _seed_of(box) + side, shell.kind == "shop" and is_outer,
 				"prop_city_window_lit" if is_outer else "prop_city_window_plain", windows)
+	_add_corner(kit, box, low, tall)
 	return kit
+
+
+## Pencere köşe dikmesine ya da kapı sövesine sıkışmasın.
+func _has_room(at: Vector3) -> bool:
+	var spot := Vector2(at.x, at.z)
+	var ring := shell.rings[0]
+	for i in ring.size():
+		if absf((ring[i] - ring[i - 1]).angle_to(ring[(i + 1) % ring.size()] - ring[i])) > 0.45 and ring[i].distance_to(spot) < 1.6:
+			return false
+	return shell.doors.all(func(door: Enclosure.Door) -> bool: return Vector2(door.position.x, door.position.z).distance_to(spot) > door.width * 0.5 + 1.0)
+
+
+## Duvarın sağ ucu yapının köşesindeyse iki duvarın birleştiği yeri kalın bir dikme kapatır.
+func _add_corner(kit: MeshKit, box: CombatArena.Box, low: float, tall: float) -> void:
+	var end := box.center + Vector3.RIGHT.rotated(Vector3.UP, box.yaw) * box.size.x * 0.5
+	var ring := shell.rings[0]
+	for i in ring.size():
+		var before := (ring[i] - ring[i - 1]).normalized()
+		var after := (ring[(i + 1) % ring.size()] - ring[i]).normalized()
+		if ring[i].distance_to(Vector2(end.x, end.z)) > 0.8 or absf(before.angle_to(after)) < 0.45:
+			continue
+		var way := (after - before).normalized()
+		if not Geometry2D.is_point_in_polygon(ring[i] + way * 0.05, ring):
+			way = -way
+		var at := ring[i] + way * box.size.z * 0.6
+		kit.stamp("prop_city_post", Transform3D(Basis(Vector3.UP, box.yaw).scaled_local(Vector3(3.3, tall * 0.5, 3.4)), Vector3(at.x, low, at.y)))
 
 
 func _add_floor(kit: MeshKit) -> void:
@@ -207,9 +238,11 @@ func _add_floor(kit: MeshKit) -> void:
 	# Kapının önündeki eşik taşı.
 	for door in shell.doors:
 		kit.box("mat_stone", door.position, Vector3(door.width - 0.1, 0.12, 1.3), Basis(Vector3.UP, door.yaw))
+		var jambs := MeshKit.new()
 		for side: float in [0.0, PI]:
 			var jamb := Basis(Vector3.UP, door.yaw + side)
-			kit.stamp("prop_city_door_side", Transform3D(jamb.scaled_local(Vector3(1.0, Enclosure.DOOR_HEIGHT * 0.5, 1.45)), door.position - jamb.x * door.width * 0.5))
+			jambs.stamp("prop_city_door_side", Transform3D(jamb.scaled_local(Vector3(1.0, Enclosure.DOOR_HEIGHT * 0.5, 1.45)), door.position - jamb.x * door.width * 0.5))
+		_keep(jambs, _outside(door))
 
 
 ## Dış çizgiden içeri doğru yükselen dam: hangi biçimde olursa olsun mahyası kendiliğinden ortada çıkar.
@@ -218,6 +251,7 @@ func _roof() -> MeshKit:
 	var name := "straw" if shell.kind == "house" else "shingle"
 	var eave := shell.ceiling() + 0.06
 	for ring in Geometry2D.offset_polygon(shell.rings[0], Enclosure.EAVE + 0.35, Geometry2D.JOIN_MITER):
+		_pitch = minf(PITCH, RISE / _depth(ring))
 		kit.sheet("mat_wood_dark", ring, eave, Vector3.DOWN)
 		var points: PackedVector2Array = []
 		for i in ring.size():
@@ -241,7 +275,7 @@ func _roof() -> MeshKit:
 					points.append(at)
 		var tall: PackedFloat32Array = []
 		for i in points.size():
-			tall.append(eave + EAVE + (0.0 if i < rim else minf(RISE, _gap(points[i], ring) * PITCH)))
+			tall.append(eave + EAVE - 0.07 + (0.0 if i < rim else _gap(points[i], ring) * _pitch))
 		var corners := Geometry2D.triangulate_delaunay(points)
 		for i in range(0, corners.size(), 3):
 			var a := corners[i]
@@ -259,14 +293,8 @@ func _roof() -> MeshKit:
 ## Damın sıraları: dış çizgi adım adım içeri çekilir, her kenarına bir sıra kiremit ya da saz basılır. Karşı yüzle buluşulan
 ## yerde sıra kısalır, üstüne mahya kapağı oturur.
 func _lay_courses(kit: MeshKit, name: String, ring: PackedVector2Array, low: float) -> void:
-	var step := HouseParts.COURSE / Vector2(1.0, PITCH).length()
-	var deepest := 0.0
-	for x in int(shell.bounds.size.x * 2.0):
-		for y in int(shell.bounds.size.y * 2.0):
-			var at := shell.bounds.position + Vector2(x, y) * 0.5
-			if Geometry2D.is_point_in_polygon(at, ring):
-				deepest = maxf(deepest, _gap(at, ring))
-	deepest += 0.08
+	var deepest := _depth(ring) + 0.08
+	var step := HouseParts.COURSE / Vector2(1.0, _pitch).length()
 	step = deepest / maxi(1, roundi(deepest / step))
 	_lay_hips(kit, name.replace("roof", "ridge"), ring, low)
 	for k in 40:
@@ -293,12 +321,32 @@ func _lay_courses(kit: MeshKit, name: String, ring: PackedVector2Array, low: flo
 					var reach := minf(step, (from + step + _gap(at + inward * step, ring)) * 0.5 - from)
 					if reach < 0.12:
 						continue
-					var foot := Vector3(at.x, low + minf(RISE, from * PITCH), at.y)
-					var top := Vector3(at.x + inward.x * reach, low + minf(RISE, (from + reach) * PITCH), at.y + inward.y * reach)
+					var foot := Vector3(at.x, low + from * _pitch, at.y)
+					var top := Vector3(at.x + inward.x * reach, low + (from + reach) * _pitch, at.y + inward.y * reach)
+					var since := kit.mark()
 					HouseParts.slope(kit, name, top, foot, Vector3(b.x - a.x, 0, b.y - a.y), wide + 0.04, k * 31 + i * 7 + n)
-					if from + reach < RISE / PITCH and _is_crest(at + inward * (reach + 0.15), inward, ring):
+					# Köşedeki ve mahyadaki sıra damın gerçek yüzeyine oturur, komşu yüzün içinden çıkmaz.
+					var rate := (top.y - foot.y) / reach
+					var is_plain := [-0.5, 0.5].all(func(side: float) -> bool: return _gap(at + (b - a).normalized() * wide * side + inward * reach, ring) > from + reach - 0.04)
+					if not is_plain:
+						kit.bend(since, func(point: Vector3) -> Vector3:
+							var spot := Vector2(point.x, point.z)
+							var plane := foot.y + (spot - at).dot(inward) * rate
+							return Vector3(point.x, minf(point.y, point.y - plane + low + _gap(spot, ring) * _pitch), point.z))
+					if _is_crest(at + inward * (reach + 0.15), inward, ring):
 						var side := Vector3(b.x - a.x, 0, b.y - a.y).normalized() * (wide * 0.5 + 0.05)
 						HouseParts.ridge(kit, name.replace("roof", "ridge"), top - side + Vector3.UP * 0.08, top + side + Vector3.UP * 0.08)
+
+
+## Çizginin en iç noktasının kenara uzaklığı.
+func _depth(ring: PackedVector2Array) -> float:
+	var deepest := 0.5
+	for x in int(shell.bounds.size.x * 2.0):
+		for y in int(shell.bounds.size.y * 2.0):
+			var at := shell.bounds.position + Vector2(x, y) * 0.5
+			if Geometry2D.is_point_in_polygon(at, ring):
+				deepest = maxf(deepest, _gap(at, ring))
+	return deepest
 
 
 ## Karşı yüze mi geçildi: en yakın kenar ters yöne bakıyor.
@@ -310,7 +358,7 @@ static func _is_crest(at: Vector2, inward: Vector2, ring: PackedVector2Array) ->
 		if at.distance_to(spot) < best:
 			best = at.distance_to(spot)
 			way = at - spot
-	return way.normalized().dot(inward) < -0.8
+	return way.normalized().dot(inward) < -0.5
 
 
 ## Dışa dönük köşelerden mahyaya çıkan kapaklar.
@@ -325,11 +373,11 @@ func _lay_hips(kit: MeshKit, name: String, ring: PackedVector2Array, low: float)
 		# Köşenin açıortayında uzaklık bu oranda büyür; oran bozulunca başka bir yüzle buluşulmuştur.
 		var rate := cos(spread * 0.5)
 		var far := 0.0
-		while far < 12.0 and (far + 0.2) * rate * PITCH < RISE and _gap(ring[i] + way * (far + 0.2), ring) > (far + 0.2) * rate - 0.03:
+		while far < 12.0 and _gap(ring[i] + way * (far + 0.2), ring) > (far + 0.2) * rate - 0.03:
 			far += 0.2
 		if far > 0.4:
 			var from := Vector3(ring[i].x, low + 0.08, ring[i].y)
-			HouseParts.ridge(kit, name, from, from + Vector3(way.x * far, far * rate * PITCH, way.y * far))
+			HouseParts.ridge(kit, name, from, from + Vector3(way.x * far, far * rate * _pitch, way.y * far))
 
 
 static func _gap(at: Vector2, ring: PackedVector2Array) -> float:
@@ -469,18 +517,22 @@ func _build_cave(layout: RegionLayout, ground: GroundView) -> void:
 		if box.is_overhead:
 			continue
 		var out := _outward(box)
-		var turn := Basis(Vector3.UP, box.yaw + (PI if i % 2 == 0 else 0.0))
-		var size := box.size * Vector3(1.18, 0.98, 1.25)
-		var mesh := rocks[i % rocks.size()]
-		var tall := _rock(mesh, Transform3D(turn.scaled_local(size), box.center + Vector3.UP * 0.1))
-		tall.set_instance_shader_parameter(&"roofed", 1.0)
-		var part := Part.new()
-		part.node = tall
-		part.out = out
-		_parts.append(part)
-		part.stub = _rock(mesh, Transform3D(turn.scaled_local(Vector3(size.x, STUB * 2.0, size.z * 0.9)), Vector3(box.center.x, shell.level + 0.1, box.center.z)))
-		part.stub.visible = false
-		part.stub.set_instance_shader_parameter(&"roofed", 1.0)
+		# Uzun duvara birkaç kaya yan yana; tek kaya kütük gibi uzardı.
+		var count := maxi(1, roundi(box.size.x / 3.6))
+		for k in count:
+			var mesh := rocks[(i + k) % rocks.size()]
+			var turn := Basis(Vector3.UP, box.yaw + (PI if (i + k) % 2 == 0 else 0.0))
+			var size := Vector3(box.size.x / count * 1.22, box.size.y * (0.98 + 0.05 * sin(i * 2.1 + k * 1.7)), box.size.z * (1.25 + 0.08 * sin(i + k * 2.9)))
+			var spot := box.center + Basis(Vector3.UP, box.yaw).x * (((k + 0.5) / count - 0.5) * box.size.x)
+			var tall := _rock(mesh, Transform3D(turn.scaled_local(size), spot + Vector3.UP * 0.1))
+			tall.set_instance_shader_parameter(&"roofed", 1.0)
+			var part := Part.new()
+			part.node = tall
+			part.out = out
+			_parts.append(part)
+			part.stub = _rock(mesh, Transform3D(turn.scaled_local(Vector3(size.x, STUB * 2.0, size.z * 0.9)), Vector3(spot.x, shell.level + 0.1, spot.z)))
+			part.stub.visible = false
+			part.stub.set_instance_shader_parameter(&"roofed", 1.0)
 		var at := Vector2(box.center.x, box.center.z) - Vector2(out.x, out.z) * (box.size.z * 0.5 + 0.35)
 		if out != Vector3.ZERO and shell.covers(at) and torches.all(func(other: Vector2) -> bool: return other.distance_to(at) > TORCH_GAP):
 			torches.append(at)
@@ -590,12 +642,12 @@ func _add_cap(rocks: Array[Mesh], ground: GroundView) -> void:
 		for k in 7:
 			var lateral := (k - 3) * door.width * 0.2
 			_frame(rocks[k % rocks.size()], door.position + side * lateral + across * (Enclosure.CAVE_EAVE - 1.0 + 0.5 * sin(k * 2.7)) + Vector3.UP * (shell.height + 0.55 + 0.3 * sin(k * 2.2)),
-					Vector3(3.0 + 0.8 * sin(k * 1.3), 1.9 + 0.6 * sin(k * 3.1), 3.0), door.yaw + k * 0.9)
+					Vector3(3.0 + 0.8 * sin(k * 1.3), 1.9 + 0.6 * sin(k * 3.1), 3.0), door.yaw + k * 0.9, absi(k - 3) == 3)
 		_add_torch(door.position + side * (door.width * 0.5 - 0.5) + across * 2.0 + Vector3.UP * 2.0, side)
 		for way: float in [-1.0, 1.0]:
 			for k in 4:
 				_frame(rocks[(k + 1) % rocks.size()], door.position + side * way * (door.width * 0.5 + 1.5 + 0.4 * sin(k * 2.9 + way)) + across * (k * 1.7 - 0.4) + Vector3.UP * (2.0 - k * 0.45),
-						Vector3(3.2, 5.6 - k * 1.1, 3.0 + 0.4 * sin(k * 1.9)), door.yaw + k * 1.7 + way)
+						Vector3(3.2, 5.6 - k * 1.1, 3.0 + 0.4 * sin(k * 1.9)), door.yaw + k * 1.7 + way, true)
 
 
 ## Kapıdan dışarı bakan yön.
@@ -606,9 +658,18 @@ func _outside(door: Enclosure.Door) -> Vector3:
 
 
 ## Ağzı çerçeveleyen kaya; damla birlikte kalkar.
-func _frame(mesh: Mesh, at: Vector3, size: Vector3, yaw: float) -> void:
+func _frame(mesh: Mesh, at: Vector3, size: Vector3, yaw: float, is_standing: bool = false) -> void:
 	var part := Part.new()
-	part.node = _rock(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled_local(size), at))
+	var tilt := Basis(Vector3.UP, yaw)
+	if is_standing:
+		# Yamaç aşağı inse de dibi toprağın içinde kalır.
+		var foot := minf(at.y - size.y * 0.5, _arena.base_height(at.x, at.z) - 0.7)
+		var top := at.y + size.y * 0.5
+		at.y = (foot + top) * 0.5
+		size.y = top - foot
+	else:
+		tilt = tilt * Basis(Vector3.BACK, 0.3 * sin(yaw * 3.0)) * Basis(Vector3.RIGHT, 0.25 * cos(yaw * 2.0))
+	part.node = _rock(mesh, Transform3D(tilt.scaled_local(size), at))
 	part.is_roof = true
 	part.is_frame = true
 	_parts.append(part)

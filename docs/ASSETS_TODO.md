@@ -26,12 +26,11 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 
 ## Şehir ve yapı parçaları (D.3, D.4)
 
-Girilebilen yapılar şimdilik koddan çizilir (`src/game/enclosure_view.gd`, `MeshKit`); duvar eğri olduğundan hazır ev modeli değil, kısa
-ve yinelenebilen parça gerekir. İstenenler: 2 m duvar parçası (taş dip, sıva, dikme), kapı kasası, pencere, ocak, tezgâh, masa ve tabure,
-raf, yatak, fener, mağara kayası (en az üç değişik), mağara ağzı. Şehir (`src/game/town_kit.gd` koddan çizer): sur parçası, burç, kapı
-kemeri, üç ev, kulübe, tezgâh, sundurma, otağ, kuyu, mezar taşı, devrik araba, sunak; ayrıca kiralık binanın sandığı (şimdi `prop_vault`) ve
-bina muhafızının takımı (şimdi `gear_guard`). Kaya ve tahta malzeme adları
-`MeshKit.COLORS`'taki gibi olmalı.
+Üretildi (`Claude`, 25 Aralık 2026): 53 `prop_city_*`, 3 `prop_cave_rock_*`, `prop_lease_chest`. Kaynak `assets/models/source/claude_city.py`;
+ölçü ve yön kuralı `docs/ART_GUIDE.md` "Şehir parçası". `HouseParts` ve `TownKit` parçaları kutuya sığdırıp basar.
+Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
+
+Eksik: bina muhafızının takımı (şimdi `gear_guard`), biyoma göre ev çeşidi (şimdi bütün şehirler aynı parçalarla), avlu ve pazar süsleri.
 
 ## Simgeler
 
@@ -48,5 +47,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 310 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 367 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

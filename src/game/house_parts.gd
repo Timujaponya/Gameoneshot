@@ -7,7 +7,7 @@ const FOOT := 0.75
 const BAY := 2.0
 ## Damın bir sırası, eğim boyunca.
 const COURSE := 1.0
-const SOLID_WALLS: Array[String] = ["prop_city_wall_plaster_a", "prop_city_wall_plaster_a", "prop_city_wall_plaster_b", "prop_city_wall_plaster_c"]
+const SOLID_WALLS: Array[String] = ["prop_city_wall_plaster_a", "prop_city_wall_plaster_a", "prop_city_wall_plaster_a", "prop_city_wall_plaster_b", "prop_city_wall_plaster_c"]
 const BRACES: Array[String] = ["prop_city_brace_a", "prop_city_brace_b", "prop_city_brace_c"]
 
 
@@ -43,13 +43,14 @@ static func wall(kit: MeshKit, frame: Transform3D, long: float, low: float, high
 			var salt := row * 31 + i
 			var is_open := row == 0 and i == door
 			var has_window := i in windows and not is_open and each > 1.35
-			var skin := "prop_city_wall_plank" if is_plank else SOLID_WALLS[0 if has_window or is_open else int(dice(seed_of, salt, 0.0, 3.99))]
+			var skin := "prop_city_wall_plank" if is_plank else SOLID_WALLS[0 if has_window or is_open else int(dice(seed_of, salt, 0.0, 4.99))]
 			put(kit, skin, frame, at, fit)
 			if is_open:
 				# Söve duvarın taş dibinden de öne çıkar.
 				put(kit, "prop_city_door", frame, Vector3(at.x, 0.0, 0.08), Vector3(minf(1.0, each / 1.5), minf(1.0, (high - 0.1) / 2.2), 1.0))
 			elif has_window:
-				put(kit, window, frame, at + Vector3(0, tall * 0.52, 0.02), Vector3.ONE * clampf(tall / 2.0, 0.72, 1.0))
+				# Kepenkler dar göze sığmaz.
+				put(kit, window if each > 1.7 else "prop_city_window_plain", frame, at + Vector3(0, tall * 0.52, 0.02), Vector3.ONE * clampf(tall / 2.0, 0.72, 1.0))
 			elif not is_plank and each > 1.1 and dice(seed_of, salt + 400, 0.0, 1.0) < 0.55:
 				put(kit, BRACES[int(dice(seed_of, salt + 500, 0.0, 2.99))], frame, at, fit)
 		for i in bays + 1:

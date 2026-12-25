@@ -95,6 +95,8 @@ class Node:
         """profile: (radius, y) from bottom to top. Zero radius closes to a point."""
         if FAR[0]:
             sides = min(sides, 6)
+            if max(r for r, _ in profile) < .08:
+                return self
         verts, faces, rings = [], [], []
         for r, y in profile:
             if r <= 1e-5:

@@ -194,6 +194,17 @@ func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
 		check(far > 0 and far <= near, "%s: seyrek eşi ağır (%d / %d)" % [file, far, near])
 
 
+## Açık ağın yüzü ters çıkarsa duvarın yerinde arkasındaki taş görünür.
+func test_wall_panels_face_outwards() -> void:
+	for name: String in ["plaster_a", "plaster_b", "plaster_c", "plank"]:
+		for part: MeshKit.Stamp in MeshKit._stamps_of("prop_city_wall_" + name):
+			var facing := 0.0
+			for i in range(0, part.points.size(), 3):
+				# Godot'da ön yüz saat yönünde sıralıdır.
+				facing += (part.points[i + 2] - part.points[i]).cross(part.points[i + 1] - part.points[i]).z
+			check(facing > 0.3, "%s %s: yüzü ters (%.2f)" % [name, part.material, facing])
+
+
 func test_a_stamped_part_fills_the_measure_it_is_given() -> void:
 	var kit := MeshKit.new()
 	kit.stamp("prop_city_footing_a", Transform3D(Basis.from_scale(Vector3(2, 1, 1)), Vector3(10, 0, 0)))

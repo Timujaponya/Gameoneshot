@@ -112,9 +112,8 @@ def plaster(n, key, holes=()):
             faces.append((v(i, k), v(i + 1, k), v(i + 1, k + 1), v(i, k + 1)))
             for (di, dk), (a, b) in {(0, -1): (v(i, k), v(i + 1, k)), (1, 0): (v(i + 1, k), v(i + 1, k + 1)),
                                      (0, 1): (v(i + 1, k + 1), v(i, k + 1)), (-1, 0): (v(i, k + 1), v(i, k))}.items():
-                if (i + di, k + dk) in gone:
+                if (i + di, k + dk) in gone or not (0 <= i + di < nx and 0 <= k + dk < ny):
                     faces.append((b, a, a + back, b + back))
-    # An open sheet: its winding is right as it is.
     n.add(verts, faces, "plaster")
     for hx, hy, r in holes:
         r *= 1.35
@@ -218,7 +217,7 @@ def casement(n, pane):
 
 def shutter(n, side, open_by):
     """A leaf hinged at the frame."""
-    c, s, w = cos(open_by), sin(open_by), .33
+    c, s, w = cos(open_by), sin(open_by), .28
     for i in range(3):
         along = (i + .5) * w / 3
         n.box((w / 3 - .008, .84 - .03 * (i % 2), .035), (side * (.42 - along * c), 0, .1 + along * s), "wood_light" if i == 1 else "wood", (0, side * open_by, 0))
@@ -330,7 +329,7 @@ def thatch(m, key):
             x = to
             continue
         ring = lambda z, h: [(x + .004, 0, z), (x + .03, h * .8, z), (mid, h, z), (to - .03, h * .8, z), (to - .004, 0, z)]
-        verts = ring(-.06, .03) + ring(.55, up * .8) + ring(low, up) + [(mid, -.02, low - .06)]
+        verts = ring(-.14, .02) + ring(.55, up * .8) + ring(low, up) + [(mid, -.02, low - .06)]
         faces = [(r * 5 + k, r * 5 + k + 1, r * 5 + k + 6, r * 5 + k + 5) for r in range(2) for k in range(4)]
         n.add(verts, faces + [(10 + k, 11 + k, 15) for k in range(4)], "straw")
         x = to

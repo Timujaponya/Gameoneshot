@@ -186,7 +186,8 @@ func _gable(from: float, half_long: float, half_deep: float, rise: float, name: 
 		var foot := half_deep - 0.04
 		for part: float in [-1.0, 1.0]:
 			var top: Vector3 = crest.call(0.0)
-			kit.quad("mat_wood_dark", point.call(part * half_long, from, side * foot), point.call(0.0, from, side * foot), _frame * top, point.call(part * half_long, from + rise, 0.0), out)
+			kit.quad("mat_wood_dark", point.call(part * half_long, from - 0.05, side * foot), point.call(0.0, from - 0.05, side * foot), _frame * (top + Vector3.DOWN * 0.05),
+					point.call(part * half_long, from + rise - 0.05, 0.0), out)
 			kit.quad("mat_wood_dark", point.call(part * half_long, from - 0.1, side * foot), point.call(0.0, from - 0.1, side * foot), _frame * (top + Vector3.DOWN * 0.1),
 					point.call(part * half_long, from + rise - 0.1, 0.0), -out)
 		for i in cols:
