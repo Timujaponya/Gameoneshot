@@ -55,10 +55,11 @@ var _strips: Array[Array] = [
 	["kurt-saldir", "wolf", "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}],
 	["geyik-dus", "deer", "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}],
 ]
-## Model ve hareketini ödünç aldığı tür.
+## Kıyafeti ya da bedeni olanlar ve hareketini ödünç aldığı tür; dünyada olan kendi türüyledir.
 const FOES: Dictionary[String, String] = {
 	"starved_ghoul": "ghoul", "frost_ghoul": "ghoul", "ash_ghoul": "ghoul", "ember_warden": "warden", "ash_soldier": "raider", "keep_lord": "warden",
 	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
+	"house_guard": "house_guard", "guard": "guard",
 }
 var _rules: CombatRules
 var _holder: Node3D

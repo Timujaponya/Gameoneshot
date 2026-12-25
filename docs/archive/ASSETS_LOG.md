@@ -529,3 +529,4 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/chr_rime_mother.glb` | Claude | İstenirse |
 | `models/chr_sleeping_forge.glb` | Claude | İstenirse |
 | `models/chr_stone_bull.glb` | Claude | İstenirse |
+| `models/gear_house_guard.glb` | Claude | İstenirse |
