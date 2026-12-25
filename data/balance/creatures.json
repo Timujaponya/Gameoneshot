@@ -1,6 +1,6 @@
 {
   "creatures": {
-    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]. sleep_range: bundan uzaktaki oyuncuya yaratık davranmaz; wake_range: yuva ancak oyuncu bu kadar yakındayken savaşçı olarak vardır (görüş uzaklığından büyük kalmalı)",
+    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]. sleep_range: bundan uzaktaki oyuncuya yaratık davranmaz; wake_range: yuva ancak oyuncu bu kadar yakındayken savaşçı olarak vardır (görüş uzaklığından büyük kalmalı). Huylar (V-134, yazmayan türde yoktur): call_range: arkadaşının saldırdığını bu uzaklıktan bilir; flanks: önde arkadaşı varsa yandan ve arkadan dolanır; fear_below, fear_s: canı bu payın altındayken yalnızsa bir kez kaçar; blood_from, blood_pause: en ağır yarası bunu geçen avda duraklama bu paya iner; warn_range, warn_s: uzaktaki yabancıya önce durup bakar; rage_*: canı payın altındayken geçtiği sıra; guard_s: sıradaki block'un süresi; heavy_range: ağır vuruşa başladığı uzaklık; shot_range, aim_s: okçunun durduğu aralık ve germe süresi; mix: yuvadakilerin sırayla türü",
     "body_s": 14.0,
     "sleep_range": 50.0,
     "wake_range": 64.0,
@@ -8,7 +8,7 @@
     "ghoul": {
       "notice_range": 11.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 24.0,
       "strike_range": 1.5, "special_range": 0.0, "keep_range": 0.9,
-      "pause_s": 0.7,
+      "pause_s": 0.7, "call_range": 12.0, "flanks": true,
       "pattern": ["light", "light", "pause", "heavy", "pause", "light", "pause"],
       "respawn_s": [60.0, 100.0], "needs_absence": 18.0,
       "pool": "ghoul"
@@ -39,43 +39,51 @@
     "starved_ghoul": {
       "notice_range": 9.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 20.0,
       "strike_range": 1.6, "special_range": 0.0, "keep_range": 0.9,
-      "pause_s": 1.0,
+      "pause_s": 1.0, "fear_below": 0.45, "fear_s": 3.0, "blood_from": 0.25, "blood_pause": 0.5,
       "pattern": ["light", "pause", "light", "pause", "heavy", "pause"],
       "respawn_s": [60.0, 100.0], "needs_absence": 18.0,
       "pool": "starved_ghoul"
     },
     "frost_ghoul": {
       "notice_range": 13.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 28.0,
-      "strike_range": 1.6, "special_range": 0.0, "keep_range": 0.9,
-      "pause_s": 0.6,
-      "pattern": ["light", "light", "pause", "heavy", "pause", "light", "heavy", "pause"],
+      "strike_range": 1.6, "special_range": 2.8, "keep_range": 0.9,
+      "pause_s": 0.8, "warn_range": 6.0, "warn_s": 4.0, "call_range": 14.0,
+      "pattern": ["light", "special", "pause", "light", "heavy", "pause", "light", "light", "pause"],
       "respawn_s": [80.0, 130.0], "needs_absence": 18.0,
       "pool": "frost_ghoul"
     },
     "ash_ghoul": {
       "notice_range": 15.0, "behind_factor": 0.5, "sprint_factor": 1.3, "leash": 32.0,
-      "strike_range": 1.6, "special_range": 0.0, "keep_range": 0.9,
+      "strike_range": 1.6, "heavy_range": 4.2, "special_range": 2.0, "keep_range": 0.9,
       "pause_s": 0.45,
-      "pattern": ["light", "light", "light", "pause", "heavy", "light", "pause", "heavy", "pause"],
+      "pattern": ["heavy", "light", "pause", "light", "light", "pause"],
+      "rage_below": 0.4, "rage_pause_s": 0.4, "rage_pattern": ["special", "pause", "light", "light", "pause", "heavy", "light", "pause", "light", "light", "pause"],
       "respawn_s": [100.0, 160.0], "needs_absence": 18.0,
       "pool": "ash_ghoul"
     },
     "ember_warden": {
       "notice_range": 16.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 24.0,
-      "strike_range": 2.6, "special_range": 4.6, "keep_range": 1.3,
+      "strike_range": 2.6, "heavy_range": 3.2, "special_range": 3.8, "keep_range": 1.3,
       "pause_s": 0.7,
-      "pattern": ["light", "light", "pause", "special", "pause", "heavy", "light", "pause", "special", "special", "pause"],
+      "pattern": ["light", "light", "pause", "special", "pause", "heavy", "light", "pause", "special", "pause"],
+      "rage_below": 0.5, "rage_pause_s": 0.5, "rage_pattern": ["special", "pause", "heavy", "light", "pause", "special", "light", "light", "pause", "heavy", "pause"],
       "respawn_s": [300.0, 480.0], "needs_absence": 0.0,
       "pool": "ember_warden"
     },
     "raider": {
-      "notice_range": 14.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.6,
-      "pattern": ["light", "light", "pause", "heavy", "pause", "light", "pause"],
+      "notice_range": 14.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.6, "guard_s": 1.1, "call_range": 16.0, "flanks": true,
+      "mix": ["raider", "raider_archer", "raider"],
+      "pattern": ["light", "light", "block", "heavy", "pause", "light", "block"],
       "respawn_s": [90.0, 150.0], "needs_absence": 24.0, "pool": "raider"
     },
+    "raider_archer": {
+      "notice_range": 16.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.6, "special_range": 0.0, "keep_range": 1.0, "pause_s": 1.3,
+      "shot_range": [5.5, 12.0], "aim_s": 1.05, "call_range": 16.0, "pattern": ["light"],
+      "respawn_s": [90.0, 150.0], "needs_absence": 24.0, "pool": "raider_archer"
+    },
     "raid_chief": {
-      "notice_range": 16.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5,
-      "pattern": ["light", "light", "heavy", "pause", "light", "pause", "heavy", "pause"],
+      "notice_range": 16.0, "behind_factor": 0.7, "sprint_factor": 1.3, "leash": 34.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.5, "guard_s": 0.9, "call_range": 16.0,
+      "pattern": ["light", "light", "heavy", "block", "light", "pause", "heavy", "block"],
       "respawn_s": [300.0, 480.0], "needs_absence": 24.0, "pool": "raid_chief"
     },
     "drake": {

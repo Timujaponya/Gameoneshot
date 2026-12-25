@@ -6,7 +6,8 @@ extends RefCounted
 const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_ghoul", "frost_ghoul", "ash_ghoul", "ember_warden",
 		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
 		"demon", "barricade", "guide", "crewman", "laborer", "crypt_keeper", "townsman", "raider", "raid_chief", "drake",
-		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf", "soldier", "house_guard"]
+		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf", "soldier", "house_guard",
+		"raider_archer"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.
@@ -190,6 +191,10 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		def.attacks.append(AttackDef.load_from(balance, "grapple.kick", 1.0, 1.0))
 		def.shove_index = def.attacks.size()
 		def.attacks.append(AttackDef.load_from(balance, "grapple.shove", 1.0, 1.0))
+	# Türün ağır vuruşu silahınkinin yerine geçer; silahı alan oyuncuya geçmez.
+	if balance.has_value(path + "heavy"):
+		def.heavy_index = def.attacks.size()
+		def.attacks.append(AttackDef.load_from(balance, path + "heavy", 1.0, base_damage))
 	if balance.has_value(path + "special"):
 		def.special_index = def.attacks.size()
 		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, base_damage))

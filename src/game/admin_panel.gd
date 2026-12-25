@@ -9,7 +9,7 @@ const Order := Admin.Order
 const WIDTH := 540.0
 const CREATURES: Dictionary[String, String] = {
 	"starved_ghoul": "Aç gulyabani", "ghoul": "Gulyabani", "frost_ghoul": "Ayaz gulyabanisi", "ash_ghoul": "Kül gulyabanisi",
-	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı",
+	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı", "raider_archer": "Yağmacı okçu",
 	"raid_chief": "Yağmacı başı", "drake": "Ejder", "wolf": "Kurt", "boar": "Yaban domuzu",
 }
 const HOURS: Dictionary[String, int] = {"Şafak": 6, "Öğle": 12, "Akşam": 19, "Gece yarısı": 0}

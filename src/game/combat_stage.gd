@@ -186,6 +186,8 @@ func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterSta
 			var ability := book.by_id(event.ability)
 			if ability.shape == AbilityDef.Shape.AREA and not ability.is_channel():
 				_magic.show_area(states[event.source], ability)
+		if event.type == CombatEvent.Type.SWING and has_source and states[event.source].attack_index >= 0:
+			_magic.show_slam(states[event.source], defs[event.source].attacks[states[event.source].attack_index])
 		_feedback.show_event(event, has_source and states[event.source].attack_index == defs[event.source].heavy_index)
 
 

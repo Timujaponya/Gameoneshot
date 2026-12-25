@@ -253,7 +253,7 @@ static func for_name(key: String, cloak: Color) -> FighterView:
 		"townsman":
 			view.cloth = Color(0.3, 0.26, 0.2)
 			view.accent = Color(0.34, 0.24, 0.2)
-		"raider":
+		"raider", "raider_archer":
 			view.cloth = Color(0.17, 0.11, 0.1)
 			view.accent = Color(0.42, 0.12, 0.08)
 		"raid_chief":

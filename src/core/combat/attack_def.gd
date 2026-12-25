@@ -59,6 +59,7 @@ static func load_from(balance: Node, path: String, windup_factor: float, damage_
 	if balance.has_value(path + ".area_radius"):
 		def.area_radius = balance.num(path + ".area_radius")
 		def.area_offset = balance.num(path + ".area_offset")
+	def.effects = Effects.read(balance, path + ".effects")
 	for key: String in ["turn_windup", "turn_active", "turn_recovery"]:
 		def.set(key, deg_to_rad(balance.num("%s.%s" % [path, key])))
 	def.cancel_windup_ticks = roundi(def.windup * balance.num(path + ".cancel_windup_until"))

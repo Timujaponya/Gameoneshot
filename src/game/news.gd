@@ -338,7 +338,7 @@ const TEXTS: Dictionary[int, String] = {
 
 
 const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan", "crewman": "insan", "laborer": "insan", "guard": "insan", "holy_guard": "insan", "dummy": "insan",
-	"townsman": "insan", "raider": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "soldier": "insan", "house_guard": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
+	"townsman": "insan", "raider": "insan", "raider_archer": "insan", "raid_chief": "insan", "drake": "ejder", "escort": "insan", "soldier": "insan", "house_guard": "insan", "horse": "at", "mule": "katır", "goat": "keçi", "strider": "sürüngen",
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "deer": "geyik", "hare": "tavşan", "boar": "yaban domuzu", "wolf": "kurt", "demon": "iblis"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
