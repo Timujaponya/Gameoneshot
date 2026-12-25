@@ -108,6 +108,7 @@ static func _lying_body(is_beast: bool) -> Node3D:
 	for part in model.find_children("Armor_*", "MeshInstance3D") + model.find_children("Shoulder_*", "MeshInstance3D"):
 		part.visible = false
 	FighterView.hang_arms(model)
+	BodyMotion.lay_out(model.get_node("Body"))
 	model.rotation.x = PI / 2
 	model.position.y = 0.14
 	return model

@@ -73,6 +73,7 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 			_impact(event, "heavy" if heavy else "light")
 			if views.has(event.target):
 				views[event.target].flash_zone(event.zone)
+				_recoil(event.target, event.source, at, 1.0 if heavy else event.power * 0.6, event.zone)
 				if not views[event.target].look.is_empty():
 					play_voice(views[event.target].look[CharacterSheet.Trait.VOICE], at)
 				elif views[event.target].is_beast:
@@ -81,10 +82,12 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 		Type.BLOCKED:
 			_play(&"block", at)
 			_impact(event, "block")
+			_recoil(event.target, event.source, at, 0.15)
 			_burst(at, Color(1.0, 0.72, 0.35), 14, 4.0, 0.025, true)
 		Type.PARRIED:
 			_play(&"parry", at)
 			_impact(event, "parry")
+			_recoil(event.target, event.source, at, 0.7, BodyZones.Zone.ARMS)
 			_burst(at, Color(1.0, 0.86, 0.55), 40, 6.0, 0.03, true)
 		Type.GUARD_BROKEN:
 			_play(&"hit_heavy", at)
@@ -187,6 +190,13 @@ func _impact(event: CombatEvent, kind: String) -> void:
 		_freeze(event.target, stop)
 	if event.source == listener_id or event.target == listener_id:
 		camera.add_shake(Balance.num("feel.shake_" + kind))
+
+
+## Beden darbenin geldiği yerden öteye savrulur; vuran görünmüyorsa (ok, tuzak) isabet noktasından.
+func _recoil(id: int, from: int, at: Vector3, strength: float, zone: int = BodyZones.Zone.TORSO) -> void:
+	if views.has(id):
+		var origin := views[from].body_position() if views.has(from) and from != id else at
+		views[id].recoil(views[id].body_position() - origin, strength, zone)
 
 
 func _freeze(id: int, seconds: float) -> void:

@@ -138,3 +138,11 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Lonca yapısı liderine sağlamlığı kadar malzeme olur, bakım parası kasaya döner. Moloz ve süren kuşatma kalmaz.
 - Kuşatma aracı, araba, asker, mürettebat ve yol muhafızı yerleşimin kapısının dışında bekler; binek ahıra döner. Süren dünya olayı biter.
 - Eski kayıt `.eski-harita` ekiyle silinmeden saklanır.
+
+## V-131 Beden hareketi (B2 Okunabilirlik, S.A3)
+
+- Hareket yalnızca görüntüdür; sunucunun adımını okur, kurala bir şey vermez. Hazır animasyon yerine kodla canlandırma sürer.
+- İsabet bölgeleri duruşla oynamaz (B2 Fiziksel isabet). Bu yüzden baş, dururken, yürürken, savunurken ve vururken bölgesinden oyuncuda en çok 0,30 m,
+  yaratıkta 0,44 m ayrılır; diz çökme gibi büyük alçalmalar yapılmaz.
+- Canı yarının altına inen kambur durur ve topallar; hızı değişmez. Herkes görür (B19: can bedenden okunur).
+- Kalkan, kural onu hemen serbest bıraksa da yaklaşık yarım saniyede doğrulur; bu sırada eylemi görünür.

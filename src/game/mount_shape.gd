@@ -7,17 +7,19 @@ const MODELS: Array[PackedScene] = [
 	preload("res://assets/models/chr_mountain_goat.glb"), preload("res://assets/models/chr_marsh_strider.glb"),
 ]
 
-var _legs: Array[Node3D] = []
+const SADDLE_HEIGHT := 1.15
+
+var _gait: HoofGait
+var _model: Node3D
 var _neck: Node3D
-var _phase := 0.0
 
 
 ## kind: Mounts.KEYS sırası.
 func _init(kind: int, has_saddle: bool = true) -> void:
 	var model: Node3D = MODELS[kind].instantiate()
 	add_child(model)
-	for i in 4:
-		_legs.append(model.find_child("Leg_%d" % (i + 1)))
+	_gait = HoofGait.new(model)
+	_model = model
 	_neck = model.find_child("Neck")
 	(model.find_child("Saddle") as Node3D).visible = has_saddle
 
@@ -31,10 +33,13 @@ func dress_saddle(worn: PackedByteArray) -> void:
 		ModelPaint.paint(self, "mat_red", Color(cloth.color))
 
 
-## Yürüyüş: çapraz ayaklar birlikte atılır.
-func stride(speed: float, delta: float) -> void:
-	_phase = fposmod(_phase + speed * delta * 2.1, TAU)
-	var swing := clampf(speed / 5.0, 0.0, 1.0) * 0.6 * sin(_phase)
-	for i in 4:
-		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, swing * (1.0 if i in [0, 3] else -1.0), 1.0 - exp(-20.0 * delta))
-	_neck.rotation.x = 0.06 * sin(_phase * 2.0) * clampf(speed / 4.0, 0.0, 1.0)
+func stride(speed: float, delta: float, is_alive: bool = true) -> void:
+	_gait.step(speed if is_alive else 0.0, delta)
+	# Sırtın altında sallanır: eyer binicinin altından kaymaz.
+	_model.position.z = -SADDLE_HEIGHT * _model.rotation.x
+	_neck.rotation.x = 0.07 * sin(_gait.phase * TAU * 2.0) * _gait.share
+
+
+## Sırtın bu karedeki inip çıkışı, metre.
+func bob() -> float:
+	return _model.position.y
