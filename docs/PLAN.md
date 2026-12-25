@@ -184,7 +184,7 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
 **Asset kalitesi** (dosyası eksik olan yok; üretim kuralı [ASSETS_TODO.md](ASSETS_TODO.md) içinde)
 
 - [x] S.A1 Büyü efektleri: elemente göre yer izi, zerre, şerit, küre ve bedende görünen etkiler (V-132)
-- [ ] S.A2 Müzik
+- [x] S.A2 Müzik: on parça ve bir ağıt; yere, saate ve dövüşe göre değişir (V-133). Kulakla denenmesi S.A5'te
 - [x] S.A3 Hareketler: kodla canlandırılan bel, diz, boyun ve adım döngüsü (V-131)
 - [ ] S.A4 Sıradan düşman çeşitliliği: çoğu aynı gulyabaninin boyanmış hâli
 - [ ] S.A5 Seslerin kulakla denenmesi ve düzeltilmesi (S.2 ile birlikte)

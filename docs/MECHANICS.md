@@ -27,6 +27,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Zayıf noktadan kritik, rastgelelik yok | 9.25 | 1 | ✅ |
 | Zırh delme: delme, zırh, açı bandı | 9.27 | 1 | ✅ |
 | Beden hareketi: yürüyüş, koşu, vuruş, savunma, sendeleme, düşüş ve kalkış | B2 Okunabilirlik, 9.11, 9.23 | S.A3 | ✅ V-131; beğeni Arda'da |
+| Müzik: yere, saate ve dövüşe göre; düşmanı ele vermez | B20 Atmosfer, B17 Gizlilik | S.A2 | 🟨 V-133; çalışıyor, kulakla denenmesi Arda'da |
 | Vuruş hissi: hit-stop, sarsıntı, partikül, ses | B2 Okunabilirlik | 1 | 🟨 çalışıyor; his ve sesler Arda'nın denemesini bekliyor |
 | Karakterlerin iç içe geçmemesi | 9.12 | 1 | ✅ |
 | Dost ateşi çarpanı | B4 Dost ateşi, 9.29 | 2 | ✅ |

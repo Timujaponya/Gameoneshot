@@ -158,3 +158,13 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Süreli etki bedende de görünür (en çok iki öbek, sersemlik ve yanma önce). Bilgi yeni değildir: beden zaten o renge dönüyordu.
 - Dumanın görüntüsü ve örtme gücü değişmedi, çünkü görüş kapatması kuraldır.
 - Kalite yalnızca zerre sayısını ve ışığı değiştirir; sade kalitede ışık yoktur.
+
+## V-133 Müzik (B20 Atmosfer, B17 Gizlilik, S.A2)
+
+- GDD müzikten söz etmez; B20'nin karanlık ve gergin havası esas alındı. Bütün sayılar `data/balance/music.json`'da (ÖNERİ).
+- Müzik oyuncuya bilmediği bir şey söylemez: yalnızca durduğu yere, saate ve kendisine değen ya da değdirdiği vuruşa bakar. Yaklaşan
+  düşman, gizlenen oyuncu ya da başkasının dövüşü müziği değiştirmez. Boss parçası da ilk temasla başlar.
+- Geyik ve tavşan avı dövüş müziği başlatmaz.
+- Dolaşma parçaları bir kez çalar, sonra 50–140 sn susar; yarıda kesilen kaldığı yerden sürer. Adım sesi bilgi taşıdığı için müzik
+  kısıktır ve ayrı ses ayarı vardır (varsayılan %70).
+- Yerleşimde gece de yerleşim parçası çalar. Kuşatma ve dünya olaylarının ayrı parçası yoktur.

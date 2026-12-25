@@ -137,6 +137,7 @@ func advance(inputs: Dictionary[int, CombatInput]) -> void:
 	_match_views()
 	_play_events(events, world.fighters, world.defs)
 	_play_footsteps(world.fighters[PLAYER])
+	_play_music(world.fighters[PLAYER])
 
 
 func _process(delta: float) -> void:

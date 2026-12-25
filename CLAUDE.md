@@ -25,6 +25,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Şehre ışınlanınca ve yürüyünce (`--walk=1`) kare süreleri; `--only=` ile tek yer | `xvfb-run -a godot --path . --resolution 160x120 res://tests/arrive_bench.tscn -- --only=Tozluhan` |
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 9 dk; büyük haritada bir tur 7 dk) |
+| Müziği yeniden üret (numpy, scipy, ffmpeg; 1 dk; ada göre tek parça) | `python3 assets/audio/source/claude_music.py fight` |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
 | Görünümü sunucusuz gez (F1 kalite, F2 saat, F4 yer, F5 hava, F6 mevsim); ölçüm için sonuna `-- --shots=klasör`, süzmek için `--only=zindan --quality=2` | `godot --path . res://scenes/look_lab.tscn` |
 | Ortak fırça dokusunu yeniden üret | `godot --headless --path . -s res://tools/bake_look_paint.gd` |
@@ -49,6 +50,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
 - Hareket: `BodyMotion` (kalça, bel, baş, bacak), `FighterView` (silah ve eller), `HoofGait` (dört ayaklı). Aktif evrede silah `AttackDef.pose_at` yolundan ayrılmaz.
 - Büyü efekti: `MagicViews` (ne zaman, nerede), `src/game/magic/` (`MagicLook` renk ve element, `MagicKit` parçalar, `StatusViews` bedendeki etki). Ölçüsü kuraldan gelir; yeni yeteneğin elementi `MagicLook`'a yazılır.
+- Müzik: `MusicMood` parçayı seçer (yalnızca oyuncunun bildiğinden), `MusicBox` (autoload `Music`) geçişi yapar; `data/balance/music.json`.
 - Şehir ve girilebilen yapı `prop_city_*` parçalarından dizilir: `HouseParts` (yüz, dam), `TownKit` (şehir), `EnclosureView` (içerisi), `MeshKit.stamp`.
 - `src/game/look/`: orta ve üstü kalitenin gölgelendiricileri, ışığı, otu (V-114); sahne `CombatStage._look` ile kullanır. Sade kalite `RegionView` ve `DaySky`'dır. Yeni model `LookPaint.dress`'ten geçer; görüş uzaklığı kaliteye göre değişmez.
 - `scenes/`: `.tscn` dosyaları.

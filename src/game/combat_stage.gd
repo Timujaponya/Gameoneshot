@@ -23,6 +23,8 @@ var _look := RichLook.new()
 var _plain_air: Environment
 var _magic := MagicViews.new()
 var _glow := 1.0
+var _mood: MusicMood
+var _has_mourned := false
 
 @onready var _controls: PlayerControls = $Controls
 @onready var _camera: CameraRig = $CameraRig
@@ -133,6 +135,7 @@ func _set_up_stage(layout: RegionLayout, is_waiting: bool = true) -> void:
 		add_child(_magic)
 	_magic.player_id = player_id
 	_magic.arena = layout.arena
+	_mood = MusicMood.new(Balance, layout)
 	_camera.arena = layout.arena
 	_feedback.views = _views
 	_feedback.camera = _camera
@@ -175,6 +178,7 @@ func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterSta
 	var book := AbilityBook.shared(Balance)
 	for event in events:
 		_hud.show_event(event, player_id)
+		_mood.hear(event, player_id, defs)
 		_magic.show_event(event, book)
 		# Olayın taraflarından biri ayrılmış olabilir; tuzağın ve merminin sahibi görünmeyebilir.
 		var has_source := states.has(event.source) and defs.has(event.source)
@@ -183,6 +187,14 @@ func _play_events(events: Array[CombatEvent], states: Dictionary[int, FighterSta
 			if ability.shape == AbilityDef.Shape.AREA and not ability.is_channel():
 				_magic.show_area(states[event.source], ability)
 		_feedback.show_event(event, has_source and states[event.source].attack_index == defs[event.source].heavy_index)
+
+
+## Müzik oyuncunun hâlini izler; yere düşünce ağıt bir kez çalar.
+func _play_music(me: FighterState, climate: Climate = null) -> void:
+	if me.is_down() and not _has_mourned:
+		Music.mourn()
+	_has_mourned = me.is_down()
+	Music.ask(_mood.piece_for(me, climate))
 
 
 func _play_footsteps(s: FighterState) -> void:

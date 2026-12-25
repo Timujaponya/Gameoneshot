@@ -39,6 +39,7 @@
 | Biyoma göre yapı biçimleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B17, B20 |
 | S.A3 Karakter ve yaratık hareketleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-131 |
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
+| S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 

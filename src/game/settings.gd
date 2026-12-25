@@ -14,6 +14,7 @@ const FRAME_LIMITS: Array[int] = [0, 30, 60, 120, 144, 240]
 ## Ad -> [dosyadaki bölüm, en az, en çok]. Doğru/yanlış olanların sınırı yoktur.
 const FIELDS: Dictionary[StringName, Array] = {
 	&"master": ["ses", 0.0, 1.0], &"effects": ["ses", 0.0, 1.0], &"voices": ["ses", 0.0, 1.0], &"ambience": ["ses", 0.0, 1.0],
+	&"music": ["ses", 0.0, 1.0],
 	&"is_quiet_away": ["ses"],
 	&"screen": ["goruntu", 0, 2], &"is_synced": ["goruntu"], &"frame_limit": ["goruntu", 0, 240],
 	&"quality": ["goruntu", 0, 3], &"sharpness": ["goruntu", 0.5, 1.0], &"shadows": ["goruntu", 0, 3], &"smoothing": ["goruntu", 0, 2],
@@ -22,7 +23,7 @@ const FIELDS: Dictionary[StringName, Array] = {
 	&"is_guided": ["oynanis"],
 }
 const BUSES: Dictionary[StringName, StringName] = {
-	&"master": &"Master", &"effects": &"Effects", &"voices": &"Voices", &"ambience": &"Ambience",
+	&"master": &"Master", &"effects": &"Effects", &"voices": &"Voices", &"ambience": &"Ambience", &"music": &"Music",
 }
 
 static var current := Settings.new()
@@ -31,6 +32,8 @@ var master := 0.8
 var effects := 1.0
 var voices := 1.0
 var ambience := 1.0
+## Adım sesini bastırmasın diye ötekilerden kısık başlar.
+var music := 0.7
 ## Pencere arkadayken ses kesilir.
 var is_quiet_away := false
 var screen := Screen.WINDOW
