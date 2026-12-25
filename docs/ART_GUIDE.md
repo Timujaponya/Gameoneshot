@@ -107,6 +107,21 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Meslek önce silüetten okunur: muhtar uzun külah ve kürk, tezgâhtar sarık ve terazi, demirci omuzda balyoz ve deri önlük, şifacı yeşil başlık,
   şişeler ve ot sepeti, avcı kurt postu, sadak ve yay, hancı göbek, beyaz önlük ve havlu.
 
+### Muhafız takımı
+
+Beş muhafız uzaktan önce silüetten, sonra renkten ayrılır. Yenisi aynı dosya adıyla konur, kod değişmez; dört bölgenin `Armor_*` ve `Shoulder_*` ağı bulunur.
+
+| Kim | Dosya | Silüet | Renk |
+|---|---|---|---|
+| Yerleşim muhafızı | `gear_guard` | geniş kenarlı miğfer, uzun önlük | mavi |
+| Kutsal muhafız | `gear_holy_guard` | kanatlı kapalı miğfer, pelerin | soluk ve altın |
+| Kiralık binanın muhafızı | `gear_house_guard` | kulaktan kulağa sorguç, tek omuz pelerini | şarap |
+| Lonca askeri | `gear_guild_soldier` | miğferi aşan sırt flaması, arkaya uzanan miğfer | hardal ve kurum, ikiye bölünmüş |
+| Yol muhafızı | `gear_road_guard` | sivri miğfer, çapraz battaniye rulosu, uzun palto | toz ve pas |
+
+- Flamanın kumaşı ayrı malzemedir (`mat_guild`) ve başka parçada kullanılmaz: loncalara renk gelirse `ModelPaint` yalnızca onu boyar.
+- Etek yarımı `Leg_*` ağındadır ve dizden kesilir: dizin 4 cm yakınında kalan, 8 cm'den dar yatay şerit çizilmez, geniş verilir.
+
 ### Şehir parçası
 
 `prop_city_*` yan yana dizilip ölçeklenir, o yüzden ölçüsü ve yönü sabittir.

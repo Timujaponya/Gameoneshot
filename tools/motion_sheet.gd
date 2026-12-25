@@ -65,7 +65,7 @@ var _strips: Array[Array] = [
 const FOES: Dictionary[String, String] = {
 	"starved_ghoul": "starved_ghoul", "frost_ghoul": "frost_ghoul", "ash_ghoul": "ash_ghoul", "ember_warden": "ember_warden", "raider_archer": "raider_archer", "ash_soldier": "raider", "keep_lord": "warden",
 	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
-	"house_guard": "house_guard", "guard": "guard",
+	"house_guard": "house_guard", "guard": "guard", "soldier": "soldier", "escort": "escort",
 	"folk_elder": "townsman", "folk_trader": "townsman", "folk_smith": "townsman", "folk_healer": "townsman", "folk_hunter": "townsman", "folk_innkeeper": "townsman",
 }
 var _rules: CombatRules

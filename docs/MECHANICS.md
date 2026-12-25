@@ -127,7 +127,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Grup kurma, son bilinen konum, işaret taşı | 10.17 | K.9 | ✅ |
 | Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
 | Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
-| Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97 |
+| Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97, kendi takımıyla (V-136) |
 | Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin kapalı mekânları ve raid zindanı yok |
 | NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94), mesleğinin kıyafetiyle (V-134) |
 | Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ üç bölüm (V-128); Kör Kuyu D.5'i, Sönük Tapınak D.6'yı bekler |
@@ -155,7 +155,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Tanıklık temelli muhafız, işaretleme, teslim olma | B14 | 7 | ✅ yalnızca yerleşimlerde (V-66, V-67) |
 | Ceza sınırları | 12.7–12.9 | 7 | ✅ |
 | Lonca, tüzük, depo | B15, 12.6 | 7 | ✅ |
-| Maaşlı NPC asker: nöbet, peşinden yürüme, sancakta hâkimiyet | B15 | S.5 | ✅ V-121 |
+| Maaşlı NPC asker: nöbet, peşinden yürüme, sancakta hâkimiyet | B15 | S.5 | ✅ V-121, kendi takımıyla (V-136) |
 | Kiralık lonca binası: ortak sandık, güçlü muhafız, alarm | B15 | S.4 D.4 | ✅ V-125 |
 | Serbest inşa, bakım, yıpranma | B15, 4.1-3 | 7 | ✅ on parça, yalnızca loncalar (V-69, V-70) |
 | Yıkım, destek ve çöküş, ön uyarı | 9.51, 9.53–9.55 | 7 | ✅ uzun açıklık için ayrı sınır yok |

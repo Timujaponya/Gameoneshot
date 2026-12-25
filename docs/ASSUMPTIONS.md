@@ -190,3 +190,8 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   önünü almaz, düşey nişanı düzeltmez (9.10); oku kaba oktur ve bitmez. Akında da vardır.
 - Bir oyuncuya iki yaratık vuruşu arasındaki en az süre (`strike_gap_s`) değişmedi; ok germek de bu sırayı kullanır.
 - Davranış modelden ve animasyondan habersizdir: yeni model ya da hareket gelince kural ve denge dosyası değişmez.
+
+## V-136 Lonca askeri ve yol muhafızının görünüşü (B15, B17, B20 Siluet)
+
+- GDD ne giydiklerini söylemez. Asker sırtında lonca flaması, yol muhafızı battaniye rulosu ve işaret boynuzu taşır; ikisi de süstür, savaş değeri değişmez.
+- Bütün loncaların flaması aynı renktir, çünkü loncanın rengi ya da arması kuralda yoktur. Hangi loncanın askeri olduğu görünüşten okunmaz.
