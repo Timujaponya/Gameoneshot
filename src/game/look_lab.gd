@@ -10,8 +10,8 @@ const PLAYER := 1
 const HOURS: Array[Array] = [["Akşam", 0.735], ["Gündüz", 0.5], ["Gece", 0.98]]
 const WEATHERS: Array[Climate.Kind] = [Climate.Kind.CLEAR, Climate.Kind.OVERCAST, Climate.Kind.FOG, Climate.Kind.RAIN, Climate.Kind.STORM,
 	Climate.Kind.DUST, Climate.Kind.ASH]
-## Yerinde duran kişiler: tür, oyuncuya göre yeri (-Z önü), yönü (derece).
-const CROWD: Array[Array] = [["guard", Vector3(-2.2, 0, -5.0), 160.0], ["townsman", Vector3(2.6, 0, -7.0), -150.0], ["ghoul", Vector3(-7.0, 0, -13.0), 190.0],
+## Yerinde duran kişiler: tür ya da "folk_" ile sakinin mesleği, oyuncuya göre yeri (-Z önü), yönü (derece).
+const CROWD: Array[Array] = [["guard", Vector3(-2.2, 0, -5.0), 160.0], ["folk_healer", Vector3(2.6, 0, -7.0), -150.0], ["ghoul", Vector3(-7.0, 0, -13.0), 190.0],
 	["ghoul", Vector3(0.6, 0, -16.0), 170.0], ["wolf", Vector3(7.0, 0, -11.0), 100.0]]
 ## Kareler: adı, oyuncunun yeri, bakışı (derece), kamera, saat sırası, hava, mevsim.
 const SHOTS: Array[Array] = [
@@ -241,8 +241,10 @@ func _choose(quality: int) -> void:
 
 
 func _add_fighter(id: int, kind: String) -> void:
-	var def := FighterDef.load_from(Balance, kind)
-	_add_view(world.add_fighter(id, def, Vector3.ZERO, 0.0), def, FighterView.for_kind(def.kind, Color(0.42, 0.2, 0.13)))
+	var trade := kind.trim_prefix("folk_") if kind.begins_with("folk_") else ""
+	var def := FighterDef.load_from(Balance, Townsfolk.KIND if trade else kind)
+	_add_view(world.add_fighter(id, def, Vector3.ZERO, 0.0), def,
+			FighterView.for_resident(trade, id) if trade else FighterView.for_kind(def.kind, Color(0.42, 0.2, 0.13)))
 
 
 ## Oyuncuyu ve yanındakileri yerleştirir; saati, havayı ve mevsimi kurar.

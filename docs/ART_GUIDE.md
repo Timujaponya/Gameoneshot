@@ -93,6 +93,20 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - `Armor_Legs_*` ağı baldırla döner: içinde yalnızca diz ve baldır zırhı olur, uyluk ve etek `Leg_*` ağındadır.
 - Vurulma parlaması ve yara rengi bölgeye göre verilir. Bu yüzden bir malzeme iki farklı bölgede paylaşılmaz: `mat_head_skin`, `mat_torso_cloth`, `mat_arms_cloth`, `mat_legs_cloth`.
 
+### Sakin kıyafeti
+
+`gear_folk_<meslek>` takım gibi bağlanır, ama sakinin başı ve kolu zırhsızdır, yüzü oyuncununki gibi `Face`'ten gelir (`FolkLook`).
+
+- Baştaki parça `HeadWear` (üstü `Head`), koldaki `ArmWear_*`: adında `Head` ve `Arm` geçen parça o isabet bölgesinin rengini alır.
+  `Armor_Head`, `Armor_Arms_*` ve `Shoulder_*` takılmaz. `Armor_Torso` ve `Armor_Legs_*` verilmezse altta deri yelek ve dizlik kalır.
+- Başlık yüzü açık bırakır; kısa ve kazınmış saç altında kalacak kadar geniştir.
+- Adı `_skin` ile biten malzeme kişinin ten rengine döner.
+- Uzun cüppe ve önlük iki yarım olarak `Leg_*` ağına yazılır, adımla açılır.
+- Yenisi aynı dosya adıyla konur, kod değişmez: oyun yalnızca üst düğümlerin adına ve pivotuna bakar (yukarıdaki Karakter tablosu). Süs parçasının
+  adı ve sayısı serbesttir; hangi üst düğüme bağlıysa onunla oynar. Düzenlenebilir kaynak `assets/models/source/claude_folk.py`.
+- Meslek önce silüetten okunur: muhtar uzun külah ve kürk, tezgâhtar sarık ve terazi, demirci omuzda balyoz ve deri önlük, şifacı yeşil başlık,
+  şişeler ve ot sepeti, avcı kurt postu, sadak ve yay, hancı göbek, beyaz önlük ve havlu.
+
 ### Şehir parçası
 
 `prop_city_*` yan yana dizilip ölçeklenir, o yüzden ölçüsü ve yönü sabittir.

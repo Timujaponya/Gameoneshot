@@ -128,7 +128,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
 | Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97 |
 | Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin kapalı mekânları ve raid zindanı yok |
-| NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94) |
+| NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94), mesleğinin kıyafetiyle (V-134) |
 | Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ üç bölüm (V-128); Kör Kuyu D.5'i, Sönük Tapınak D.6'yı bekler |
 | Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95) |
 
