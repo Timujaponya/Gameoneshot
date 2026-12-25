@@ -199,3 +199,21 @@ func test_water_is_seen_from_above() -> void:
 				hidden += 1
 		check_eq(hidden, 0, "alta bakan üçgen")
 	view.free()
+
+
+## Girişte çevre karelere bölünür: süre dolunca durur, bitince ardından gelen follow'a iş kalmaz.
+func test_gathering_spreads_the_first_view_over_frames() -> void:
+	var made: Array[Vector2i] = []
+	var patches := Patches.new(10.0, 25.0, func(cell: Vector2i) -> Node3D:
+		made.append(cell)
+		OS.delay_msec(3)
+		return Node3D.new())
+	var at := Vector3(5, 0, 5)
+	check(not patches.gather(at, Time.get_ticks_msec() + 5), "hepsi tek karede kuruldu")
+	check(made.size() >= 1 and made.size() < 6, "ilk karede %d parça" % made.size())
+	while not patches.gather(at, Time.get_ticks_msec() + 5):
+		pass
+	var count := made.size()
+	check(not patches.follow(at, true), "follow yeniden kurdu")
+	check_eq(made.size(), count, "parça sayısı")
+	patches.free()

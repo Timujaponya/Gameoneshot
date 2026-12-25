@@ -144,6 +144,12 @@ func apply_array(values: Array) -> void:
 ## böyle kaydeder (CombatHistory); bütün alanları kopyalamak kalabalıkta adımın onda birini yiyordu.
 func shadow() -> FighterState:
 	var other := FighterState.new()
+	cast_shadow(other)
+	return other
+
+
+## shadow'un verilen nesneye yazılanı; daha önce de böyle doldurulmuş olabilir.
+func cast_shadow(other: FighterState) -> void:
 	other.id = id
 	other.position = position
 	other.velocity = velocity
@@ -170,7 +176,6 @@ func shadow() -> FighterState:
 	other.mark = mark
 	other.crew = crew
 	other.mount = mount
-	return other
 
 
 ## Adla okumak burada on kat yavaştır. Yeni alan buraya da yazılır.

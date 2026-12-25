@@ -207,6 +207,9 @@ func test_law_survives_saving() -> void:
 	law.witness(KASABA, Crime.MURDER, "ada", "bora", "Yer", 3, world.combat.tick)
 	law.report(KASABA, Crime.THEFT, "bora", "cem", "", 0.2, "Yer", 3, world.combat.tick)
 	law.exile(KASABA, "cem", world.combat.tick)
+	for account: String in ["ada", "bora", "cem"]:
+		check_eq(law.wanted_in(KASABA).has(account), law.is_wanted(KASABA, account), "arananlar listesi: " + account)
+	check(law.wanted_in("Başka").is_empty(), "başka yerleşim arıyor")
 	var data: Dictionary = JSON.parse_string(JSON.stringify(law.to_data(world.combat.tick), "", false, true))
 	var other := Law.new(balance)
 	other.apply_data(data, world.combat.tick)

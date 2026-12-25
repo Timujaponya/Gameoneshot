@@ -51,6 +51,53 @@ func test_sample_does_not_slide_through_teleport() -> void:
 	check(x == 0.0 or x == 9.0, "ışınlanma arasında kaydı: %f" % x)
 
 
+## Kalabalıktaki toplu soru, savaşçılara tek tek sorulanla aynı yanıtı verir; kaydı eksik olan ve ışınlanan da.
+func test_asking_for_everyone_matches_asking_one_by_one() -> void:
+	var history := CombatHistory.new(6)
+	var crowd: Array[FighterState] = []
+	for i in 12:
+		crowd.append(FighterState.new())
+		crowd[i].id = i + 1
+	for tick in range(1, 20):
+		for s in crowd:
+			s.position = Vector3(s.id * 1.5 - 9.0 + sin(tick * 0.3 + s.id), 0, cos(tick * 0.2 * s.id) * 6.0)
+			s.yaw = tick * 0.1 * s.id
+			s.start(Action.DODGE if (tick + s.id) % 5 == 0 else s.action, 30)
+			s.action_tick = tick % 5
+		if tick == 17:
+			crowd[3].position.x += 6.0
+		history.record(tick, crowd.filter(func(s: FighterState) -> bool: return s.id != 5 or tick % 3 == 0))
+		if tick == 18:
+			history.forget(9)
+	var asked := 0
+	for at: float in [10.0, 14.5, 16.4, 17.25, 18.0, 19.0]:
+		for within: float in [3.0, 7.0]:
+			var found := history.around(Vector3.ZERO, at, within, 16.0, crowd, 1)
+			var wanted: Array[FighterState] = [crowd[0]]
+			for s in crowd.slice(1):
+				var spot := history.place(s.id, at, s.position)
+				if absf(spot.x) <= within and absf(spot.z) <= within:
+					var past := history.sample(s.id, at)
+					wanted.append(past if past else s)
+			check_eq(found.map(func(s: FighterState) -> Array: return s.to_array()), wanted.map(func(s: FighterState) -> Array: return s.to_array()),
+					"%s. adım, %s m" % [at, within])
+			asked += found.size()
+	check(asked > 20, "kimse sorulmadı")
+
+
+func test_reused_records_do_not_change_what_was_handed_out() -> void:
+	var history := CombatHistory.new(2)
+	var s := FighterState.new()
+	s.id = 5
+	history.record(1, [s])
+	var taken := history.sample(5, 1.0)
+	for tick in range(2, 12):
+		s.position.x = tick
+		history.record(tick, [s])
+	check_eq(taken.position.x, 0.0, "verilen durum sonradan değişti")
+	check_eq([history.sample(5, 9.0).position.x, history.sample(5, 11.0).position.x], [9.0, 11.0], "duran kayıtlar")
+
+
 func test_delayed_attacker_hits_what_they_see() -> void:
 	check_eq(_thrust_at_runner(0, false), 1, "gecikmesiz")
 	check_eq(_thrust_at_runner(10, true), 1, "telafili")

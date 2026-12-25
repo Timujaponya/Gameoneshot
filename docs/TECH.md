@@ -217,11 +217,15 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
 ## Bilinen sınırlar
 
 - Oyun kuralları tek süreçte işler, kapasiteyi o belirler; adım bütçesi 16,7 ms'dir. Oyuncu sınırı 64'tür (`net.json`). 2,3 GHz bulut
-  makinesinde adımın ortancası (`tests/crowd_bench.tscn`, dışa aktarılmış ikili): 32 oyuncu tek yerde 7 ms, 64 oyuncu dört yerde 14 ms,
-  64 oyuncu tek yerde 22 ms, 96 oyuncu sekiz yerde 18 ms. 128 oyuncu 16 yerde 26–40 ms sürdü, bu makinede sığmıyor.
-- Sınır aşılınca kimse atılmaz, dünya herkes için yavaşlar. Sunucu, iki kapı ve yapay oyuncular aynı 4 çekirdeği paylaşırken herkes tek
-  yerde dövüşürse saniyede 60 yerine 32 oyuncuda 52, 48'de 41, 64'te 27 adım atıldı (`tools/crowd_try.sh`, editör ikilisi).
-  Yüzlerce ve binlerce oyunculu dünya bu mimariyle taşınmaz.
+  makinesinde, büyük haritada, 64 oyuncuyla adımın ortancası (`tests/crowd_bench.tscn`, editör ikilisi): hepsi açıkta tek yerde 15 ms,
+  dört ayrı yerde 12 ms, hepsi bir evin kapısında 22 ms. Kapıda kimin kimi gördüğü çift çift hesaplanır (V-123), en pahalı yer orasıdır.
+- Sınır aşılınca kimse atılmaz, dünya herkes için yavaşlar. Sunucu, iki kapı ve yapay oyuncular aynı 4 çekirdeği paylaşırken saniyede 60
+  yerine 64 oyuncuda 44 adım atıldı; 48 ve 32 oyuncuda 60 (`tools/crowd_try.sh`, editör ikilisi). Yavaşlığın kaynağı deneme düzeni
+  değil sunucunun kendi adımıdır: dünya süreci bir çekirdeği doldurur, yapay oyuncular yarısını kullanır. Yetişemeyen sunucuya adım başına
+  daha çok paket düşer, bu da onu biraz daha yavaşlatır. Kalan yük yüzlerce küçük işe dağılmıştır; bundan ötesi savaş adımını GDScript
+  dışına taşımayı ister. Yüzlerce ve binlerce oyunculu dünya bu mimariyle taşınmaz.
+- Hızlandırmayı sınamak için `crowd_bench` giden bütün baytların özetini basar: iki sürüm aynı özeti veriyorsa oyun değişmemiştir.
+  Hangi işlevin ne kadar sürdüğünü `godot -d` ile `EngineDebugger.profiler_enable(&"scripts", true)` yazar.
 - Dünyaya en çok 23.767 karakter kaydolur: numaralar 1–999 ve 10000–32767 aralığındadır (`Census`), aradakiler kurulan savaşçılarındır.
 - Kaydın diske inişi işletim sisteminin tamponuna bağlıdır (Godot `fsync` vermez): elektrik kesilirse son saniyeler yitebilir.
 - Bulut ortamında ekran kartı yoktur. Görüntü yazılımsal Vulkan ile alınır; gerçek kare hızı orada ölçülemez.

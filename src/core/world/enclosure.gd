@@ -41,6 +41,12 @@ var hearth := Vector3.ZERO
 ## Kabuk: duvar, lento ve dam. İçerideki eşya boxes'ta değildir.
 var boxes: Array[CombatArena.Box] = []
 var furniture: Array[CombatArena.Box] = []
+## boxes sırasıyla alt yüksekliği, kendi eksenindeki hacmi, ortası ve o eksene dönüşü. Kabuk kıpırdamaz; kapıda dövüşen
+## kalabalıkta saniyede on binlerce kez sorulur.
+var _undersides: PackedFloat32Array = []
+var _volumes: Array[AABB] = []
+var _middles: PackedVector3Array = []
+var _turns: PackedFloat64Array = []
 
 
 func is_cave() -> bool:
@@ -92,8 +98,11 @@ func is_door_near(from: Vector3, to: Vector3, slack: float) -> bool:
 
 ## Kabuk bu çizgiyi kesiyor mu; eşya ve dışarıdaki engeller sayılmaz.
 func is_blocked(from: Vector3, to: Vector3) -> bool:
-	for box in boxes:
-		if AABB(box.size * -0.5, box.size).intersects_segment(box.to_local(from), box.to_local(to)) != null:
+	var top := maxf(from.y, to.y)
+	for i in boxes.size():
+		# Damın onlarca şeridi, altından geçen bakışa değmez.
+		if _undersides[i] <= top and _volumes[i].intersects_segment((from - _middles[i]).rotated(Vector3.UP, _turns[i]),
+				(to - _middles[i]).rotated(Vector3.UP, _turns[i])) != null:
 			return true
 	return false
 
@@ -124,6 +133,10 @@ func _add(arena: CombatArena, center: Vector3, size: Vector3, yaw: float, look: 
 	box.is_shell = true
 	box.is_overhead = is_overhead
 	boxes.append(box)
+	_undersides.append(box.bottom() - 0.01)
+	_volumes.append(AABB(size * -0.5, size))
+	_middles.append(center)
+	_turns.append(-yaw)
 
 
 ## Damın örttüğü çizgiler: dış çizgi saçak kadar genişler, delik o kadar daralır.

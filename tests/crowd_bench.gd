@@ -2,6 +2,8 @@ extends Node
 ## Dünya sürecinin tek başına yükü: gerçek MatchServer, bellek içi oyuncular, soket ve şifreleme yok. Kapasite burada
 ## makinenin öteki işlerinden etkilenmeden ölçülür; gerçek hattı tools/crowd_try.sh dener.
 ##   godot --headless --path . res://tests/crowd_bench.tscn -- --count=64 --spread=0 --ticks=600
+## door=1: herkes bir evin kapısında, içeride ve dışarıda; kimin kimi gördüğü en çok orada hesaplanır.
+## İki sürüm aynı "özet"i basıyorsa giden her bayt aynıdır: hızlandırma oyunu değiştirmemiştir.
 ## spread: oyuncuların kaç ayrı yerde toplandığı; 0 herkes aynı yerde.
 
 class Wire:
@@ -10,20 +12,22 @@ class Wire:
 	var bytes := 0
 	var biggest := 0
 	var sent := 0
+	var digest := 0
 
 	func poll(_now: float) -> Array[Packet]:
 		var packets := waiting
 		waiting = []
 		return packets
 
-	func send(_peer: int, data: PackedByteArray, reliable: bool) -> void:
+	func send(peer: int, data: PackedByteArray, reliable: bool) -> void:
 		sent += 1
+		digest = hash([digest, peer, data, reliable])
 		bytes += data.size()
 		if not reliable:
 			biggest = maxi(biggest, data.size())
 
 
-var _options: Dictionary[String, int] = {"count": 64, "spread": 0, "ticks": 600, "atlas": 0}
+var _options: Dictionary[String, int] = {"count": 64, "spread": 0, "ticks": 600, "atlas": 0, "door": 0}
 
 
 func _ready() -> void:
@@ -60,6 +64,12 @@ func _measure() -> void:
 			around += Vector3(dice.randf_range(-8, 8), 0, dice.randf_range(-8, 8))
 			around.y = server.game.layout.arena.ground_height(Vector3(around.x, 100, around.z))
 			server.world.reset_fighter(ids[i], around, 0.0)
+	if _options.door:
+		var arena := server.game.layout.arena
+		var door := arena.enclosures.filter(func(e: Enclosure) -> bool: return not e.is_cave() and e.level < 50.0)[0].doors[0] as Enclosure.Door
+		for id in ids:
+			var spot := door.position + Vector3(dice.randf_range(-7, 7), 0.2, dice.randf_range(-7, 7))
+			server.world.reset_fighter(id, arena.push_out(spot, 0.4, 1.8), 0.0)
 	var took: PackedFloat32Array = []
 	var quiet: PackedFloat32Array = []
 	var hits := 0
@@ -92,5 +102,6 @@ func _measure() -> void:
 	var world := server._saved_world()
 	var written := Time.get_ticks_usec()
 	var size := JSON.stringify(world).length()
+	print("giden baytların özeti=%x" % wire.digest)
 	print("kaydın hazırlanması=%.1f ms, metne dökülmesi=%.1f ms, %d KB" % [(written - began) / 1000.0, (Time.get_ticks_usec() - written) / 1000.0, size / 1024])
 	get_tree().quit()
