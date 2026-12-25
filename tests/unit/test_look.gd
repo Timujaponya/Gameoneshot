@@ -261,7 +261,7 @@ func test_town_shapes_stay_near_their_rule_boxes() -> void:
 		node.free()
 
 
-## Yürürken şehir ve yapılar arka planda dizilir; ışınlanınca hepsi hemen yerindedir, yarıda bırakmak iş sızdırmaz.
+## Yürürken şehir ve yapılar arka planda dizilir; ışınlanınca karelere bölünür, bitene dek perde iner. Yarıda bırakmak iş sızdırmaz.
 func test_the_town_is_stamped_behind_the_scenes_while_walking() -> void:
 	var layout := AtlasLayout.build()
 	var view := RegionView.new()
@@ -270,18 +270,29 @@ func test_the_town_is_stamped_behind_the_scenes_while_walking() -> void:
 	var town := layout.places[0].position
 	view.follow(town + Vector3(400, 0, 0))
 	check_eq(view._jobs.size(), 0, "girişte bekleyen iş")
+	var lit := [0]
+	view.enclosures.lit.connect(func() -> void: lit[0] += 1)
 	view.follow(town)
-	check_eq(view._jobs.size(), 0, "ışınlanınca bekleyen iş")
+	check(not view.is_settled, "ışınlanınca şehir tek karede kuruldu")
+	var frames := 1
+	while not view.is_settled and frames < 1000:
+		view.follow(town)
+		frames += 1
+	check(view.is_settled and frames > 5, "%d karede kuruldu" % frames)
+	check(lit[0] > 0, "ışıklar ayarlanmadı")
+	check(view._jobs.is_empty() and view.enclosures._coming.is_empty() and view._ground._jobs.is_empty(), "varınca bekleyen iş")
 	var has_town := func() -> bool: return view._houses.get_children().any(func(one: Node) -> bool:
 		return one.get_children().any(func(part: Node) -> bool: return part is MeshInstance3D and (part as MeshInstance3D).mesh is ArrayMesh))
 	check(has_town.call(), "şehir yok")
 	for i in 40:
 		view.follow(town + Vector3(-i * 6.0, 0, 0))
+		check(view.is_settled, "yürürken perde indi")
 	for i in 400:
-		if view._jobs.is_empty() and view.enclosures._coming == null:
+		if view._jobs.is_empty() and view.enclosures._coming.is_empty():
 			break
 		OS.delay_msec(5)
 		view.follow(town + Vector3(-240.0, 0, 0))
-	check(view._jobs.is_empty() and view.enclosures._coming == null, "iş bitmedi")
+	check(view._jobs.is_empty() and view.enclosures._coming.is_empty(), "iş bitmedi")
 	view.follow(town + Vector3(-192.0, 0, 0))
+	check(not view.is_settled, "geri ışınlanınca")
 	view.free()

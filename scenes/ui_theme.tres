@@ -594,6 +594,9 @@ content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
 
+[sub_resource type="StyleBoxFlat" id="Veil"]
+bg_color = Color(0.035, 0.039, 0.045, 1)
+
 [resource]
 default_font = SubResource("Text")
 default_font_size = 16
@@ -769,6 +772,8 @@ TabContainer/styles/tabbar_background = SubResource("TabRow")
 TooltipLabel/colors/font_color = Color(0.847, 0.824, 0.769, 1)
 TooltipLabel/font_sizes/font_size = 15
 TooltipPanel/styles/panel = SubResource("Tooltip")
+Veil/base_type = &"Panel"
+Veil/styles/panel = SubResource("Veil")
 VScrollBar/styles/grabber = SubResource("Grab")
 VScrollBar/styles/grabber_highlight = SubResource("GrabHover")
 VScrollBar/styles/grabber_pressed = SubResource("GrabPressed")

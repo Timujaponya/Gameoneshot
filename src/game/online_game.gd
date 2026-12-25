@@ -4,8 +4,6 @@ extends CombatStage
 ## Bağlantı koparsa aynı karaktere dönmeyi dener.
 
 const RETRY_S := 2.0
-## Bir adımda bundan uzağa giden yürümemiş, yer değiştirmiştir (Inner Domain).
-const JUMP := 20.0
 const MAX_RETRIES := 8
 ## Rota noktasına bu kadar yaklaşan sıradakine geçer.
 const ROUTE_REACH := 12.0
@@ -106,6 +104,8 @@ var _traced_at := Vector3.INF
 var _map_name := ""
 ## Katıldı ama dünyanın görünümü daha kurulmadı.
 var _is_entering := false
+## Işınlandığı yerin çevresi kuruluyor: sahne perdeli, oyuncu bekliyor.
+var _is_arriving := false
 var _senses: Senses
 var _zone := -1
 var _reach := 0.0
@@ -207,7 +207,7 @@ func _physics_process(delta: float) -> void:
 	_play_events(events, client.shown, client.world.defs)
 	var me := client.shown[player_id]
 	_play_footsteps(me)
-	if (_was_down and not me.is_down()) or me.position.distance_to(_last_at) > JUMP:
+	if (_was_down and not me.is_down()) or me.position.distance_to(_last_at) > RegionView.LEAP:
 		_camera.snap_to(me.position, me.yaw)
 	if _was_down and not me.is_down():
 		_explain_fall(me)
@@ -222,6 +222,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if client and client.shown.has(player_id) and _views.has(player_id):
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
+		_show_arrival(delta)
 		_objects.show_objects(client.objects, client.shown, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
 		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
@@ -247,7 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"release_mouse"):
 			get_tree().change_scene_to_file(LaunchOptions.MENU_SCENE)
 		return
-	if _hud.menu.visible or _is_entering:
+	if _hud.menu.visible or _is_entering or _is_arriving:
 		super(event)
 		return
 	if client and client.phase == MatchClient.Phase.PLAYING and _build_by_key(event):
@@ -496,6 +497,11 @@ func _exit_tree() -> void:
 
 
 func _read_input() -> CombatInput:
+	if _is_arriving and not _options.is_bot:
+		# Görmediği yerde yürümez.
+		var still := CombatInput.new()
+		still.aim_yaw = client.shown[player_id].yaw if client.shown.has(player_id) else 0.0
+		return still
 	if not _options.is_bot:
 		var input := _controls.read(_camera.screen_yaw(), _camera.aim_yaw)
 		if _build.is_on:
@@ -687,6 +693,12 @@ func _enter() -> bool:
 	_hud.set_up_map(client, _region)
 	_hud.show_notice("")
 	return true
+
+
+## Işınlanınca çevre kurulana dek sahnenin önüne perde iner.
+func _show_arrival(delta: float) -> void:
+	_is_arriving = not _region.is_settled
+	_hud.show_veil(_is_arriving, delta)
 
 
 ## Yeni oyuncu sınıfını seçer; deneme oyuncusununki seçeneklerden gelir.

@@ -144,6 +144,27 @@ func height_image() -> Image:
 func follow(at: Vector3, is_whole: bool = false) -> void:
 	if not is_ready() or maxf(absf(at.x), absf(at.z)) > _edge:
 		return
+	_start_near(at, JOBS, is_whole)
+	for chunk: Vector2i in _jobs.keys():
+		if is_whole or _away(chunk, at) < STEP or WorkerThreadPool.is_task_completed(_jobs[chunk].task):
+			_take(chunk)
+
+
+## Varılan yerin sık parçalarını arka planda kurar, biteni saat until'e (Time.get_ticks_msec) varana dek yerine koyar; hepsi yerindeyse true.
+func gather(at: Vector3, until: int) -> bool:
+	if not is_ready():
+		return false
+	if maxf(absf(at.x), absf(at.z)) > _edge:
+		return true
+	_start_near(at, 1 << 20, false)
+	for chunk: Vector2i in _jobs.keys():
+		if Time.get_ticks_msec() < until and WorkerThreadPool.is_task_completed(_jobs[chunk].task):
+			_take(chunk)
+	return _jobs.is_empty()
+
+
+## Uzaklaşılan sık parçaları bırakır, eksikleri arka planda en çok most iş olana dek başlatır.
+func _start_near(at: Vector3, most: int, is_whole: bool) -> void:
 	var wanted: Array[Vector2i] = []
 	for chunk in _far:
 		var away := _away(chunk, at)
@@ -153,21 +174,19 @@ func follow(at: Vector3, is_whole: bool = false) -> void:
 			_near[chunk].queue_free()
 			_near.erase(chunk)
 			_far[chunk].visible = true
-	if wanted.is_empty() and _jobs.is_empty():
-		return
 	wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _away(a, at) < _away(b, at))
 	for chunk in wanted:
-		if not _jobs.has(chunk) and (is_whole or _jobs.size() < JOBS or _away(chunk, at) < STEP):
+		if not _jobs.has(chunk) and (is_whole or _jobs.size() < most or _away(chunk, at) < STEP):
 			var job := Job.new()
 			_jobs[chunk] = job
 			job.task = WorkerThreadPool.add_task(func() -> void: job.arrays = _shape(chunk, 1), true, "zemin parçası")
-	for chunk: Vector2i in _jobs.keys():
-		var job := _jobs[chunk]
-		if is_whole or _away(chunk, at) < STEP or WorkerThreadPool.is_task_completed(job.task):
-			WorkerThreadPool.wait_for_task_completion(job.task)
-			_jobs.erase(chunk)
-			_near[chunk] = _show(chunk, job.arrays)
-			_far[chunk].visible = false
+
+
+func _take(chunk: Vector2i) -> void:
+	WorkerThreadPool.wait_for_task_completion(_jobs[chunk].task)
+	_near[chunk] = _show(chunk, _jobs[chunk].arrays)
+	_far[chunk].visible = false
+	_jobs.erase(chunk)
 
 
 func _exit_tree() -> void:

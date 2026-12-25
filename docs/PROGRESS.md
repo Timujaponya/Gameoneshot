@@ -36,6 +36,17 @@
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
+## Işınlanınca donma giderildi (25 Aralık 2026)
+
+- Ölünce uyanma, Inner Domain'den başka yere çıkış ve panelle ışınlanmada varılan şehir tek karede kuruluyordu. Artık arka planda, bütün
+  çekirdeklerle kurulur; bu sırada sahnenin önüne "Varıyorsun..." perdesi iner, oyuncu görmediği yerde yürümez (B9, B19).
+- Ölçüm (`tests/arrive_bench.tscn`, 4 çekirdekli bulut makinesi): Akçapınar'da en uzun kare 2,4 sn'den 0,2–0,4 sn'ye indi, perde yaklaşık
+  1 sn duruyor. Çevresi hazır ya da boş yerde perde hiç inmez.
+- Şehre dörtnala yaklaşırken en uzun kare 0,1 sn'den 0,04 sn'ye indi: döşeme taşları da arka planda dizilir.
+- Tek çekirdeği üçe bölünmüş istemcide eski sürüm 7 sn donup bağlantıyı koparıyordu; yenisi aynı denemede kopmadı.
+
+**Denenmedi:** gerçek ekran kartı. Ölçüm kurulumu sayar, çizimi ve gölgelendirici derlemesini saymaz.
+
 ## Kalabalık dövüş hızlandı (25 Aralık 2026)
 
 - 64 oyuncu tek yerde dövüşürken saniyede atılan adım 31'den 44'e, 48 oyuncuda 50'den 60'a çıktı (`tools/crowd_try.sh`; B1, V-124).
