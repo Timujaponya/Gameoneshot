@@ -1,0 +1,15 @@
+{
+  "music": {
+    "_kural": "B20 Atmosfer, B17 Gizlilik (ÖNERİ, V-133). Süreler sn. rest: dolaşırken iki parça arasındaki sessizlik [en az, en çok]. settle: yeni yerin parçasına geçmeden önce orada kalınan süre. linger: dövüş ve boss parçasının son temastan sonra (combat.in_combat_s bitince) sürdüğü ek süre. harmless: vurulunca dövüş müziği başlatmayan türler; bosses: boss parçasını başlatanlar.",
+    "rest": [50.0, 140.0],
+    "first_rest": 4.0,
+    "settle": 4.0,
+    "linger": {"fight": 2.0, "boss": 9.0},
+    "fade_in": {"calm": 3.0, "urgent": 0.5},
+    "fade_out": {"calm": 5.0, "urgent": 1.2},
+    "night_from": 0.6,
+    "biomes": {"forest": "wild_green", "steppe": "wild_green", "mountain": "wild_high", "swamp": "wild_waste", "volcanic": "wild_waste"},
+    "harmless": ["deer", "hare"],
+    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake"]
+  }
+}

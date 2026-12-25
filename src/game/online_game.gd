@@ -207,6 +207,7 @@ func _physics_process(delta: float) -> void:
 	_play_events(events, client.shown, client.world.defs)
 	var me := client.shown[player_id]
 	_play_footsteps(me)
+	_play_music(me, client.climate)
 	_feedback.show_work(client.shown, _veins, _reach)
 	if (_was_down and not me.is_down()) or me.position.distance_to(_last_at) > RegionView.LEAP:
 		_camera.snap_to(me.position, me.yaw)

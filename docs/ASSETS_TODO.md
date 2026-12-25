@@ -43,11 +43,25 @@ Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
 
 `audio/sfx_<ad>.wav`, 44,1 kHz tek kanal; `assets/audio/source/claude_sounds.py` hesaplar. `src/game/sound_bank.gd` çalar; sık duyulanın birkaç kaydı vardır (`_1`, `_2`). Döngülerin (`wind`, `rain`, `fire`, `wheel`) `.import` ayarı `edit/loop_mode=2`. Kulakla henüz denenmedi: yalnızca dalga biçimi ve düzeyi ölçüldü.
 
+## Müzik
+
+`audio/mus_<ad>.ogg` (`Claude`, 25 Aralık 2026); `assets/audio/source/claude_music.py` notaları ve çalgıları hesaplar, kayıt ya da örnek kullanmaz. `src/game/music_box.gd` çalar, `src/game/music_mood.gd` seçer; süreler ve biyom eşlemesi `data/balance/music.json`'da.
+
+| Parça | Nerede | Parça | Nerede |
+|---|---|---|---|
+| `menu` | giriş, dünya yüklenirken | `night` | yabanda gece, antrenman alanı |
+| `town` | yerleşimler | `deep` | mağara ve zindan |
+| `wild_green` | orman, bozkır | `home` | Inner Domain |
+| `wild_high` | dağ | `fight`, `boss` | dövüş |
+| `wild_waste` | bataklık, yanardağ | `fall` | yere düşünce bir kez |
+
+Yeni parça aynı adla konursa kod değişmez; `fight` sekiz ölçülük bölümlerden girer, temposu değişirse `MusicBox.FIGHT_DOORS` da değişir. Kulakla henüz denenmedi: akort, perde dağılımı, ses düzeyi, döngü dikişi ve ezginin eşliğe oranı ölçüldü.
+
 ## Üreten kaydı
 
 Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralır (Arda, 2026-12-23): kendi planlı işleri bitmiştir ve Codex üretemez durumdadır (kota dolması gibi). Claude'un ürettiği her asset aşağıdaki kayıtta `Claude` diye işaretlenir ki sonra gerekirse Codex ile yeniden üretilebilsin. Yeni asset eklenince o kayda da satır eklenir. Claude'un modelleri `assets/models/source/claude_*.py` betiklerinden çıkar; Codex yenisini aynı adla ve aynı ölçüyle üretirse kod değişmez.
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 417 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 428 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.
