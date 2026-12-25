@@ -51,6 +51,8 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Can 0'da yere düşme, kan kaybı, kurtarma, bitirme | B9 Düşme ve yara | 3 | ✅ |
 | Bölgesel yara | B9 Düşme ve yara | 3 | ✅ |
 | Yaratık ve boss: fark etme, kovalama, dönme, doğuş penceresi | B18 | 3 | ✅ |
+| Yaratık nüfusu: av, iklim ve mevsimle değişir; kalabalık yuvadan göç, avcının haberi | B18 | S.4 D.7 | ✅ V-129; Obalı Yurdu'nun göçü D.5'i bekler |
+| Av baskısı ve av hayvanının mevsimlik yeri | B17, B18 | S.4 D.7 | ✅ V-129 |
 | Ceset | B9, 4.1-2 | 3 | ✅ |
 | Canlı yakalama: bağlama, sürükleme, muhafıza teslim | B9, B13, 12.7 | S.5 | ✅ V-119 |
 | Cesedi sürükleme ve inceleme, delil | B9 Ceset, B14 | S.5 | ✅ V-119 |
@@ -109,7 +111,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Işık, sis, zemin ve malzeme; grafik kalitesi ayarı | B2 Okunabilirlik, B20 | v0.22 | ✅ V-114 |
 | İlk otuz dakika | B19 İlk otuz dakika | S.1 | ✅ V-105 |
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
-| Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
+| Sıcaklık | B17 Biyomlar, iklim ve zaman | 5, S.4 D.7 | ✅ soğuk (V-50) ve sıcak (V-130) |
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ |
 | Inner Domain'in büyümesi, Anı Duvarı, konuk çemberi | B7 Inner Domain, 10.22 | S.4 D.8 | ✅ V-117; güç vermez |
 | Inner Domain'de tarım | B7 Inner Domain | K.13 | ✅ V-92 |

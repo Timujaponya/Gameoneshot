@@ -33,6 +33,7 @@
     "small_potion": { "name": "Küçük can iksiri", "potion": "small_potion", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 14 },
     "large_potion": { "name": "Büyük can iksiri", "potion": "large_potion", "kg": 0.6, "grid": [1, 2], "stack": 3, "value": 48 },
     "stamina_tonic": { "name": "Soluk iksiri", "potion": "stamina_tonic", "kg": 0.3, "grid": [1, 1], "stack": 5, "value": 16 },
+    "mint_water": { "name": "Nane suyu", "potion": "mint_water", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 9 },
     "warm_broth": { "name": "Sıcak et suyu", "potion": "warm_broth", "kg": 0.4, "grid": [1, 1], "stack": 5, "value": 12 },
     "camp_kit": { "name": "Kamp takımı", "pitches": true, "kg": 5.0, "grid": [2, 2], "value": 60 },
     "repair_kit": { "name": "Onarım takımı", "repairs": true, "kg": 0.8, "grid": [1, 1], "stack": 5, "value": 14 },
@@ -145,7 +146,8 @@
       "grilled_meat": { "category": "stamina", "amount": 50, "drink_s": 2.5, "slow": 2, "over_s": 15.0, "tolerance": 0.1 },
       "fish_stew": { "category": "heal", "amount": 18, "drink_s": 2.5, "slow": 2, "over_s": 20.0, "tolerance": 0.1 },
       "strong_tonic": { "category": "stamina", "amount": 100, "drink_s": 1.0, "slow": 1, "over_s": 3.0, "tolerance": 0.35 },
-      "warm_broth": { "category": "warmth", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 }
+      "warm_broth": { "category": "warmth", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 },
+      "mint_water": { "category": "cooling", "amount": 0.6, "drink_s": 2.0, "slow": 2, "over_s": 6.0, "tolerance": 0.05 }
     }
   },
   "world_objects": {
@@ -190,6 +192,12 @@
       "quality": 1,
       "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 0.6], ["large_potion", 0.7], ["dungeon_essence", 0.2], ["steel_sword", 0.3], ["sword_plan", 0.12], ["warden_plan", 0.2]],
       "gear_chance": 0.7, "gear_toughness": 0.7
+    },
+    "wolf": {
+      "items": [["hide", 1.0], ["hide", 0.6], ["meat", 0.7], ["beast_heart", 0.1]]
+    },
+    "boar": {
+      "items": [["hide", 1.0], ["meat", 1.0], ["meat", 0.6], ["beast_heart", 0.1]]
     },
     "raider": {
       "items": [["bandage", 0.4], ["wood_arrow", 0.5], ["hide", 0.4], ["small_potion", 0.15]]

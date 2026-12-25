@@ -96,9 +96,11 @@ var wound_attack_cost := 0.0
 var wound_speed := 0.0
 var wound_heal := 0.0
 var fatigue_stamina_regen := 0.0
-## Tam üşümede yenilenmeden giden pay (B17 Sıcaklık).
+## Tam üşümede ve tam bunalmada yenilenmeden giden pay (B17 Sıcaklık).
 var chill_stamina_regen := 0.0
 var chill_health_regen := 0.0
+var heat_stamina_regen := 0.0
+var heat_health_regen := 0.0
 var fatigue_health := 0.0
 
 var load_dodge_distance := 0.0
@@ -298,6 +300,8 @@ static func load_from(balance: Node) -> CombatRules:
 	r.fatigue_stamina_regen = balance.num("fatigue.stamina_regen_penalty")
 	r.chill_stamina_regen = balance.num("climate.stamina_loss")
 	r.chill_health_regen = balance.num("climate.health_loss")
+	r.heat_stamina_regen = balance.num("climate.heat_stamina_loss")
+	r.heat_health_regen = balance.num("climate.heat_health_loss")
 	r.fatigue_health = balance.num("fatigue.health_penalty")
 
 	r.load_dodge_distance = balance.num("bag.dodge_distance_penalty")

@@ -14,7 +14,7 @@
     "wildlife": [1, 1.8, 2, 2]
   },
   "climate": {
-    "_kural": "B17 Biyomlar, iklim ve zaman (ÖNERİ, V-50). day_s: bir oyun gününün gerçek süresi. start: yeni dünyanın saati, 0 gece yarısı, 0.5 öğle. day: biyomun öğle sıcaklığı (°C); night_drop: gece yarısı düşüşü; per_m: her metre yükseklikte düşüş. comfort: hissedilen bunun altındaysa üşünür; span: bu kadar altında üşüme tamdır. cool_s, warm_s: baştan sona üşüme ve ısınma süresi. *_loss: tam üşümede yenilenmeden giden pay",
+    "_kural": "B17 Biyomlar, iklim ve zaman (ÖNERİ, V-50). day_s: bir oyun gününün gerçek süresi. start: yeni dünyanın saati, 0 gece yarısı, 0.5 öğle. day: biyomun öğle sıcaklığı (°C); night_drop: gece yarısı düşüşü; per_m: her metre yükseklikte düşüş. comfort: hissedilen bunun altındaysa üşünür; span: bu kadar altında üşüme tamdır. cool_s, warm_s: baştan sona üşüme ve ısınma süresi. *_loss: tam üşümede yenilenmeden giden pay. Sıcak (V-130): hissedilen hot_from üstündeyse bunalınır, hot_span üstünde tamdır; giysinin sıcaklığının clothes payı ve tam ağır zırhta plate °C hissedilene eklenir. shade: çatı, saçak ve çadır gölgesinin, soaked: ıslaklığın düşürdüğü; fire: yanan ateşin eklediği °C. heat_s, rest_s: baştan sona bunalma ve serinleme süresi; heat_*_loss: tam bunalmada yenilenmeden giden pay",
     "day_s": 14400.0,
     "start": 0.32,
     "day": { "forest": 14.0, "swamp": 11.0, "steppe": 18.0, "mountain": -3.0, "volcanic": 24.0 },
@@ -26,7 +26,18 @@
     "warm_s": 18.0,
     "stamina_loss": 0.6,
     "health_loss": 0.9,
-    "shelter_range": 18.0
+    "shelter_range": 18.0,
+    "hot_from": 27.5,
+    "hot_span": 16.0,
+    "clothes": 0.5,
+    "plate": 9.0,
+    "shade": 7.0,
+    "soaked": 9.0,
+    "fire": 6.0,
+    "heat_s": 180.0,
+    "rest_s": 30.0,
+    "heat_stamina_loss": 0.6,
+    "heat_health_loss": 0.5
   },
   "camp": {
     "_kural": "B16 Kamp, 4.1-2 (ÖNERİ, AÇIK ömür V-51). active_s: sahibi yakında değilken kampın ayakta kaldığı süre; owner_range içinde yeniden dolar. abandoned_s: terk edildikten sonra kurtarma süresi. force_s: kilidi zorlama süresi. limit: risk bölgesi başına kamp. slope: çadırın sığdığı yerdeki en çok yükseklik farkı. fuel_s: bir kerestenin yanma süresi. seen_range: yanan ateşin ve dumanın göründüğü uzaklık",

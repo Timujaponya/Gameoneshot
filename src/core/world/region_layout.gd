@@ -243,6 +243,22 @@ func add_place(place_name: String, at: Vector3, radius: float) -> void:
 	places.append(place)
 
 
+## Göletin ya da akarsuyun içinde mi; köprüdeki değildir.
+func is_in_water(at: Vector3) -> bool:
+	for pond in ponds:
+		if Vector2(at.x - pond.position.x, at.z - pond.position.z).length() < pond.radius and at.y < pond.level + 0.1:
+			return true
+	var flat := Vector2(at.x, at.z)
+	for stream in streams:
+		for i in range(1, stream.points.size()):
+			var a := stream.points[i - 1]
+			var b := stream.points[i]
+			var near := Geometry2D.get_closest_point_to_segment(flat, Vector2(a.x, a.z), Vector2(b.x, b.z))
+			if near.distance_to(flat) < stream.width * 0.5 and at.y < maxf(a.y, b.y) + 0.1:
+				return true
+	return false
+
+
 ## Son eklenen yere sır koyar.
 func hide_secret(at: Vector3, hint: String) -> void:
 	var place := places[-1]

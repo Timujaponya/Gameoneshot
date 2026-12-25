@@ -1,6 +1,6 @@
 class_name Weathering
 extends RefCounted
-## Havanın açıktakilere yaptıkları: üşüme ve ıslanma (B17 Sıcaklık, 9.5), çamur, takımın yıpranması (4.1-3), sönen ateş (10.12).
+## Havanın açıktakilere yaptıkları: üşüme, bunalma ve ıslanma (B17 Sıcaklık, 9.5), çamur, takımın yıpranması (4.1-3), sönen ateş (10.12).
 ## İz, algı, atış ve yapılar havayı Climate'ten kendileri okur.
 
 const SECOND := 60
@@ -22,8 +22,11 @@ var _roof := 0.0
 var _indoors := 0.0
 ## Oyuncu -> birikmiş kötü hava saniyesi.
 var _weathered: Dictionary[int, float] = {}
-## Oyuncu -> varacağı üşüme.
-var _goals: Dictionary[int, float] = {}
+var _shade := 0.0
+var _soaked := 0.0
+var _campfire := 0.0
+## Oyuncu -> varacağı üşüme (x) ve bunalma (y).
+var _goals: Dictionary[int, Vector2] = {}
 
 
 func _init(balance: Node) -> void:
@@ -37,11 +40,14 @@ func _init(balance: Node) -> void:
 	_shelter = balance.num("exposure.shelter")
 	_roof = balance.num("exposure.roof")
 	_indoors = balance.num("exposure.indoors")
+	_shade = balance.num("climate.shade")
+	_soaked = balance.num("climate.soaked")
+	_campfire = balance.num("climate.fire")
 
 
 func step(world: GameWorld) -> void:
 	for id in world.players:
-		_chill(world, id)
+		_feel(world, id)
 	var tick := world.combat.tick
 	if tick % SECOND == 0:
 		for id in world.players:
@@ -64,20 +70,22 @@ func step(world: GameWorld) -> void:
 func is_exposed(world: GameWorld, s: FighterState) -> bool:
 	if world.layout.arena.is_in_room(s.position) or world.is_in_town(s.position) or world.camps.near(s.position, _shelter):
 		return false
-	if world.layout.arena.enclosure_at(s.position):
-		return false
+	return not world.layout.arena.enclosure_at(s.position) and not _has_roof(world, s)
+
+
+func _has_roof(world: GameWorld, s: FighterState) -> bool:
 	var head := s.position + Vector3.UP * (BodyZones.HEIGHT + 0.1)
-	return world.layout.arena.first_hit(head, head + Vector3.UP * _roof) == null
+	return world.layout.arena.first_hit(head, head + Vector3.UP * _roof) != null
 
 
-## Soğuk (B17 Sıcaklık). Ateş, yerleşim ve ocaklı yapı ısıtır; ocaksız dam ve mağara soğuğu kırar. Islak olan daha çok üşür.
-func _chill(world: GameWorld, id: int) -> void:
+## Soğuk ve sıcak (B17 Sıcaklık). Ateş, yerleşim ve ocaklı yapı ısıtır; ocaksız dam ve mağara soğuğu kırar. Islak olan daha çok üşür.
+func _feel(world: GameWorld, id: int) -> void:
 	var s := world.combat.fighters[id]
 	if s.is_down():
 		return
 	if not _goals.has(id) or (world.combat.tick + id) % FEEL_EVERY == 0:
-		_goals[id] = _goal_of(world, id, s)
-	world.climate.apply(s, _goals[id])
+		_goals[id] = Vector2(_goal_of(world, id, s), _heat_of(world, id, s))
+	world.climate.apply(s, _goals[id].x, _goals[id].y)
 
 
 func _goal_of(world: GameWorld, id: int, s: FighterState) -> float:
@@ -87,6 +95,23 @@ func _goal_of(world: GameWorld, id: int, s: FighterState) -> float:
 				+ (_indoors if shell else 0.0)
 		return world.climate.chill_at(degrees, Climate.warmth_of(world.players[id].inventory.worn, _balance))
 	return 0.0
+
+
+## Yerleşim, kapalı yer ve su serindir. Gölge, ıslaklık ve gece bunalmayı azaltır; kürk, ağır zırh ve ateş artırır.
+func _heat_of(world: GameWorld, id: int, s: FighterState) -> float:
+	var warmth := Climate.warmth_of(world.players[id].inventory.worn, _balance)
+	var weight := world.combat.defs[id].armor_weight
+	var degrees := world.climate.temperature(world.layout, s.position) + (_campfire if world.camps.is_warm(s.position) else 0.0) \
+			- (_soaked if s.effects[Status.WET] > 0 else 0.0)
+	# Çoğu yerde burada biter; gölge ve su yalnızca sıcakta aranır.
+	if world.climate.heat_at(degrees, warmth, weight) <= 0.0:
+		return 0.0
+	if world.layout.arena.is_in_room(s.position) or world.is_in_town(s.position) or world.layout.arena.enclosure_at(s.position) \
+			or world.layout.is_in_water(s.position):
+		return 0.0
+	if world.camps.near(s.position, _shelter) or _has_roof(world, s):
+		degrees -= _shade
+	return world.climate.heat_at(degrees, warmth, weight)
 
 
 ## Çamur ve taze kar yolcuyu yavaşlatır; taş, köprü ve yerleşim yolu kuru sayılır. Binicininkini Mounts hesaplar.
