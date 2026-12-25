@@ -119,13 +119,17 @@ func _place() -> void:
 		return
 	var view := Basis(Vector3.UP, aim_yaw) * Basis(Vector3.RIGHT, _pitch)
 	var pivot := _focus + Vector3.UP * SHOULDER.y
-	var place := pivot + Basis(Vector3.UP, aim_yaw).x * SHOULDER.x + view.z * _third_distance
+	# Önce omza, oradan geriye: arkada duvar varken kamera kafanın içine değil omzun yanına çekilir.
+	var shoulder := _short_of_wall(pivot, pivot + Basis(Vector3.UP, aim_yaw).x * SHOULDER.x)
+	var place := shoulder + view.z * _third_distance
 	if arena:
 		place.y = maxf(place.y, arena.base_height(place.x, place.z) + 0.25)
-		var wall: Variant = arena.first_hit(pivot, place, true)
-		if wall != null:
-			place = pivot + (wall - pivot) * 0.9
-	_camera.global_transform = Transform3D(view, place)
+	_camera.global_transform = Transform3D(view, _short_of_wall(shoulder, place))
+
+
+func _short_of_wall(from: Vector3, to: Vector3) -> Vector3:
+	var wall: Variant = arena.first_hit(from, to, true) if arena else null
+	return to if wall == null else from + (wall - from) * 0.9
 
 
 func _aim_at_cursor(body: Vector3) -> void:
