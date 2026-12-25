@@ -559,6 +559,8 @@ func _pose_spare(s: FighterState, tick: float, delta: float) -> void:
 	blade.x *= side
 	if _off_hand != null:
 		hand = _off_hand
+	if s.action == Action.DOWN:
+		blade = _limp_claw(hand, side)
 	var follow := 1.0 - exp(-(30.0 if _off_hand != null else 14.0) * delta)
 	_spare_hand = _spare_hand.lerp(hand, follow)
 	_spare_blade = _ease_blade(_spare_blade, blade.normalized(), follow, side)
@@ -686,6 +688,8 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 			var fall := smoothstep(0.3, 1.0, tick / BodyMotion.FALL_TICKS)
 			hand = _body.transform * Vector3(0.62, lerpf(1.2, 0.98, fall), lerpf(-0.35, 0.06, fall))
 			blade = Vector3(0.4, 0.3 * (1.0 - fall), -1.0).normalized()
+			if def.weapon == "claws":
+				blade = blade.slerp(_limp_claw(hand, 1.0), fall)
 			_off_hand = _body.transform * Vector3(-0.66, lerpf(1.3, 1.5, fall), lerpf(-0.3, 0.06, fall))
 			follow = 1.0 - exp(-(16.0 + 14.0 * fall) * delta)
 	if _rod:
@@ -757,11 +761,13 @@ func _pose_props(s: FighterState, rules: CombatRules, delta: float) -> void:
 		elif s.action == Action.ATTACK:
 			at = Vector3(-0.42, 1.08, -0.16)
 		if s.action == Action.DOWN:
-			at = _body.transform * Vector3(-0.6, 1.1, -0.12)
+			at = _body.transform * Vector3(-0.55, 1.1, -0.14)
 		else:
 			at += _motion.sway
 		_shield.position = _shield.position.lerp(at, 1.0 - exp(-18.0 * delta))
-		_off_hand = _shield.position + Vector3(0, 0, 0.05)
+		# Düşenin kalkanı da onunla yatar.
+		_shield.basis = Basis(Vector3.RIGHT, PI / 2 * _motion.fallen())
+		_off_hand = _shield.transform * Vector3(0, 0, 0.05)
 
 
 func _swing_normal(attack: AttackDef) -> Vector3:
@@ -808,15 +814,31 @@ func _pose_arms(delta: float) -> void:
 		_pose_model_arm(_model_arms[i], _motion.shoulder(side), grip, side)
 
 
+## Dirseğin büküldüğü yön: ayaktayken aşağı, yatarken yere girmesin diye yana ve ayaklara.
+func _elbow_way(shoulder: Vector3, grip: Vector3, side: float) -> Vector3:
+	var direction := (grip - shoulder).normalized()
+	var way := Vector3(0.6 * side, -1.0, 0.35).lerp(Vector3(side, 0.05, -0.5), _motion.fallen())
+	return (way - direction * way.dot(direction)).normalized()
+
+
+func _elbow(shoulder: Vector3, grip: Vector3, way: Vector3, stretch: float) -> Vector3:
+	var part := ARM_PART * stretch
+	return (shoulder + grip) * 0.5 + way * sqrt(maxf(0.0, part * part - shoulder.distance_squared_to(grip) * 0.25))
+
+
+## Yatanın pençesi ön kolunun ucunda onun yönüne bakar; ucu aşağı kıvrık olduğundan biraz yukarı kalkar.
+func _limp_claw(hand: Vector3, side: float) -> Vector3:
+	var shoulder := _motion.shoulder(side)
+	var elbow := _elbow(shoulder, hand, _elbow_way(shoulder, hand, side), 1.0)
+	return ((hand - elbow).normalized() + Vector3(0, 0.25, 0)).normalized()
+
+
 ## İki parçalı kol: dirsek aşağı ve dışa bükülür. El kabzaya yetişmezse kol uzatılır, kılıç kaymaz.
 func _pose_model_arm(parts: Array, shoulder: Vector3, grip: Vector3, side: float) -> void:
 	var reach := maxf(0.05, shoulder.distance_to(grip))
-	var direction := (grip - shoulder) / reach
 	var stretch := maxf(1.0, reach / (ARM_PART * 1.98))
-	var part := ARM_PART * stretch
-	var bend := Vector3(0.6 * side, -1.0, 0.35)
-	bend = (bend - direction * bend.dot(direction)).normalized()
-	var elbow := shoulder + direction * reach * 0.5 + bend * sqrt(maxf(0.0, part * part - reach * reach * 0.25))
+	var bend := _elbow_way(shoulder, grip, side)
+	var elbow := _elbow(shoulder, grip, bend, stretch)
 	_aim_bone(parts[0], shoulder, elbow, stretch)
 	_aim_bone(parts[1], elbow, grip, stretch)
 	if _rig:

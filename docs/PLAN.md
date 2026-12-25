@@ -177,7 +177,7 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
   D.1–D.4 bitti (birinci açılış, 1,2 km), sıradaki D.5 (ikinci açılış)
 - [x] S.5 Toplum ve ölüm (B8, B9, B13, B15): canlı yakalama, ceset taşıma ve inceleme, kiralık lonca binası, maaşlı NPC asker, genel
   profil ve kozmetik. Canlı yakalama ve ceset bitti (V-119), global profil ve kozmetik bitti (V-120), maaşlı asker bitti (V-121). Kiralık bina D.4'te eklendi (V-125)
-- [ ] Arayüz son rötuşu
+- [x] Arayüz son rötuşu (PR 110)
 - [x] S.6 Büyük ölçek (B1): sınır 64 oyuncu, 23.767 karakter (V-124). Yüzlerce oyuncu, kuralları birden çok çekirdeğe bölecek bir
   mimari ister (TECH.md, Bilinen sınırlar)
 

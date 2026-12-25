@@ -21,6 +21,10 @@ const FALL_TICKS := 26.0
 const RISE_S := 0.55
 ## Sırtüstü yatanın bacakları: kalça, yana açılma, diz.
 const LYING: Array[Vector3] = [Vector3(0.42, -0.16, -0.82), Vector3(0.05, 0.2, -0.1)]
+## Sırtüstü yatanın omurgası yerden ne kadar yukarıda: en azı çıplak beden, en çoğu kalın zırh.
+const LIE := Vector2(0.14, 0.24)
+## Sırttaki yükün bedenin altında ezildiği en az kalınlık.
+const PRESSED := 0.1
 
 ## Bükülen parçalar; modeldeki düğümler bunların altına taşınır.
 var chest := Node3D.new()
@@ -65,8 +69,22 @@ var _jolt_speed := Vector3.ZERO
 var _dip := 0.0
 var _dip_speed := 0.0
 var _fall_speed := 0.0
+## Yatanın ölçüleri modelden, ilk düşüşte alınır: omurganın yerden yüksekliği, başın öne eğilmesi, sırttaki yükler.
+var _lie := LIE.x
+var _tuck := 0.0
+var _burdens: Array[Burden] = []
+var _is_measured := false
+var _was_pressed := false
 var _flap := 0.0
 var _flap_speed := 0.0
+
+
+## Sırtta duran parça (pelerin, flama, balyoz, yedek silah) ve bedenin uzayında önden arkaya kapladığı yer.
+class Burden:
+	var node: Node3D
+	var rest: Transform3D
+	var front: float
+	var back: float
 
 
 ## body: modelin Body düğümü, giydirilmiş hâliyle.
@@ -334,13 +352,15 @@ func step(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, del
 		Action.DOWN:
 			falling = clampf(tick / FALL_TICKS, 0.0, 1.0)
 			var rest := smoothstep(FALL_TICKS * 0.6, FALL_TICKS * 1.5, tick)
-			free_l = Vector3(0.75, -0.1, -1.2).lerp(LYING[0], rest)
-			free_r = Vector3(0.5, 0.12, -1.3).lerp(LYING[1], rest)
+			# Kalın zırhlının kalçası yukarıda kalır; topuğu yine yere iner.
+			var heel := Vector3((_lie - LIE.x) / HIP.y, 0.0, 0.0)
+			free_l = Vector3(0.75, -0.1, -1.2).lerp(LYING[0] - heel, rest)
+			free_r = Vector3(0.5, 0.12, -1.3).lerp(LYING[1] - heel, rest)
 			loose_l = smoothstep(0.15, 0.6, falling)
 			loose_r = smoothstep(0.1, 0.5, falling)
 			hips = Vector3(0.0, -0.3 * sin(PI * minf(1.0, falling * 1.25)), 0.0)
-			bend = Vector3(-0.35 * sin(PI * falling) + 0.05 * falling, 0.1 * falling, 0.0)
-			nod = Vector3(0.12 * falling, 0.35 * falling, 0.0)
+			bend = Vector3(-0.35 * sin(PI * falling), 0.05 * falling, 0.0)
+			nod = Vector3(0.0, 0.35 * falling, 0.0)
 			rate = 22.0
 	if not s.grounded and s.action != Action.DOWN and s.mount == 0 and s.action != Action.CLIMB:
 		loose_l = 1.0
@@ -410,6 +430,7 @@ func _settle(s: FighterState, falling: float, delta: float) -> void:
 	_dip_speed += (-_dip * SPRING - _dip_speed * DAMPING) * dt
 	_dip = clampf(_dip + _dip_speed * dt, -0.16, 0.05)
 	if s.action == Action.DOWN:
+		_measure()
 		# Devrilen beden hızlanarak düşer, yere vurunca bir kez sıçrar.
 		_fallen = smoothstep(0.0, 1.0, falling) * falling
 		var after := (float(s.action_tick) - FALL_TICKS) / 9.0
@@ -434,22 +455,23 @@ func _write(local: Vector3, speed: float, delta: float) -> void:
 	if _has_skirt:
 		sway.y = _hips.y + _dip + 0.03 * sin(breath)
 	var lying := PI / 2 * _fallen
-	_body.transform = Transform3D(Basis(Vector3.RIGHT, lying) * Basis.from_scale(_width), sway + Vector3(0, 0.14 * _fallen, 0))
+	_body.transform = Transform3D(Basis(Vector3.RIGHT, lying) * Basis.from_scale(_width), sway + Vector3(0, _lie * _fallen, 0))
 	if _rise > 0.0 and _rise < 1.0:
 		# Ayaklar yerdeyken önce oturur, sonra kalçasını ayaklarının üstüne alıp doğrulur.
 		var up := 1.0 - _rise
-		var pelvis := Vector3(0.0, lerpf(0.16, HIP.y + sway.y, smoothstep(0.35, 1.0, up)), HIP.y * (1.0 - smoothstep(0.2, 0.85, up)))
+		var pelvis := Vector3(0.0, lerpf(_lie + 0.02, HIP.y + sway.y, smoothstep(0.35, 1.0, up)), HIP.y * (1.0 - smoothstep(0.2, 0.85, up)))
 		_body.position = pelvis - _body.basis * Vector3(0, HIP.y, 0)
 	var calm := (1.0 - share) * (1.0 - _fallen)
 	var bend := _bend + _jolt + Vector3((0.012 + 0.022 * weary) * sin(breath) * calm, 0.12 * pace * cos(wave) * share, 0.03 * pace * sin(wave) * share - limp * 1.6)
 	chest.basis = Basis.from_euler(bend, EULER_ORDER_XZY)
 	# Baş ileri bakar: gövdenin dönüşünü geri alır.
-	neck.basis = Basis.from_euler(Vector3(_nod.x - bend.x * 0.35 - _jolt.x * 0.6, _nod.y - bend.y * 0.85, _nod.z - bend.z * 0.5))
+	neck.basis = Basis.from_euler(Vector3(_nod.x - bend.x * 0.35 - _jolt.x * 0.6 - _tuck * _fallen, _nod.y - bend.y * 0.85, _nod.z - bend.z * 0.5))
 	if _cape:
-		var wind := clampf(-local.z * 0.05, -0.05, 0.3) * (1.0 - _fallen) - bend.x * 0.5 - 0.22 * _fallen
+		var wind := clampf(-local.z * 0.05, -0.05, 0.3) * (1.0 - _fallen) - bend.x * 0.5 * (1.0 - _fallen)
 		_flap_speed += ((wind + 0.03 * pace * sin(2.0 * wave) - _flap) * 70.0 - _flap_speed * 9.0) * minf(delta, 1.0 / 30.0)
 		_flap = clampf(_flap + _flap_speed * minf(delta, 1.0 / 30.0), -0.25, 0.42)
 		_cape.basis = Basis.from_euler(Vector3(-_flap, -bend.y * 0.4, 0.0))
+	_press()
 	if _has_skirt:
 		for i in _legs.size():
 			_legs[i].rotation.x = lerpf(_legs[i].rotation.x, clampf(local.z * 0.045, -0.24, 0.2) + 0.04 * sin(breath * 2.0 + i), 1.0 - exp(-6.0 * delta))
@@ -462,6 +484,83 @@ func _write(local: Vector3, speed: float, delta: float) -> void:
 		for i in _legs.size():
 			lowest = minf(lowest, (_body.transform * (_legs[i].transform * (_shins[i].transform * Vector3(0, -KneeCut.SOLE, 0)))).y)
 		_body.position.y -= lowest
+
+
+## Yerde yatışın payı, 0..1.
+func fallen() -> float:
+	return _fallen
+
+
+## Sırtüstü yatınca neyin yere değeceği. Parça adına bakılmaz: gövde ve zırhı bedeni taşır, sırttaki her şey altında ezilir.
+## Yeni bir takım ya da silah bu yüzden ayar istemez. İskelete dikili ağ ölçülmez.
+func _measure() -> void:
+	if _is_measured:
+		return
+	_is_measured = true
+	var depth := absf(_width.z)
+	for part: Node3D in chest.get_children():
+		var box := _box_of(part, part.transform)
+		if part == neck or not box.has_volume():
+			continue
+		if part.name == "Torso" or part.name.begins_with("Shoulder_"):
+			_lie = clampf(maxf(_lie, box.end.z * depth), LIE.x, LIE.y)
+			continue
+		var burden := Burden.new()
+		burden.node = part
+		burden.rest = part.transform
+		burden.front = box.position.z
+		burden.back = box.end.z
+		_burdens.append(burden)
+	_burdens = _burdens.filter(func(one: Burden) -> bool: return one.back * depth > _lie - 0.01)
+	_tuck = _find_tuck(_box_of(neck, Transform3D.IDENTITY), depth)
+
+
+## Miğferin arkası yere girmesin diye başın ne kadar öne eğileceği. Ense siperi boyundan aşağı sarkıyorsa eğmek onu batırır, o yüzden
+## en az batıran açı aranır.
+func _find_tuck(head: AABB, depth: float) -> float:
+	var best := 0.0
+	var least := INF
+	for i in 6:
+		var angle := 0.1 * i
+		var back := maxf(-head.position.y * sin(angle), -head.end.y * sin(angle)) + head.end.z * cos(angle)
+		if back < least - 0.005:
+			least = back
+			best = angle
+		if back * depth <= _lie:
+			break
+	return best
+
+
+## Düğümün ve altındakilerin görünen ağlarının kutusu; place düğümün yeridir.
+static func _box_of(node: Node3D, place: Transform3D) -> AABB:
+	var box := AABB()
+	if not node.visible:
+		return box
+	var shape := node as MeshInstance3D
+	if shape and shape.mesh and shape.skin == null:
+		box = place * shape.mesh.get_aabb()
+	for child in node.get_children():
+		if child is Node3D:
+			var inner := _box_of(child, place * (child as Node3D).transform)
+			if inner.has_volume():
+				box = box.merge(inner) if box.has_volume() else inner
+	return box
+
+
+## Sırttaki yük, beden yere yaklaştıkça sırtla yer arasında yassılır; doğrulunca eski biçimini alır.
+func _press() -> void:
+	if _burdens.is_empty() or (_fallen <= 0.0 and not _was_pressed):
+		return
+	_was_pressed = _fallen > 0.0
+	var part := smoothstep(0.15, 0.65, _fallen)
+	var limit := (_lie - 0.01) / absf(_width.z)
+	for one in _burdens:
+		var front := minf(one.front, limit - PRESSED)
+		var thin := (limit - front) / (one.back - one.front)
+		var pressed := Transform3D(Basis.from_scale(Vector3(1.0, 1.0, lerpf(1.0, thin, part))),
+				Vector3(0.0, 0.0, lerpf(0.0, front - one.front * thin, part)))
+		var rest := Transform3D(_cape.basis, one.rest.origin) if one.node == _cape else one.rest
+		one.node.transform = pressed * rest
 
 
 ## Ayağın yeri adım döngüsünden, bacağın açıları iki kemikli çözümden gelir. Yetişmeyen ayak yerden kesilir.

@@ -26,9 +26,8 @@ Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst dü
 
 Kiralık lonca binasının muhafızının takımı `gear_house_guard` 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_foes.py`).
 Lonca askerinin (`gear_guild_soldier`) ve yol muhafızının (`gear_road_guard`) takımı 25 Aralık 2026'da üretildi (`Claude`, kaynak
-`claude_hirelings.py`); kural `docs/ART_GUIDE.md` "Muhafız takımı". Bilinen: sırtüstü düşünce askerin flaması, yol muhafızının battaniyesi zemine girer.
+`claude_hirelings.py`); kural `docs/ART_GUIDE.md` "Muhafız takımı".
 Sakinlerin kıyafetleri `gear_folk_<meslek>` (altı meslek) 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_folk.py`); kural `docs/ART_GUIDE.md` "Sakin kıyafeti".
-Bilinen: yere düşünce balyoz, yay ve muhtarın pelerini zemine biraz girer.
 Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Kor Bekçisi, Kül Neferi, Kale Beyi ve Karataş Naibi de öyledir. Çağrılan gulyabani, gulyabaninin kodda boyanmış hâlidir.
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
@@ -54,7 +53,7 @@ Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı a
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
 Yağmacı, okçu yağmacı ve yağmacı başının takımları (`gear_raider`, `gear_raider_archer`, `gear_raid_chief`) 25 Aralık 2026'da üretildi (`Claude`,
-kaynak `claude_raiders.py`); kural `docs/ART_GUIDE.md` "Yağmacı takımı". Bilinen: sırtüstü düşünce ganimet çuvalı, sadak ve pelerin zemine girer.
+kaynak `claude_raiders.py`); kural `docs/ART_GUIDE.md` "Yağmacı takımı".
 
 ## Şehir ve yapı parçaları (D.3, D.4)
 
