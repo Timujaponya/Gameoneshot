@@ -375,7 +375,7 @@ func _shoot_story() -> void:
 	await _order(Admin.Order.STORY, 1)
 	await _wait(0.4)
 	world.combat.undying[id] = true
-	var trace := world.story.trace_of(world.players[id].tale, 1.0)
+	var trace := world.story.trace_of(world.players[id].tale, 1.0, Vector3.ZERO)
 	for hour: int in [12, 24]:
 		await _order(Admin.Order.TIME, hour * 60)
 		await _stand(trace + Vector3(0, 0, 5.0), 0.0)

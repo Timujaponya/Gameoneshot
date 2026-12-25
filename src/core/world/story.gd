@@ -27,6 +27,13 @@ class Step:
 	var answers: Array[String] = []
 	var ends_chapter := false
 	var place := ""
+	## Geçtiği kapalı mekân (RegionLayout.Lair.is_tale) ve visit ise izin plandaki adı.
+	var hall := ""
+	var spot := ""
+	## slay: yaratığı ancak bu adıma gelince belirir.
+	var rises := false
+	## Yaşanınca hall aydınlanır.
+	var lights := false
 	var offset := Vector2.ZERO
 	var only_at_night := false
 	var town := ""
@@ -68,12 +75,14 @@ func _init(balance: Node, layout: RegionLayout) -> void:
 	for row: Dictionary in balance.list("story.steps"):
 		var one := Step.new()
 		one.index = steps.size()
-		for field: String in ["id", "kind", "name", "goal", "text", "wait", "choice", "place", "town", "trade", "ask", "item", "creature"]:
+		for field: String in ["id", "kind", "name", "goal", "text", "wait", "choice", "place", "hall", "spot", "town", "trade", "ask", "item", "creature"]:
 			one.set(field, row.get(field, ""))
 		one.chapter = int(row.chapter)
 		one.count = int(row.get("count", 0))
 		one.ends_chapter = row.get("ends", false)
 		one.only_at_night = row.get("night", false)
+		one.rises = row.get("rises", false)
+		one.lights = row.get("lights", false)
 		one.answers.assign(row.get("answers", []))
 		if row.has("if"):
 			one.branch = row["if"][0]
@@ -81,7 +90,7 @@ func _init(balance: Node, layout: RegionLayout) -> void:
 		if row.has("offset"):
 			one.offset = Vector2(row.offset[0], row.offset[1])
 		steps.append(one)
-		if one.kind == "visit":
+		if one.kind == "visit" and one.hall.is_empty():
 			_traces[one.index] = _find_trace(one)
 
 
@@ -92,7 +101,8 @@ func current(tale: Tale) -> Step:
 
 ## Adımın geçtiği yer henüz haritada mı; değilse hikâye orada bekler.
 func is_open(step: Step) -> bool:
-	if step.place and _place(step.place) == null:
+	var where := step.hall if step.hall else step.place
+	if where and _place(where) == null:
 		return false
 	return step.town.is_empty() or _layout.residents.any(func(one: RegionLayout.Resident) -> bool: return one.town == step.town and one.trade == step.trade)
 
@@ -104,6 +114,10 @@ func lived(tale: Tale) -> Array[Step]:
 
 func chapters_done(tale: Tale) -> int:
 	return lived(tale).filter(func(one: Step) -> bool: return one.ends_chapter).size()
+
+
+func chapter_count() -> int:
+	return _balance.list("story.chapters").size()
 
 
 func chapter_name(chapter: int) -> String:
@@ -119,12 +133,35 @@ func passage(tale: Tale, step: Step) -> String:
 	return "%s\n%s" % [_balance.text(key) if path and _balance.has_value(key) else _balance.text("story.opening_any"), step.text]
 
 
-## Şu an yerde görünen iz; yoksa INF.
-func trace_of(tale: Tale, darkness: float) -> Vector3:
+## at'te duran karakterin şu an görebileceği iz; yoksa INF. Kapalı mekândaki iz, içinde bulunulan kopyadadır.
+func trace_of(tale: Tale, darkness: float, at: Vector3) -> Vector3:
 	var step := current(tale)
 	if step == null or step.kind != "visit" or (step.only_at_night and darkness < _night):
 		return Vector3.INF
-	return _traces[step.index]
+	if step.hall.is_empty():
+		return _traces[step.index]
+	var hall := _layout.hall_at(at)
+	return hall.center + hall.spots[step.spot] if hall and hall.is_tale and hall.name == step.hall else Vector3.INF
+
+
+## Sıradaki adım bu kapalı mekânda mı geçiyor.
+func leads_into(tale: Tale, hall: String) -> bool:
+	var step := current(tale)
+	return step != null and step.hall == hall
+
+
+## Bu mekânın aydınlandığı adım yaşandı mı.
+func is_lit(tale: Tale, hall: String) -> bool:
+	return lived(tale).any(func(one: Step) -> bool: return one.lights and one.hall == hall)
+
+
+## Mekâna şimdi inen oyuncuyu bekleyen yaratıklar: devirdikleri dönmez, adımı gelmemiş olan belirmez.
+func foes_in(tale: Tale, hall: String) -> Array[String]:
+	var found: Array[String] = []
+	for step: Step in steps.slice(tale.at):
+		if step.kind == "slay" and step.hall == hall and _is_mine(tale, step) and (not step.rises or step.index == tale.at):
+			found.append(step.creature)
+	return found
 
 
 ## Sıradaki işin yapılacağı yer; kabaca yön söylemek içindir. Belli bir yeri yoksa ya da harita açılmadıysa null.
@@ -132,6 +169,8 @@ func target(tale: Tale) -> Variant:
 	var step := current(tale)
 	if step == null or not is_open(step):
 		return null
+	if step.hall:
+		return _place(step.hall).position
 	if step.kind == "visit":
 		return _traces[step.index]
 	if step.place:
@@ -192,13 +231,19 @@ func talk_view(player: WorldPlayer, person: Townsfolk.Person) -> Dictionary:
 
 
 func read_trace(world: GameWorld, id: int) -> void:
-	if trace_of(world.players[id].tale, world.climate.darkness()) != Vector3.INF:
+	if trace_of(world.players[id].tale, world.climate.darkness(), world.combat.fighters[id].position) != Vector3.INF:
 		_advance(world, id)
 
 
 func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 	for event in events:
 		if event.type != CombatEvent.Type.DIED or not world.combat.fighters.has(event.target) or world.players.has(event.target):
+			continue
+		var hall := _layout.hall_at(event.position)
+		if hall and hall.is_tale:
+			for id in world.players:
+				if world.players[id].room == hall.room:
+					_search_hall(world, id)
 			continue
 		var killer := world.combat.lord_of(event.source)
 		if not world.players.has(killer):
@@ -211,10 +256,22 @@ func step(world: GameWorld, events: Array[CombatEvent]) -> void:
 
 func _note_kill(world: GameWorld, id: int, event: CombatEvent) -> void:
 	var step := current(world.players[id].tale)
-	if step == null or step.kind != "slay" or FighterDef.KINDS[world.combat.defs[event.target].kind] != step.creature or not is_open(step):
+	if step == null or step.kind != "slay" or step.hall or FighterDef.KINDS[world.combat.defs[event.target].kind] != step.creature or not is_open(step):
 		return
 	var place := _place(step.place)
 	if Vector2(event.position.x - place.position.x, event.position.z - place.position.z).length() < place.radius * _near:
+		_advance(world, id)
+
+
+## Kapalı mekânda devirme adımı: hepsi yerdeyse yaşanmıştır; kimin vurduğuna ve adıma sonradan gelindiğine bakılmaz.
+func _search_hall(world: GameWorld, id: int) -> void:
+	var step := current(world.players[id].tale)
+	var lair := world.dungeons.tale_around(world.players[id])
+	if step == null or step.kind != "slay" or lair < 0 or _layout.lairs[lair].name != step.hall:
+		return
+	if step.rises:
+		world.creatures.call_up(lair, [step.creature])
+	if world.creatures.are_fallen(lair, step.creature):
 		_advance(world, id)
 
 
@@ -232,6 +289,7 @@ func _advance(world: GameWorld, id: int) -> void:
 	if done.ends_chapter:
 		player.tell(Note.STORY_CHAPTER, null, done.chapter)
 		world.experience.lived(world, id, _balance.list("story.chapters")[done.chapter].xp)
+	_search_hall(world, id)
 
 
 func _go_on(tale: Tale, from: int) -> void:
@@ -244,20 +302,33 @@ static func _is_mine(tale: Tale, step: Step) -> bool:
 	return step.branch.is_empty() or tale.choices.get(step.branch, NONE) == step.branch_answer
 
 
-## Deneme için: başa alır ya da sıradaki adımı yaşanmış sayar (Admin).
+## Deneme için: başa alır, sıradaki adımı yaşanmış sayar (answer: adım seçimse cevabı) ya da sıradaki kapalı mekâna
+## dünyadaki ağzına uğramadan indirir (Admin).
 func restart(player: WorldPlayer) -> void:
 	player.tale = Tale.new()
 	player.is_story_changed = true
 
 
-func skip(world: GameWorld, id: int) -> bool:
+func skip(world: GameWorld, id: int, answer: int = 0) -> bool:
 	var tale := world.players[id].tale
 	if tale.at >= steps.size():
 		return false
 	if steps[tale.at].choice:
-		tale.choices[steps[tale.at].choice] = 0
+		tale.choices[steps[tale.at].choice] = clampi(answer, 0, steps[tale.at].answers.size() - 1)
 	_advance(world, id)
 	return true
+
+
+func go_inside(world: GameWorld, id: int) -> bool:
+	var player := world.players[id]
+	if player.room >= 0 or not Domains.may_travel(world.combat.fighters[id]):
+		return false
+	var next := steps.find_custom(func(one: Step) -> bool: return one.index >= player.tale.at and one.hall and _is_mine(player.tale, one))
+	if next < 0 or not _layout.lairs.any(func(one: RegionLayout.Lair) -> bool: return one.is_tale):
+		return false
+	while player.tale.at < next:
+		skip(world, id)
+	return world.dungeons.descend(world, id, current(player.tale).hall)
 
 
 # ---- Kayıt ve ağ. Adım kimliğiyle yazılır; araya yeni adım girince kayıt kaymaz.

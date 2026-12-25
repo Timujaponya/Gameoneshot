@@ -726,7 +726,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		_scene.prints = player.prints
-		_scene.trace = story.trace_of(player.tale, climate.darkness())
+		_scene.trace = story.trace_of(player.tale, climate.darkness(), s.position)
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)

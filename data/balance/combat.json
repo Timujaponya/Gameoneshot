@@ -650,6 +650,10 @@
         "gate": {"windup_s": 0.6, "active_s": 0.1, "recovery_s": 0.45, "from": [0, 85, 1.5, 0.5], "to": [0, 88, 1.6, 0.5], "type": "blunt", "damage": 0, "penetration": 0, "poise_damage": 0, "knockback": 0, "stamina_cost": 18, "block_cost": 0, "lunge": 0.0, "casts": ["gate_ward"], "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 120, "turn_active": 0, "turn_recovery": 40}
       }
     },
+    "stair_shade": {
+      "health": 340, "stamina": 170, "poise": 90, "armor_weight": 0.0, "mass": 1.8, "control_taken": 0.5, "windup_factor": 1.2, "damage_factor": 1.15, "scale": 1.4, "speed": 0.9, "weapon": "claws", "armor_material": "leather", "armor": {"head": 0, "torso": 4, "arms": 0, "legs": 0},
+      "special": {"windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.1, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "essence", "damage": 18, "penetration": 8, "poise_damage": 34, "knockback": 3, "stamina_cost": 26, "block_cost": 38, "lunge": 0.0, "area_radius": 3.2, "area_offset": 0.0, "effects": {"silence": 2.0}, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40}
+    },
     "sleeping_forge": {
       "health": 1800, "stamina": 250, "poise": 240, "armor_weight": 0.0, "mass": 9.0, "control_taken": 0.15, "windup_factor": 1.45, "damage_factor": 2.0, "scale": 2.1, "speed": 0.6, "weapon": "claws", "armor_material": "plate", "armor": {"head": 22, "torso": 32, "arms": 26, "legs": 26},
       "heavy": {"windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.0, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "blunt", "damage": 20, "penetration": 14, "poise_damage": 60, "knockback": 7, "stamina_cost": 28, "block_cost": 60, "lunge": 0.0, "area_radius": 2.8, "area_offset": 3.0, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40},

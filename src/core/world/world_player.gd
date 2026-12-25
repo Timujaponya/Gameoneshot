@@ -72,6 +72,8 @@ enum Note {
 	LEASE_TAKEN, LEASE_LIMIT, LEASE_NOT_EMPTY, LEASE_ENDED, LEASE_ALARM, LEASE_BROKEN, LEASE_FORCE_STOPPED, LEASE_UNPAID, LEASE_EVICTED,
 	## amount: HomePlan basamağı; Story.steps sırası; bölüm.
 	DOMAIN_GROWN, STORY_STEP, STORY_CHAPTER,
+	## Hikâyenin mekânı (Dungeons.descend); HALL_ENTERED'da kalan dakika.
+	HALL_ENTERED, HALL_SHUT, HALL_BUSY,
 }
 
 ## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.

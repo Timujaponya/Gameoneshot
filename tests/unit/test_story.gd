@@ -111,7 +111,7 @@ func test_story_waits_where_the_map_is_not_open_yet() -> void:
 	skip_to("the_well")
 	check(at_step("the_well"), "son adıma gelinmedi")
 	check(not story.is_open(story.current(player(A).tale)), "olmayan yer açık sayıldı")
-	check_eq(story.trace_of(player(A).tale, 1.0), Vector3.INF, "olmayan yerde iz")
+	check_eq(story.trace_of(player(A).tale, 1.0, a.position), Vector3.INF, "olmayan yerde iz")
 	check(story.current(player(A).tale).wait != "", "beklediği söylenmiyor")
 	check(not live(), "bekleyen adım yaşandı")
 
@@ -221,6 +221,9 @@ func test_every_place_and_person_is_reachable_on_the_open_map() -> void:
 	var tale := Story.new(balance, layout)
 	var land := Roads.Land.new(layout, RiskZones.new(balance, layout.slices_or("green"), layout))
 	for step in tale.steps:
+		if step.hall:
+			# Kapalı mekânları test_tale_halls sınar; yolu buradan geçmez.
+			continue
 		if step.wait:
 			check(not tale.is_open(step), step.id + " artık açık; bekleme sözü kaldırılmalı")
 			continue

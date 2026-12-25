@@ -41,6 +41,9 @@ const STREAM_FISHING := 90.0
 const TOWER_SIZE := Vector3(4.5, 9.0, 4.5)
 ## Kapalı zindanların içi.
 const HALL_PLAN := "mahzen"
+## Kişisel hikâyenin mekânı: içinin planı, yerin kimliği ve bu ektir. Her kopyada başka bir oyuncunun hikâyesi yaşanır.
+const TALE_PLAN := "_ici"
+const TALE_COPIES := 4
 
 
 ## stage: dünyanın açıldığı büyüklük (1: 1,2 km, 2: 1,8 km, 3: 2,5 km). Zemin dosyası okunamazsa null.
@@ -89,6 +92,10 @@ static func build(stage: int = OPEN_STAGE) -> RegionLayout:
 	for site: Dictionary in sites:
 		if site.kind == "vault":
 			_dig_hall(layout, site, plans[HALL_PLAN])
+	# Hikâyenin içerisi yeri daha açılmadan da vardır (test dünyasında denenir); ağzı yalnızca yeri açılınca.
+	for site: Dictionary in atlas.sites:
+		if site.kind == "story":
+			_dig_tale(layout, site, plans[site.id + TALE_PLAN], int(site.stage) <= stage)
 	return layout
 
 
@@ -113,7 +120,7 @@ static func _settle(layout: RegionLayout, site: Dictionary, plan: Dictionary, cl
 		build_shells(arena, plan, middle)
 		_raise_boxes(layout, site.name, plan, middle)
 		_place_people(layout, site.name, plan, middle)
-	if site.kind == "vault":
+	if site.kind in ["vault", "story"]:
 		clear.keep(at, 9.0)
 	else:
 		_place_foes(layout, site, plan, middle)
@@ -360,8 +367,45 @@ static func _stock_waters(layout: RegionLayout) -> void:
 			layout.sites[-1].position.y = b.y
 
 
-## Zindan özüyle açılan kapalı zindan ve dünyadaki kapısı (B18). İçi, Inner Domain odalarının ötesindedir.
+## Zindan özüyle açılan kapalı zindan ve dünyadaki kapısı (B18).
 static func _dig_hall(layout: RegionLayout, site: Dictionary, plan: Dictionary) -> void:
+	# Mahzenin olağan yaratığı işaretlerdeki sayı kadardır; atlas yalnızca türünü söyler.
+	var foes := _foes_of(site.foes)
+	foes[0][1] = 0
+	for mark: Dictionary in plan.marks:
+		foes[0][1] += int(mark.get("count", 0))
+	var lair := _dig_room(layout, site, plan, foes)
+	RegionLayouts._add_station(layout, "rift", site.name, "", lair.position + Vector3.FORWARD, Vector3(0, 0, -0.01), Vector3(2.2, 3.6, 0.6))
+	layout.stations[-1].lair = layout.lairs.size() - 1
+	_add_exit(layout, lair)
+
+
+## Kişisel hikâyenin mekânı (V-142): aynı planın kopyaları ve yeri açıksa hepsinin ortak ağzı.
+static func _dig_tale(layout: RegionLayout, site: Dictionary, plan: Dictionary, is_open: bool) -> void:
+	var first := layout.lairs.size()
+	for i in TALE_COPIES:
+		var lair := _dig_room(layout, site, plan, _foes_of(site.foes))
+		lair.is_tale = true
+		for mark: Dictionary in plan.marks:
+			if mark.kind == "tale":
+				lair.spots[mark.label] = Vector3(mark.x, 0, mark.z)
+		_add_exit(layout, lair)
+	if is_open:
+		var mouth: Dictionary = plan.mouth
+		var at := layout.lairs[first].position + Vector3.FORWARD
+		layout.arena.add_on_ground(at.x, at.z, Vector3(mouth.w, mouth.h, mouth.d), 0.0, mouth.look)
+		layout.add_station("descent", site.name, at)
+		layout.stations[-1].facing = Vector3.BACK
+		layout.stations[-1].lair = first
+
+
+static func _add_exit(layout: RegionLayout, lair: RegionLayout.Lair) -> void:
+	RegionLayouts._add_station(layout, "door", "Çıkış", "", lair.center, lair.door - lair.center + Vector3(0, 0, 2.2), Vector3(1.8, 3.2, 0.5))
+	layout.stations[-1].room = lair.room
+
+
+## Dünyanın uzağındaki kapalı oda. İçi, Inner Domain odalarının ötesindedir.
+static func _dig_room(layout: RegionLayout, site: Dictionary, plan: Dictionary, foes: Array[Array]) -> RegionLayout.Lair:
 	var arena := layout.arena
 	var center := Vector3(CombatArena.ROOMS_AT + (RegionLayouts.ROOM_COLUMNS + arena.rooms.size() - arena.haven_count) * RegionLayouts.ROOM_GAP, 0, 0)
 	arena.rooms.append(center)
@@ -378,18 +422,10 @@ static func _dig_hall(layout: RegionLayout, site: Dictionary, plan: Dictionary) 
 	lair.door = center + Vector3(entry.x, 0, entry.z)
 	lair.facing = Vector3.BACK
 	layout.lairs.append(lair)
-	# Mahzenin olağan yaratığı işaretlerdeki sayı kadardır; atlas yalnızca türünü söyler.
-	var foes := _foes_of(site.foes)
-	foes[0][1] = 0
-	for mark: Dictionary in plan.marks:
-		foes[0][1] += int(mark.get("count", 0))
 	lair.camps = _camps_of(layout, foes, plan, middle)
 	for camp in lair.camps:
 		camp.lair = layout.lairs.size() - 1
-	RegionLayouts._add_station(layout, "rift", site.name, "", lair.position + Vector3.FORWARD, Vector3(0, 0, -0.01), Vector3(2.2, 3.6, 0.6))
-	layout.stations[-1].lair = layout.lairs.size() - 1
-	RegionLayouts._add_station(layout, "door", "Çıkış", "", center, Vector3(entry.x, 0, entry.z + 2.2), Vector3(1.8, 3.2, 0.5))
-	layout.stations[-1].room = lair.room
+	return lair
 
 
 ## Planın girilebilen yerlerini at'e kurar.

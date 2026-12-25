@@ -913,6 +913,7 @@ func _is_name_seen(s: FighterState) -> bool:
 
 func _show_status() -> void:
 	_show_trace()
+	_show_hall(client.shown[player_id].position)
 	_show_first_steps(client.shown[player_id])
 	var party := ""
 	if client.party != 0:
@@ -979,6 +980,15 @@ func _way_to(me: FighterState, goal: Vector3) -> String:
 func _story_way(me: FighterState) -> String:
 	var goal: Variant = client.story.target(client.tale) if client.story else null
 	return "" if goal == null or client.layout.arena.is_in_room(me.position) else _way_to(me, goal)
+
+
+## Hikâyenin kapalı mekânı yalnızca içindeyken çizilir; aydınlanması oyuncunun kendi hikâyesine bağlıdır.
+func _show_hall(at: Vector3) -> void:
+	if _region == null or client.story == null:
+		return
+	var hall := client.layout.hall_at(at)
+	if _region.show_hall(client.layout, at, hall != null and client.story.is_lit(client.tale, hall.name)):
+		_look.tune_lamps()
 
 
 ## Ölenin cesedinde ne kaldığı: ilk ölümde kartla, sonrakilerde tek satırla.

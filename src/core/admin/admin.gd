@@ -49,7 +49,7 @@ enum Order {
 	SOLDIER,
 	## En yakın kiralık binayı kendi loncana tut; target 1 ise rakip lonca tutar.
 	LEASE,
-	## amount: 0 hikâyeyi başa al, 1 sıradaki adımı yaşanmış say (Story).
+	## amount: 0 hikâyeyi başa al, 1 sıradaki adımı yaşanmış say (seçimse target'taki cevapla), 2 sıradaki kapalı mekâna in (Story).
 	STORY,
 	## En yakın sıradan yuva: 0 seyrelt, 1 kalabalıklaştır; 2 yakındaki iki yuva arasında göç başlat ve yanına git (Herds).
 	HERD,
@@ -231,7 +231,7 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 		Order.STORY:
 			if amount == 0:
 				world.story.restart(player)
-			elif not world.story.skip(world, id):
+			elif not (world.story.go_inside(world, id) if amount == 2 else world.story.skip(world, id, target)):
 				return Answer.NOT_NOW
 		Order.FIRST_STEPS:
 			player.steps = 0
@@ -418,7 +418,7 @@ func _go(world: GameWorld, id: int, spot: int, index: int) -> Answer:
 			if index < layout.stations.size() and layout.stations[index].room < 0:
 				return _move(world, id, layout.stations[index].position + layout.stations[index].facing * 1.6)
 		Spot.LAIR:
-			if index < layout.lairs.size():
+			if index < layout.lairs.size() and not layout.lairs[index].is_tale:
 				var lair := layout.lairs[index]
 				return _move(world, id, lair.position + (lair.facing * 2.0 if lair.is_closed() else Vector3.BACK * lair.radius))
 		Spot.NEST:

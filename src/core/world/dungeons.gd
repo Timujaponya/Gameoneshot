@@ -7,6 +7,7 @@ extends RefCounted
 const Note := WorldPlayer.Note
 const REFRESH := 600
 const GATE: Array[String] = ["rift"]
+const DESCENT: Array[String] = ["descent"]
 
 class Hall:
 	## Kapalı zindanın şu anki hâli; açık değilse left 0'dır.
@@ -14,8 +15,10 @@ class Hall:
 	var empty_for := 0
 	## Özün bütünlüğünden gelen yaratık ve ganimet kapasitesi.
 	var share := 1.0
-	## Girebilen hesaplar.
+	## Girebilen hesaplar; ilki açandır.
 	var members: Array[String] = []
+	## Hikâye mekânı nereden açıldıysa: içeride kalan eşya oraya çıkar.
+	var mouth := Vector3.INF
 
 
 ## RegionLayout.lairs sırası -> kapalı zindan; açık zindanda null.
@@ -36,6 +39,7 @@ var _life := 0
 var _empty_ticks := 0
 var _party_max := 0
 var _company_range := 0.0
+var _tale_people := 0
 ## Oyuncu -> hâlini okuduğu açık zindan.
 var _told: Dictionary[int, int] = {}
 
@@ -54,6 +58,7 @@ func _init(balance: Node, layout: RegionLayout, creatures: Creatures) -> void:
 	_empty_ticks = CombatRules.to_ticks(balance.num("dungeon.empty_s"))
 	_party_max = int(balance.num("dungeon.party_max"))
 	_company_range = balance.num("dungeon.company_range")
+	_tale_people = int(balance.num("story.hall_people"))
 	for lair in layout.lairs:
 		halls.append(Hall.new() if lair.is_closed() else null)
 		energy.append(1.0)
@@ -100,6 +105,7 @@ func step(world: GameWorld) -> void:
 	if world.combat.tick % REFRESH == 0:
 		_rest_essences(world)
 		world.economy.refresh_stalls(world, "rift")
+		world.economy.refresh_stalls(world, "descent")
 
 
 ## Taşınan ve kişisel depodaki özler dinlenir.
@@ -125,6 +131,9 @@ func _read_state(world: GameWorld) -> void:
 
 func act(world: GameWorld, id: int, op: GameWorld.Op, bag_index: int) -> bool:
 	var s := world.combat.fighters[id]
+	var descent := _layout.station_near(s.position, _balance.num("stations.reach"), DESCENT) if op == GameWorld.Op.ENTER_DUNGEON else -1
+	if descent >= 0:
+		return descend(world, id, _layout.lairs[_layout.stations[descent].lair].name)
 	var station := _layout.station_near(s.position, _balance.num("stations.reach"), GATE)
 	if station < 0 or not Domains.may_travel(s) or world.players[id].room >= 0:
 		return false
@@ -181,11 +190,75 @@ func _join(world: GameWorld, id: int, lair: int) -> bool:
 	return true
 
 
+## Hikâyenin mekânına iner (V-142): çağrıldığı açık kopya varsa oraya, yoksa kendi hikâyesi buraya geldiyse boş bir
+## kopyaya. Yanındaki en yakın grup üyesi de iner. Yaratıkları inenin yaşadığı adıma göredir; ganimet ve XP vermezler.
+func descend(world: GameWorld, id: int, name: String) -> bool:
+	var player := world.players[id]
+	if player.room >= 0 or not Domains.may_travel(world.combat.fighters[id]):
+		return false
+	var lair := _tale_of(player, name)
+	if lair >= 0:
+		_move_in(world, id, lair)
+		return true
+	if not world.story.leads_into(player.tale, name):
+		player.tell(Note.HALL_SHUT)
+		return false
+	lair = _free_tale(name)
+	if lair < 0:
+		player.tell(Note.HALL_BUSY)
+		return false
+	var hall := halls[lair]
+	var door := world.combat.fighters[id].position
+	hall.share = 0.0
+	hall.left = _life
+	hall.empty_for = 0
+	hall.mouth = door
+	hall.members.assign([player.account])
+	_creatures.call_up(lair, world.story.foes_in(player.tale, name))
+	_move_in(world, id, lair)
+	var party := world.combat.fighters[id].party
+	var near: Array[int] = []
+	for other: int in world.players:
+		if other != id and party != 0 and world.combat.fighters[other].party == party and world.players[other].room < 0 \
+				and Domains.may_travel(world.combat.fighters[other]) and world.combat.fighters[other].position.distance_to(door) < _company_range:
+			near.append(other)
+	near.sort_custom(func(one: int, two: int) -> bool:
+		return world.combat.fighters[one].position.distance_to(door) < world.combat.fighters[two].position.distance_to(door))
+	for other in near.slice(0, _tale_people - 1):
+		hall.members.append(world.players[other].account)
+		_move_in(world, other, lair)
+	world.economy.refresh_stalls(world, "descent")
+	return true
+
+
+## Oyuncunun girebildiği açık kopya; kendi açtığı önce gelir. Yoksa -1.
+func _tale_of(player: WorldPlayer, name: String) -> int:
+	var found := -1
+	for i in halls.size():
+		if _layout.lairs[i].is_tale and _layout.lairs[i].name == name and halls[i].left > 0 and halls[i].members.has(player.account):
+			if halls[i].members[0] == player.account:
+				return i
+			found = i
+	return found
+
+
+func _free_tale(name: String) -> int:
+	for i in halls.size():
+		if _layout.lairs[i].is_tale and _layout.lairs[i].name == name and halls[i].left == 0:
+			return i
+	return -1
+
+
+## Oyuncunun içinde olduğu hikâye mekânının lairs sırası; değilse -1.
+func tale_around(player: WorldPlayer) -> int:
+	return _layout.lairs.find_custom(func(one: RegionLayout.Lair) -> bool: return one.is_tale and one.room == player.room)
+
+
 func _move_in(world: GameWorld, id: int, lair: int) -> void:
 	var count := people_in(world, lair).size()
 	var at := _layout.lairs[lair].door + Vector3(1.6 + count % 3, 0, -1.0 - count / 3)
 	world.domains.move_in(id, _layout.lairs[lair].room, at, world)
-	world.players[id].tell(Note.DUNGEON_ENTERED, null, ceili(halls[lair].left * CombatRules.DT / 60.0))
+	world.players[id].tell(Note.HALL_ENTERED if _layout.lairs[lair].is_tale else Note.DUNGEON_ENTERED, null, ceili(halls[lair].left * CombatRules.DT / 60.0))
 
 
 func people_in(world: GameWorld, lair: int) -> PackedInt32Array:
@@ -203,6 +276,7 @@ func close(world: GameWorld, lair: int) -> void:
 	for object: WorldObject in world.objects.all.values():
 		object.position = outside_of(object.position, lair)
 	world.economy.refresh_stalls(world, "rift")
+	world.economy.refresh_stalls(world, "descent")
 
 
 ## Zindanın içindeki noktanın dışarıdaki karşılığı; başka yerdeki nokta değişmez. lair -1 ise bütün zindanlara bakılır.
@@ -211,7 +285,8 @@ func outside_of(at: Vector3, lair: int = -1) -> Vector3:
 	for i in _layout.lairs.size():
 		if halls[i] and room >= 0 and _layout.lairs[i].room == room and (lair < 0 or lair == i):
 			var spread := (at - _layout.lairs[i].center) * 0.06
-			var out := _layout.arena.push_out(_layout.lairs[i].position + _layout.lairs[i].facing * 2.0 + Vector3(spread.x, 0, spread.z), 0.3, 1.0)
+			var gate := halls[i].mouth if halls[i].mouth.is_finite() else _layout.lairs[i].position + _layout.lairs[i].facing * 2.0
+			var out := _layout.arena.push_out(gate + Vector3(spread.x, 0, spread.z), 0.3, 1.0)
 			out.y = _layout.arena.base_height(out.x, out.z)
 			return out
 	return at
@@ -220,6 +295,9 @@ func outside_of(at: Vector3, lair: int = -1) -> Vector3:
 ## Kapının paneli: içeride kim var, ne kadar sürer.
 func view(world: GameWorld, player: WorldPlayer) -> Dictionary:
 	var lair := _layout.stations[player.open_station].lair
+	if _layout.lairs[lair].is_tale:
+		var name := _layout.lairs[lair].name
+		return {"may": world.story.leads_into(player.tale, name), "mine": _tale_of(player, name) >= 0, "full": _free_tale(name) < 0}
 	var hall := halls[lair]
 	return {"open": hall.left > 0, "mine": hall.members.has(player.account), "left": ceili(hall.left * CombatRules.DT),
 			"inside": people_in(world, lair).size(), "share": hall.share}

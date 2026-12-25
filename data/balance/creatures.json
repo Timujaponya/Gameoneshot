@@ -121,6 +121,11 @@
       "pattern": ["light", "light", "pause", "cracks", "pause", "heavy", "pause", "gate", "light", "light", "special", "pause"],
       "rage_pattern": ["cracks", "special", "pause", "gate", "light", "heavy", "pause", "light", "cracks", "pause"]
     },
+    "stair_shade": {
+      "notice_range": 30.0, "behind_factor": 0.9, "sprint_factor": 1.15, "leash": 40.0, "strike_range": 2.1, "special_range": 3.0, "keep_range": 1.2, "pause_s": 0.9, "rage_below": 0.4, "rage_pause_s": 0.6, "respawn_s": [600.0, 900.0], "needs_absence": 0.0, "pool": "ghoul",
+      "pattern": ["light", "pause", "light", "light", "pause", "special", "pause", "heavy", "pause"],
+      "rage_pattern": ["special", "pause", "light", "light", "heavy", "pause"]
+    },
     "sleeping_forge": {
       "notice_range": 20.0, "behind_factor": 0.9, "sprint_factor": 1.2, "leash": 32.0, "strike_range": 2.6, "special_range": 4.5, "keep_range": 1.5, "pause_s": 0.7, "heavy_range": 4.2, "warn_range": 7.0, "warn_s": 6.0, "ranges": {"bombs": [5.5, 11], "vents": [0, 9], "pools": [0, 8]}, "rage_below": 0.5, "rage_pause_s": 0.6, "respawn_s": [900.0, 1500.0], "needs_absence": 0.0, "pool": "sleeping_forge",
       "pattern": ["light", "pause", "heavy", "pause", "vents", "light", "pause", "bombs", "special", "pause"],

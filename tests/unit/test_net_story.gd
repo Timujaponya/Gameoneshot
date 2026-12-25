@@ -62,7 +62,7 @@ func test_grown_home_and_story_over_a_bad_link() -> void:
 	check_eq([one.tale.at, two.tale.at], [1, 0], "adım istemciye gelmedi")
 	var trace := one.trace()
 	check(trace != Vector3.INF and two.trace() == Vector3.INF, "izi yalnızca sahibi görmeli")
-	check(one.story.trace_of(one.tale, 0.0).is_equal_approx(game.story.trace_of(me.tale, 0.0)), "iz iki tarafta başka yerde")
+	check(one.story.trace_of(one.tale, 0.0, Vector3.ZERO).is_equal_approx(game.story.trace_of(me.tale, 0.0, Vector3.ZERO)), "iz iki tarafta başka yerde")
 	one.request(Op.LEAVE)
 	real(one).position = trace
 	me.room = -1

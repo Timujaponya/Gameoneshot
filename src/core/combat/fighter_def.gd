@@ -7,7 +7,7 @@ const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_gho
 		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
 		"demon", "barricade", "guide", "crewman", "laborer", "crypt_keeper", "townsman", "raider", "raid_chief", "drake",
 		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf", "soldier", "house_guard",
-		"raider_archer", "root_mother", "stone_bull", "rime_mother", "ash_soldier", "black_regent", "keep_lord", "sleeping_forge"]
+		"raider_archer", "root_mother", "stone_bull", "rime_mother", "ash_soldier", "black_regent", "keep_lord", "sleeping_forge", "stair_shade"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.
