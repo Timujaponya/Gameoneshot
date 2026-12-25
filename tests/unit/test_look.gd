@@ -247,7 +247,7 @@ func test_a_cut_away_part_keeps_its_shadow() -> void:
 
 ## Açık ağın yüzü ters çıkarsa duvarın yerinde arkasındaki taş görünür.
 func test_wall_panels_face_outwards() -> void:
-	for name: String in ["plaster_a", "plaster_b", "plaster_c", "plank"]:
+	for name: String in ["plaster_a", "plaster_b", "plaster_c", "plank", "adobe_a", "adobe_b", "adobe_c", "log_a", "log_b"]:
 		for part: MeshKit.Stamp in MeshKit._stamps_of("prop_city_wall_" + name):
 			var facing := 0.0
 			for i in range(0, part.points.size(), 3):
@@ -276,19 +276,60 @@ func test_town_shapes_stay_near_their_rule_boxes() -> void:
 		"stall": Vector3(3, 2.4, 1.6), "tent": Vector3(5, 3, 4.6), "lean_to": Vector3(6, 3, 3), "well": Vector3(1.7, 1, 1.7), "grave": Vector3(0.8, 1.2, 0.3),
 		"wreck": Vector3(3.6, 1.6, 3.6), "altar": Vector3(2, 2, 2.4), "broken_wall": Vector3(4, 4.4, 1.6)}
 	check_eq(town.size(), TownKit.LOOKS.size(), "denenmeyen görünüş var")
-	for look: String in town:
-		var box := CombatArena.Box.new()
-		box.look = look
-		box.size = town[look]
-		box.center = Vector3(3, box.size.y * 0.5, 5)
-		var kit := MeshKit.new()
-		TownKit.new(kit).add(box)
-		check(not kit.is_empty(), look + ": çizilmedi")
-		var node := kit.build()
-		var drawn := node.mesh.get_aabb()
-		check(drawn.size.x > box.size.x * 0.85 and drawn.size.z > minf(box.size.z, 1.0) * 0.8, "%s: kutudan küçük (%s)" % [look, drawn.size])
-		check(drawn.size.x < box.size.x + 3.6 and drawn.size.z < box.size.z + 3.6, "%s: kutudan çok taşıyor (%s)" % [look, drawn.size])
-		node.free()
+	for style: HouseStyle in HouseStyle._styles.values():
+		for look: String in town:
+			var box := CombatArena.Box.new()
+			box.look = look
+			box.size = town[look]
+			box.center = Vector3(3, box.size.y * 0.5, 5)
+			var kit := MeshKit.new()
+			TownKit.new(kit, style).add(box)
+			check(not kit.is_empty(), look + ": çizilmedi")
+			var node := kit.build()
+			var drawn := node.mesh.get_aabb()
+			check(drawn.size.x > box.size.x * 0.85 and drawn.size.z > minf(box.size.z, 1.0) * 0.8, "%s: kutudan küçük (%s)" % [look, drawn.size])
+			check(drawn.size.x < box.size.x + 3.6 and drawn.size.z < box.size.z + 3.6, "%s: kutudan çok taşıyor (%s)" % [look, drawn.size])
+			node.free()
+
+
+## Yapılar yerleşimin biyomuna uyar (B17, B20): bozkır kerpiç ve düz damlı, dağ kütük, orman çatkılıdır. Biçimin adını verdiği her parça vardır.
+func test_houses_follow_the_biome_of_their_town() -> void:
+	var layout := AtlasLayout.build()
+	for pair: Array in [["Akçapınar", ""], ["Değirmenli", ""], ["Külkapı", ""], ["Tozluhan", "steppe"], ["Dörtyol Hanı", "steppe"], ["Donuk Karakol", "mountain"]]:
+		var place := layout.places[layout.places.find_custom(func(one: RegionLayout.Place) -> bool: return one.name == pair[0])]
+		# Surun dışındaki uç da aynı biçimdedir.
+		for way: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.BACK]:
+			check(HouseStyle.at(layout, place.position + way * place.radius) == HouseStyle.of(pair[1]), "%s: biçimi yanlış" % pair[0])
+	for style: HouseStyle in HouseStyle._styles.values():
+		var parts: Array[String] = [style.stud, style.beam, style.vigas, style.door, style.corner, style.gable, style.jamb, style.crest, style.fringe]
+		for more: Array in [style.solid, style.braces, style.merlons, style.props, style.whole.values(), ["lit", "dark", "plain"].map(func(state: String) -> String: return "%s_%s" % [style.window, state])]:
+			parts.append_array(more)
+		if not style.is_flat:
+			for roof in style.roofs:
+				parts.append_array(["prop_city_roof_%s_a" % roof, "prop_city_roof_%s_b" % roof, "prop_city_ridge_" + roof])
+				if style.is_snowy:
+					parts.append("prop_city_roof_%s_snow" % roof)
+		for part in parts:
+			check(part.is_empty() or ResourceLoader.exists("res://assets/models/%s.glb" % part), part + ": model yok")
+		for name: String in style.paints.values() + [style.skin]:
+			check(MeshKit.COLORS.has(name), name + ": rengi yok")
+
+
+## Aynı ev her biçimde aynı kutuya sığar; düz damlı ev de beşik damlının boyunu geçmez.
+func test_a_house_keeps_its_height_in_every_style() -> void:
+	var tallest := {}
+	for biome: String in HouseStyle._styles:
+		for i in 12:
+			var box := CombatArena.Box.new()
+			box.look = "house"
+			box.size = Vector3(5.0 + i * 0.4, 4.4, 5.0)
+			box.center = Vector3(i * 11.0, 1.8, i * 7.0)
+			var kit := MeshKit.new()
+			TownKit.new(kit, HouseStyle.of(biome)).add(box)
+			var node := kit.build()
+			tallest[biome] = maxf(tallest.get(biome, 0.0), node.mesh.get_aabb().end.y)
+			node.free()
+	check(tallest.steppe < tallest[""] + 1.2 and tallest.mountain < tallest[""] + 1.6, "boyları: %s" % tallest)
 
 
 ## Yürürken şehir ve yapılar arka planda dizilir; ışınlanınca karelere bölünür, bitene dek perde iner. Yarıda bırakmak iş sızdırmaz.

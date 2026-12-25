@@ -21,6 +21,8 @@ const KINDS: Dictionary[String, Array] = {
 	"wood": [0.86, 0.0, 1.0, 1.0, 0.25], "bark": [0.95, 0.0, 1.0, 1.4, 0.5], "handle": [0.8, 0.0, 1.0, 0.6, 0.0],
 	"straw": [0.95, 0.0, 1.0, 1.2, 0.25], "shingle": [0.82, 0.0, 0.6, 1.0, 0.25],
 	"roof": [0.8, 0.0, 0.6, 1.0, 0.75], "needles": [0.9, 0.0, 0.0, 0.6, 0.0], "stone": [0.88, 0.0, 0.0, 1.5, 0.7], "slab": [0.9, 0.0, 0.0, 1.4, 0.0],
+	"adobe": [0.95, 0.0, 0.0, 1.1, 0.2], "sand": [0.92, 0.0, 0.0, 1.5, 0.3], "log": [0.9, 0.0, 1.0, 1.2, 0.35], "slate": [0.75, 0.0, 0.3, 1.2, 0.3],
+	"crag": [0.88, 0.0, 0.0, 1.5, 0.5], "ice": [0.25, 0.0, 0.0, 0.4, 0.0], "snow": [0.95, 0.0, 0.0, 0.5, 0.0],
 	"iron": [0.5, 0.7, 0.0, 0.5, 0.0], "steel": [0.35, 0.7, 0.0, 0.3, 0.0], "cloth": [0.95, 0.0, 0.5, 0.5, 0.0],
 	"": [0.9, 0.0, 0.0, 0.7, 0.0],
 }
@@ -163,6 +165,8 @@ static func surface(material: Material, source: String) -> Material:
 	var names: Array[String] = ["rough", "metal", "streak", "relief", "moss"]
 	for i in names.size():
 		made.set_shader_parameter(names[i], kind[i])
+	made.set_shader_parameter("patchy", 0.15 if old.resource_name.contains("adobe") else 1.0)
+	made.set_shader_parameter("cling", 0.0 if old.resource_name.contains("log") else 1.0)
 	if is_fence:
 		made.set_shader_parameter("axis", 0.5)
 	if old.resource_name == "mat_needles":

@@ -299,6 +299,8 @@ func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringAr
 			_choose(int(quality))
 			# Ayarlar dikey eşitlemeyi geri açar; açıkken ölçüm ekranın hızında kalır.
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			# Varılan yer bir kare sonra kurulmaya başlar; is_settled ondan önce eskisini söyler.
+			await get_tree().process_frame
 			await get_tree().process_frame
 			while not _look.is_ready() or not _region.is_settled:
 				await get_tree().process_frame

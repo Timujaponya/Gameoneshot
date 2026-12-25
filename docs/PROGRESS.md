@@ -36,10 +36,23 @@
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
 | Inner Domain assetleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B7, B18, B20 |
+| Biyoma göre yapı biçimleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B17, B20 |
 | S.A3 Karakter ve yaratık hareketleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-131 |
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## Biyoma göre yapı biçimleri (25 Aralık 2026)
+
+- Bozkırdaki Tozluhan ve Dörtyol Hanı kerpiçten, düz damlı ve kumtaşı surludur; dağdaki Donuk Karakol kütükten, karlı taş damlıdır.
+  Ormandaki Akçapınar, Külkapı ve Değirmenli eskisi gibi çatkılıdır, duvar önlerine sıra, fıçı ve sarmaşık eklendi (B17, B20).
+- 42 yeni model (`Claude`, `claude_homes.py`); seçim `HouseStyle`'dadır. Kural, çarpışma ve paket değişmedi.
+- Kapalı yapının içindeki iş yerine artık kar yağmaz; zemin taşlarının enine derzleri görünür. `look_lab --shots`
+  ikinci ve sonraki kareyi şehir kurulmadan çekebiliyordu, düzeldi.
+- Yük eskisi kadardır: Tozluhan karelerinde görünen üçgen %2–3 az, çizim çağrısı yaklaşık %13 fazla; ışınlanınca en uzun kare 0,46 sn (eskisi
+  0,57). Gerçek ekran kartında ölçülmedi.
+- Kalan: sazlık ve volkanik biçim, ilk yerleşimleri açılınca (D.5). Dağ evi bugün yalnızca Donuk Karakol'dadır; alın süsü, odun istifi ve
+  gerili post oyunda ancak D.5'in dağ yerleşimleriyle görünür.
 
 ## Karakter ve yaratık hareketleri (25 Aralık 2026)
 
