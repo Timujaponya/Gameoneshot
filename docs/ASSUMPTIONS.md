@@ -207,7 +207,13 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - GDD ne giydiklerini söylemez. Üçü de yüzünü örter ve başında kırmızı taşır; yağmacıyı sırtındaki çuval, okçuyu sivri kukuletası ve okları, başı
   boynuzu ayırır. Çuval, oklar ve kupalar süstür: ganimeti ve savaş değerini değiştirmez.
 
-## V-139 Yedi yeni düşmanın dövüşü (B18 Yaratıklar ve bosslar, 9.23, S.A4, D.5, D.6)
+## V-139 Meydan süsleri (B17, B20)
+
+- GDD meydanda ne durduğunu söylemez. Süsler katıdır: arkasına saklanılan nesneden vuruş da geçmez. İşlevleri yoktur; yalaktan içilmez, sırada
+  oturulmaz, arabadaki mal alınmaz.
+- Fenerler gündüz de yanar ve gölge atmaz.
+
+## V-140 Yedi yeni düşmanın dövüşü (B18 Yaratıklar ve bosslar, 9.23, S.A4, D.5, D.6)
 
 - GDD ve WORLD.md yalnızca yeri ve rolü söyler; saldırılar, can ve ganimet önerimizdir (`combat.json` `fighters`, `creatures.json`, `foe_abilities`).
   Hiçbirinin açık dünyada yeri yoktur; yalnızca test dünyasında, F10 panelinden çağrılır.

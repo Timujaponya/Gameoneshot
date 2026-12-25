@@ -17,7 +17,7 @@ const COLORS: Dictionary[String, Color] = {
 	"mat_slate": Color(0.2, 0.215, 0.235), "mat_slate_dark": Color(0.14, 0.15, 0.165),
 	"mat_crag": Color(0.26, 0.275, 0.295), "mat_crag_light": Color(0.335, 0.35, 0.37), "mat_hide": Color(0.29, 0.22, 0.157),
 	"mat_hide_dark": Color(0.2, 0.15, 0.11), "mat_bone": Color(0.49, 0.455, 0.376), "mat_ice": Color(0.5, 0.58, 0.64),
-	"mat_snow": Color(0.64, 0.67, 0.69), "mat_leaf": Color(0.18, 0.22, 0.125),
+	"mat_snow": Color(0.64, 0.67, 0.69), "mat_leaf": Color(0.18, 0.22, 0.125), "mat_pool": Color(0.07, 0.1, 0.115), "mat_trod": Color(0.14, 0.152, 0.17),
 	"mat_slab": Color(0.232, 0.228, 0.27), "mat_slab_dark": Color(0.187, 0.183, 0.227), "mat_slab_light": Color(0.33, 0.325, 0.385),
 	"mat_essence_line": Color(0.5, 0.42, 0.85),
 }
@@ -82,7 +82,8 @@ static func warm() -> void:
 static func material(name: String) -> StandardMaterial3D:
 	if not _materials.has(name):
 		var made := StandardMaterial3D.new()
-		made.resource_name = name
+		# Kesilmiş odun ağaç gövdesi gibi rüzgârda sallanmaz (LookPaint.SWAYING).
+		made.resource_name = "mat_bark_cut" if name == "mat_bark" else name
 		made.albedo_color = COLORS[name]
 		made.roughness = 0.9
 		if GLOWS.has(name):

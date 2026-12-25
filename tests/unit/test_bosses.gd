@@ -1,5 +1,5 @@
 extends WorldCase
-## WORLD.md'nin yedi yeni düşmanı (B18, 9.23, V-139): her birinin okunur numarası ve ondan kurtulma yolu.
+## WORLD.md'nin yedi yeni düşmanı (B18, 9.23, V-140): her birinin okunur numarası ve ondan kurtulma yolu.
 
 const FOE := Creatures.FIRST_ID
 const Status := Effects.Status

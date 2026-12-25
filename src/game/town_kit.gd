@@ -3,12 +3,17 @@ extends RefCounted
 ## Şehirlerin sur, burç, ev, tezgâh ve çadırları (docs/WORLD.md D.4). Ölçü kuralların kutusundan, görünüş hazır parçalardan
 ## (prop_city_*, HouseParts) gelir; aynı karedekiler tek ağda toplanır. Aynı kutu her açılışta aynı görünür: rastgelelik yerinden türer.
 
-const LOOKS: Array[String] = ["rampart", "bastion", "house", "stall", "tent", "lean_to", "well", "grave", "wreck", "altar", "hut", "broken_wall"]
+const LOOKS: Array[String] = ["rampart", "bastion", "house", "stall", "tent", "lean_to", "well", "grave", "wreck", "altar", "hut", "broken_wall",
+		"monument", "planter", "seat", "lamp", "flag", "trough", "cargo", "cart"]
 ## Bütün duran parçalar ve hangi kutu ölçüsü için yapıldıkları; boyu yazılmayanın yüksekliği değişmez.
 const WHOLE: Dictionary[String, Array] = {
 	"well": ["prop_city_well", Vector3(1.7, 0, 1.7)], "wreck": ["prop_city_wreck", Vector3(3.6, 0, 3.6)],
 	"altar": ["prop_city_altar", Vector3(2.0, 1.6, 2.4)], "tent": ["prop_city_tent", Vector3(5.4, 2.7, 4.6)],
 	"bastion": ["prop_city_bastion", Vector3(3.4, 6.0, 3.4)], "stall": ["prop_city_stall", Vector3(3.0, 0, 1.6)],
+	# Meydan süsleri (tools/atlas/adorn.py); biyomdaki eşi HouseStyle.whole'dadır.
+	"monument": ["prop_city_monument", Vector3(2.4, 0, 2.4)], "planter": ["prop_city_planter", Vector3(1.6, 0, 1.6)],
+	"seat": ["prop_city_seat", Vector3(2.0, 0, 0.6)], "lamp": ["prop_city_lamp", Vector3(0.5, 0, 0.5)], "flag": ["prop_city_flag", Vector3(0.6, 0, 0.6)],
+	"trough": ["prop_city_trough", Vector3(2.4, 0, 1.0)], "cargo": ["prop_city_cargo", Vector3(2.0, 0, 1.4)], "cart": ["prop_city_cart", Vector3(2.8, 0, 1.5)],
 }
 const GOODS: Array[String] = ["prop_city_goods_a", "prop_city_goods_b", "prop_city_goods_c"]
 ## Evin duvarının kutu boyuna payı; üstü damdır.

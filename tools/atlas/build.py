@@ -323,8 +323,10 @@ if __name__ == "__main__":
     roads = lay_roads()
     head, blocks = ground.bake(roads)
     dens, mix = check(roads)
-    import draw
+    import adorn, draw
     drawn = PLANS
+    for p in drawn:
+        adorn.adorn(p)
     errors += plans.check(drawn)
     far = travel(roads)
     for e in errors:

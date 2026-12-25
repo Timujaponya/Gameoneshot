@@ -41,7 +41,7 @@
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
 | S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
 | S.A4 Düşman çeşitliliği | Bitti (25 Aralık 2026), zorluk ve his denemesi Arda'da | V-135 |
-| Yedi yeni düşmanın dövüşü | Bitti (25 Aralık 2026), yalnızca test dünyasında; zorluk ve his denemesi Arda'da | V-139 |
+| Yedi yeni düşmanın dövüşü | Bitti (25 Aralık 2026), yalnızca test dünyasında; zorluk ve his denemesi Arda'da | V-140 |
 | Asset altyapısı | Bitti (25 Aralık 2026); dışarıdan gelmiş gerçek bir iskeletli modelle deneme, model gelince | V-137 |
 | v0.27 Windows paketi | 25 Aralık 2026; sakin kıyafetleri, düşman çeşitleri, yol muhafızı ve lonca askeri, yazı çakışmaları, asset altyapısı, yağmacı kıyafetleri (PR 128–134) ve yere düşenin düzeltmesi | v0.27, bu satırı ekleyen PR |
 | v0.26 Windows paketi | 25 Aralık 2026; Inner Domain, hareketler, biyom evleri, büyü efektleri, müzik, yeni yaratıklar, muhafız takımı (PR 120–126) ve omuz kamerası düzeltmesi | v0.26, bu satırı ekleyen PR |
@@ -51,7 +51,7 @@
 
 ## Yedi yeni düşmanın dövüşü (25 Aralık 2026)
 
-- Kök Ana, Taş Boğa, Kırağı Anası, Kül Neferi, Karataş Naibi, Kale Beyi ve Uyuyan Ocak dövüşür (B18, 9.23, V-139). Haritada yerleri yok; test
+- Kök Ana, Taş Boğa, Kırağı Anası, Kül Neferi, Karataş Naibi, Kale Beyi ve Uyuyan Ocak dövüşür (B18, 9.23, V-140). Haritada yerleri yok; test
   dünyasında F10 panelinden çağrılır.
 - Tek deneme oyuncusuyla ölçüm (yarı yarıya savunan, ölmeyen bot; öldürme süresi, dakikada alınan hasar): Kök Ana 38 sn, 143; Taş Boğa 59 sn, 314;
   Kırağı Anası 77 sn, 395; Karataş Naibi 82 sn, 524; üç Kül Neferi 36 sn, 538. Karşılaştırma: Mahzen Bekçisi 55 sn, 345; vadinin bekçisi 58 sn, 806.

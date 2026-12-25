@@ -2,6 +2,7 @@ extends WorldCase
 ## Yol araması büyük haritada (10.16 rehberler, B17 arabalar; docs/WORLD.md D.2).
 
 const HALF_WAGON := 1.9
+const SQUARE_PROPS: Array[String] = ["monument", "core", "planter", "seat", "lamp", "flag", "trough", "cargo", "cart"]
 
 
 func setup(_zone: String, _random_seed: int = 1) -> void:
@@ -59,6 +60,29 @@ func test_every_settlement_is_on_the_net() -> void:
 
 
 ## Yolun üstüne kurulan yapı dolanılır; yıkılınca yol eski yerinden geçer.
+## Meydan süsü arabanın yolunu uzatmaz (B17, V-139): süsler kalkınca yol kısalmıyor.
+func test_square_props_do_not_send_wagons_around() -> void:
+	atlas()
+	var towns := world.layout.bind_points
+	var ways := func() -> Array:
+		return towns.slice(1).map(func(town: Variant) -> float: return length(Roads.path(world, towns[0].position, town.position, wagon())))
+	var with_props: Array = ways.call()
+	var arena := world.layout.arena
+	for box in arena.boxes.duplicate():
+		if box.look in SQUARE_PROPS:
+			arena.remove_box(box)
+	var without: Array = ways.call()
+	for i in without.size():
+		check(with_props[i] < without[i] + 8.0, "%s: araba %.0f m yerine %.0f m gidiyor" % [towns[i + 1].name, without[i], with_props[i]])
+
+
+func length(way: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in range(1, way.size()):
+		sum += way[i].distance_to(way[i - 1])
+	return sum
+
+
 func test_a_building_on_the_road_is_walked_around() -> void:
 	atlas()
 	var wish := wagon()

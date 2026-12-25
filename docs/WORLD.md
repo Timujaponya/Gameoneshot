@@ -9,6 +9,7 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Biri
 |---|---|
 | `tools/atlas/sites.py` | Yerler, boyalı biyom ve risk haritası (125 m kareler), yükseltiler, akarsular, yol bağlantıları. **Elle değiştirilen kaynak.** |
 | `tools/atlas/plans.py` | 33 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
+| `tools/atlas/adorn.py` | Meydan, avlu ve pazar süslerinin yerini seçer |
 | `tools/atlas/carve.py` | Salon ve geçitten serbest biçimli zindan zemini ve duvarı çıkarır |
 | `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
 | `data/world/atlas.json` | Oyunun okuyacağı sonuç: yer, yol kesiti, yapı kutuları. Elle değiştirilmez |
@@ -59,6 +60,11 @@ gözler bu çizgiden çıkar; `atlas.json`'da alanın `points` ve `shell` alanla
 **Planın oyuna verdikleri** (D.4): `p.station(tür, x, z, ad, rot)` iş yeri; `p.mark("npc", ..., trade=)` sakin, `guard` ve `holy`
 muhafız, `watch` gözcü kulesinin yeri, `foe` ve `boss` yuva, `secret` sır, `ore` damar, `bind` ruh taşıdır; `people` ve `ways` sakinin evini ve
 kapıdan meydana giden yolu verir. `AtlasLayout` hepsini okur; yaratığın türünü `sites.py`, yerini plan söyler.
+
+**Meydan süsleri:** `adorn.py` plan bükülüp yollar bulunduktan sonra her meydana, avluya ve ruh taşının çevresine çeşme, sıra, fener, yük, araba
+koyar (`SETS` ve `DEFAULT` listesi; yer yoksa sondakiler konmaz). Süs katıdır; kapıdan gelen yolun, sokağın, sakin yürüyüşünün, iş yeri ve kapı
+önünün dışında durur, her kapıdan ruh taşına arabanın geçtiği yolu (`CART`) boş bırakır, ruh taşına 6,4 m'den çok yaklaşmaz, süslerin arası en az 2,4 m, öteki kutularla 1,6 m'dir (yük ve araba tezgâha
+yaslanabilir). Sonraki açılışların yerleşimleri de aynı koşuda süslenir. Biyoma göre modeli `HouseStyle.whole` seçer.
 
 Oyulmuş plan `p.cover(h)` ile mağara olur: `ground.py` çevresine tepe yığar, zeminini yerin düzlüğünde bırakır, `mouths` ağızlarıdır.
 
@@ -127,4 +133,4 @@ Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra g
 
 **Yeni model gerekenler** (D.3 başlayınca `ASSETS_TODO.md`'ye yazılır; kod geçici kutuyla sürer): sur parçası, kapı kulesi, üç yapı damı, tezgâh
 örtüsü, değirmen, kazıklı ev, keçe çadır, köprü, iskele, maden rayı, buz sütunu, lav kabuğu. Yaratıkların modeli hazır (`ASSETS_TODO.md` Yaratıklar): Kök Ana, Taş Boğa, Kırağı Anası,
-Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak. Dövüşleri de hazır (V-139); açılışta yuva yeri ve arena parçaları kalır.
+Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak. Dövüşleri de hazır (V-140); açılışta yuva yeri ve arena parçaları kalır.

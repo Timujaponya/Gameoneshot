@@ -159,6 +159,25 @@ Yerleşim, merkezinin biyomuna göre kurulur; hangi parçanın basılacağını 
 - Köşe parçası (`prop_city_corner_*`) iki duvarın birleştiği yerde durur, 2 m boyundadır, her açıda çalışır.
 - Süsün çarpışması yoktur: duvardan en çok 0,7 m çıkar, kapının ve pencerenin gözüne konmaz.
 
+### Meydan süsü
+
+`prop_city_<tür>` ormanın, `_adobe` bozkırın, `_log` dağın eşidir. Üç eş aynı kutuyu doldurur: çarpışma biyoma göre değişmez, yeni model de bu
+ölçüye uyar. Pivot yerde, önü +Z. Görünen gövde kutudadır; yaprak, bayrak, fener kolu gibi baş üstündeki ince parça taşabilir.
+
+| Tür | Kutu (en, derinlik, yerden boy) | Orman | Bozkır | Dağ |
+|---|---|---|---|---|
+| `monument` | 2,4×2,4×0,7 m basamak, ortasında 0,9 m kalınlığında 3 m gövde | oluklu çeşme | taş ata | taş yığını ve oyma direk |
+| `planter` | 1,6×1,6×0,9 | taş yatakta budanmış ağaç | küplerde kuru ot, diken | kütük kasada karlı köknar |
+| `seat` | 2,0×0,6×0,5 | taş sıra | kilimli sedir | postlu yarım kütük |
+| `lamp` | 0,5×0,5×3 (ışık 2,75 m'de) | çift fenerli direk | kerpiç ayakta ateş kâsesi | kütükte ateş sepeti |
+| `flag` | 0,6×0,6×4 | mavi kent sancağı | at kuyruklu tuğ | boynuzlu kurukafa |
+| `trough` | 2,4×1,0×0,8 | taş yalak | kerpiç yalak, bağlama direği | buzlu oyma kütük |
+| `cargo` | 2,0×1,4×1,1 | sandık, fıçı, çuval | kilim denkleri, küp, eyer | post ruloları, fıçı |
+| `cart` | 2,8×1,5×1,2, oku +X'te | saman arabası | kubbeli araba | odun kızağı |
+| `inlay` | 6 m çember, üstü en çok 5 cm; kutusu yok, üstünde yürünür | taş ve ışınlar | kumtaşı güneş | koyu kayrak |
+
+- Kırmızı kumaş ve parlak renk küçük tutulur: meydanda göze önce karakter çarpar.
+
 ### Inner Domain parçası
 
 Basılan parça (`MeshKit.STAMPED`) şehir parçası gibidir: +Z yüzü, `Far` eşi, renk `MeshKit.COLORS`'tan.
