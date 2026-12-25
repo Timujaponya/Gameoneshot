@@ -298,5 +298,156 @@ def prop_legend_essence(m):
     n.lathe([(.1, 0), (.08, .03), (.04, .045)], (0, 0, 0), "gold", 9)
 
 
+# Hunting and fishing (B12 Toplama).
+
+@model
+def prop_meat(m):
+    """Raw haunch on its bone."""
+    n = m.node()
+    m.color("flesh", "8C3A33", .6)
+    m.color("fat", "C2A088", .7)
+    n.tube([(-.15, .075, .03), (-.09, .09, .02), (.02, .095, .0), (.11, .075, -.03), (.16, .065, -.05)], [.05, .1, .105, .06, .03], "flesh", 9, rough=.005)
+    # Rim of fat along the back, cut face with the bone's eye in it.
+    n.tube([(-.13, .125, .06), (-.03, .165, .045), (.08, .13, .0)], [.03, .045, .018], "fat", 6, rough=.004)
+    n.cyl(.082, .076, .02, (-.158, .08, .032), "fat", (0, .18, pi / 2 + .1), 9)
+    n.cyl(.066, .066, .012, (-.168, .08, .034), "flesh", (0, .18, pi / 2 + .1), 9)
+    n.cyl(.022, .022, .014, (-.175, .083, .036), "bone", (0, .18, pi / 2 + .1), 7)
+    n.tube([(.13, .068, -.036), (.26, .05, -.085)], [.022, .019], "bone", 6)
+    for s in (-1, 1):
+        n.ball((.05, .042, .042), (.262 + .006 * s, .05 + .006 * s, -.086 + .017 * s), "bone")
+
+
+@model
+def prop_grilled_meat(m):
+    """Three charred chunks on a stick."""
+    n = m.node()
+    m.color("roast", "6B3A22", .65)
+    m.color("crust", "2E1A12", .8)
+    n.tube([(-.34, .075, .02), (0, .085, 0), (.32, .07, -.015)], [.011, .013, .004], "wood_light", 5)
+    for i, (x, size) in enumerate(((-.13, (.12, .13, .15)), (.0, (.125, .15, .17)), (.13, (.11, .12, .14)))):
+        n.box(size, (x, .08, .0), "roast", (.3 * i - .2, .12 * noise(i), .1 * noise(i, 1)), bevel=.028, rough=.008)
+        for k in (-1, 1):
+            n.box((.016, .014, size[2] * .92), (x + k * .026, .08 + size[1] * .455, .0), "crust", (.3 * i - .2, .12 * noise(i), .1 * noise(i, 1)), bevel=.004)
+    n.ball((.09, .02, .08), (-.06, .15, .02), "roast")
+    m.color("leaf_dry", "5A6440", .9)
+    for i in range(4):
+        n.box((.035, .006, .016), (-.14 + .085 * i, .158 + .008 * noise(i), .025 * noise(i, 4)), "leaf_dry", (.2, 1.3 * i, .2))
+
+
+@model
+def prop_fish(m):
+    """A trout on its side: head -X, back -Z."""
+    n = m.node()
+    m.color("scales", "5F7476", .4)
+    m.color("belly", "B9B7A6", .45)
+    m.color("fin", "3C4A4B", .6)
+    length = [(-.235, .012), (-.2, .042), (-.13, .072), (-.03, .083), (.08, .066), (.17, .034), (.205, .026)]
+    rows = lambda low, high, drop: [[(x, .04 + r * .62 * cos(a) * drop, -r * sin(a)) for a in [low + (high - low) * k / 5 for k in range(6)]] for x, r in length]
+
+    def skin(low, high, mat):
+        verts, faces = [], []
+        for row in rows(low, high, 1):
+            verts += row
+        for i in range(len(length) - 1):
+            for k in range(5):
+                faces.append([i * 6 + k, (i + 1) * 6 + k, (i + 1) * 6 + k + 1, i * 6 + k + 1])
+        n.add(verts, faces, mat)
+    # Lying fish: back towards -Z in dark scales, belly towards +Z pale.
+    skin(-.35, pi + .35, "scales")
+    skin(pi + .35, tau - .35, "belly")
+    n.slab([(0, -.022), (.09, -.085), (.075, -.02), (.08, .02), (.1, .085), (0, .022)], .014, (.2, .04, 0), "fin", (-pi / 2, 0, 0), bevel=.003)
+    n.slab([(-.06, 0), (-.03, .05), (.045, .028), (.05, 0)], .01, (.0, .04, -.075), "fin", (-pi / 2, 0, 0))
+    n.slab([(-.03, 0), (.015, .035), (.03, 0)], .01, (.115, .04, -.05), "fin", (-pi / 2, 0, 0))
+    n.slab([(-.03, 0), (.035, -.045), (.04, 0)], .01, (.07, .04, .06), "fin", (-pi / 2, 0, 0))
+    n.box((.075, .008, .035), (-.085, .083, .03), "fin", (.35, -.35, 0), top=(.6, .7))
+    n.tube([(-.15, .072, -.04), (-.137, .083, .0), (-.15, .072, .04)], [.003, .006, .003], "fin", 4)
+    n.ball((.024, .012, .024), (-.185, .066, -.012), "bone")
+    n.ball((.013, .01, .013), (-.187, .072, -.012), "charcoal")
+
+
+@model
+def prop_beast_heart(m):
+    """Dark heart, still warm; the vessels are cut short."""
+    n = m.node()
+    m.color("flesh", "6E1A20", .45)
+    m.color("deep", "3E1118", .5)
+    n.tube([(.03, .0, .03), (.015, .055, .02), (.0, .13, .0), (-.01, .2, -.005), (-.01, .245, -.01)], [.03, .075, .115, .11, .05], "flesh", 10, flat=.86, rough=.004)
+    n.ball((.13, .12, .13), (.075, .205, .0), "flesh", rough=.004)
+    n.ball((.12, .11, .12), (-.085, .205, .0), "deep", rough=.004)
+    for a, b, c, r, mat in (((-.01, .22, 0), (-.02, .31, .0), (-.075, .35, .01), .034, "flesh"), ((.05, .23, .02), (.07, .3, .025), (.09, .335, .03), .024, "deep"),
+                            ((-.06, .22, .03), (-.085, .28, .04), (-.09, .31, .045), .02, "deep")):
+        n.tube([a, b, c], [r, r * .95, r * 1.08], mat, 7)
+
+
+@model
+def prop_moon_scale(m):
+    """Palm-sized scale of a night fish, faintly lit from within."""
+    n = m.node()
+    m.color("scale", "8499AB", .35)
+    m.color("glow", "A9C8E6", .4)
+    half = [(.0, -.16), (.06, -.115), (.115, -.03), (.13, .05), (.1, .12), (.045, .15)]
+    shape = lambda k: [(x * k, y * k) for x, y in half] + [(-x * k, y * k) for x, y in half[:0:-1]]
+    # Teardrop plates, the pointed root sat in the skin.
+    for k, lift, mat in ((1, .03, "scale"), (.76, .045, "glow"), (.5, .058, "scale"), (.3, .068, "glow")):
+        n.slab(shape(k), .02, (0, lift, .03 * (1 - k)), mat, (-pi / 2 + .08, 0, 0), bevel=.006)
+
+
+@model
+def prop_mint_water(m):
+    """Stoneware flask with a sprig of mint tied to its neck."""
+    n = m.node()
+    m.color("glaze", "6F8C78", .35)
+    m.color("mint", "5E9150", .8)
+    n.lathe([(.07, 0), (.095, .015), (.12, .07), (.118, .12), (.085, .175), (.042, .205), (.036, .25), (.05, .262), (.05, .275)], (0, 0, 0), "glaze", 11)
+    n.cyl(.034, .038, .045, (0, .285, 0), "wood_light", sides=8)
+    n.cyl(.046, .046, .03, (0, .222, 0), "straw", sides=9)
+    n.tube([(.03, .225, -.03), (.046, .22, -.056), (.052, .175, -.074), (.066, .115, -.1)], [.007, .007, .006, .004], "mint", 4)
+    for i in range(5):
+        k = i / 4
+        side = -1 if i % 2 else 1
+        at = (.046 + .02 * k, .215 - .1 * k, -.062 - .042 * k)
+        n.slab([(-.006, 0), (.026, -.026), (.068, 0), (.026, .026)], .006, at, "mint", (-.35, .75 * side + (0 if side > 0 else pi), -.35 + .25 * noise(i)))
+
+
+@model
+def wpn_hunting_knife(m):
+    """Skinning knife: broad belly, back to +Y."""
+    n = m.node()
+    n.slab([(.02, -.014), (.1, -.026), (.165, -.024), (.215, .002), (.232, .026), (.17, .019), (.02, .016)], .009, (0, 0, 0), "steel", (0, pi / 2, 0), bevel=.003)
+    n.box((.024, .05, .016), (0, .0, -.015), "iron_dark", bevel=.004)
+    n.tube([(0, 0, -.005), (0, -.004, .04), (0, .0, .085), (0, -.008, .125)], [.014, .018, .015, .02], "bone", 7, flat=.75)
+    for z in (.012, .05):
+        n.cyl(.0165, .0165, .012, (0, -.002, z), "leather", (pi / 2, 0, 0), 7)
+    n.tube([(0, -.008, .12), (.004, -.018, .145)], [.006, .004], "leather", 4)
+
+
+@model
+def wpn_fishing_rod(m):
+    """2 m ash rod, grip at zero, tip at z -1.75. The line in the water is drawn by the game."""
+    n = m.node()
+    n.tube([(0, 0, .32), (0, 0, -.2), (0, .01, -.8), (0, .012, -1.35), (0, 0, -1.75)], [.024, .021, .017, .012, .007], "wood", 6)
+    n.cyl(.027, .028, .26, (0, 0, .02), "leather", (pi / 2, 0, 0), 7, chamfer=.004)
+    n.ball((.05, .05, .04), (0, 0, .325), "wood_dark")
+    # Horn winder with the spare line on it.
+    n.box((.012, .075, .02), (0, -.045, -.2), "bone", bevel=.003)
+    for s in (-1, 1):
+        n.box((.014, .014, .12), (0, -.052 + .026 * s, -.2), "bone", bevel=.003)
+    m.color("thread", "C9C2AC", .9)
+    n.cyl(.03, .03, .05, (0, -.053, -.2), "thread", (pi / 2, 0, 0), 8, chamfer=.006)
+    for z, r in ((-.45, .02), (-.95, .016), (-1.4, .012)):
+        n.cyl(r, r, .03, (0, .01, z), "thread", (pi / 2, 0, 0), 6)
+        n.box((.006, .024, .006), (0, -.008, z), "iron")
+    n.tube([(0, -.03, -.22), (0, -.018, -.95), (0, -.004, -1.75)], .0022, "thread", 3)
+
+
+@model
+def prop_fishing_float(m):
+    """Cork float; its waterline is at zero."""
+    n = m.node()
+    n.lathe([(0, -.055), (.03, -.028), (.038, 0)], (0, 0, 0), "wood_light", 8)
+    n.lathe([(.038, 0), (.03, .028), (.008, .05)], (0, 0, 0), "red", 8)
+    n.rod((0, .04, 0), (0, .115, 0), .006, "bone", .004, 5)
+
+
 if __name__ == "__main__":
     main()

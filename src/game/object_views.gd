@@ -25,7 +25,7 @@ const PROPS: Dictionary[String, Array] = {
 	"wood_arrow": [ARROW, 1.2], "iron_arrow": [ARROW, 1.2], "ember_arrow": [ARROW, 1.2, "mat_tip", Color(0.85, 0.35, 0.1)],
 	"iron_bolt": [BOLT, 1.6], "venom_bolt": [BOLT, 1.6, "mat_tip", Color(0.35, 0.6, 0.15)],
 	"herb": [preload("res://assets/models/prop_herb.glb"), 0.7], "barley": [preload("res://assets/models/prop_barley.glb"), 0.8],
-	"warm_broth": [preload("res://assets/models/prop_broth.glb"), 1.0], "mint_water": [POTION, 2.0, "mat_liquid", Color(0.45, 0.7, 0.5)], "barley_soup": [preload("res://assets/models/prop_barley_soup.glb"), 1.0],
+	"warm_broth": [preload("res://assets/models/prop_broth.glb"), 1.0], "mint_water": [preload("res://assets/models/prop_mint_water.glb"), 0.9], "barley_soup": [preload("res://assets/models/prop_barley_soup.glb"), 1.0],
 	"camp_kit": [preload("res://assets/models/prop_camp_kit.glb"), 0.9], "repair_kit": [preload("res://assets/models/prop_repair_kit.glb"), 0.9],
 	"parchment": [preload("res://assets/models/prop_parchment.glb"), 0.8], "map": [preload("res://assets/models/prop_map.glb"), 0.9],
 	"compass": [preload("res://assets/models/prop_compass.glb"), 0.9], "rope": [preload("res://assets/models/prop_rope.glb"), 1.0],
@@ -34,13 +34,17 @@ const PROPS: Dictionary[String, Array] = {
 	"sword_plan": [preload("res://assets/models/prop_map.glb"), 0.9], "warden_plan": [preload("res://assets/models/prop_map.glb"), 0.9],
 	"ward_seal": [preload("res://assets/models/prop_ward_seal.glb"), 1.2],
 	"dungeon_essence": [preload("res://assets/models/prop_dungeon_essence.glb"), 1.2], "legend_essence": [preload("res://assets/models/prop_legend_essence.glb"), 1.2],
+	"meat": [preload("res://assets/models/prop_meat.glb"), 1.0], "grilled_meat": [preload("res://assets/models/prop_grilled_meat.glb"), 0.9],
+	"fish": [preload("res://assets/models/prop_fish.glb"), 1.0], "beast_heart": [preload("res://assets/models/prop_beast_heart.glb"), 0.8],
+	"moon_scale": [preload("res://assets/models/prop_moon_scale.glb"), 1.0],
+	"hunting_knife": [preload("res://assets/models/wpn_hunting_knife.glb"), 1.5], "fishing_rod": [preload("res://assets/models/wpn_fishing_rod.glb"), 0.6],
 	# Araç takımları küçük birer örneğiyle tanınır.
 	"ballista_kit": [preload("res://assets/models/prop_ballista.glb"), 0.4], "catapult_part": [preload("res://assets/models/prop_catapult.glb"), 0.3],
 	"ram_part": [preload("res://assets/models/prop_ram.glb"), 0.28], "tower_part": [preload("res://assets/models/prop_siege_tower.glb"), 0.22],
 	"wagon_kit": [preload("res://assets/models/prop_wagon.glb"), 0.24], "siege_bolt": [preload("res://assets/models/prop_siege_bolt.glb"), 0.7],
 }
 ## Işıyan malzemesi olan eşyalar.
-const GLOWING: Array[String] = ["ward_seal", "dungeon_essence", "legend_essence"]
+const GLOWING: Array[String] = ["ward_seal", "dungeon_essence", "legend_essence", "moon_scale"]
 
 var _views: Dictionary[int, Node3D] = {}
 var _time := 0.0
@@ -119,10 +123,8 @@ func _build_item(parent: Node3D, def: ItemDef) -> void:
 	_add(parent, _box(size), Vector3(0, 0.1 + size.y * 0.5, 0), tint)
 
 
-## Modeli hazır eşya; ötekiler geçici kutudur (ASSETS_TODO.md).
+## Eşyanın modeli; kuşanılan parçanınki takımından alınır.
 static func model_of(def: ItemDef) -> Node3D:
-	if Makeshift.SHAPES.has(def.key):
-		return Makeshift.build(def.key)
 	if PROPS.has(def.key):
 		var entry: Array = PROPS[def.key]
 		var prop: Node3D = (entry[0] as PackedScene).instantiate()
@@ -135,7 +137,7 @@ static func model_of(def: ItemDef) -> Node3D:
 			prop.position.y = 0.06
 		elif def.tool != "":
 			# Ağzı yana gelecek biçimde yatırılır.
-			prop.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.06, 0.2))
+			prop.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.06, 0.42 if def.tool == Fishing.TOOL else 0.2))
 		return prop
 	if def.weapon == "bow":
 		var bow := WeaponProps.bow()

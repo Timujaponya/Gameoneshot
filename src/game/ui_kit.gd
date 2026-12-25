@@ -4,8 +4,6 @@ extends RefCounted
 ## ekranlarda tek tek verilmez, parçanın türü seçilir (Heading, Small, Entry, Primary, Tab...). Rehber: docs/UI.md.
 ## Yazılardaki [iş] yerine oyuncunun o işteki tuşu geçer (Keybinds.fill).
 
-## Kendi simgesi çizilene kadar benzerininkini kullanan eşyalar (docs/ASSETS_TODO.md).
-const BORROWED_ICONS: Dictionary[String, String] = {"mint_water": "stamina_tonic"}
 const TITLE := Color("c2a878")
 const TEXT := Color("d8d2c4")
 const DIM := Color("9d988c")
@@ -120,7 +118,7 @@ static func check_box(text: String = "") -> CheckBox:
 
 
 static func item_icon(def: ItemDef) -> Texture2D:
-	return _icon("item_" + BORROWED_ICONS.get(def.key, def.key))
+	return _icon("item_" + def.key)
 
 
 static func ability_icon(ability: AbilityDef) -> Texture2D:

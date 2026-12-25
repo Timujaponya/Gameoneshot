@@ -7,12 +7,12 @@ const MARGIN := 5
 const SHOT := 768
 ## Duruşu genel kuraldan ayrılanlar: modelin dönüşü, derece.
 const POSES: Dictionary[String, Vector3] = {
-	"throwing_axe": Vector3(90, 0, 90), "parchment": Vector3(70, 0, 12), "map": Vector3(70, 0, 12), "sword_plan": Vector3(70, 0, 12), "warden_plan": Vector3(70, 0, 12), "fish": Vector3(8, 180, 0), "beast_heart": Vector3(10, 180, 0), "moon_scale": Vector3(10, 180, 0), "compass": Vector3(68, 0, 0),
+	"throwing_axe": Vector3(90, 0, 90), "parchment": Vector3(70, 0, 12), "map": Vector3(70, 0, 12), "sword_plan": Vector3(70, 0, 12), "warden_plan": Vector3(70, 0, 12), "fish": Vector3(80, 0, 14), "beast_heart": Vector3(10, 180, 0), "moon_scale": Vector3(62, 0, 0), "meat": Vector3(38, 0, 18), "grilled_meat": Vector3(50, 0, 32), "mint_water": Vector3(14, 150, 0), "compass": Vector3(68, 0, 0),
 	"ward_seal": Vector3(68, 0, 0), "bridge": Vector3(62, 0, 90), "wood": Vector3(62, 0, 62), "rope": Vector3(60, 0, 0),
 }
 ## Oyunda aynı modeli paylaşanlar çantada tonuyla ayrılır.
 const TONES: Dictionary[String, Color] = {"worn_": Color(0.86, 0.68, 0.55), "warden_": Color(1.4, 1.05, 0.78), "barley_": Color(1.0, 0.9, 0.6), "tempered_": Color(0.72, 0.86, 1.25), "heartwood_": Color(1.35, 0.8, 0.7),
-	"scale_": Color(0.62, 0.95, 1.05), "sword_plan": Color(0.72, 0.86, 1.25), "fish_": Color(0.8, 0.95, 1.1)}
+	"scale_": Color(0.62, 0.95, 1.05), "sword_plan": Color(0.72, 0.86, 1.25), "moon_": Color(0.82, 0.85, 0.9), "fish_": Color(0.8, 0.95, 1.1)}
 
 
 func _ready() -> void:
@@ -56,6 +56,8 @@ func _ready() -> void:
 		if def.is_ammo():
 			# İnce gövde küçük karede kaybolur; çapı büyütülür.
 			model.scale *= Vector3(2.6, 2.6, 1.0)
+		elif def.tool == Fishing.TOOL:
+			model.scale *= Vector3(2.0, 2.0, 1.0)
 		view.add_child(pose)
 		var bounds := _bounds(pose)
 		pose.position -= bounds.get_center()
