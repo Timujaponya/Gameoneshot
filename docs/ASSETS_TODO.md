@@ -25,9 +25,29 @@ Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, teras
 
 Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `FighterView.OUTFITS`.
 
-Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Donmuş, kül ve aç gulyabani ile Kor Bekçi mevcut modellerin kodda boyanmış hâlidir.
+Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Kor Bekçisi, Kül Neferi, Kale Beyi ve Karataş Naibi de öyledir. Çağrılan gulyabani, gulyabaninin kodda boyanmış hâlidir.
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.
+
+## Yaratıklar (WORLD.md, S.A4)
+
+Üretildi (`Claude`, 25 Aralık 2026). Kaynak `assets/models/source/claude_foes.py`; bakmak için `tools/motion_sheet.tscn -- --only=bak-`.
+
+| Yaratık | Görünüm adı | Model | Dünyada |
+|---|---|---|---|
+| Aç, ayaz, kül gulyabanisi | `starved_ghoul`, `frost_ghoul`, `ash_ghoul` | `chr_ghoul_starved`, `_frost`, `_ash` | var |
+| Kor Bekçisi | `ember_warden` | `gear_ember_warden` | var |
+| Buz Tahtı: Kırağı Anası | `rime_mother` | `chr_rime_mother` | D.5 |
+| Kül Ordugâhı: Kül Neferi | `ash_soldier` | `gear_ash_soldier` | D.5 |
+| Karataş Naibi | `black_regent` | `gear_black_regent` | D.5 |
+| Kök Ana | `root_mother` | `chr_root_mother` | D.6 |
+| Taş Boğa (dört ayaklı, `PreyShape`) | `stone_bull` | `chr_stone_bull` | D.6 |
+| Dipsiz Kale: Kale Beyi | `keep_lord` | `gear_keep_lord` | D.6 |
+| Uyuyan Ocak | `sleeping_forge` | `chr_sleeping_forge` | D.6 |
+
+Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı adla eklenince görünümü kendiliğinden gelir
+(`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
+kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
 ## Şehir ve yapı parçaları (D.3, D.4)
 
@@ -67,5 +87,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 428 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 481 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

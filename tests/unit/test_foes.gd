@@ -1,0 +1,71 @@
+extends TestCase
+## Yaratıkların kendi modelleri (B18, B20 Siluet): her biri hareketin ve isabet bölgelerinin beklediği parçaları taşır.
+
+const LIMIT := 8000
+
+
+func _parts(root: Node) -> Array[Node]:
+	return root.find_children("*", "MeshInstance3D", true, false)
+
+
+func _triangles(root: Node) -> int:
+	var count := 0
+	for part: MeshInstance3D in _parts(root):
+		for i in part.mesh.get_surface_count():
+			count += part.mesh.surface_get_array_index_len(i) / 3
+	return count
+
+
+func test_foes_carry_the_nodes_the_motion_needs() -> void:
+	for key in FighterView.FOES:
+		var model: Node3D = FighterView.FOES[key].instantiate()
+		for path: String in ["Body/Head", "Body/Torso", "Body/Leg_L", "Body/Leg_R", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R"]:
+			check(model.has_node(path), "%s: %s yok" % [key, path])
+		check((model.get_node("Body/Leg_L") as Node3D).position.distance_to(Vector3(-0.135, 0.8, 0)) < 0.001, key + ": kalça yeri")
+		check(_triangles(model) <= LIMIT, "%s: %d üçgen" % [key, _triangles(model)])
+		model.free()
+
+
+func test_outfits_hang_on_the_body() -> void:
+	# Adı bedende olmayan ağın üst düğümü bedende bulunmalı, yoksa giydirme hata verir.
+	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent"]:
+		var model: Node3D = FighterView.BODY_MODEL.instantiate()
+		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
+		for part in _parts(clothes):
+			check(model.has_node(clothes.get_path_to(part.get_parent())), "%s: %s boşta" % [key, part.name])
+		check(_triangles(clothes) <= LIMIT, "%s: %d üçgen" % [key, _triangles(clothes)])
+		clothes.free()
+		model.free()
+
+
+func test_foes_of_each_land_have_their_own_body() -> void:
+	# Boyanmış aynı beden değil (B20 Siluet).
+	var seen: Array[PackedScene] = []
+	for name: String in ["ghoul", "starved_ghoul", "frost_ghoul", "ash_ghoul"]:
+		var view := FighterView.for_kind(FighterDef.KINDS.find(name), Color.WHITE)
+		check(view.is_beast and view.beast_model not in seen, name + " başkasının bedeninde")
+		seen.append(view.beast_model)
+		view.free()
+
+
+func test_foes_without_a_kind_yet_can_be_drawn() -> void:
+	var balance := tree.root.get_node("Balance")
+	var rules := CombatRules.load_from(balance)
+	for case: Array in [["root_mother", "ghoul"], ["rime_mother", "ghoul"], ["sleeping_forge", "ghoul"], ["ash_soldier", "raider"], ["keep_lord", "warden"],
+			["black_regent", "raid_chief"], ["stone_bull", "boar"]]:
+		var def := FighterDef.load_from(balance, case[1])
+		var view := FighterView.for_name(case[0], Color.WHITE)
+		tree.root.add_child(view)
+		view.setup(def)
+		var s := FighterState.new()
+		s.kind = def.kind
+		s.gear = def.gear.duplicate()
+		s.health = def.health
+		for action: FighterState.Action in [FighterState.Action.FREE, FighterState.Action.ATTACK, FighterState.Action.DOWN]:
+			s.action = action
+			s.attack_index = 0 if action == FighterState.Action.ATTACK else -1
+			for i in 20:
+				s.action_tick = i
+				view.show_state(s.to_array(), s, def, rules, 1.0, 1.0 / 60.0)
+		check(view.find_children("*", "MeshInstance3D", true, false).size() > 4, case[0] + " çizilmedi")
+		view.queue_free()

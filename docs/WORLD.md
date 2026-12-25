@@ -126,5 +126,5 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
 Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra geçilir; D.1–D.4 bunu beklemez.
 
 **Yeni model gerekenler** (D.3 başlayınca `ASSETS_TODO.md`'ye yazılır; kod geçici kutuyla sürer): sur parçası, kapı kulesi, üç yapı damı, tezgâh
-örtüsü, değirmen, kazıklı ev, keçe çadır, köprü, iskele, maden rayı, buz sütunu, lav kabuğu; yaratık: Kök Ana, Taş Boğa, Kırağı Anası,
+örtüsü, değirmen, kazıklı ev, keçe çadır, köprü, iskele, maden rayı, buz sütunu, lav kabuğu. Yaratıkların modeli hazır (`ASSETS_TODO.md` Yaratıklar): Kök Ana, Taş Boğa, Kırağı Anası,
 Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak.

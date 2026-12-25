@@ -1,6 +1,7 @@
 extends Node3D
 ## Hareketlerin film şeridi: her satır bir hareket, soldan sağa zaman. Kural çalışmaz; durum elle kurulur, görünüm oyundakidir.
 ##   xvfb-run -a godot --path . --resolution 1600x900 res://tools/motion_sheet.tscn -- --out=out/motion [--only=ghoul]
+## "bak-" satırları modeli döndürür; adı FighterDef.KINDS'ta olmayan, türü henüz eklenmemiş yaratıktır.
 ## Karakterler sağa bakar, kamera sağ yanlarından ve biraz önden görür.
 
 const Action := FighterState.Action
@@ -54,6 +55,11 @@ var _strips: Array[Array] = [
 	["kurt-saldir", "wolf", "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}],
 	["geyik-dus", "deer", "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}],
 ]
+## Model ve hareketini ödünç aldığı tür.
+const FOES: Dictionary[String, String] = {
+	"starved_ghoul": "ghoul", "frost_ghoul": "ghoul", "ash_ghoul": "ghoul", "ember_warden": "warden", "ash_soldier": "raider", "keep_lord": "warden",
+	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
+}
 var _rules: CombatRules
 var _holder: Node3D
 
@@ -69,6 +75,11 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	_rules = CombatRules.load_from(Balance)
 	_build_stage()
+	for foe: String in FOES:
+		_strips.append(["bak-" + foe, foe, "", Action.FREE, -1, Vector3.ZERO, 20, 20, {"spin": true}])
+		_strips.append([foe + "-yuru", foe, "", Action.FREE, -1, Vector3(0, 0, -3.1), 60, 95, {}])
+		_strips.append([foe + "-saldir", foe, "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}])
+		_strips.append([foe + "-dus", foe, "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}])
 	var wanted := _strips.filter(func(strip: Array) -> bool: return only.is_empty() or (strip[0] as String).contains(only))
 	for page in ceili(wanted.size() / float(ROWS)):
 		if _holder:
@@ -119,8 +130,9 @@ func _add_strip(strip: Array, row: int) -> void:
 	label.pixel_size = 0.008
 	label.position = base + Vector3(-COLUMNS * STEP.x * 0.5 + 0.9, 2.15, 0.9)
 	_holder.add_child(label)
-	var kind := FighterDef.KINDS.find(strip[1])
-	var def := FighterDef.load_from(Balance, strip[1])
+	var stand_in: String = FOES.get(strip[1], strip[1])
+	var kind := FighterDef.KINDS.find(stand_in)
+	var def := FighterDef.load_from(Balance, stand_in)
 	if strip[2] == "fists":
 		def = FighterDef.for_gear(Balance, kind, [0, 0, 0, 0, 0, 0])
 	elif strip[2]:
@@ -142,9 +154,11 @@ func _add_strip(strip: Array, row: int) -> void:
 
 
 func _act(def: FighterDef, strip: Array, attack: int, last: int, stop: int, at: Vector3, column: int) -> void:
-	var view := FighterView.for_kind(def.kind, Color(0.42, 0.2, 0.13))
+	var view := FighterView.for_name(strip[1], Color(0.42, 0.2, 0.13))
 	_holder.add_child(view)
 	view.setup(def)
+	if FOES.has(strip[1]):
+		view.scale = Vector3.ONE
 	var s := FighterState.new()
 	s.kind = def.kind
 	s.gear = def.gear.duplicate()
@@ -152,6 +166,8 @@ func _act(def: FighterDef, strip: Array, attack: int, last: int, stop: int, at: 
 	s.position = at
 	# Sağa ve biraz kameraya dönük.
 	s.yaw = -PI / 2 - 0.35
+	if strip[8].has("spin"):
+		s.yaw = PI + column * TAU / COLUMNS
 	view.global_position = at
 	var extra: Dictionary = strip[8]
 	for i in 40:
@@ -160,7 +176,7 @@ func _act(def: FighterDef, strip: Array, attack: int, last: int, stop: int, at: 
 			s.action_tick = i + 20
 		view.show_state(s.to_array(), s, def, _rules, 1.0, DT)
 	for key: String in extra:
-		if key != "after":
+		if key not in ["after", "spin"]:
 			s.set(key, extra[key])
 	if extra.has("dodge_direction"):
 		s.dodge_direction = (extra["dodge_direction"] as Vector2).rotated(-s.yaw)
