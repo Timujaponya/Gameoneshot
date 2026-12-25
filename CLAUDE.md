@@ -26,6 +26,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 9 dk; büyük haritada bir tur 7 dk) |
 | Müziği yeniden üret (numpy, scipy, ffmpeg; 1 dk; ada göre tek parça) | `python3 assets/audio/source/claude_music.py fight` |
+| Modellerin dışarıya verilecek referans sayfaları (`out/ref/pack/`, 6 dk; `docs/reference/sheets/README.md`) | `ONLY=warden tools/ref_sheets.sh` |
 | Yeni gelen modeli, yerine geçeceğiyle karşılaştır; depoya eklenen modelin kaydını yaz: `--write ad` | `tools/check_asset.sh yeni.glb chr_wanderer` |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
 | Görünümü sunucusuz gez (F1 kalite, F2 saat, F4 yer, F5 hava, F6 mevsim); ölçüm için sonuna `-- --shots=klasör`, süzmek için `--only=zindan --quality=2` | `godot --path . res://scenes/look_lab.tscn` |
