@@ -8,6 +8,23 @@ const Press := CombatInput.Press
 const PRESSES: Dictionary[String, int] = {"light": Press.LIGHT, "heavy": Press.HEAVY, "special": Press.SPECIAL}
 const STRIKES := Press.LIGHT | Press.HEAVY | Press.SPECIAL
 const WANDER_RADIUS := 3.0
+## Kuşatanların, öndeki arkadaşına göre hedefin çevresindeki yerleri.
+const FLANKS: Array[float] = [1.9, -1.9, PI]
+## Çevrede bir adımda aranan en geniş açı; kestirmeden hedefin içinden geçmez.
+const FLANK_STEP := 0.6
+## Kuşatma, hedefe bu kadar yaklaşınca başlar.
+const FLANK_FROM := 6.0
+
+class Member:
+	## Yaratığın arkadaşlarına görünen yanı. Beyinler birbirini tutmaz; tutsalar bellekte kalırlardı.
+	var body: FighterState
+	var target_id := -1
+	## Hedefine saldırmaya karar verdi; yalnızca bakan değil.
+	var is_angry := false
+
+	func is_standing() -> bool:
+		return body != null and not body.is_down()
+
 
 var home := Vector3.ZERO
 ## Kovalanan savaşçı; yoksa -1.
@@ -20,6 +37,9 @@ var hunger := 1.0
 var hurries := false
 ## Göçte: home'un peşinden oyalanmadan yürür.
 var marches := false
+## Aynı yuvanın ayaktaki öteki yaratıkları (band).
+var mates: Array[Member] = []
+var me_as_mate := Member.new()
 
 var _random: RandomNumberGenerator
 var _notice_range := 0.0
@@ -42,6 +62,33 @@ var _wander_wait := 0
 var _flee_ticks := 0
 var _flee_from := Vector3.ZERO
 
+# Türün huyu (B18: tür, açlık, korku, bölgesellik); yazmayan türde işlemez.
+## Canı bu payın altına inen yalnız yaratık bir kez kaçar.
+var _fear_below := 0.0
+var _fear_ticks := 0
+var _has_fled := false
+## Yaralı ava karşı duraklamasının payı; kan kokusu almayanda 1.
+var _blood_pause := 1.0
+var _blood_from := 0.0
+## Arkadaşının gördüğünü bu uzaklıktan o da öğrenir.
+var _call_range := 0.0
+var _flanks := false
+## Yabancıya önce bakar: bu kadar yaklaşmadan ve süre dolmadan saldırmaz.
+var _warn_range := 0.0
+var _warn_ticks := 0
+var _warned := 0
+var _is_angry := false
+## Canı bu payın altındayken sırası ve duraklaması değişir.
+var _rage_below := 0.0
+var _rage_pattern: Array = []
+var _rage_pause := 0
+var _is_raging := false
+var _guard_ticks := 0
+var _heavy_range := 0.0
+## Okçunun durmak istediği uzaklık, [en az, en çok]; yakın dövüşende sıfır.
+var _shot_range := Vector2.ZERO
+var _aim_ticks := 0
+
 
 func _init(balance: Node, creature: String, home_position: Vector3, random: RandomNumberGenerator) -> void:
 	home = home_position
@@ -57,30 +104,108 @@ func _init(balance: Node, creature: String, home_position: Vector3, random: Rand
 	_keep_range = balance.num(path + "keep_range")
 	_pause_ticks = CombatRules.to_ticks(balance.num(path + "pause_s"))
 	_pattern = balance.list(path + "pattern")
+	var trait_of := func(key: String, other: float) -> float: return balance.num(path + key) if balance.has_value(path + key) else other
+	_fear_below = trait_of.call("fear_below", 0.0)
+	_fear_ticks = CombatRules.to_ticks(trait_of.call("fear_s", 0.0))
+	_blood_pause = trait_of.call("blood_pause", 1.0)
+	_blood_from = trait_of.call("blood_from", 0.0)
+	_call_range = trait_of.call("call_range", 0.0)
+	_flanks = balance.has_value(path + "flanks")
+	_warn_range = trait_of.call("warn_range", 0.0)
+	_warn_ticks = CombatRules.to_ticks(trait_of.call("warn_s", 0.0))
+	_guard_ticks = CombatRules.to_ticks(trait_of.call("guard_s", 0.0))
+	_heavy_range = trait_of.call("heavy_range", _strike_range)
+	_aim_ticks = CombatRules.to_ticks(trait_of.call("aim_s", 0.0))
+	if balance.has_value(path + "rage_below"):
+		_rage_below = balance.num(path + "rage_below")
+		_rage_pattern = balance.list(path + "rage_pattern")
+		_rage_pause = CombatRules.to_ticks(balance.num(path + "rage_pause_s"))
+	if balance.has_value(path + "shot_range"):
+		_shot_range = balance.num_range(path + "shot_range")
+
+
+## Verilenleri birbirine tanıtır; bir yuvanın ya da akının ayaktakileri.
+static func band(brains: Array[CreatureBrain]) -> void:
+	for one in brains:
+		one.mates.clear()
+		for other in brains:
+			if other != one:
+				one.mates.append(other.me_as_mate)
 
 
 func think(me: FighterState, def: FighterDef, players: Array[FighterState], arena: CombatArena,
 		may_strike: bool = true) -> CombatInput:
 	var input := CombatInput.new()
 	input.aim_yaw = me.yaw
+	me_as_mate.body = me
+	me_as_mate.target_id = -1
+	me_as_mate.is_angry = false
 	if me.is_down():
 		return input
 	var is_hurt := me.health < _health
 	_health = me.health
+	if is_hurt:
+		_is_angry = true
+		_lose_heart(me, def, players)
+	if _flee_ticks > 0 and _has_fled:
+		_flee(input, me, arena)
+		return input
 	var target := _choose_target(me, players, arena, is_hurt)
 	if target == null:
 		if is_hurt:
 			_run_from_perch(me, players, arena)
 		if _flee_ticks > 0:
-			_flee_ticks -= 1
-			var away := (me.position - _flee_from).normalized()
-			steering.walk(input, me, me.position + away * 8.0, 0.5, 1.0, arena)
-			input.buttons |= Press.SPRINT
+			_flee(input, me, arena)
 			return input
 		_stroll(input, me, arena)
 		return input
-	_fight(input, me, def, target, arena, may_strike)
+	me_as_mate.target_id = target.id
+	me_as_mate.is_angry = not _is_warning(me, target)
+	if not me_as_mate.is_angry:
+		var gap := target.position - me.position
+		input.aim_yaw = atan2(-gap.x, -gap.z)
+	elif _shot_range != Vector2.ZERO:
+		_shoot(input, me, def, target, arena, may_strike)
+	else:
+		_fight(input, me, def, target, arena, may_strike)
 	return input
+
+
+func _flee(input: CombatInput, me: FighterState, arena: CombatArena) -> void:
+	_flee_ticks -= 1
+	var away := (me.position - _flee_from).normalized()
+	steering.walk(input, me, me.position + away * 8.0, 0.5, 1.0, arena)
+	input.buttons |= Press.SPRINT
+
+
+## Korku (B18): ağır yaralı ve yanında arkadaşı kalmamış ürkek yaratık bir süre kaçar, sonra döner. Bir canında bir kez olur.
+func _lose_heart(me: FighterState, def: FighterDef, players: Array[FighterState]) -> void:
+	if _has_fled or me.health > def.health * _fear_below or _has_friend(me):
+		return
+	var nearest := INF
+	for s in players:
+		if not s.is_down() and s.position.distance_to(me.position) < nearest:
+			nearest = s.position.distance_to(me.position)
+			_flee_from = Vector3(s.position.x, me.position.y, s.position.z)
+	if nearest < INF:
+		_has_fled = true
+		_flee_ticks = _fear_ticks
+		target_id = -1
+
+
+func _has_friend(me: FighterState) -> bool:
+	return mates.any(func(mate: Member) -> bool: return mate.is_standing() \
+			and mate.body.position.distance_to(me.position) < _notice_range)
+
+
+## Bölgesellik (B18): yerinden kıpırdamadan yabancıya döner. Uzaklaşanı unutur; yaklaşana, vurana ve oyalanana saldırır.
+func _is_warning(me: FighterState, target: FighterState) -> bool:
+	if _is_angry or _warn_ticks == 0:
+		return false
+	_warned += 1
+	if _warned >= _warn_ticks or me.position.distance_to(target.position) < _warn_range or _is_called(me, target):
+		_is_angry = true
+	return not _is_angry
 
 
 func is_away(me: FighterState) -> bool:
@@ -99,7 +224,8 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 		if s.is_down() or _is_returning or s.position.distance_to(home) > _leash + _strike_range:
 			continue
 		# Peşine düştüğünü bırakmaz; vurulunca en yakındakine döner.
-		var is_known := s.id == target_id or (is_hurt and distance < _notice_range)
+		var is_known := (s.id == target_id and (_warn_ticks == 0 or _is_angry)) or (is_hurt and distance < _notice_range) \
+				or _is_called(me, s)
 		if is_hurt and s.id != target_id:
 			distance *= 1.2
 		elif s.id == target_id and not is_hurt:
@@ -112,7 +238,16 @@ func _choose_target(me: FighterState, players: Array[FighterState], arena: Comba
 		_place = 0
 		_wait = 0
 	target_id = new_id
+	if best == null:
+		_warned = 0
+		_is_angry = false
 	return best
+
+
+## Sürü: yanındaki arkadaşının peşinde olduğunu o da bilir.
+func _is_called(me: FighterState, s: FighterState) -> bool:
+	return _call_range > 0.0 and mates.any(func(mate: Member) -> bool: return mate.is_angry and mate.target_id == s.id and mate.is_standing() \
+			and mate.body.position.distance_to(me.position) < _call_range)
 
 
 ## Kayanın ya da duvarın tepesine çıkmış olana yerden ulaşılmaz (10.10).
@@ -168,10 +303,28 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 		may_strike: bool) -> void:
 	var offset := target.position - me.position
 	var distance := Vector2(offset.x, offset.z).length()
-	var move: String = _pattern[_place % _pattern.size()]
-	var wanted := _special_range if move == "special" else _strike_range
+	var pattern := _pattern
+	var pause := _pause_ticks
+	if me.health < def.health * _rage_below:
+		if not _is_raging:
+			_is_raging = true
+			_place = 0
+			_wait = 0
+		pattern = _rage_pattern
+		pause = _rage_pause
+	elif _blood_pause < 1.0 and target.worst_wound() >= _blood_from:
+		pause = roundi(pause * _blood_pause)
+	var move: String = pattern[_place % pattern.size()]
+	var wanted := _strike_range
+	if move == "special":
+		wanted = _special_range
+	elif move == "heavy":
+		wanted = _heavy_range
+	var flank := _flank_goal(me, target, distance) if _flanks else Vector3.INF
 	if me.action == Action.STAGGER:
-		_wait = maxi(_wait, _pause_ticks / 2)
+		_wait = maxi(_wait, pause / 2)
+	elif flank != Vector3.INF:
+		steering.walk(input, me, flank, 0.3, 1.0, arena)
 	elif distance > wanted:
 		steering.walk(input, me, target.position, wanted * 0.9, 1.0, arena)
 		if distance > _strike_range * 2.5 and me.stamina > def.stamina * 0.4:
@@ -183,11 +336,18 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 		input.aim_yaw = atan2(-offset.x, -offset.z)
 	if _wait > 0:
 		_wait -= 1
-		if _wait == 0 and move == "pause":
+		if move == "block" and not me.exhausted and me.action in [Action.FREE, Action.BLOCK]:
+			input.buttons |= Press.BLOCK
+		if _wait == 0 and move in ["pause", "block"]:
 			_place += 1
 		return
 	if move == "pause":
-		_wait = _pause_ticks
+		_wait = pause
+		return
+	if move == "block":
+		# Kılıcı ancak menzile girince kaldırır; açık veren odur, çevresinden dolanılır ya da tekmelenir.
+		if distance <= _strike_range * 1.5:
+			_wait = _guard_ticks
 		return
 	if distance > wanted + 0.2 or me.held_buttons & STRIKES:
 		return
@@ -199,3 +359,62 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 		return
 	input.buttons = PRESSES[move]
 	_place += 1
+
+
+## Kuşatma: önde dövüşen arkadaşı varsa hedefin yanına ya da arkasına giden yol; öndekiyse, yalnızsa ya da yerine vardıysa INF.
+func _flank_goal(me: FighterState, target: FighterState, distance: float) -> Vector3:
+	if me.action != Action.FREE or distance > FLANK_FROM:
+		return Vector3.INF
+	# Sıra savaşçı numarasıyladır ki her adımda yer değiştirmesinler.
+	var ids: PackedInt32Array = [me.id]
+	var lead := me
+	for mate in mates:
+		if mate.target_id == target.id and mate.is_standing() and mate.body.position.distance_to(target.position) < FLANK_FROM:
+			ids.append(mate.body.id)
+			if mate.body.id < lead.id:
+				lead = mate.body
+	if lead == me:
+		return Vector3.INF
+	ids.sort()
+	var front := lead.position - target.position
+	var now := me.position - target.position
+	var bearing := atan2(now.x, now.z)
+	var turn := angle_difference(bearing, atan2(front.x, front.z) + FLANKS[(ids.find(me.id) - 1) % FLANKS.size()])
+	if absf(turn) < 0.45:
+		return Vector3.INF
+	bearing += clampf(turn, -FLANK_STEP, FLANK_STEP)
+	return target.position + Vector3(sin(bearing), 0, cos(bearing)) * maxf(_strike_range, minf(distance, _strike_range * 1.6))
+
+
+## Okçu: uzak durur, gerer, oyuncunun durduğu yere atar. Önünü almaz ve düşey nişanı düzeltmez; yana yürüyen kurtulur (9.10).
+## Dibine girene yayıyla vurup geri çekilir.
+func _shoot(input: CombatInput, me: FighterState, def: FighterDef, target: FighterState, arena: CombatArena, may_strike: bool) -> void:
+	var offset := target.position - me.position
+	var distance := Vector2(offset.x, offset.z).length()
+	var eye := Vector3.UP * BodyZones.EYE_HEIGHT
+	var is_open := arena.first_hit(me.position + eye, target.position + eye, true) == null
+	if me.action != Action.DRAW and distance < _shot_range.x:
+		steering.walk(input, me, me.position - offset.normalized() * 4.0, 0.5, 1.0, arena)
+	elif distance > _shot_range.y or not is_open:
+		steering.walk(input, me, target.position, _strike_range, 1.0, arena)
+		if distance > _shot_range.y * 1.5:
+			return
+	if is_open:
+		input.aim_yaw = atan2(-offset.x, -offset.z)
+	if me.action == Action.DRAW:
+		if me.action_tick < _aim_ticks:
+			input.buttons |= Press.LIGHT
+		else:
+			_wait = _pause_ticks
+		return
+	if _wait > 0:
+		_wait -= 1
+		return
+	if me.action != Action.FREE or not may_strike or me.held_buttons & STRIKES or not is_open \
+			or absf(angle_difference(me.yaw, input.aim_yaw)) > 0.3:
+		return
+	if distance <= _strike_range:
+		input.buttons = Press.HEAVY
+		_wait = _pause_ticks
+	elif distance <= _shot_range.y:
+		input.buttons = Press.LIGHT

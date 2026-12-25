@@ -51,13 +51,19 @@ var _strips: Array[Array] = [
 	["hound-yuru", "hound", "", Action.FREE, -1, Vector3(0, 0, -4), 60, 92, {}],
 	["demon-sol", "demon", "", Action.ATTACK, 1, Vector3.ZERO, 0, -1, {}],
 	["bekci-ozel", "warden", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["ayaz-ozel", "frost_ghoul", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["kul-atil", "ash_ghoul", "", Action.ATTACK, -3, Vector3(0, 0, -3), 0, -1, {}],
+	["kul-ozel", "ash_ghoul", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["kor-agir", "ember_warden", "", Action.ATTACK, -3, Vector3.ZERO, 0, -1, {}],
+	["kor-ozel", "ember_warden", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["okcu-ger", "raider_archer", "", Action.DRAW, -1, Vector3.ZERO, 0, 62, {}],
 	["kurt-kos", "wolf", "", Action.FREE, -1, Vector3(0, 0, -6.5), 60, 92, {}],
 	["kurt-saldir", "wolf", "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}],
 	["geyik-dus", "deer", "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}],
 ]
 ## Kıyafeti ya da bedeni olanlar ("folk_" yerleşim sakinleri) ve hareketini ödünç aldığı tür; dünyada olan kendi türüyledir.
 const FOES: Dictionary[String, String] = {
-	"starved_ghoul": "ghoul", "frost_ghoul": "ghoul", "ash_ghoul": "ghoul", "ember_warden": "warden", "ash_soldier": "raider", "keep_lord": "warden",
+	"starved_ghoul": "starved_ghoul", "frost_ghoul": "frost_ghoul", "ash_ghoul": "ash_ghoul", "ember_warden": "ember_warden", "raider_archer": "raider_archer", "ash_soldier": "raider", "keep_lord": "warden",
 	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
 	"house_guard": "house_guard", "guard": "guard",
 	"folk_elder": "townsman", "folk_trader": "townsman", "folk_smith": "townsman", "folk_healer": "townsman", "folk_hunter": "townsman", "folk_innkeeper": "townsman",

@@ -545,6 +545,12 @@ func _spawn(world: GameWorld, id: int, creature: String, count: int) -> Answer:
 			foe.beast = CreatureBrain.new(_balance, creature, at, _random)
 			body.party = Creatures.PARTY
 		foes[foe.id] = foe
+	# Aynı türden getirilenler bir sürüdür.
+	var band: Array[CreatureBrain] = []
+	for foe: Foe in foes.values():
+		if foe.beast and foe.creature == creature:
+			band.append(foe.beast)
+	CreatureBrain.band(band)
 	return Answer.DONE
 
 
