@@ -24,7 +24,10 @@ func _ready() -> void:
 	_screen.add_child(_stage)
 	_build_light()
 	for asset in RefList.wanted():
-		await _shoot(asset)
+		if asset.has("object"):
+			await _shoot_object(asset)
+		else:
+			await _shoot(asset)
 	get_tree().quit()
 
 
@@ -85,6 +88,12 @@ func _shoot_scale(asset: Dictionary, def: FighterDef, box: AABB, folder: String)
 	var view := RefList.view_of(asset, def, _stage, true)
 	RefList.stand(view, def, _rules, Vector3.ZERO, deg_to_rad(150.0))
 	var posed := _box_of(view)
+	await _save_beside(posed, box.end.y, folder)
+	view.free()
+
+
+## Modelin solunda oyuncunun gölgesi, arkasında metre çizgileri; scale.png.
+func _save_beside(posed: AABB, tall: float, folder: String) -> void:
 	var human_def := FighterDef.load_from(Balance, "player")
 	var human := FighterView.for_name("player", RefList.CLOAK)
 	_stage.add_child(human)
@@ -99,13 +108,14 @@ func _shoot_scale(asset: Dictionary, def: FighterDef, box: AABB, folder: String)
 	flat.albedo_color = Color("#6d757b")
 	for part: MeshInstance3D in human.find_children("*", "MeshInstance3D", true, false):
 		part.material_override = flat
-	var left := x - 1.15
 	var right := posed.end.x + 0.3
-	var top := maxf(maxf(posed.end.y, box.end.y), 2.2)
+	var top := maxf(maxf(posed.end.y, tall), 2.2)
 	var marks := Node3D.new()
 	_stage.add_child(marks)
 	# Yazı, kare ne kadar geniş olursa olsun aynı boyda okunur.
-	var big := maxf(top, (right - left) * 0.62) / 2.2
+	var big := maxf(top, (right - x + 1.15) * 0.62) / 2.2
+	# Büyük yazı gölgenin üstüne binmesin.
+	var left := x - 0.55 - 0.6 * big
 	for half in int((top - 0.12) * 2.0) + 1:
 		var line := MeshInstance3D.new()
 		var bar := BoxMesh.new()
@@ -126,8 +136,139 @@ func _shoot_scale(asset: Dictionary, def: FighterDef, box: AABB, folder: String)
 	_frame(right - left, top)
 	_eye.position.x = (left + right) * 0.5
 	await _save(folder.path_join("scale.png"))
-	for one: Node in [view, human, marks]:
+	for one: Node in [human, marks]:
 		one.free()
+
+
+## Silah dik durur (yassı yüzü öne), yapı yerde. Bütün kareler aynı ölçektedir.
+func _shoot_object(asset: Dictionary) -> void:
+	var folder := RefList.folder_of(asset)
+	var parts: Array[String] = []
+	var model := RefObject.build(asset, parts)
+	var turner := Node3D.new()
+	var mover := Node3D.new()
+	turner.add_child(mover)
+	mover.add_child(model)
+	_stage.add_child(turner)
+	var stand: Array = asset.get("stand", [0, 0, 0])
+	model.basis = Basis.from_euler(Vector3(deg_to_rad(stand[0]), deg_to_rad(stand[1]), deg_to_rad(stand[2])))
+	var meshes := RefObject.meshes(model)
+	# Dizilen yapının sıfırın altı toprağa gömülür: kareler onu gizler, GLB'de durur.
+	var is_sunk: bool = asset.object.has("town")
+	if is_sunk:
+		var earth := MeshInstance3D.new()
+		var slab := BoxMesh.new()
+		slab.size = Vector3(34, 6, 24)
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = BACKDROP
+		slab.material = paint
+		earth.mesh = slab
+		earth.position.y = -3.01
+		earth.name = MeshKit.SHADE
+		mover.add_child(earth)
+	_write_object(asset, meshes, parts, folder)
+	var front := float(asset.get("front", 0))
+	# Yapıya yukarıdan da bakılır; silaha bakılmaz.
+	var tilt: float = 0.0 if asset.rig == "weapon" else 25.0
+	var turns: Dictionary[String, Basis] = {
+		"front": Basis(Vector3.UP, deg_to_rad(front)),
+		"side": Basis(Vector3.UP, deg_to_rad(front - 90.0)),
+		"back": Basis(Vector3.UP, deg_to_rad(front + 180.0)),
+		"three_quarter": Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.UP, deg_to_rad(front - 35.0)),
+	}
+	var around := 0.0
+	var tall := 0.0
+	var boxes: Dictionary[String, AABB] = {}
+	for name in turns:
+		turner.basis = turns[name]
+		mover.position = Vector3.ZERO
+		boxes[name] = _seen(meshes, mover, is_sunk)
+		around = maxf(around, maxf(boxes[name].size.x, 0.4))
+		tall = maxf(tall, boxes[name].size.y)
+	_frame(around, tall)
+	for name in turns:
+		turner.basis = turns[name]
+		var box: AABB = boxes[name]
+		# Ortalanır ve yere oturtulur; dönüş turner'da olduğundan kayma ekran eksenindedir.
+		turner.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		await _save(folder.path_join(name + ".png"))
+	turner.basis = turns.three_quarter
+	var close: AABB = boxes.three_quarter
+	turner.position = -Vector3(close.get_center().x, close.position.y, close.get_center().z)
+	_screen.size = DETAIL
+	_eye.size = maxf(close.size.y * float(asset.get("zoom", 0.55)), 0.3)
+	_eye.position = Vector3(0, close.size.y * float(asset.get("focus", 0.35)), 20.0)
+	await _save(folder.path_join("detail.png"))
+	turner.transform = Transform3D.IDENTITY
+	_export_meshes(meshes, folder.path_join("model.glb"))
+	turner.basis = Basis(Vector3.UP, deg_to_rad(front - 25.0))
+	var posed := _seen(meshes, mover, is_sunk)
+	turner.position = -Vector3(posed.get_center().x, posed.position.y, posed.get_center().z)
+	await _save_beside(_seen(meshes, mover, is_sunk), posed.size.y, folder)
+	turner.free()
+
+
+## Karede görünen kutu: modelin kendi sıfırının altı (gömülü kısım) sayılmaz; eğik bakışta da doğrudur.
+func _seen(meshes: Array[MeshInstance3D], ground: Node3D, is_sunk: bool) -> AABB:
+	if not is_sunk:
+		return RefObject.box_of(meshes)
+	var to_ground := ground.global_transform.affine_inverse()
+	var box := AABB()
+	var is_first := true
+	for part in meshes:
+		for corner in part.mesh.get_faces():
+			var local := to_ground * (part.global_transform * corner)
+			local.y = maxf(local.y, 0.0)
+			var at := ground.global_transform * local
+			if is_first:
+				box = AABB(at, Vector3.ZERO)
+				is_first = false
+			box = box.expand(at)
+	return box
+
+
+func _write_object(asset: Dictionary, meshes: Array[MeshInstance3D], parts: Array[String], folder: String) -> void:
+	var box := RefObject.box_of(meshes)
+	if asset.object.has("town"):
+		box.size.y = box.end.y
+		box.position.y = 0.0
+	var list: Array[Dictionary] = []
+	for name in parts:
+		var holder := RefObject.build({"object": {"glb": name}})
+		_stage.add_child(holder)
+		var found := RefObject.meshes(holder)
+		var size := RefObject.box_of(found).size
+		list.append({"name": name, "width": size.x, "height": size.y, "depth": size.z, "triangles": RefObject.triangles_of(found)})
+		holder.free()
+	var colors := _colors_of(meshes)
+	var report := {"id": asset.id, "scale": 1.0, "height": box.size.y, "width": box.size.x, "depth": box.size.z,
+		"file_height": box.size.y, "file_width": box.size.x, "file_depth": box.size.z, "weapon": "",
+		"triangles": RefObject.triangles_of(meshes), "colors": colors.shown, "textured": colors.textured, "parts": list}
+	FileAccess.open(folder.path_join("measure.json"), FileAccess.WRITE).store_string(JSON.stringify(report, "\t"))
+
+
+## Kurulu nesnenin GLB'si. Köşe rengi atılır: oyunda ton bilgisidir, başka programda modeli boyar.
+func _export_meshes(meshes: Array[MeshInstance3D], path: String) -> void:
+	var root := Node3D.new()
+	root.name = "Reference"
+	for part in meshes:
+		var mesh := ArrayMesh.new()
+		for i in part.mesh.get_surface_count():
+			var arrays := part.mesh.surface_get_arrays(i)
+			arrays[Mesh.ARRAY_COLOR] = null
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(i, part.get_active_material(i))
+		var copy := MeshInstance3D.new()
+		copy.name = part.name
+		copy.mesh = mesh
+		copy.transform = part.global_transform
+		root.add_child(copy)
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	if document.append_from_scene(root, state) != OK or document.write_to_filesystem(state, path) != OK:
+		push_error("Yazılamadı: " + path)
+	root.free()
 
 
 func _frame(wide: float, tall: float) -> void:
@@ -195,12 +336,13 @@ func _box_of(view: FighterView) -> AABB:
 	return box
 
 
-## Oyundaki boy, üçgen sayısı ve renklerin yüzeydeki payı. Silah sayılmaz.
-func _write_measure(asset: Dictionary, def: FighterDef, view: FighterView, box: AABB, folder: String) -> void:
+## Yüzeyin renklere payı ve üçgen sayısı. Dokulu malzemenin rengi sayılmaz.
+func _colors_of(parts: Array[MeshInstance3D]) -> Dictionary:
 	var triangles := 0
 	var colors: Dictionary[String, Dictionary] = {}
 	var whole := 0.0
-	for part in _parts_of(view):
+	var textured := false
+	for part in parts:
 		for i in part.mesh.get_surface_count():
 			var arrays := part.mesh.surface_get_arrays(i)
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -209,8 +351,11 @@ func _write_measure(asset: Dictionary, def: FighterDef, view: FighterView, box: 
 			for at in range(0, order.size(), 3):
 				area += (points[order[at + 1]] - points[order[at]]).cross(points[order[at + 2]] - points[order[at]]).length()
 			triangles += order.size() / 3
-			whole += area
 			var material := part.get_active_material(i) as StandardMaterial3D
+			if material.albedo_texture:
+				textured = true
+				continue
+			whole += area
 			var hex := "#" + material.albedo_color.to_html(false)
 			if not colors.has(hex):
 				colors[hex] = {"hex": hex, "area": 0.0, "metal": material.metallic, "rough": material.roughness, "names": []}
@@ -222,8 +367,14 @@ func _write_measure(asset: Dictionary, def: FighterDef, view: FighterView, box: 
 	for one: Dictionary in shown:
 		one.area = snappedf(one.area / whole, 0.001)
 	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.area > b.area)
+	return {"shown": shown, "triangles": triangles, "textured": textured}
+
+
+## Oyundaki boy, üçgen sayısı ve renklerin yüzeydeki payı. Silah sayılmaz.
+func _write_measure(asset: Dictionary, def: FighterDef, view: FighterView, box: AABB, folder: String) -> void:
+	var colors := _colors_of(_parts_of(view))
 	var size := view.scale.x
 	var report := {"id": asset.id, "scale": size, "height": box.end.y, "width": box.size.x, "depth": box.size.z,
 		"file_height": box.end.y / size, "file_width": box.size.x / size, "file_depth": box.size.z / size,
-		"triangles": triangles, "colors": shown, "weapon": def.weapon, "blade": def.blade_length}
+		"triangles": colors.triangles, "colors": colors.shown, "weapon": def.weapon, "blade": def.blade_length}
 	FileAccess.open(folder.path_join("measure.json"), FileAccess.WRITE).store_string(JSON.stringify(report, "\t"))
