@@ -57,8 +57,10 @@
   Kırağı Anası 77 sn, 395; Karataş Naibi 82 sn, 524; üç Kül Neferi 36 sn, 538. Karşılaştırma: Mahzen Bekçisi 55 sn, 345; vadinin bekçisi 58 sn, 806.
   Kale Beyi (731) ve Uyuyan Ocak (420) tek botla iki dakikada ölmedi, grup için ayarlı. Grupla ve insan eliyle denenmedi.
 - Paket sürümü 50. Kayıt sürümü değişmedi.
-- Bilinen: dört ayaklının isabet bölgesi insan boyundaki kapsüldür; hücum eden boğa ittiği oyuncunun üstüne binmiş görünür. Ejderin pençesi, elinin
-  yüksekliği yüzünden ayaktaki oyuncunun başı üstünden geçiyor gibi (bot denemesinde hiç isabet etmedi); bu işte değiştirilmedi.
+- Düzeltildi (V-141): hücum eden boğa ittiği oyuncunun üstüne binmiyor, burnunun önünde sürüyor. Ejderin üç pençe vuruşu da hiçbir uzaklıkta
+  değmiyordu, artık değiyor; Kor Bekçisi ile Kale Beyi'nin 2,2 m'den uzaktakinin başı üstünden geçen savuruşu da öyle. Aynı bot ejderden dakikada
+  352 yerine yaklaşık 670 hasar alıyor, zorluğu Arda'da denenmedi.
+- Bilinen: kurt, yaban domuzu ve bineğin isabet bölgesi hâlâ insan boyundaki kapsüldür.
 
 ## S.A4 Düşman çeşitliliği (25 Aralık 2026)
 

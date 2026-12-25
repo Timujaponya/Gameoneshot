@@ -227,3 +227,12 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Kabaran her yer önceden işaretlidir ve hareket edene yetişmez; engelin arkasına geçmez. Mermi işaretsizdir, elden çıktığı görülür.
 - Saldırılar model bilmez: yeni model, `attack_<hareket>` klibi (`rigs.json`) ve kabaran şeyin modeli (`effects.json`) kod değişmeden girer.
 - **D.5 ve D.6 ile:** yerleri, kırılan sütun, donmuş göl ve ateş çukuru gibi arena parçaları, Dipsiz Kale'nin raid kapasitesi.
+
+## V-141 İri ve uzun bedenin vuruşu (B2 Fiziksel isabet, 9.11, 9.12)
+
+- GDD iri yaratığın insana nasıl yetiştiğini söylemez. Boyu 1'den büyük türün silahının ucu, önündeyken 1,85 m'nin üstünden geçiyorsa vuruşun
+  bütünü o an 1,45 m'de olacak kadar iner (`combat.json` `giants`). Tür başına ayar yoktur; model ve hareket hesaba girmez.
+- Önü arkası uzun yaratığın bedeni `combat.json` `body` ile yazılır (`BodyShape`): isabet bölgeleri, itişme, menzil ve vuruşun başladığı yer bundan
+  çıkar. Şimdilik yalnızca Taş Boğa yazar. Kurt, yaban domuzu ve binekler insan boyundaki dairede kalır; av dengesi değişmesin diye.
+- Uzun bedenin modeli, burnu kuraldaki yere gelecek biçimde kayar (`PreyShape.fit`); yeni model ayar istemez.
+- Boğanın başına artık önden vurulabildiği için canı 540, hasar çarpanı 1,8, vuruş uzaklıkları 2,9 ve 3,1 m oldu (ÖNERİ).

@@ -441,12 +441,14 @@ func area_contacts(s: FighterState, center: Vector3, radius: float, half_arc: fl
 		targets: Array[FighterState]) -> Array[BladeSweep.Contact]:
 	var contacts: Array[BladeSweep.Contact] = []
 	for target in targets:
-		if target.id == s.id or target.is_down() or _flat(target.position - center).length() > radius \
-				or absf(target.position.y - center.y) > BodyZones.HEIGHT:
+		if target.id == s.id or target.is_down():
 			continue
-		if half_arc < PI and s.angle_to_point(target.position) > half_arc:
+		var near := BodyShape.nearest(target, center)
+		if _flat(near - center).length() > radius or absf(near.y - center.y) > BodyZones.HEIGHT:
 			continue
-		var chest := target.position + Vector3.UP
+		if half_arc < PI and s.angle_to_point(near) > half_arc:
+			continue
+		var chest := near + Vector3.UP
 		if not is_remote and arena.first_hit(s.position + Vector3.UP, chest) != null:
 			continue
 		var contact := BladeSweep.Contact.new()
@@ -559,8 +561,6 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 					crowded[cell] = true
 				else:
 					cells[cell] = PackedInt32Array([i])
-	if crowded.is_empty():
-		return
 	# Çift tek sayıdır, küçük sıra üstte: sayıların sırası çiftlerin sırasıdır.
 	var pairs: Dictionary[int, bool] = {}
 	for cell in crowded:
@@ -575,16 +575,25 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 				var other := spots[l]
 				if absf(at.x - other.x) <= TOUCH * 2.0 and absf(at.z - other.z) <= TOUCH * 2.0:
 					pairs[high | here[l]] = true
+	for i in ids.size():
+		# Uzun beden karelere sığmaz; bir dövüşte birkaç tanedir, herkesle denenir.
+		if BodyShape.of(fighters[ids[i]]):
+			for l in ids.size():
+				if l != i:
+					pairs[mini(i, l) << 32 | maxi(i, l)] = true
+	if pairs.is_empty():
+		return
 	var radii: PackedFloat64Array = []
 	for id: int in ids:
-		radii.append(_radius(id))
+		radii.append(defs[id].extent())
 	var ordered := PackedInt64Array(pairs.keys())
 	ordered.sort()
 	for pair in ordered:
 		var a := fighters[ids[pair >> 32]]
 		var b := fighters[ids[pair & 0xffffffff]]
 		var gap := b.position - a.position
-		if absf(gap.x) > 2.0 or absf(gap.z) > 2.0 or Vector2(gap.x, gap.z).length() >= radii[pair >> 32] + radii[pair & 0xffffffff] \
+		var near := radii[pair >> 32] + radii[pair & 0xffffffff]
+		if absf(gap.x) > near or absf(gap.z) > near or Vector2(gap.x, gap.z).length() >= near \
 				or _is_ghost(a) or _is_ghost(b):
 			continue
 		var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
@@ -596,7 +605,10 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 ## Çakışan iki savaşçının ayrılmak için kayması: [a, b].
 func _separation(a: FighterState, b: FighterState, moved_a: Vector2, moved_b: Vector2, mass_a: float,
 		mass_b: float) -> PackedVector2Array:
-	var offset := _flat(b.position - a.position)
+	var ends := BodyShape.closest(a, b)
+	var offset := _flat(ends[1] - ends[0])
+	if offset.is_zero_approx():
+		offset = _flat(b.position - a.position) * 0.001
 	var overlap := _radius(a.id) + _radius(b.id) - offset.length()
 	if overlap <= 0.0 or a.is_down() or b.is_down() or absf(a.position.y - b.position.y) >= BodyZones.HEIGHT:
 		return [Vector2.ZERO, Vector2.ZERO]

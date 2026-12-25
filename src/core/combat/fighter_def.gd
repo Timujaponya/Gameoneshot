@@ -27,6 +27,8 @@ var mass := 1.0
 ## Beden boyunun insana oranı: vücut bölgeleri, silah ve adım buna göre büyür.
 var scale := 1.0
 var speed := 1.0
+## Önü arkası uzun bedenin yeri; insana benzeyende null.
+var shape: BodyShape
 ## Can 0'da hemen ölmez, yere düşüp kan kaybeder ve bölgesel yara alır (B9).
 var bleeds := false
 var bleed_ticks := 0
@@ -182,11 +184,6 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			def.weapon = balance.text(path + "unarmed")
 			damage_factor = base_damage * def.fist_power
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
-	# İri bedenin silahı da büyür; elini indirmezse insanın başının üstünden savurur.
-	if balance.has_value(path + "swing_height"):
-		for attack in def.attacks:
-			attack.from_pose.z *= balance.num(path + "swing_height")
-			attack.to_pose.z *= balance.num(path + "swing_height")
 	for row in imbued:
 		def.poise += row[1].poise * row[2]
 		def.stamina += row[1].stamina * row[2]
@@ -209,6 +206,16 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 		for move in balance.keys(path + "moves"):
 			def.moves[move] = def.attacks.size()
 			def.attacks.append(AttackDef.load_from(balance, path + "moves." + move, 1.0, base_damage))
+	if balance.has_value(path + "body"):
+		def.shape = BodyShape.read(balance, path + "body", def.kind, def.scale)
+	for i in def.attacks.size():
+		var attack := def.attacks[i]
+		if attack.is_area() or attack.is_gesture() or def.is_brawl(i):
+			continue
+		if def.shape:
+			attack.start_from(def.shape.front / def.scale, def.blade_length)
+		if def.scale > 1.0:
+			attack.aim_down(balance.num("giants.reach_height") / def.scale, balance.num("giants.head_height") / def.scale, def.blade_length)
 	return def
 
 
@@ -224,6 +231,16 @@ func can_be_disarmed() -> bool:
 
 func radius() -> float:
 	return BodyZones.RADIUS * scale
+
+
+## Bedenin merkezden önüne uzaklığı.
+func front() -> float:
+	return shape.front if shape else radius()
+
+
+## Bedenin merkezden en uzak ucu.
+func extent() -> float:
+	return maxf(shape.front, shape.back) if shape else radius()
 
 
 func height() -> float:

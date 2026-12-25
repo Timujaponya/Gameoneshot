@@ -56,7 +56,7 @@ static func _seize(world: CombatWorld, sight: Callable, events: Array[CombatEven
 		var nearest := INF
 		for seen: FighterState in sight.call(s):
 			var target := world.fighters[seen.id]
-			var away := s.position.distance_to(seen.position)
+			var away := s.position.distance_to(BodyShape.nearest(seen, s.position))
 			if seen.id == s.id or away > rules.grab_range + world.defs[seen.id].radius() - BodyZones.RADIUS or away >= nearest \
 					or s.angle_to_point(seen.position) > rules.grab_half_arc or not _may_hold(world, s, target) \
 					or world.arena.first_hit(s.position + Vector3.UP, seen.position + Vector3.UP) != null:
@@ -169,7 +169,7 @@ static func _struggle(world: CombatWorld, s: FighterState, held: FighterState, b
 ## Tutulan, tutanın önünde sürüklenir. Araya engel girdiyse false.
 static func _keep_close(world: CombatWorld, s: FighterState, held: FighterState) -> bool:
 	var def := world.defs[held.id]
-	var wanted := s.position + s.forward() * (world.rules.hold_distance + def.radius() - BodyZones.RADIUS)
+	var wanted := s.position + s.forward() * (world.rules.hold_distance + def.front() - BodyZones.RADIUS)
 	var at := world.arena.push_out(wanted, def.radius(), def.height())
 	if absf(held.position.y - s.position.y) > 0.8 or Vector2(at.x - wanted.x, at.z - wanted.z).length() > 0.5:
 		return false
