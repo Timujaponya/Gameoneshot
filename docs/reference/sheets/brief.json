@@ -24,14 +24,16 @@
   "One GLB file (glTF 2.0), Y up, facing -Z, 1 unit = 1 metre, all transforms applied. If your tool exports +Z forward, say so.",
   "Feet on the ground at height 0, origin on the ground between the feet.",
   "Also send the source file (.blend or similar) and the textures as separate PNG files.",
-  "Up to 8,000 triangles. A boss may use up to 16,000 if we agree first. Spend them on the silhouette.",
-  "One 1024 × 1024 texture set: base colour, normal (OpenGL, +Y), roughness/metallic. Textures may be embedded in the GLB.",
+  "Keep height, width and depth within 15% of the current model.",
+  "Up to 8,000 triangles, bosses too. Spend them on the silhouette.",
+  "One texture set: base colour, normal (OpenGL, +Y), roughness/metallic. 1024 × 1024 is enough, 2048 × 2048 is the limit. Textures may be embedded in the GLB.",
   "Clean closed surfaces, normals facing out, no hidden inner faces, no lights or cameras in the file."
  ],
  "rig": {
   "person": [
    "Preferred: one skinned mesh set on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck, shoulders and fingers are optional. Common auto-rig bone names are recognised.",
    "Rest pose: T-pose or light A-pose, palms down, thumbs forward, fingers closed as if round a grip.",
+   "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Removable armour as separate meshes with these names: Armor_Head, Armor_Torso, Armor_Arms_L, Armor_Arms_R, Armor_Legs_L, Armor_Legs_R, Shoulder_L, Shoulder_R, Cape. The body under them must be finished, because players lose armour pieces in play.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
    "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body.",
@@ -40,18 +42,21 @@
   "robed": [
    "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot, also under the skirt: the hem has to follow the steps.",
    "Rest pose: T-pose or light A-pose, palms down.",
+   "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
    "No rig possible? Send the model unrigged in the same pose, with the arms clear of the body."
   ],
   "creature": [
    "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck and fingers are optional.",
    "Rest pose: T-pose or light A-pose, palms down.",
+   "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
    "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body."
   ],
   "winged": [
    "Preferred: one skinned mesh on one skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Wing and tail bones are welcome as extras.",
    "Rest pose: light A-pose with the wings half open, clear of the arms.",
+   "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_… (wings and tail too), mat_arms_…, mat_legs_…. One material must not cover two zones.",
    "No rig possible? Send the model unrigged in the same pose."
   ],
@@ -61,6 +66,6 @@
   ]
  },
  "claws": "The long claws in the game pictures are a separate model that the game adds to the hands. Do not model them.",
- "animation": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, stagger, down.",
+ "animation": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, stagger, down, get_up.",
  "animation_quadruped": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, down."
 }

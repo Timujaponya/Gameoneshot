@@ -15,4 +15,4 @@ SKIP_SHOTS=1 tools/ref_sheets.sh        # yalnızca metin değiştiyse, 1 dk
 Çıktı, her model için `out/ref/pack/<ad>/`: gönderilecek PDF, tek tek görseller, `prompt.txt` ve 3D programında çevrilip bakılacak
 `model.glb`; ayrıca aynı şeyin zip'i ve hepsini gösteren `out/ref/site/`. Üretilenler commit edilmez.
 
-Gelen modelin oyuna takılması: `docs/ART_GUIDE.md`.
+Gelen modeli denetlemek ve oyuna takmak: `docs/ART_GUIDE.md` "Asset değiştirme" (`tools/check_asset.sh yeni.glb chr_wanderer`).
