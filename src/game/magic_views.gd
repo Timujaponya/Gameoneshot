@@ -29,6 +29,7 @@ const NAMED: Dictionary[String, Color] = {
 	"life_tether": HEAL, "riposte": Color(1.0, 0.86, 0.55), "venom_cut": Color(0.5, 0.75, 0.25), "break_free": Color(0.9, 0.85, 0.7),
 	"shield_call": Color(0.9, 0.8, 0.45), "call_hound": Color(0.6, 0.45, 0.3), "renewal": HEAL, "plague_bolt": Color(0.45, 0.6, 0.15),
 	"hush": Color(0.45, 0.25, 0.6), "shadow_gate": Color(0.35, 0.3, 0.5), "call_herald": Color(0.95, 0.88, 0.6),
+	"regent_stance": Color(1.0, 0.86, 0.55), "gate_ward": Color(0.9, 0.8, 0.45), "forge_crack": Color(1.0, 0.45, 0.12),
 	"call_demon": Color(0.75, 0.15, 0.1), "barricade": Color(0.62, 0.5, 0.36), "elixir_flask": Color(0.35, 0.75, 0.65),
 }
 
@@ -67,6 +68,7 @@ var _streams: Dictionary[int, Node3D] = {}
 var _charges: Dictionary[int, Node3D] = {}
 var _parts: Array[Part] = []
 var _status := StatusViews.new()
+var _eruptions := EruptionViews.new()
 var _views: Dictionary[int, FighterView] = {}
 var _time := 0.0
 var _lights := 0
@@ -75,6 +77,7 @@ var _is_crowded := false
 
 func _ready() -> void:
 	add_child(_status)
+	add_child(_eruptions)
 	_warm_up()
 
 
@@ -107,6 +110,7 @@ func show_magic(states: Dictionary[int, FighterState], views: Dictionary[int, Fi
 	_show_charges(states, rules)
 	_status.show_effects(states, views, _is_plain)
 	_age_parts(delta)
+	_eruptions.age(delta)
 
 
 func _age_parts(delta: float) -> void:
@@ -151,6 +155,8 @@ func show_event(event: CombatEvent, book: AbilityBook) -> void:
 	match event.type:
 		CombatEvent.Type.BURST:
 			_show_burst(event.position, maxf(0.6, event.power), look, plain)
+			if ability and ability.erupts:
+				_eruptions.erupt(ability.key, event.position, ability.radius, arena)
 		CombatEvent.Type.HEALED:
 			_show_heal(event, look if ability else MagicLook.plain(MagicLook.Element.LIFE), plain)
 		CombatEvent.Type.DISPELLED:
@@ -200,9 +206,9 @@ func show_area(s: FighterState, ability: AbilityDef) -> void:
 			_flash(center + Vector3.UP, look, 1.8, ability.radius * 2.0, 0.6, plain)
 
 
-## Yaratığın alev ya da ayaz saçan alan vuruşu; düz darbeyi yer izi ve sesi anlatır.
+## Yaratığın alan vuruşu: alev, ayaz ya da öz; düz darbe yeri sarsar.
 func show_slam(s: FighterState, attack: AttackDef) -> void:
-	if attack.is_area() and attack.damage_type in ["fire", "cold"]:
+	if attack.is_area() and not attack.is_gesture():
 		var center := attack.area_center(s)
 		_show_burst(center, attack.area_radius, MagicLook.plain(MagicLook.BY_TYPE[attack.damage_type]), _is_plain(s.id, center))
 
@@ -282,7 +288,7 @@ func _show_cast(event: CombatEvent, ability: AbilityDef, look: MagicLook, plain:
 				for i in ability.count:
 					_show_arrival(_spot(event.position, yaw, ability, i), ability, look, plain)
 		AbilityDef.Shape.FIELD:
-			if ability.triggers:
+			if ability.triggers or ability.erupts:
 				return
 			for i in ability.count:
 				_play(_lay(MagicKit.seal(look, ability.radius, MagicKit.Seal.WAVE), _spot(event.position, yaw, ability, i), yaw), 0.8)
@@ -502,6 +508,10 @@ func _build_field(field: Field, is_friend: bool) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	root.position = field.position
+	if ability.erupts:
+		# Yeri ve anı Telegraphs gösterir; burada yalnızca zemin kıpırdar.
+		_add_rising(root, look, 8, ability.radius * 0.7, 0.6, 0.06, 0.8, plain)
+		return root
 	if ability.hides:
 		for i in 9:
 			var angle := i * TAU / 8.0

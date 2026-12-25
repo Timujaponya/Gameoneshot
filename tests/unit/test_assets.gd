@@ -44,6 +44,13 @@ func test_look_files_name_real_assets() -> void:
 		check_file(key, LookBook.section("fighters", "weapons")[key]["model"])
 	for key: String in LookBook.section("rigs", "models"):
 		check_file("rigs", key)
+	var book := AbilityBook.shared((Engine.get_main_loop() as SceneTree).root.get_node("Balance"))
+	var eruptions := LookBook.section("effects", "eruptions")
+	for key: String in eruptions:
+		check(book.by_key(key) != null and book.by_key(key).erupts, "%s kabaran bir yetenek değil" % key)
+		check(eruptions[key].has("model") or eruptions[key].has("color"), "%s neyle çizilecek" % key)
+		if eruptions[key].has("model"):
+			check_file(key, eruptions[key]["model"])
 	for ground: Dictionary in LookBook.section("surfaces", "grounds").values():
 		check(LookBook.texture(ground["map"], "albedo") != null, "%s dokusu yok" % ground["map"])
 	for kind: Dictionary in LookBook.section("surfaces", "kinds").values():

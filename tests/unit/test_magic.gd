@@ -96,9 +96,28 @@ func test_every_ability_plays_and_leaves_nothing_behind() -> void:
 			_show(0.05)
 		await tree.process_frame
 		check_eq(magic._parts.size(), 0, "%s: biten parça" % ability.key)
-		# Yalnızca süreli etkilerin kökü kalır.
-		check_eq(magic.get_child_count(), 1, "%s: kalan düğüm" % ability.key)
+		# Yalnızca süreli etkilerin ve kabarmaların kökü kalır.
+		check_eq(magic.get_child_count(), 2, "%s: kalan düğüm" % ability.key)
+		check_eq(magic._eruptions.get_child_count(), 0, "%s: yerde kalan" % ability.key)
 		check_eq(magic._lights, 0, "%s: yanan ışık" % ability.key)
+
+
+func test_erupted_pieces_rise_at_the_rule_spot_and_sink_away() -> void:
+	for key: String in LookBook.section("effects", "eruptions"):
+		var ability := book.by_key(key)
+		var event := CombatEvent.create(CombatEvent.Type.BURST, A, Vector3(3, 0, 2))
+		event.ability = ability.id
+		event.power = ability.radius
+		_draw_event(event)
+		check_eq(magic._eruptions.get_child_count(), 1, "%s görünmedi" % key)
+		var root := magic._eruptions.get_child(0) as Node3D
+		check_near(root.position.distance_to(event.position), 0.0, key, 0.01)
+		for stand: Node3D in root.get_children():
+			check(Vector2(stand.position.x, stand.position.z).length() <= ability.radius, "%s alanının dışında" % key)
+		for i in 30:
+			_show(0.05)
+		await tree.process_frame
+		check_eq(magic._eruptions.get_child_count(), 0, "%s yerde kaldı" % key)
 
 
 func test_drawn_ground_is_the_rule_area() -> void:

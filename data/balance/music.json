@@ -10,6 +10,6 @@
     "night_from": 0.6,
     "biomes": {"forest": "wild_green", "steppe": "wild_green", "mountain": "wild_high", "swamp": "wild_waste", "volcanic": "wild_waste"},
     "harmless": ["deer", "hare"],
-    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake"]
+    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake", "root_mother", "stone_bull", "rime_mother", "black_regent", "keep_lord", "sleeping_forge"]
   }
 }

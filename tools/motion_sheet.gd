@@ -11,7 +11,7 @@ const ROWS := 3
 const STEP := Vector2(1.75, 2.5)
 const DT := 1.0 / 60.0
 
-## Ad, tür, silah eşyası (boşsa kendi takımı), eylem, saldırı sırası, yerel hız, ilk ve son adım, ek alanlar.
+## Ad, tür, silah eşyası (boşsa kendi takımı), eylem, saldırı sırası (ya da FighterDef.moves adı), yerel hız, ilk ve son adım, ek alanlar.
 var _strips: Array[Array] = [
 	["yuru", "player", "", Action.FREE, -1, Vector3(0, 0, -3.4), 60, 92, {}],
 	["kos", "player", "", Action.FREE, -1, Vector3(0, 0, -5.8), 60, 90, {"sprinting": true}],
@@ -57,6 +57,18 @@ var _strips: Array[Array] = [
 	["kul-ozel", "ash_ghoul", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
 	["kor-agir", "ember_warden", "", Action.ATTACK, -3, Vector3.ZERO, 0, -1, {}],
 	["kor-ozel", "ember_warden", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["yeni-kok", "root_mother", "", Action.ATTACK, "root_line", Vector3.ZERO, 0, -1, {}],
+	["yeni-hucum", "stone_bull", "", Action.ATTACK, "charge", Vector3(0, 0, -11), 0, -1, {}],
+	["yeni-tepinme", "stone_bull", "", Action.ATTACK, -3, Vector3.ZERO, 0, -1, {}],
+	["yeni-kiymik", "rime_mother", "", Action.ATTACK, "shards", Vector3.ZERO, 0, -1, {}],
+	["yeni-ayaz", "rime_mother", "", Action.ATTACK, -4, Vector3.ZERO, 0, -1, {}],
+	["yeni-sapla", "ash_soldier", "", Action.ATTACK, -3, Vector3(0, 0, -2), 0, -1, {}],
+	["yeni-durus", "black_regent", "", Action.ATTACK, "stance", Vector3.ZERO, 0, -1, {}],
+	["yeni-hamle", "black_regent", "", Action.ATTACK, "lunge", Vector3(0, 0, -3), 0, -1, {}],
+	["yeni-catlak", "keep_lord", "", Action.ATTACK, "cracks", Vector3.ZERO, 0, -1, {}],
+	["yeni-kapi", "keep_lord", "", Action.ATTACK, "gate", Vector3.ZERO, 0, -1, {}],
+	["yeni-curuf", "sleeping_forge", "", Action.ATTACK, "bombs", Vector3.ZERO, 0, -1, {}],
+	["yeni-ates", "sleeping_forge", "", Action.ATTACK, "vents", Vector3.ZERO, 0, -1, {}],
 	["okcu-ger", "raider_archer", "", Action.DRAW, -1, Vector3.ZERO, 0, 62, {}],
 	["kurt-kos", "wolf", "", Action.FREE, -1, Vector3(0, 0, -6.5), 60, 92, {}],
 	["kurt-saldir", "wolf", "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}],
@@ -64,8 +76,8 @@ var _strips: Array[Array] = [
 ]
 ## Kıyafeti ya da bedeni olanlar ("folk_" yerleşim sakinleri) ve hareketini ödünç aldığı tür; dünyada olan kendi türüyledir.
 const FOES: Dictionary[String, String] = {
-	"starved_ghoul": "starved_ghoul", "frost_ghoul": "frost_ghoul", "ash_ghoul": "ash_ghoul", "ember_warden": "ember_warden", "raider": "raider", "raider_archer": "raider_archer", "raid_chief": "raid_chief", "ash_soldier": "raider", "keep_lord": "warden",
-	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
+	"starved_ghoul": "starved_ghoul", "frost_ghoul": "frost_ghoul", "ash_ghoul": "ash_ghoul", "ember_warden": "ember_warden", "raider": "raider", "raider_archer": "raider_archer", "raid_chief": "raid_chief", "ash_soldier": "ash_soldier", "keep_lord": "keep_lord",
+	"black_regent": "black_regent", "root_mother": "root_mother", "rime_mother": "rime_mother", "sleeping_forge": "sleeping_forge", "stone_bull": "stone_bull",
 	"house_guard": "house_guard", "guard": "guard", "soldier": "soldier", "escort": "escort",
 	"folk_elder": "townsman", "folk_trader": "townsman", "folk_smith": "townsman", "folk_healer": "townsman", "folk_hunter": "townsman", "folk_innkeeper": "townsman",
 }
@@ -159,7 +171,7 @@ func _add_strip(strip: Array, row: int) -> void:
 				gear[ItemDef.Slot.WEAPON] = gear[ItemDef.Slot.WEAPON] & ~0xff | id
 				break
 		def = FighterDef.for_gear(Balance, kind, gear)
-	var attack: int = {-2: def.kick_index, -3: def.heavy_index, -4: def.special_index}.get(strip[4], strip[4])
+	var attack: int = def.moves[strip[4]] if strip[4] is String else {-2: def.kick_index, -3: def.heavy_index, -4: def.special_index}.get(strip[4], strip[4])
 	var last: int = strip[7]
 	if last < 0:
 		last = def.attacks[attack].total() if attack >= 0 else _rules.parry_startup_ticks + _rules.parry_window_ticks + _rules.parry_recovery_ticks

@@ -48,8 +48,8 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 | Dipsiz Kale: Kale Beyi | `keep_lord` | `gear_keep_lord` | D.6 |
 | Uyuyan Ocak | `sleeping_forge` | `chr_sleeping_forge` | D.6 |
 
-Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı adla eklenince görünümü kendiliğinden gelir
-(`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
+Yedisinin de dövüşü vardır (V-140); D.5 ve D.6'dakiler o açılışa kadar yalnızca test dünyasında (F10) çağrılır. Kök ve kara taş kodda çizilen
+dikendir: modeli üretilince `data/look/effects.json`'a adı yazılır. Yeni tür `FighterDef.KINDS` ve `combat.json`'a aynı adla eklenir (`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
 Yağmacı, okçu yağmacı ve yağmacı başının takımları (`gear_raider`, `gear_raider_archer`, `gear_raid_chief`) 25 Aralık 2026'da üretildi (`Claude`,

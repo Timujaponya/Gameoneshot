@@ -22,6 +22,7 @@ var _next_voice := 0
 ## Savaşçının son görülen oltası (Fishing.Line) ve yüzmede kaçıncı kesikte olduğu.
 var _lines: Dictionary[int, int] = {}
 var _cuts: Dictionary[int, int] = {}
+var _erupted_at := -1000
 
 
 func _ready() -> void:
@@ -44,9 +45,15 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 		Type.SHOT:
 			_play(&"shot", at)
 		Type.BURST:
-			_play(&"hit_heavy", at)
-			camera.add_shake(0.15)
-			_burst(at + Vector3.UP * 0.2, Color(0.9, 0.5, 0.2), 30, 5.0, 0.06, true)
+			var spell := AbilityBook.shared(Balance).by_id(event.ability)
+			var erupts := spell != null and spell.erupts
+			# Aynı anda kabaranlar tek ses verir, ekranı üst üste sarsmaz.
+			if not erupts or Time.get_ticks_msec() - _erupted_at > 60:
+				_play(&"hit_heavy", at)
+				camera.add_shake(0.15 if not erupts else 0.06)
+			if erupts:
+				_erupted_at = Time.get_ticks_msec()
+			_burst(at + Vector3.UP * 0.2, MagicViews.color_of(spell) if erupts else Color(0.9, 0.5, 0.2), 14 if erupts else 30, 5.0, 0.06, true)
 		Type.HEALED:
 			_play(&"heal", at)
 		Type.INTERRUPTED, Type.DISPELLED:

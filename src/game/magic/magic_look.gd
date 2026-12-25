@@ -32,6 +32,7 @@ const NAMED: Dictionary[String, Element] = {
 	"shadow_step": Element.SHADOW, "shadow_gate": Element.SHADOW, "hush": Element.SHADOW, "smoke": Element.SHADOW, "venom_cut": Element.VENOM,
 	"plague_bolt": Element.VENOM, "raise_dead": Element.VENOM, "call_wraith": Element.SPIRIT, "call_demon": Element.BLOOD,
 	"frenzy": Element.BLOOD, "turret": Element.EARTH, "barricade": Element.EARTH, "call_hound": Element.EARTH,
+	"regent_stance": Element.LIGHT, "gate_ward": Element.LIGHT, "forge_crack": Element.FIRE, "black_rock": Element.EARTH,
 }
 ## Şişedeki sıvı iyileştirse de suyun rengindedir: ıslatır.
 const FLASK: Array[Color] = [Color(0.95, 1.3, 1.22), Color(0.3, 0.52, 0.5)]

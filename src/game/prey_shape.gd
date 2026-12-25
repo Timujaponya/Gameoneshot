@@ -53,6 +53,7 @@ func lunge(attack: AttackDef, tick: float) -> void:
 	_model.rotation.x += (0.06 * coil - 0.07 * out) * (1.0 - back)
 	_model.position.z = (0.16 * coil - 0.5 * out) * (1.0 - back)
 	_model.position.y -= 0.05 * coil * (1.0 - out)
-	_gait.brace((0.3 * coil - 0.95 * out) * (1.0 - back))
+	# Hücumda ayaklar yere basıp kalmaz, koşar.
+	_gait.brace((0.3 * coil * (1.0 - out) if attack.crash > 0 else 0.3 * coil - 0.95 * out) * (1.0 - back))
 	if _rig:
 		_rig.strike_hoofed(attack, tick)

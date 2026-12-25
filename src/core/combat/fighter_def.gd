@@ -7,7 +7,7 @@ const KINDS: Array[String] = ["player", "dummy", "ghoul", "warden", "starved_gho
 		"wraith", "raised_ghoul", "turret", "guard", "holy_guard", "hound", "herald",
 		"demon", "barricade", "guide", "crewman", "laborer", "crypt_keeper", "townsman", "raider", "raid_chief", "drake",
 		"horse", "mule", "goat", "strider", "escort", "deer", "hare", "boar", "wolf", "soldier", "house_guard",
-		"raider_archer"]
+		"raider_archer", "root_mother", "stone_bull", "rime_mother", "ash_soldier", "black_regent", "keep_lord", "sleeping_forge"]
 
 var kind := 0
 ## ItemDef.Slot sırasıyla kuşanılanların Item.code değerleri, sonda yedek silah; 0 boş.
@@ -41,6 +41,8 @@ var light_chain: PackedInt32Array = []
 var heavy_index := -1
 ## Yalnızca yaratıklarda; yoksa -1.
 var special_index := -1
+## Yaratığın sırasında adıyla geçen öteki saldırıları -> attacks sırası.
+var moves: Dictionary[String, int] = {}
 ## Her silahla kullanılan tekme ve block'tayken itme (9.40); yoksa -1.
 var kick_index := -1
 var shove_index := -1
@@ -180,6 +182,11 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 			def.weapon = balance.text(path + "unarmed")
 			damage_factor = base_damage * def.fist_power
 	def._load_weapon(balance, balance.num(path + "windup_factor"), damage_factor)
+	# İri bedenin silahı da büyür; elini indirmezse insanın başının üstünden savurur.
+	if balance.has_value(path + "swing_height"):
+		for attack in def.attacks:
+			attack.from_pose.z *= balance.num(path + "swing_height")
+			attack.to_pose.z *= balance.num(path + "swing_height")
 	for row in imbued:
 		def.poise += row[1].poise * row[2]
 		def.stamina += row[1].stamina * row[2]
@@ -198,6 +205,10 @@ static func _build(balance: Node, name: String, worn: PackedInt32Array) -> Fight
 	if balance.has_value(path + "special"):
 		def.special_index = def.attacks.size()
 		def.attacks.append(AttackDef.load_from(balance, path + "special", 1.0, base_damage))
+	if balance.has_value(path + "moves"):
+		for move in balance.keys(path + "moves"):
+			def.moves[move] = def.attacks.size()
+			def.attacks.append(AttackDef.load_from(balance, path + "moves." + move, 1.0, base_damage))
 	return def
 
 

@@ -1,6 +1,7 @@
 extends Node
 ## Büyülerin film şeridi: her satır bir yetenek, soldan sağa zaman. Antrenman alanında kuralın kendisi çalışır.
 ##   xvfb-run -a godot --path . --resolution 480x320 res://tools/magic_sheet.tscn -- --out=out/magic [--only=frost,flame] [--quality=2] [--part=1/3]
+## Yaratıkların kendi hareketleri "tür-hareket" adıyla gelir (--only=rime_mother); hedef orada oyuncudur.
 ## Kullanan sağa dönük durur; önünde bir kukla vardır. Kare başına yaklaşık 0,2 sn.
 
 const MAIN := preload("res://scenes/main.tscn")
@@ -8,6 +9,9 @@ const COLUMNS := 6
 const ROWS := 5
 ## Etkilerin ayrı satırları: bedende görünen süreli etkiler.
 const STATUSES: Array[Array] = [["burn", "poison"], ["frost", "root"], ["stun", "ward"], ["silence", "wet"], ["plague", "counter"]]
+
+## Hareketleri çekilen yaratığın numarası.
+const FOE := 3
 
 var _stage: TrainingGround
 var _eye := Camera3D.new()
@@ -46,11 +50,20 @@ func _ready() -> void:
 	for id in range(1, 100):
 		var ability := book.by_id(id)
 		# Ölü isteyen çağrının ölüsü burada yoktur.
-		if ability and ability.needs_body == 0.0 and _is_wanted(ability.key, only):
+		if ability and not ability.is_natural and ability.needs_body == 0.0 and _is_wanted(ability.key, only):
 			wanted.append(_film.bind(ability))
 	for pair in STATUSES:
 		if _is_wanted("%s-%s" % pair, only):
 			wanted.append(_film_effects.bind(pair))
+	for creature in FighterDef.KINDS:
+		var def := FighterDef.load_from(Balance, creature)
+		if def.moves.is_empty():
+			continue
+		var moves := def.moves.duplicate()
+		moves["special"] = def.special_index
+		for move: String in moves:
+			if moves[move] >= 0 and _is_wanted("%s-%s" % [creature, move], only):
+				wanted.append(_film_foe.bind(def, "%s-%s" % [creature, move], moves[move]))
 	# Parçalar ayrı süreçlerde koşar; her biri kendi sayfalarını yazar.
 	var each := ceili(wanted.size() / (part[1].to_float() * ROWS)) * ROWS
 	var first := (part[0].to_int() - 1) * each
@@ -66,6 +79,8 @@ func _reset() -> void:
 	var world := _stage.world
 	world.projectiles.clear()
 	world.fields.clear()
+	if world.fighters.has(FOE):
+		world.remove_fighter(FOE)
 	for id: int in _stage.servants.all.keys():
 		_stage.servants._dismiss(id)
 	world.reset_fighter(TrainingGround.PLAYER, Vector3.ZERO, -PI / 2)
@@ -98,6 +113,25 @@ func _film(ability: AbilityDef) -> void:
 	var aim := maxf(1.6, ability.offset)
 	_eye.look_at_from_position(Vector3(aim, 4.2, 6.6), Vector3(aim, 0.7, 0))
 	await _shoot(ability.key, stops)
+
+
+## Yaratık kaynakta, oyuncu saldırının yolunda; ikisinin de beyni yoktur.
+func _film_foe(def: FighterDef, title: String, index: int) -> void:
+	_reset()
+	var world := _stage.world
+	var attack := def.attacks[index]
+	var far := 7.0 if attack.is_gesture() or attack.lunge > 5.0 else 3.6
+	world.reset_fighter(TrainingGround.PLAYER, Vector3(far, 0, 0), PI / 2)
+	world.reset_fighter(TrainingGround.DUMMY, Vector3(-20, 0, 0), PI / 2)
+	var foe := world.add_fighter(FOE, def, Vector3.ZERO, -PI / 2)
+	_stage._match_views()
+	for i in 30:
+		_step()
+	foe.start(FighterState.Action.ATTACK, attack.total())
+	foe.attack_index = index
+	_eye.look_at_from_position(Vector3(3.5, 9.0, 11.0), Vector3(3.5, 0.5, 0))
+	var hit := attack.windup
+	await _shoot(title, [hit / 2, hit - 3, hit + 8, hit + 30, hit + 60, hit + 95])
 
 
 static func _is_wanted(title: String, only: PackedStringArray) -> bool:

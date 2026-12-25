@@ -205,6 +205,13 @@
     "raider_archer": {
       "items": [["wood_arrow", 1.0], ["wood_arrow", 1.0], ["wood_arrow", 0.6], ["bandage", 0.3], ["worn_bow", 0.12]]
     },
+    "root_mother": { "items": [["wood", 1.0], ["wood", 1.0], ["herb", 1.0], ["herb", 0.7], ["essence_shard", 1.0], ["essence_shard", 0.4], ["bandage", 1.0], ["large_potion", 0.5]] },
+    "stone_bull": { "quality": 1, "items": [["stone", 1.0], ["stone", 1.0], ["beast_heart", 0.8], ["essence_shard", 1.0], ["essence_shard", 1.0], ["iron_ore", 1.0], ["large_potion", 0.7], ["iron_cuirass", 0.2]] },
+    "rime_mother": { "quality": 2, "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["moon_scale", 1.0], ["moon_scale", 0.5], ["large_potion", 1.0], ["dungeon_essence", 0.2], ["warden_plan", 0.3]] },
+    "ash_soldier": { "quality": 1, "items": [["bandage", 0.5], ["essence_shard", 0.7], ["iron_ingot", 0.5], ["large_potion", 0.2]], "gear_chance": 0.15, "gear_toughness": 0.7 },
+    "black_regent": { "quality": 2, "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["dungeon_essence", 0.3], ["sword_plan", 0.5], ["warden_plan", 0.3]], "gear_chance": 0.95, "gear_toughness": 0.7 },
+    "keep_lord": { "quality": 2, "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["large_potion", 1.0], ["large_potion", 1.0], ["dungeon_essence", 0.4], ["warden_plan", 0.8], ["sword_plan", 0.4]], "gear_chance": 0.95, "gear_toughness": 0.7 },
+    "sleeping_forge": { "quality": 3, "items": [["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["essence_shard", 1.0], ["iron_ingot", 1.0], ["iron_ingot", 1.0], ["large_potion", 1.0], ["dungeon_essence", 0.6], ["sword_plan", 0.6], ["warden_plan", 0.6]] },
     "raid_chief": {
       "items": [["small_potion", 1.0], ["iron_ingot", 0.8], ["essence_shard", 0.6]],
       "gear_chance": 0.35, "gear_toughness": 0.7

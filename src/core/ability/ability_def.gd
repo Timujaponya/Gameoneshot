@@ -78,6 +78,15 @@ var limit := 0
 var triggers := false
 var breaks := false
 var hides := false
+## Kurulduğu yerde, arm bitince kendiliğinden patlar; yeri o ana dek işaretlidir (9.23). Yaratık yeteneklerinde vardır.
+var erupts := false
+## Kabaranların dizilişi: ring çevreye eşit dağıtır; yoksa lanes kol, her kolda march metre arayla. Sıradaki arm_step sonra kabarır.
+var ring := false
+var lanes := 1
+var march := 0.0
+var arm_step := 0
+## Yalnızca yaratıkların: bedeli ve beklemesi yoktur, sırası beyindedir.
+var is_natural := false
 ## İkinci kullanış, en çok tether metre ötedeki alana geri döndürür. settle: ikisi arasındaki bekleme.
 var returns := false
 var tether := 0.0
@@ -88,9 +97,9 @@ var summons := ""
 var needs_body := 0.0
 
 
-static func load_from(balance: Node, ability_key: String) -> AbilityDef:
+static func load_from(balance: Node, ability_key: String, section: String = "abilities") -> AbilityDef:
 	var def := AbilityDef.new()
-	var path := "abilities.%s." % ability_key
+	var path := "%s.%s." % [section, ability_key]
 	def.key = ability_key
 	def.name = balance.text(path + "name")
 	def.text = balance.text(path + "text")
@@ -99,19 +108,20 @@ static func load_from(balance: Node, ability_key: String) -> AbilityDef:
 	if def.cast < 0 or def.shape < 0:
 		push_error("Yeteneğin türü ya da biçimi bilinmiyor: %s" % ability_key)
 	for field: String in ["stamina", "essence", "move", "dash", "offset", "radius", "length", "heal", "self_heal", "drain",
-			"speed", "gravity", "burst", "needs_body", "blood", "gap", "tether"]:
+			"speed", "gravity", "burst", "needs_body", "blood", "gap", "tether", "march"]:
 		def.set(field, _num(balance, path + field))
 	for field: String in ["turn", "rise", "spread"]:
 		def.set(field, deg_to_rad(_num(balance, path + field)))
 	for field: String in ["still", "evades", "ghost", "remote", "with_weapon", "frees", "triggers", "breaks", "hides", "cleanses",
-			"revives", "pierces", "returns"]:
+			"revives", "pierces", "returns", "erupts", "ring"]:
 		def.set(field, balance.has_value(path + field))
-	for field: String in ["cooldown", "windup", "active", "recovery", "life", "arm", "settle"]:
+	for field: String in ["cooldown", "windup", "active", "recovery", "life", "arm", "settle", "arm_step"]:
 		def.set(field, CombatRules.to_ticks(_num(balance, path + field + "_s")))
 	def.active = maxi(1, def.active)
 	def.every = CombatRules.to_ticks(_num(balance, path + "every_s")) if balance.has_value(path + "every_s") else def.active
 	def.count = int(_num(balance, path + "count", 1.0))
 	def.limit = int(_num(balance, path + "limit"))
+	def.lanes = int(_num(balance, path + "lanes", 1.0))
 	if balance.has_value(path + "arc"):
 		def.half_arc = deg_to_rad(balance.num(path + "arc")) * 0.5
 	if balance.has_value(path + "summons"):
@@ -137,6 +147,17 @@ func phase_at(tick: int) -> AttackDef.Phase:
 	if tick < windup:
 		return AttackDef.Phase.WINDUP
 	return AttackDef.Phase.ACTIVE if tick < windup + active else AttackDef.Phase.RECOVERY
+
+
+## Kabaranlardan i'incisinin yeri: x sola açı, y uzaklık.
+func eruption(i: int) -> Vector2:
+	if ring:
+		return Vector2(TAU * i / count, offset)
+	return Vector2(spread * (i % lanes - (lanes - 1) * 0.5), offset + march * (i / lanes))
+
+
+func eruption_delay(i: int) -> int:
+	return arm + arm_step * (i / lanes)
 
 
 func is_channel() -> bool:

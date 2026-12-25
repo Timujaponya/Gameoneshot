@@ -11,6 +11,8 @@ const CREATURES: Dictionary[String, String] = {
 	"starved_ghoul": "Aç gulyabani", "ghoul": "Gulyabani", "frost_ghoul": "Ayaz gulyabanisi", "ash_ghoul": "Kül gulyabanisi",
 	"warden": "Bekçi", "ember_warden": "Kor Bekçisi", "crypt_keeper": "Mahzen bekçisi", "raider": "Yağmacı", "raider_archer": "Yağmacı okçu",
 	"raid_chief": "Yağmacı başı", "drake": "Ejder", "wolf": "Kurt", "boar": "Yaban domuzu",
+	"ash_soldier": "Kül Neferi", "root_mother": "Kök Ana", "stone_bull": "Taş Boğa", "rime_mother": "Kırağı Anası",
+	"black_regent": "Karataş Naibi", "keep_lord": "Kale Beyi", "sleeping_forge": "Uyuyan Ocak",
 }
 const HOURS: Dictionary[String, int] = {"Şafak": 6, "Öğle": 12, "Akşam": 19, "Gece yarısı": 0}
 const ANSWERS: Array[String] = ["", "Yapıldı.", "Bu dünyada yetkin yok.", "Anahtar tutmadı.",
