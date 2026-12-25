@@ -24,6 +24,10 @@ var area_radius := 0.0
 var area_offset := 0.0
 ## Effects.Status -> adım: isabet edenin üstünde kalan etkiler (9.5, 9.32).
 var effects: Dictionary[int, int] = {}
+## Hazırlık bitince salınan yaratık yetenekleri (abilities.json foe_abilities): kabaran kök, buz mermisi, duruş.
+var casts: PackedStringArray = []
+## Sıfırdan büyükse hücumdur: engele çarpan bu kadar adım sersemler ve yolu yerde önceden gösterilir (9.23).
+var crash := 0
 ## Hazırlığın iptal edilebildiği ilk adımlar ve toparlanmanın iptale açıldığı adım (9.9).
 var cancel_windup_ticks := 0
 var cancel_recovery_tick := 0
@@ -60,6 +64,10 @@ static func load_from(balance: Node, path: String, windup_factor: float, damage_
 		def.area_radius = balance.num(path + ".area_radius")
 		def.area_offset = balance.num(path + ".area_offset")
 	def.effects = Effects.read(balance, path + ".effects")
+	if balance.has_value(path + ".casts"):
+		def.casts = PackedStringArray(balance.list(path + ".casts"))
+	if balance.has_value(path + ".crash_s"):
+		def.crash = CombatRules.to_ticks(balance.num(path + ".crash_s"))
 	for key: String in ["turn_windup", "turn_active", "turn_recovery"]:
 		def.set(key, deg_to_rad(balance.num("%s.%s" % [path, key])))
 	def.cancel_windup_ticks = roundi(def.windup * balance.num(path + ".cancel_windup_until"))
@@ -70,6 +78,18 @@ static func load_from(balance: Node, path: String, windup_factor: float, damage_
 
 func is_area() -> bool:
 	return area_radius > 0.0
+
+
+## Kendisi vurmaz, yalnızca yeteneğini salar.
+func is_gesture() -> bool:
+	return not casts.is_empty() and damage <= 0.0 and poise_damage <= 0.0
+
+
+## Hücumun süpürdüğü yol: x yarı en, y boy.
+func lane(def: FighterDef) -> Vector2:
+	var reach := (maxf(from_pose.w, to_pose.w) + def.blade_length) * def.scale
+	var side := maxf(absf(sin(from_pose.x)), absf(sin(to_pose.x))) * reach
+	return Vector2(side + def.blade_radius * def.scale + BodyZones.RADIUS, lunge + reach)
 
 
 func area_center(s: FighterState) -> Vector3:

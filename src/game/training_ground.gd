@@ -144,6 +144,7 @@ func _process(delta: float) -> void:
 	_draw_fighters(world.fighters, world.defs, rules, delta)
 	var is_friend := func(id: int) -> bool: return world.is_ally(PLAYER, id)
 	_telegraphs.show_attacks(world.fighters, world.defs, rules, is_friend)
+	_telegraphs.show_eruptions(world.fields, is_friend)
 	_magic.show_magic(world.fighters, _views, rules, world.projectiles, world.fields, is_friend, delta)
 
 

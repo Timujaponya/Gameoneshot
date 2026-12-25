@@ -1,0 +1,10 @@
+{
+	"_kural": "Büyü ve saldırı efektinin modeli. eruptions: kabaran yetenek (abilities.json erupts) -> yerden çıkan şey. model: assets/models dosyası; model verilmezse color renginde kıvrık diken çizilir. count: bir yerde kaç tane, height: boyu m, wide: dikenin kalınlık payı, bend: kıvrımı (0 düz), turn: modeli dikleştiren eğim derece, lean: dışa yatıklık derece. Yarıçap ve an kuraldan gelir. Yazılmayan yetenek (ateş) yalnızca zerreyle görünür.",
+	"eruptions": {
+		"root_line": {"color": "4a3826", "count": 5, "height": 1.5, "lean": 16},
+		"root_ring": {"color": "4a3826", "count": 5, "height": 1.7, "lean": 16},
+		"ice_crown": {"model": "prop_ice_lance", "count": 4, "height": 1.7, "turn": 90, "lean": 14},
+		"black_rock": {"color": "24222a", "count": 4, "height": 1.0, "wide": 2.4, "bend": 0, "lean": 20},
+		"wall_crack": {"model": "prop_cave_rock_b", "count": 3, "height": 0.7, "lean": 18}
+	}
+}

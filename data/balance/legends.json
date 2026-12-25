@@ -38,7 +38,7 @@
       { "name": "Kurt Soluğu", "fits": "armor", "stamina": 12, "warmth": 8 }
     ],
     "stages": [0.4, 0.7, 1.0],
-    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake"],
+    "bosses": ["warden", "ember_warden", "crypt_keeper", "drake", "root_mother", "stone_bull", "rime_mother", "black_regent", "keep_lord", "sleeping_forge"],
     "found_chance": 0.12,
     "return_s": 43200,
     "idle_s": 72000,

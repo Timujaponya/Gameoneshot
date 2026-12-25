@@ -87,7 +87,7 @@ func cue(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, moti
 			var attack := def.attacks[s.attack_index]
 			var special: String = {def.heavy_index: "attack_heavy", def.special_index: "attack_special", def.kick_index: "attack_kick",
 				def.shove_index: "attack_shove"}.get(s.attack_index, "")
-			return _phased([special, "attack_%d" % (s.attack_index + 1), "" if def.is_brawl(s.attack_index) else "attack"], tick, attack.windup, attack.active, attack.recovery)
+			return _phased([special, "attack_" + attack.name, "attack_%d" % (s.attack_index + 1), "" if def.is_brawl(s.attack_index) else "attack"], tick, attack.windup, attack.active, attack.recovery)
 		Action.CAST:
 			var ability := rules.book.by_id(s.cast_id)
 			return _phased(["cast_" + ability.key, "cast"], tick, ability.windup, ability.active, ability.recovery)

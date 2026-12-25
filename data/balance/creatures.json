@@ -1,6 +1,6 @@
 {
   "creatures": {
-    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]. sleep_range: bundan uzaktaki oyuncuya yaratık davranmaz; wake_range: yuva ancak oyuncu bu kadar yakındayken savaşçı olarak vardır (görüş uzaklığından büyük kalmalı). Huylar (V-135, yazmayan türde yoktur): call_range: arkadaşının saldırdığını bu uzaklıktan bilir; flanks: önde arkadaşı varsa yandan ve arkadan dolanır; fear_below, fear_s: canı bu payın altındayken yalnızsa bir kez kaçar; blood_from, blood_pause: en ağır yarası bunu geçen avda duraklama bu paya iner; warn_range, warn_s: uzaktaki yabancıya önce durup bakar; rage_*: canı payın altındayken geçtiği sıra; guard_s: sıradaki block'un süresi; heavy_range: ağır vuruşa başladığı uzaklık; shot_range, aim_s: okçunun durduğu aralık ve germe süresi; mix: yuvadakilerin sırayla türü",
+    "_kural": "B18 Yaratıklar ve bosslar (ÖNERİ). Uzaklıklar m. pattern sırası sabittir ki okunabilsin; respawn_s: doğuş penceresi [en az, en çok]. sleep_range: bundan uzaktaki oyuncuya yaratık davranmaz; wake_range: yuva ancak oyuncu bu kadar yakındayken savaşçı olarak vardır (görüş uzaklığından büyük kalmalı). Huylar (V-135, yazmayan türde yoktur): call_range: arkadaşının saldırdığını bu uzaklıktan bilir; flanks: önde arkadaşı varsa yandan ve arkadan dolanır; fear_below, fear_s: canı bu payın altındayken yalnızsa bir kez kaçar; blood_from, blood_pause: en ağır yarası bunu geçen avda duraklama bu paya iner; warn_range, warn_s: uzaktaki yabancıya önce durup bakar; rage_*: canı payın altındayken geçtiği sıra; guard_s: sıradaki block'un süresi; heavy_range: ağır vuruşa başladığı uzaklık; shot_range, aim_s: okçunun durduğu aralık ve germe süresi; mix: yuvadakilerin sırayla türü. Sıradaki öteki adlar türün combat.json moves saldırılarıdır (V-139); ranges: hareketin başladığı uzaklık [en az, en çok], daha yakındakine atlanır; avenges: arkadaşı düşünce rage sırasına geçer",
     "body_s": 14.0,
     "sleep_range": 50.0,
     "wake_range": 64.0,
@@ -90,6 +90,41 @@
       "notice_range": 26.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 34.0, "strike_range": 2.8, "special_range": 5.5, "keep_range": 1.4, "pause_s": 0.7,
       "pattern": ["light", "light", "pause", "special", "pause", "heavy", "pause", "light", "special", "pause"],
       "respawn_s": [600.0, 900.0], "needs_absence": 0.0, "pool": "drake"
+    },
+    "root_mother": {
+      "notice_range": 13.0, "behind_factor": 0.6, "sprint_factor": 1.2, "leash": 22.0, "strike_range": 2.3, "special_range": 0.0, "keep_range": 1.3, "pause_s": 1.0, "heavy_range": 3.0, "ranges": {"root_line": [0, 8.5], "root_ring": [0, 5]}, "rage_below": 0.45, "rage_pause_s": 0.8, "respawn_s": [240.0, 360.0], "needs_absence": 0.0, "pool": "root_mother",
+      "pattern": ["light", "light", "pause", "root_line", "pause", "heavy", "pause", "light", "root_line", "pause"],
+      "rage_pattern": ["root_ring", "pause", "light", "heavy", "pause", "root_line", "light", "pause"]
+    },
+    "stone_bull": {
+      "notice_range": 18.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 34.0, "strike_range": 2.1, "special_range": 0.0, "keep_range": 1.2, "pause_s": 0.8, "heavy_range": 2.8, "ranges": {"charge": [0, 13]}, "rage_below": 0.35, "rage_pause_s": 0.5, "respawn_s": [300.0, 480.0], "needs_absence": 0.0, "pool": "stone_bull",
+      "pattern": ["charge", "light", "light", "pause", "heavy", "pause", "charge", "pause", "light", "pause"],
+      "rage_pattern": ["charge", "charge", "pause", "heavy", "light", "pause"]
+    },
+    "rime_mother": {
+      "notice_range": 17.0, "behind_factor": 0.7, "sprint_factor": 1.2, "leash": 26.0, "strike_range": 2.1, "special_range": 3.4, "keep_range": 1.2, "pause_s": 0.8, "ranges": {"shards": [3.2, 10], "ice_crown": [0, 6]}, "rage_below": 0.5, "rage_pause_s": 0.6, "respawn_s": [300.0, 480.0], "needs_absence": 0.0, "pool": "rime_mother",
+      "pattern": ["light", "light", "pause", "shards", "special", "pause", "light", "shards", "pause"],
+      "rage_pattern": ["ice_crown", "shards", "special", "pause", "light", "light", "pause", "shards", "pause"]
+    },
+    "ash_soldier": {
+      "notice_range": 18.0, "behind_factor": 0.6, "sprint_factor": 1.3, "leash": 30.0, "strike_range": 1.9, "special_range": 0.0, "keep_range": 1.0, "pause_s": 0.55, "heavy_range": 3.0, "guard_s": 1.2, "call_range": 18.0, "warn_range": 7.0, "warn_s": 5.0, "avenges": true, "rage_below": 0.0, "rage_pause_s": 0.4, "respawn_s": [100.0, 160.0], "needs_absence": 18.0, "pool": "ash_soldier",
+      "pattern": ["block", "light", "light", "pause", "heavy", "block", "light", "pause"],
+      "rage_pattern": ["light", "light", "heavy", "pause", "light", "light", "pause"]
+    },
+    "black_regent": {
+      "notice_range": 18.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 28.0, "strike_range": 2.4, "special_range": 4.6, "keep_range": 1.3, "pause_s": 0.6, "ranges": {"lunge": [0, 4.8], "stance": [0, 3.2], "black_rock": [0, 9]}, "rage_below": 0.5, "rage_pause_s": 0.45, "respawn_s": [420.0, 600.0], "needs_absence": 0.0, "pool": "black_regent",
+      "pattern": ["light", "light", "lunge", "pause", "stance", "lunge", "pause", "special", "light", "pause"],
+      "rage_pattern": ["black_rock", "lunge", "pause", "stance", "lunge", "light", "pause", "special", "light", "light", "pause"]
+    },
+    "keep_lord": {
+      "notice_range": 18.0, "behind_factor": 0.8, "sprint_factor": 1.2, "leash": 30.0, "strike_range": 2.6, "special_range": 3.8, "keep_range": 1.3, "pause_s": 0.75, "heavy_range": 3.0, "ranges": {"cracks": [0, 9], "gate": [0, 12]}, "rage_below": 0.5, "rage_pause_s": 0.55, "respawn_s": [600.0, 900.0], "needs_absence": 0.0, "pool": "keep_lord",
+      "pattern": ["light", "light", "pause", "cracks", "pause", "heavy", "pause", "gate", "light", "light", "special", "pause"],
+      "rage_pattern": ["cracks", "special", "pause", "gate", "light", "heavy", "pause", "light", "cracks", "pause"]
+    },
+    "sleeping_forge": {
+      "notice_range": 20.0, "behind_factor": 0.9, "sprint_factor": 1.2, "leash": 32.0, "strike_range": 2.6, "special_range": 4.5, "keep_range": 1.5, "pause_s": 0.7, "heavy_range": 4.2, "warn_range": 7.0, "warn_s": 6.0, "ranges": {"bombs": [5.5, 11], "vents": [0, 9], "pools": [0, 8]}, "rage_below": 0.5, "rage_pause_s": 0.6, "respawn_s": [900.0, 1500.0], "needs_absence": 0.0, "pool": "sleeping_forge",
+      "pattern": ["light", "pause", "heavy", "pause", "vents", "light", "pause", "bombs", "special", "pause"],
+      "rage_pattern": ["vents", "pools", "pause", "light", "heavy", "special", "pause", "bombs", "vents", "pause"]
     },
     "escort": {
       "notice_range": 24.0, "behind_factor": 0.8, "sprint_factor": 1.3, "leash": 24.0,

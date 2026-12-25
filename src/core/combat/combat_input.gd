@@ -19,6 +19,8 @@ var move := Vector2.ZERO
 var aim_yaw := 0.0
 ## Basılı tutulan Press bitleri.
 var buttons := 0
+## SPECIAL'in başlattığı saldırı (FighterDef.moves); -1 ise türün özel saldırısı. Yalnızca yaratık beyni yazar, ağdan gelmez.
+var choice := -1
 
 
 func holds(button: Press) -> bool:

@@ -47,6 +47,42 @@ static func release(world: CombatWorld, sight: Callable, events: Array[CombatEve
 	return strikes
 
 
+## Yaratığın saldırısıyla salınan yetenek; hazırlığı ve bedeli saldırınındır.
+static func unleash(world: CombatWorld, s: FighterState, ability: AbilityDef, events: Array[CombatEvent]) -> void:
+	var event := CombatEvent.create(Type.CAST, s.id, s.position)
+	event.ability = ability.id
+	events.append(event)
+	match ability.shape:
+		AbilityDef.Shape.SELF:
+			_affect_self(world, s, ability)
+		AbilityDef.Shape.BOLT:
+			_throw(world, s, ability)
+		AbilityDef.Shape.FIELD when ability.erupts:
+			_raise(world, s, ability)
+		AbilityDef.Shape.FIELD:
+			_place(world, s, ability)
+		_:
+			push_error("Yaratık bu biçimi salamaz: %s" % ability.key)
+
+
+## Sırayla kabaran yerler; duvarın arkasına geçmez.
+static func _raise(world: CombatWorld, s: FighterState, ability: AbilityDef) -> void:
+	for i in ability.count:
+		var spot := ability.eruption(i)
+		var at := s.position + s.forward().rotated(Vector3.UP, spot.x) * spot.y
+		if world.arena.first_hit(s.position + Vector3.UP, at + Vector3.UP) != null:
+			continue
+		at.y = world.arena.ground_height(at + Vector3.UP * 0.5)
+		var field := Field.new()
+		field.source = s.id
+		field.ability = ability
+		field.position = at
+		field.arm_left = ability.eruption_delay(i)
+		field.left = field.arm_left + 2
+		field.power = world.ability_power(s, ability)
+		world.add_field(field)
+
+
 ## Yaydan çıkan ok (9.30). Hasar çekişle büyür, hız da öyle.
 static func shoot(world: CombatWorld, s: FighterState, yaw: float, draw: float) -> void:
 	var def := world.defs[s.id]
@@ -175,6 +211,11 @@ static func tend_fields(world: CombatWorld, events: Array[CombatEvent]) -> Array
 			continue
 		if field.arm_left > 0:
 			field.arm_left -= 1
+			if field.arm_left > 0 or not ability.erupts:
+				continue
+		if ability.erupts:
+			world.fields.erase(id)
+			_burst(world, field.source, field.position, ability.burst, ability.hit, field.power, ability.id, strikes, events)
 			continue
 		if ability.triggers:
 			var victim := _stepped_on(world, field)

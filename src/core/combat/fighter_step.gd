@@ -330,7 +330,7 @@ static func _try_buffered(s: FighterState, input: CombatInput, def: FighterDef, 
 		Press.HEAVY:
 			attack_index = def.heavy_index
 		Press.SPECIAL:
-			attack_index = def.special_index
+			attack_index = input.choice if input.choice >= 0 else def.special_index
 			if attack_index < 0:
 				s.buffered_button = 0
 				return
