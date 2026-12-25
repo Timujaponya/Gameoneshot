@@ -113,6 +113,54 @@ func test_nothing_overlaps_or_leaves_a_narrow_screen() -> void:
 	tree.root.content_scale_factor = old
 
 
+func test_the_story_card_keeps_clear_of_first_steps_and_the_mini_map() -> void:
+	var old := tree.root.content_scale_factor
+	for scale: float in [1.0, NARROW]:
+		tree.root.content_scale_factor = scale
+		await _open()
+		var hud := game._hud
+		game._toggle_admin(false)
+		game.client.command(Admin.Order.FIRST_STEPS, 0, 0, "")
+		for i in 180:
+			if hud.first_steps.visible:
+				break
+			await tree.physics_frame
+		check(hud.first_steps.visible, "ilk adımlar açılmadı")
+		hud.story_card.tell("Kuyunun dibindeki ses", "Uzun bir hikâye anı, birkaç satıra yayılır ve ekranın üstünde bir süre durur. ".repeat(2))
+		for i in 4:
+			await tree.process_frame
+		var view := Rect2(Vector2.ZERO, tree.root.get_visible_rect().size)
+		var card := hud.story_card.get_global_rect()
+		check(hud.story_card.visible, "kart görünmedi")
+		check(view.encloses(card), "ölçek %s: kart taştı: %s" % [scale, card])
+		for other: Control in [hud.first_steps, hud.mini_map, hud._strip]:
+			check(not card.intersects(other.get_global_rect()), "ölçek %s: kart %s ile çakıştı: %s / %s" % [scale, other.get_script(), card, other.get_global_rect()])
+		await _close()
+	tree.root.content_scale_factor = old
+
+
+func test_map_names_never_cover_each_other_or_the_marks() -> void:
+	var within := Vector2(520, 520)
+	# Kalabalık bir köşe: iç içe dört yer, biri haritanın kenarında.
+	var anchors: PackedVector2Array = [Vector2(200, 200), Vector2(212, 202), Vector2(206, 212), Vector2(230, 196), Vector2(3, 3)]
+	var sizes: PackedVector2Array = []
+	var marks: Array[Rect2] = []
+	for at in anchors:
+		sizes.append(Vector2(90, 17))
+		marks.append(Rect2(at - Vector2.ONE * 3.5, Vector2.ONE * 7.0))
+	var spots := MapView.placed(anchors, sizes, within, marks)
+	for i in spots.size():
+		check(spots[i].has_area(), "%d. ada yer bulunamadı" % i)
+		check(Rect2(Vector2.ZERO, within).encloses(spots[i]), "%d. ad haritadan taştı: %s" % [i, spots[i]])
+		for mark in marks:
+			check(not spots[i].intersects(mark), "%d. ad bir işareti örttü" % i)
+		for j in i:
+			check(not spots[i].intersects(spots[j]), "%d ile %d. ad üst üste" % [i, j])
+	# Yalnız bir ad bildik yerinde, işaretinin üstünde durur.
+	var alone := MapView.placed([Vector2(100, 100)], [Vector2(60, 17)], within)[0]
+	check(alone.end.y <= 100.0 and absf(alone.get_center().x - 100.0) <= 1.0, "tek ad yerinde değil: %s" % alone)
+
+
 ## Ana menüde yazan sürüm, PROGRESS.md'ye yazılan son Windows paketinin gerisinde kalmaz.
 func test_the_menu_version_keeps_up_with_the_last_package() -> void:
 	var row := RegEx.create_from_string("\\| v([0-9.]+) Windows paketi")

@@ -166,8 +166,10 @@ func _ready() -> void:
 	menu.visibility_changed.connect(refresh_help)
 	refresh_help()
 	get_viewport().size_changed.connect(_arrange)
-	for one: Control in [_corner, _shortcuts, _strip, _stack, story_card]:
+	for one: Control in [_corner, _shortcuts, _strip, _stack, first_steps, story_card]:
 		one.minimum_size_changed.connect(_arrange)
+	for one: Control in [first_steps, story_card]:
+		one.visibility_changed.connect(_arrange)
 
 
 func _build_corner() -> void:
@@ -279,7 +281,6 @@ func _arrange() -> void:
 	# Yetenekler ortadadır; dar ekranda can çubuklarına binmeyecek kadar sağa kayar.
 	_skills.position = Vector2(maxf((view.x - _skills.size.x) * 0.5, _corner.position.x + _corner.size.x + GAP), view.y - EDGE - _skills.size.y).round()
 	_strip.position = Vector2(roundf((view.x - _strip.size.x) * 0.5), 0)
-	story_card.position = Vector2(roundf((view.x - story_card.size.x) * 0.5), _strip.size.y + GAP)
 	mini_map.position = Vector2(view.x - MINI_MAP - EDGE, EDGE)
 	var below := EDGE + (MINI_MAP + 6.0 if _has_map else 0.0)
 	for one: Label in [_training, _last]:
@@ -287,11 +288,27 @@ func _arrange() -> void:
 		one.position = Vector2(view.x - 320 - EDGE, below)
 		below += one.get_combined_minimum_size().y + 2.0
 	first_steps.position = Vector2(EDGE, EDGE if view.x >= 1200.0 else _strip.size.y + GAP)
+	_place_story(view)
 	_help.position = Vector2(EDGE, EDGE)
 	_center.size = Vector2(view.x, 0)
 	_center.position = Vector2(0, roundf(view.y * 0.5 - 150.0))
+	# Bölge duyurusu hikâye kartının üstüne yazılmaz.
+	if story_card.visible:
+		_center.position.y = maxf(_center.position.y, story_card.position.y + story_card.size.y + GAP)
 	_fit_windows(view)
 	_place_stack(view)
+
+
+## Hikâye kartı üst ortadadır. "İlk adımlar" ya da küçük harita ortaya kadar geliyorsa kart aralarında kalır, gerekirse daralır.
+func _place_story(view: Vector2) -> void:
+	var from := EDGE
+	if first_steps.visible:
+		from = first_steps.position.x + first_steps.get_combined_minimum_size().x + GAP
+	var to := view.x - EDGE - (MINI_MAP + GAP if mini_map.visible else 0.0)
+	story_card.fit_width(to - from)
+	story_card.size = story_card.get_combined_minimum_size()
+	var left := clampf((view.x - story_card.size.x) * 0.5, from, maxf(from, to - story_card.size.x))
+	story_card.position = Vector2(left, _strip.size.y + GAP).round()
 
 
 ## Haber, ipucu ve kanal çubuğu yığını. Pencere açıkken yetenek çubuğu gizlidir, yığın en alta iner.
