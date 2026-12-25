@@ -42,6 +42,7 @@
 | S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
 | S.A4 Düşman çeşitliliği | Bitti (25 Aralık 2026), zorluk ve his denemesi Arda'da | V-135 |
 | Asset altyapısı | Bitti (25 Aralık 2026); dışarıdan gelmiş gerçek bir iskeletli modelle deneme, model gelince | V-137 |
+| v0.27 Windows paketi | 25 Aralık 2026; sakin kıyafetleri, düşman çeşitleri, yol muhafızı ve lonca askeri, yazı çakışmaları, asset altyapısı (PR 128–133) ve yere düşenin düzeltmesi | v0.27, bu satırı ekleyen PR |
 | v0.26 Windows paketi | 25 Aralık 2026; Inner Domain, hareketler, biyom evleri, büyü efektleri, müzik, yeni yaratıklar, muhafız takımı (PR 120–126) ve omuz kamerası düzeltmesi | v0.26, bu satırı ekleyen PR |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
@@ -53,6 +54,17 @@
   107 → 61, üç ayaz 47 → 57, tek kül 121 → 73, üç kül 135 → 196. Bot insan gibi oynamaz; asıl zorluk Arda'nın denemesinde anlaşılır.
 - Paket sürümü 49 (yeni tür: `raider_archer`). Kayıt sürümü değişmedi.
 - Bilinen: okçu yağmacı, yağmacının renklerini ve deri takımını giyer; kendi kıyafeti yağmacı assetleriyle gelmeli.
+
+## v0.27 Windows paketi (25 Aralık 2026)
+
+- Düzeldi: yere düşen kişinin pelerini, flaması, balyozu, battaniyesi, sadağı, kalkanı ve kolları zemine girmez. Ölçü modelden alınır, yeni
+  takım ayar istemez (`BodyMotion`, B2, B20). Kural, isabet, paket ve kayıt biçimi değişmedi.
+- Denendi (bulut, yazılım çizici, yüksek kalite, gerçek sunucu ve istemci tek pencerede): dört yerleşim; altı meslekten sakin, yol muhafızı,
+  lonca askeri ve yerleşim muhafızı, ayakta ve düşmüş; okçu yağmacı, yağmacı, aç ve kül gulyabanisi, gulyabani ve Kor Bekçisi.
+- Asset altyapısı (PR 133) görünümü bozmadı: öncesi ve sonrası 130 hareket şeridi karşılaştırıldı, düşüş ve kalkış dışındakiler aynı.
+- Bilinen: uzun pelerin devrilirken bir an yere girer; iri dikenli ya da kanatlı yaratığın sırtı yattığında zemine gömülür; dört ayaklının
+  boynu ve eyeri de öyle. Yatanın bir ayağı yerden biraz yukarıda durur.
+- Denenmedi: Windows'ta açılış, gerçek ekran kartında hız, eğimli zeminde düşüş, sesin kulakla dinlenmesi, internet üzerinden oyun.
 
 ## v0.26 Windows paketi (25 Aralık 2026)
 
