@@ -127,6 +127,8 @@ func towns_seeing(world: GameWorld, s: FighterState) -> Array[String]:
 
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 	var combat := world.combat
+	# Yerleşim -> aradıkları; bu adımda ilk soran muhafız için okunur.
+	var lists: Dictionary[String, Dictionary] = {}
 	for guard in all:
 		if not guard.is_hired:
 			continue
@@ -142,11 +144,16 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 		var foes: Array[FighterState] = []
 		var allowed: Dictionary = {}
 		var caught: FighterState = null
+		if not lists.has(guard.town):
+			lists[guard.town] = world.society.justice.law.wanted_in(guard.town)
+		var wanted := lists[guard.town]
 		for id in world.players:
 			var s := combat.fighters[id]
-			var is_wanted := world.society.justice.is_wanted(world, guard.town, id)
+			if s.position.distance_to(guard.post) > _leash:
+				continue
+			var is_wanted: bool = wanted.has(world.players[id].account) and not combat.held.has(id)
 			var is_foe: bool = guard.grudges.get(id, 0) > combat.tick and not combat.held.has(id)
-			if s.position.distance_to(guard.post) > _leash or not (is_wanted or is_foe):
+			if not (is_wanted or is_foe):
 				continue
 			if s.is_down() or s.mark & FighterState.Mark.SURRENDERED:
 				if is_wanted and not s.is_dead() and (caught == null or me.position.distance_to(s.position) < me.position.distance_to(caught.position)):

@@ -35,6 +35,14 @@
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
+## Kalabalık dövüş hızlandı (25 Aralık 2026)
+
+- 64 oyuncu tek yerde dövüşürken saniyede atılan adım 31'den 44'e, 48 oyuncuda 50'den 60'a çıktı (`tools/crowd_try.sh`; B1, V-124).
+  Ağsız ölçümde sunucu adımı açık alanda 22 ms'den 15 ms'ye, bir evin kapısında 35 ms'den 22 ms'ye indi.
+- PR 112–115'in şehirleri, muhafızları ve yaratıkları aynı ölçümde yükü 14 ms'den 22 ms'ye çıkarmıştı; bu artış geri alındı.
+- Kurallar değişmedi: altı ayrı düzende sunucunun yolladığı her bayt öncekiyle aynı. Paket ve kayıt sürümü değişmedi.
+**Bilinen:** 64 oyuncu tek yerde dövüşünce dünya hâlâ dörtte bir kadar yavaş (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet.
+
 ## S.4 D.7 Yaşayan dünya, ilk kısım (25 Aralık 2026)
 
 - Sıradan yuvaların nüfusu avlanmaya, bölgeye, iklime ve mevsime göre değişir; kalabalık yuvadan boşalana üç yaratığa kadar göçülür

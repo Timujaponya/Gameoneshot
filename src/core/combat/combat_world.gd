@@ -535,18 +535,7 @@ func _sight(attacker: FighterState, seen_ticks: Dictionary[int, float], targets:
 	if history == null or not seen_ticks.has(attacker.id):
 		return targets
 	var at := clampf(seen_ticks[attacker.id], float(tick - history.keep_ticks), tick)
-	var seen: Array[FighterState] = []
-	for s in targets:
-		if s.id == attacker.id:
-			seen.append(s)
-			continue
-		if absf(s.position.x - attacker.position.x) > within + REWIND_ROOM or absf(s.position.z - attacker.position.z) > within + REWIND_ROOM:
-			continue
-		var place := history.place(s.id, at, s.position)
-		if absf(place.x - attacker.position.x) <= within and absf(place.z - attacker.position.z) <= within:
-			var past := history.sample(s.id, at)
-			seen.append(past if past else s)
-	return seen
+	return history.around(attacker.position, at, within, REWIND_ROOM, targets, attacker.id)
 
 
 ## Savaşçılar iç içe geçmez (9.12). Yürüyen taraf geri itilir; duran taraf az itilir. Çiftlere numara sırasıyla bakılır;
@@ -567,18 +556,31 @@ func _separate(ids: Array, old_position: Dictionary[int, Vector3]) -> void:
 					cells[cell] = PackedInt32Array([i])
 	if crowded.is_empty():
 		return
-	var pairs: Dictionary[Vector2i, bool] = {}
+	# Çift tek sayıdır, küçük sıra üstte: sayıların sırası çiftlerin sırasıdır.
+	var pairs: Dictionary[int, bool] = {}
 	for cell in crowded:
 		var here := cells[cell]
+		var spots: PackedVector3Array = []
+		for i in here:
+			spots.append(fighters[ids[i]].position)
 		for k in here.size():
+			var at := spots[k]
+			var high := here[k] << 32
 			for l in range(k + 1, here.size()):
-				pairs[Vector2i(here[k], here[l])] = true
-	var ordered := pairs.keys()
+				var other := spots[l]
+				if absf(at.x - other.x) <= TOUCH * 2.0 and absf(at.z - other.z) <= TOUCH * 2.0:
+					pairs[high | here[l]] = true
+	var radii: PackedFloat64Array = []
+	for id: int in ids:
+		radii.append(_radius(id))
+	var ordered := PackedInt64Array(pairs.keys())
 	ordered.sort()
-	for pair: Vector2i in ordered:
-		var a := fighters[ids[pair.x]]
-		var b := fighters[ids[pair.y]]
-		if absf(a.position.x - b.position.x) > 2.0 or absf(a.position.z - b.position.z) > 2.0 or _is_ghost(a) or _is_ghost(b):
+	for pair in ordered:
+		var a := fighters[ids[pair >> 32]]
+		var b := fighters[ids[pair & 0xffffffff]]
+		var gap := b.position - a.position
+		if absf(gap.x) > 2.0 or absf(gap.z) > 2.0 or Vector2(gap.x, gap.z).length() >= radii[pair >> 32] + radii[pair & 0xffffffff] \
+				or _is_ghost(a) or _is_ghost(b):
 			continue
 		var shifts := _separation(a, b, _flat(a.position - old_position[a.id]),
 				_flat(b.position - old_position[b.id]), defs[a.id].mass, defs[b.id].mass)

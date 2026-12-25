@@ -18,7 +18,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Havayı ve mevsimi seçerek dene | `--host --world= --weather=storm --season=winter` (`net_try.sh` için `HAVA="..."`) |
 | Dünya olayı başlatarak dene | `--host --world= --event=raid` (drake, raid, shortage, tower) |
 | Test dünyası ve admin paneli (F10) | `godot --path . -- --test` (kaydetmesin: `--world=`, baştan: `--reset`) |
-| Kalabalıkta sunucu adımını ölç (ağsız; `--spread` kaç ayrı yer, `--atlas=1` büyük harita) | `godot --headless --path . res://tests/crowd_bench.tscn -- --count=64 --spread=4 --ticks=300` |
+| Kalabalıkta sunucu adımını ölç (ağsız; `--spread` kaç ayrı yer, `--atlas=1` büyük harita, `--door=1` ev kapısında) | `godot --headless --path . res://tests/crowd_bench.tscn -- --count=64 --spread=4 --ticks=300` |
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 9 dk; büyük haritada bir tur 7 dk) |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
