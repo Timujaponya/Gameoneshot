@@ -175,3 +175,51 @@ func test_the_lab_opens_and_steps_through_qualities() -> void:
 		await tree.process_frame
 	lab.queue_free()
 	await tree.process_frame
+
+
+## Şehir parçaları (D.4): her parça bulunur, seyrek eşi vardır, rengi MeshKit'indir.
+func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
+	var parts := Array(DirAccess.get_files_at("res://assets/models")).filter(func(one: String) -> bool:
+		return one.begins_with("prop_city_") and one.ends_with(".glb"))
+	check(parts.size() > 40, "parça yok")
+	for file: String in parts:
+		var near := 0
+		var far := 0
+		for part: MeshKit.Stamp in MeshKit._stamps_of(file.trim_suffix(".glb")):
+			check(MeshKit.COLORS.has(part.material), "%s: %s rengi yok" % [file, part.material])
+			if part.is_far:
+				far += part.points.size()
+			else:
+				near += part.points.size()
+		check(far > 0 and far <= near, "%s: seyrek eşi ağır (%d / %d)" % [file, far, near])
+
+
+func test_a_stamped_part_fills_the_measure_it_is_given() -> void:
+	var kit := MeshKit.new()
+	kit.stamp("prop_city_footing_a", Transform3D(Basis.from_scale(Vector3(2, 1, 1)), Vector3(10, 0, 0)))
+	var node := kit.build()
+	var size := node.mesh.get_aabb()
+	check_near(size.size.x, 4.0, "en", 0.05)
+	check_near(size.get_center().x, 10.0, "yer", 0.05)
+	check(ModelIslands.marked(node.mesh) == node.mesh, "rengi yazılmış ağ yeniden boyanmasın")
+	node.free()
+
+
+func test_town_shapes_stay_near_their_rule_boxes() -> void:
+	var town := {"rampart": Vector3(7.5, 5, 2.2), "bastion": Vector3(3.4, 7, 3.4), "house": Vector3(7, 4.4, 5.6), "hut": Vector3(2.6, 2.9, 3.2),
+		"stall": Vector3(3, 2.4, 1.6), "tent": Vector3(5, 3, 4.6), "lean_to": Vector3(6, 3, 3), "well": Vector3(1.7, 1, 1.7), "grave": Vector3(0.8, 1.2, 0.3),
+		"wreck": Vector3(3.6, 1.6, 3.6), "altar": Vector3(2, 2, 2.4), "broken_wall": Vector3(4, 4.4, 1.6)}
+	check_eq(town.size(), TownKit.LOOKS.size(), "denenmeyen görünüş var")
+	for look: String in town:
+		var box := CombatArena.Box.new()
+		box.look = look
+		box.size = town[look]
+		box.center = Vector3(3, box.size.y * 0.5, 5)
+		var kit := MeshKit.new()
+		TownKit.new(kit).add(box)
+		check(not kit.is_empty(), look + ": çizilmedi")
+		var node := kit.build()
+		var drawn := node.mesh.get_aabb()
+		check(drawn.size.x > box.size.x * 0.85 and drawn.size.z > minf(box.size.z, 1.0) * 0.8, "%s: kutudan küçük (%s)" % [look, drawn.size])
+		check(drawn.size.x < box.size.x + 3.6 and drawn.size.z < box.size.z + 3.6, "%s: kutudan çok taşıyor (%s)" % [look, drawn.size])
+		node.free()

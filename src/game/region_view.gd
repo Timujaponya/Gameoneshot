@@ -14,6 +14,11 @@ const TREES: Dictionary[String, PackedScene] = {
 	"volcanic": preload("res://assets/models/prop_tree_burnt.glb"),
 }
 const TREE_HEIGHT := 6.5
+## Mağara duvarının kayaları; birim kutuyu doldurur.
+const CAVE_ROCKS: Array[PackedScene] = [preload("res://assets/models/prop_cave_rock_a.glb"), preload("res://assets/models/prop_cave_rock_b.glb"),
+	preload("res://assets/models/prop_cave_rock_c.glb")]
+## Kapının iki burcu arasındaki en büyük açıklık.
+const GATE_SPAN := 15.0
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
 ## Biyomun zemin dokusu ve dokunun ortalama rengi. İlki varsayılandır, ötekiler köşe payıyla karışır.
 const GROUNDS: Dictionary[String, Array] = {
@@ -44,7 +49,7 @@ const MODELS: Dictionary[String, Array] = {
 	"board": [preload("res://assets/models/prop_board.glb"), Vector3(2.0, 2.2, 0.4)],
 	"guard": [preload("res://assets/models/prop_guard_desk.glb"), Vector3(1.8, 1.2, 0.8)],
 	"registry": [preload("res://assets/models/prop_registry_desk.glb"), Vector3(1.6, 1.1, 0.8)],
-	"lease": [preload("res://assets/models/prop_vault.glb"), Vector3(1.6, 1.5, 1.0)],
+	"lease": [preload("res://assets/models/prop_lease_chest.glb"), Vector3(1.6, 1.5, 1.0)],
 	"guide": [preload("res://assets/models/prop_guide_post.glb"), Vector3(0.9, 1.5, 0.5)],
 	"garden": [preload("res://assets/models/prop_garden_bed.glb"), Vector3(3.4, 0.5, 1.4)],
 	"grandmaster": [preload("res://assets/models/prop_grand_anvil.glb"), Vector3(1.6, 1.1, 1.0)],
@@ -164,6 +169,7 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_add_to_crowd(box)
 		else:
 			_build_box(box)
+	_span_gates(layout.arena)
 	for field in layout.fields:
 		_sow(field)
 	for ring in layout.paved:
@@ -241,7 +247,29 @@ func show_works() -> void:
 		_add_light(ground + Vector3.UP * (RegionLayout.WORK_SIZE.y - 1.0), Color(1.0, 0.65, 0.35), 3.0, 20.0)
 
 
-## Şehrin bir karesi: koddan kurulanlar tek ağ, hazır modeller ayrı düğüm.
+## Kapının iki burcu arasına, başların çok üstüne asılan ahşap geçit; yalnızca görünüştür.
+func _span_gates(arena: CombatArena) -> void:
+	var towers := arena.boxes.filter(func(box: CombatArena.Box) -> bool: return box.look == "bastion")
+	var walls := arena.boxes.filter(func(box: CombatArena.Box) -> bool: return box.look == "rampart")
+	for i in towers.size():
+		for k in range(i + 1, towers.size()):
+			var a: CombatArena.Box = towers[i]
+			var b: CombatArena.Box = towers[k]
+			var way := b.center - a.center
+			var middle := (a.center + b.center) * 0.5
+			if way.length() > GATE_SPAN or walls.any(func(wall: CombatArena.Box) -> bool:
+					var at := wall.to_local(Vector3(middle.x, wall.center.y, middle.z)).abs()
+					return at.x < wall.size.x * 0.5 and at.z < wall.size.z * 0.5):
+				continue
+			var span := CombatArena.Box.new()
+			span.look = "gate_bridge"
+			span.size = Vector3(Vector2(way.x, way.z).length() - a.size.x + 0.5, minf(a.size.y, b.size.y), 1.6)
+			span.yaw = atan2(-way.z, way.x)
+			span.center = middle
+			_town.get_or_add(Patches.cell_of(middle, CHUNK), []).append(span)
+
+
+## Şehrin bir karesi: parçalardan kurulanlar tek ağ, hazır modeller ayrı düğüm.
 func _build_town(cell: Vector2i) -> Node3D:
 	if not _town.has(cell) and not _paving.has(cell):
 		return null
@@ -470,11 +498,12 @@ static func crowd_of(kinds: Dictionary, size: float, cell: Vector2i, far: float,
 
 
 ## Modelin biyom renklerindeki kopyası.
+## look: "rock", "tree", ekin ya da CAVE_ROCKS'taki sıra.
 static func crowd_mesh(look: String, biome: String) -> Mesh:
 	if _crowd_meshes.has([look, biome]):
 		return _crowd_meshes[[look, biome]]
 	var colors := BIOMES[biome]
-	var model: Node3D = (ROCK if look == "rock" else CROPS[look][1] if CROPS.has(look) else TREES[biome]).instantiate()
+	var model: Node3D = (CAVE_ROCKS[int(look)] if look.is_valid_int() else ROCK if look == "rock" else CROPS[look][1] if CROPS.has(look) else TREES[biome]).instantiate()
 	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var mesh: Mesh = part.mesh.duplicate()
 	model.free()
@@ -483,7 +512,7 @@ static func crowd_mesh(look: String, biome: String) -> Mesh:
 		var color: Color = shared.albedo_color
 		if CROPS.has(look):
 			break
-		if look == "rock":
+		if look == "rock" or look.is_valid_int():
 			color *= colors[3]
 		elif shared.resource_name == "mat_needles":
 			color = colors[2]
