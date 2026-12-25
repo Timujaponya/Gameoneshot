@@ -24,6 +24,15 @@ const OUTFITS: Dictionary[String, PackedScene] = {
 	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
 	"dummy": preload("res://assets/models/gear_dummy.glb"), "grandmaster": preload("res://assets/models/gear_grandmaster.glb"),
 }
+const ROD_MODEL := preload("res://assets/models/wpn_fishing_rod.glb")
+const FLOAT_MODEL := preload("res://assets/models/prop_fishing_float.glb")
+## Oltanın ucu, kabzadan.
+const ROD_TIP := Vector3(0, 0, -1.75)
+## Savurmanın ve şamandıranın suya varmasının süresi, sn; sesi de buna göredir (claude_sounds.py rod_cast).
+const ROD_SWING_S := 0.3
+const ROD_LANDS_S := 0.75
+## Yukarıdaki kameradan seçilsin diye gerçek boyundan büyüktür.
+const FLOAT_SCALE := 2.4
 const BARRICADE_MODEL := preload("res://assets/models/prop_barricade.glb")
 ## Zırh modeli kumaş ve deri ya da plaka takımından gelir; Bekçi'nin takımı da plakadır.
 const LEATHER_GEAR := preload("res://assets/models/gear_leather.glb")
@@ -83,6 +92,14 @@ var steed := -1
 var prey := ""
 var _prey: PreyShape
 var _rod: Node3D
+var _line := MeshInstance3D.new()
+var _float: Node3D
+var _bite: MeshInstance3D
+## Atılan oltanın suda durduğu yer; istemci en yakın balık yerini yazar, bilinmiyorsa INF.
+var water_at := Vector3.INF
+var _float_at := Vector3.ZERO
+var _rod_age := 0.0
+var _water_turn := 0.0
 var _mount: MountShape
 var _mounted := 0
 ## 1 altında yarı saydam (hayalet).
@@ -333,6 +350,8 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 		_prey.stride(pace, delta)
 		if current.action == FighterState.Action.ATTACK:
 			_prey.lunge(clampf(current.action_tick / maxf(1.0, current.action_length), 0.0, 1.0))
+		elif current.is_down():
+			_prey.rest()
 		_body.rotation.z = lerpf(_body.rotation.z, PI * 0.5 if current.is_down() else 0.0, 1.0 - exp(-8.0 * delta))
 		return
 	if steed >= 0:
@@ -340,7 +359,12 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 		_body.rotation.z = lerpf(_body.rotation.z, PI * 0.5 if current.is_down() else 0.0, 1.0 - exp(-8.0 * delta))
 		return
 	_show_mount(current)
-	_show_rod(current)
+	_show_rod(current, delta)
+	if _rod:
+		# Kural sırtı dönük olta atmaya izin verir; beden yine de suya döner.
+		_water_turn = minf(1.0, _water_turn + delta / ROD_SWING_S)
+		var way := _float_at - global_position
+		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), smoothstep(0.0, 1.0, _water_turn))
 	if _mount:
 		_mount.stride(pace, delta)
 	_lag = maxf(0.0, _lag - delta * CombatRules.TICK_RATE * 0.5)
@@ -353,6 +377,7 @@ func show_state(previous: Array, current: FighterState, _def: FighterDef, rules:
 	_off_hand = null
 	_pose_sword(current, def, rules, tick, delta)
 	_pose_props(current, rules)
+	_draw_line(current)
 	_pose_arms()
 
 
@@ -371,22 +396,78 @@ func _show_mount(s: FighterState) -> void:
 		add_child(_mount)
 
 
-## Olta: elden suya uzanan sırık, ip ve şamandıra. Balık vurunca şamandıra batar.
-func _show_rod(s: FighterState) -> void:
+## Olta: elde sırık, suda şamandıra, aralarında ip.
+func _show_rod(s: FighterState, delta: float) -> void:
 	if s.line == Fishing.Line.IN:
 		if _rod:
 			_rod.queue_free()
+			_float.queue_free()
+			_bite.queue_free()
+			_line.visible = false
 			_rod = null
+		water_at = Vector3.INF
 		return
 	if _rod == null:
-		_rod = Node3D.new()
-		var wood := Color(0.34, 0.24, 0.14)
-		var pole := Makeshift.add_box(_rod, Vector3(0.03, 0.03, 1.7), Vector3(0.25, 1.55, -1.05), wood)
-		pole.rotation.x = 0.45
-		Makeshift.add_box(_rod, Vector3(0.006, 1.95, 0.006), Vector3(0.25, 0.95, -1.82), Color(0.8, 0.8, 0.75))
-		Makeshift.add_box(_rod, Vector3(0.08, 0.1, 0.08), Vector3(0.25, 0.0, -1.82), Color(0.7, 0.18, 0.12)).name = "Float"
+		_rod = ROD_MODEL.instantiate()
 		add_child(_rod)
-	(_rod.get_node("Float") as Node3D).position.y = -0.35 + (0.06 * sin(s.channel_tick) if s.line == Fishing.Line.WAITING else -0.14)
+		_float = FLOAT_MODEL.instantiate()
+		_float.top_level = true
+		add_child(_float)
+		_bite = WaterViews.bite()
+		_bite.top_level = true
+		add_child(_bite)
+		if _line.mesh == null:
+			var thread := BoxMesh.new()
+			thread.size = Vector3(0.012, 0.012, 1.0)
+			var material := StandardMaterial3D.new()
+			material.albedo_color = Color(0.78, 0.76, 0.68)
+			thread.material = material
+			_line.mesh = thread
+			_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_line.top_level = true
+			add_child(_line)
+		_line.visible = true
+		_float_at = _aim_float()
+		_bite.global_position = _float_at + Vector3.UP * 0.03
+		_rod_age = 0.0
+		_water_turn = 0.0
+	_rod_age += delta
+	_bite.visible = s.line == Fishing.Line.BITING
+
+
+## Şamandıra balık yerine iner; yer ayağının dibindeyse biraz ötesine.
+func _aim_float() -> Vector3:
+	var way := water_at - global_position
+	if not water_at.is_finite():
+		way = -global_basis.z * 2.6 + Vector3.DOWN * 0.35
+	var flat := Vector3(way.x, 0, way.z)
+	var out := flat.normalized() if flat.length() > 0.1 else -global_basis.z.normalized()
+	return global_position + out * maxf(1.6, flat.length()) + Vector3.UP * way.y
+
+
+## Sırığın duruşu: [el, yönü]. Önce geriden öne savrulur, sonra suya uzanır; balık vurunca ucu eğilir.
+func _rod_pose(s: FighterState) -> Array:
+	var way := to_local(_float_at)
+	way.y = 0.0
+	var out := Vector3(0, lerpf(0.2, 0.42, clampf(way.length() / 3.0, 0.0, 1.0)), 0) + way.normalized()
+	if s.line == Fishing.Line.BITING:
+		out.y -= 0.16 + 0.05 * sin(_rod_age * 31.0)
+	var swing := smoothstep(0.0, 1.0, _rod_age / ROD_SWING_S)
+	return [Vector3(0.24, 1.4, 0.05).lerp(Vector3(0.12, 1.12, -0.4), swing), _turn_blade(Vector3(0.1, 0.9, 0.75).normalized(), out.normalized(), swing)]
+
+
+func _draw_line(s: FighterState) -> void:
+	if _rod == null:
+		return
+	_rod.transform = _sword.transform
+	var tip := _rod.global_transform * ROD_TIP
+	var flight := clampf((_rod_age - ROD_SWING_S * 0.6) / (ROD_LANDS_S - ROD_SWING_S * 0.6), 0.0, 1.0)
+	var at := (tip + Vector3.DOWN * 0.25).lerp(_float_at, flight) + Vector3.UP * 1.1 * sin(flight * PI)
+	if flight >= 1.0:
+		at.y += -0.09 + 0.05 * sin(_rod_age * 24.0) if s.line == Fishing.Line.BITING else 0.018 * sin(_rod_age * 2.3)
+	_float.global_transform = Transform3D(Basis(Vector3.RIGHT, 0.12 * sin(_rod_age * 1.7)) * Basis.from_scale(Vector3.ONE * FLOAT_SCALE), at)
+	var top := at + Vector3.UP * 0.1 * FLOAT_SCALE
+	_line.global_transform = Transform3D(Basis.looking_at(top - tip, Vector3.RIGHT) * Basis.from_scale(Vector3(1, 1, tip.distance_to(top))), (tip + top) * 0.5)
 
 
 func _pose_body(s: FighterState, tick: float, delta: float) -> void:
@@ -562,6 +643,13 @@ func _pose_sword(s: FighterState, def: FighterDef, rules: CombatRules, tick: flo
 		Action.DOWN:
 			hand = Vector3(0.6, 0.12, 0.4)
 			blade = Vector3(0.3, 0.0, -1.0).normalized()
+	if _rod:
+		var pose := _rod_pose(s)
+		hand = pose[0]
+		blade = pose[1]
+		_edge_normal = Vector3.UP
+		follow = 1.0 - exp(-30.0 * delta)
+		_sword.visible = false
 	_hand = _hand.lerp(hand, follow)
 	_blade = blade if follow == 1.0 else _turn_blade(_blade, blade, follow)
 	var up := _edge_normal if absf(_edge_normal.dot(_blade)) < 0.95 else Vector3.RIGHT

@@ -34,6 +34,7 @@
 | S.4 D.7 Yaşayan dünya, ilk kısım | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-129, V-130 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
+| Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Kalabalık dövüş hızlandı (25 Aralık 2026)
@@ -58,6 +59,16 @@
 - Yaklaşılan şehir karesi ve yapı arka planda dizilir, yürürken oyunu bekletmez; ışınlanınca hepsi hemen kurulur. 1064 test geçti.
 
 **Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eski kutu binalarınkinin 0,9–1,2 katı sürer.
+
+## Av hayvanı ve balık assetleri (25 Aralık 2026)
+
+- Geyik, tavşan, yaban domuzu ve kurt kendi modelleriyle dolaşır; duran hayvan ara ara otlar ya da yeri koklar (B12, B20). Et, balık, canavar
+  yüreği, ay pulu, avcı bıçağı, olta ve Nane suyu da modelli ve kendi simgelidir. Hepsi `Claude` işaretli.
+- Gölet ve çay sığdan koyuya döner; zengin görünümde kıyı köpüklenir, çay akar. Balık yerinde halkalar ve dönen balık gölgeleri vardır.
+- Olta elde durur, savrulur; şamandıra gerçekten balık yerine iner, beden suya döner. Balık vurunca parlak halkalar açılır ve su sıçrar.
+- Olta atma, toplama, balık vurma, balık çekme ve leş yüzme sesleri eklendi. Kurallar, paket ve kayıt değişmedi.
+
+**Denenmedi:** sesler kulakla dinlenmedi; gerçek ekran kartında kare hızı ölçülmedi.
 
 ## S.4 D.7 Yaşayan dünya, ilk kısım (25 Aralık 2026)
 
@@ -124,7 +135,7 @@ bir sisteme dokunmadan önce oradaki "Denenmedi" ve "Bilinen eksik" notları `Gr
 - Seçkin takıma işlenen beş büyü (B10, V-113). Hepsi F10 panelinden denenir: tarif, itibar, hayvan, gölet, gizli damar, iki takım.
 - Paket sürümü 38, kayıt sürümü 26. 912 test geçti; ekranlar ve balık tutma sanal ekranda görüldü, dünyada iki botla kötü hatta denendi.
 
-**Denenmedi:** insan eliyle oyun; tarif seviyeleri, itibar ve olta süresinin dengesi. Hayvanlar ve yeni eşyalar geçici şekildedir, sesleri yok.
+**Denenmedi:** insan eliyle oyun; tarif seviyeleri, itibar ve olta süresinin dengesi.
 
 ## S.4 D.3 Girilebilen yapı
 

@@ -11,8 +11,17 @@ var views: Dictionary[int, FighterView] = {}
 var camera: CameraRig
 var listener_id := 0
 
+const SPRAY := Color(0.82, 0.9, 0.92)
+## Yüzmede bıçağın iki darbesi arasındaki adım sayısı.
+const CUT_TICKS := 42
+## Balık oltadayken suyun sıçrama aralığı, adım.
+const SPLASH_TICKS := 14
+
 var _players: Array[AudioStreamPlayer3D] = []
 var _next_voice := 0
+## Savaşçının son görülen oltası (Fishing.Line) ve yüzmede kaçıncı kesikte olduğu.
+var _lines: Dictionary[int, int] = {}
+var _cuts: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -115,6 +124,51 @@ func show_event(event: CombatEvent, is_heavy: bool) -> void:
 		Type.DENIED:
 			if event.source == listener_id:
 				_play(&"denied", at)
+
+
+## Sürmekte olan işin sesi: olta ve leş yüzme (B12 Toplama). Durumdan okunur; sunucu bunun için olay yollamaz.
+func show_work(states: Dictionary[int, FighterState], veins: VeinViews, reach: float) -> void:
+	for id: int in _lines.keys():
+		if not states.has(id):
+			_lines.erase(id)
+			_cuts.erase(id)
+	for id in states:
+		var s := states[id]
+		var old: int = _lines.get(id, Fishing.Line.IN)
+		if s.line != old:
+			_show_line(s, old, veins)
+		elif s.line == Fishing.Line.BITING and Engine.get_physics_frames() % SPLASH_TICKS == 0 and views.has(id) and views[id].water_at.is_finite():
+			_burst(views[id].water_at, SPRAY, 12, 3.4, 0.075)
+		_lines[id] = s.line
+		if s.channel_length == 0:
+			_cuts.erase(id)
+		elif s.channel_tick / CUT_TICKS != _cuts.get(id, -1) and _is_skinning(s, states, reach):
+			_cuts[id] = s.channel_tick / CUT_TICKS
+			_play(&"skin", s.position)
+
+
+func _show_line(s: FighterState, old: int, veins: VeinViews) -> void:
+	var water := veins.fish_near(s.position)
+	if not water.is_finite():
+		water = s.position
+	match s.line:
+		Fishing.Line.WAITING:
+			if views.has(s.id):
+				views[s.id].water_at = water
+			_play(&"rod_cast", s.position)
+		Fishing.Line.BITING:
+			_play(&"fish_bite", water)
+			_burst(water, SPRAY, 26, 4.2, 0.08)
+		_:
+			_play(&"fish_pull" if old == Fishing.Line.BITING else &"rod_reel", s.position)
+
+
+## Yanında avlanmış hayvan varken basılı tutulan iş yüzmedir (Interaction.for_interact).
+static func _is_skinning(s: FighterState, states: Dictionary[int, FighterState], reach: float) -> bool:
+	for id in states:
+		if Wildlife.is_one(id) and states[id].is_dead() and s.position.distance_to(states[id].position) < reach + Interaction.STATION_EXTRA:
+			return true
+	return false
 
 
 func play_step(at: Vector3) -> void:

@@ -302,6 +302,64 @@ def wheel(s):
     seamless(s, 1.0)
 
 
+def drop(s, at, hz, size=1.0):
+    """Suya düşen küçük cisim: kapanan hava kabarcığının yükselen perdesi."""
+    u = np.maximum(s.t - at, 0)
+    pitch = hz * (1 + 1.6 * np.minimum(u * 14, 1))
+    s.out += np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * s.fall(at, 32 / size, .003) * .55 * size
+
+
+def splash(s, at, size=1.0):
+    s.out += s.noise(350, 2600) * s.fall(at, 13 / size, .008) * 1.0 * size
+    s.out += s.noise(2200, 7500) * s.fall(at + .015, 9 / size, .03) * .45 * size
+    for k in range(int(9 * size)):
+        drop(s, at + .05 + s.dice.uniform(0, .4 * size), s.dice.uniform(500, 1500), s.dice.uniform(.15, .4))
+
+
+def reeling(s, start, length, ticks):
+    """Makaraya sarılan ip: hafif tıkırtı ve sürtünme."""
+    s.out += s.noise(1400, 4200) * s.hump(start, length, 1.2, .4) * .16
+    for k in range(ticks):
+        s.out += s.struck(s.dice.uniform(820, 980), WOOD, 120, start + length * (k + .3 * s.dice.uniform(0, 1)) / ticks) * .16
+
+
+def rod_cast(s):
+    # Şamandıra .75. saniyede suya değer (FighterView.ROD_LANDS_S).
+    s.out += s.noise(500, 1500) * s.hump(0, .3, 2.6, .6) * .8 + s.noise(1800, 5200) * s.hump(.06, .26, 3, .6) * .7
+    s.out += s.noise(2600, 6500) * s.hump(.2, .55, 1.3, .3) * .14
+    drop(s, .75, 330, 1.0)
+    splash(s, .75, .4)
+
+
+def rod_reel(s):
+    drop(s, .02, 420, .6)
+    reeling(s, .05, .6, 9)
+
+
+def fish_bite(s):
+    drop(s, 0, 260, 1.3)
+    splash(s, .02, .8)
+    splash(s, .24, .55)
+
+
+def fish_pull(s):
+    splash(s, 0, 1.3)
+    s.out += s.noise(120, 500) * s.fall(0, 12, .01) * .9
+    # Çırpınan kuyruk.
+    for k in range(4):
+        s.out += s.noise(500, 2400) * s.fall(.3 + .085 * k, 48) * (.7 - .12 * k)
+    reeling(s, .1, .6, 8)
+
+
+def skin(s):
+    """Bıçağın deriyi ayırması: kuru sıyrık, altında ıslak bir çekiş."""
+    long = s.dice.uniform(.3, .38)
+    grain = 1 + .7 * np.sign(s.tone(s.dice.uniform(52, 68)))
+    s.out += s.noise(1500, 5200) * s.hump(0, long, 1.5, .65) * grain * .5
+    s.out += s.noise(280, 1300) * s.hump(.1, long, 1.6, .6) * (1 + .6 * s.tone(31)) * .8
+    s.out += s.noise(140, 480) * s.fall(long + .04, 26, .006) * .7
+
+
 # ad: (işlev, süre, kayıt sayısı, tepe)
 SOUNDS = {
     "swing": (swing, .26, 3, .5), "swing_heavy": (swing_heavy, .4, 2, .7), "hit": (hit, .3, 3, .8), "hit_heavy": (hit_heavy, .5, 2, .95),
@@ -311,6 +369,8 @@ SOUNDS = {
     "crumble": (crumble, 1.5, 1, .95), "ram": (ram, 1.0, 1, .95),
     "charge": (charge, .46, 1, .5), "cast": (cast, .55, 1, .7), "shot": (shot, .32, 2, .7), "heal": (heal, 1.1, 1, .45),
     "growl": (growl, .55, 3, .75), "howl": (howl, 1.1, 1, .85),
+    "rod_cast": (rod_cast, 1.25, 1, .55), "rod_reel": (rod_reel, .75, 1, .4), "fish_bite": (fish_bite, .8, 2, .75), "fish_pull": (fish_pull, 1.0, 1, .7),
+    "skin": (skin, .55, 3, .5),
     "wind": (wind, 7.0, 1, .8), "rain": (rain, 5.0, 1, .7), "fire": (fire, 7.0, 1, .85), "wheel": (wheel, 4.0, 1, .7),
 }
 for _name in VOICES:

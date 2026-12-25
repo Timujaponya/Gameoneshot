@@ -4,12 +4,19 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| `chr_deer`, `chr_hare`, `chr_boar`, `chr_wolf` | av hayvanları; `chr_horse` ile aynı düğümler (`Leg_1`–`Leg_4`, `Neck`) | `prey_shape.gd` kutuları | S.3 |
-| `prop_meat`, `prop_grilled_meat`, `prop_fish`, `prop_beast_heart`, `prop_moon_scale` | yerdeki eşya ve çanta simgesi | `makeshift.gd` kutuları | S.3 |
-| `wpn_hunting_knife`, `wpn_fishing_rod` | alet; olta elde de çizilir | `makeshift.gd`, `fighter_view.gd` | S.3 |
-| `prop_mint_water`, `item_mint_water` | Nane suyu, yerde ve çantada | boyanmış iksir şişesi (`object_views.gd`), dayanıklılık toniğinin simgesi (`UiKit.BORROWED_ICONS`) | S.4 D.7 |
-| Göl suyu ve balık halkası | `water_views.gd` | düz disk, ışıltılı malzeme | S.3 |
-| Olta atma, balık vurma, yüzme sesi | `sound_bank.gd` | ses yok | S.3 |
+| `prop_isle_edge`, `prop_isle_core` | Inner Domain'in altındaki yüzen ada: kıyı ve orta parçası | `home_view.gd` `_island`, kodla örülen kaya | S.4 D.8 |
+| `prop_memory_wall` | Anı Duvarı levhası, 1,5 m'lik parça | `home_view.gd` `_raise_wall`, kutu ve ışıyan satır | S.4 D.8 |
+| `prop_guest_circle` | konukların belirdiği taş çember | `home_view.gd` `_lay_circle` | S.4 D.8 |
+| `prop_domain_pillar` | sarayın revak sütunu | `home_view.gd` `_raise_pillar` | S.4 D.8 |
+| `prop_domain_deck` | seyir terasının döşemesi | `home_view.gd` `_lay_deck` | S.4 D.8 |
+| `prop_essence_statue_<sınıf>` | özün heykeli, sınıf başına bir | `home_view.gd` `_raise_statue`, taş boyalı `chr_wanderer` | S.4 D.8 |
+| Yankı ışığı | kişisel hikâyenin Yankısı | `essence_spark.gd` | S.4 D.8 |
+| `gear_house_guard` | kiralık lonca binasının muhafızı | `gear_guard` | S.4 D.4 |
+| biyoma göre ev parçaları, avlu ve pazar süsleri | şehirler | bütün şehirler aynı parçalarla | S.4 D.4 |
+
+Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).
+Kaynak: `claude_creatures.py`, `claude_items.py`, `claude_sounds.py`; su `src/game/look/water.gdshader`, halka `src/game/ripple.gdshader`.
+Av hayvanı `chr_horse` ile aynı düğümleri taşır (`Leg_1`–`Leg_4`, `Neck`); boyu, savaşçının `scale` değeriyle çarpılmadan öncekidir.
 
 ## Takım bağlama
 
@@ -31,13 +38,6 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 ölçü ve yön kuralı `docs/ART_GUIDE.md` "Şehir parçası". `HouseParts` ve `TownKit` parçaları kutuya sığdırıp basar.
 Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
 
-Eksik: bina muhafızının takımı (şimdi `gear_guard`), biyoma göre ev çeşidi (şimdi bütün şehirler aynı parçalarla), avlu ve pazar süsleri.
-
-## Inner Domain (D.8)
-
-Avlu ve saray koddan çizilir (`src/game/home_view.gd`, V-117). İstenenler: yüzen ada parçası (kıyı ve orta), Anı Duvarı levhası (1,5 m),
-konuk çemberi, revak sütunu, teras döşemesi, sınıf başına öz heykeli (şimdi taş boyalı `chr_wanderer`), Yankı ışığı (`essence_spark.gd`).
-
 ## Simgeler
 
 - Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.
@@ -53,5 +53,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 367 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 389 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

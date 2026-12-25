@@ -7,6 +7,9 @@ const SURFACE := preload("res://src/game/look/surface.gdshader")
 const SURFACE_SWAY := preload("res://src/game/look/surface_sway.gdshader")
 const GROUND := preload("res://src/game/look/ground.gdshader")
 const VEIL := preload("res://src/game/look/veil.gdshader")
+const WATER := preload("res://src/game/look/water.gdshader")
+## Akarsuyun hızı, m/sn; gölet durgundur.
+const WATERS: Dictionary[String, float] = {"mat_water": 0.0, "mat_stream": 0.8}
 const PAINT := preload("res://assets/textures/img_look_paint.res")
 const PAINT_SOFT := preload("res://assets/textures/img_look_paint_soft.res")
 const GROUP := &"look_part"
@@ -135,6 +138,8 @@ static func surface(material: Material, source: String) -> Material:
 		return material
 	if old.resource_name == "mat_veil":
 		return _veil(old.albedo_color)
+	if WATERS.has(old.resource_name):
+		return _water(WATERS[old.resource_name])
 	if old.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or old.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or old.albedo_texture:
 		return old
 	if old.emission_enabled:
@@ -172,6 +177,17 @@ static func ground() -> ShaderMaterial:
 		made.shader = GROUND
 		made.set_shader_parameter("maps", RegionView.GROUNDS.values().map(func(one: Array) -> Texture2D: return one[0]))
 		made.set_shader_parameter("tones", PackedColorArray(RegionView.GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
+		made.set_shader_parameter("paint", paint())
+		_materials[key] = made
+	return _materials[key]
+
+
+static func _water(flow: float) -> ShaderMaterial:
+	var key := ["water", flow]
+	if not _materials.has(key):
+		var made := ShaderMaterial.new()
+		made.shader = WATER
+		made.set_shader_parameter("flow", flow)
 		made.set_shader_parameter("paint", paint())
 		_materials[key] = made
 	return _materials[key]
