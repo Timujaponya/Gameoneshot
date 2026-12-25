@@ -355,9 +355,11 @@ func _build_town(cell: Vector2i) -> Node3D:
 	var made: Array[MeshInstance3D] = []
 	var work := func() -> void:
 		for slab: Transform3D in slabs:
-			kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new()).box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+			var kit: MeshKit = kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new())
+			kit.paints = HouseStyle.at(_layout, slab.origin).paints
+			kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
 		for box in stamped:
-			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new())).add(box)
+			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new()), HouseStyle.at(_layout, box.center)).add(box)
 		for kit: MeshKit in kits.values():
 			made.append(kit.build())
 	if _is_gathering and _is_alone:
@@ -463,6 +465,10 @@ func _build_box(box: CombatArena.Box, parent: Node3D = self) -> void:
 			"slab":
 				# Döşemenin başlangıç noktası üst yüzündedir.
 				model.position.y = box.size.y * 0.5
+		if _layout.arena.enclosure_at(box.center):
+			# Dam altındaki iş yerine kar ve yağmur değmez.
+			for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				part.set_instance_shader_parameter(&"roofed", 1.0)
 		if LIGHTS.has(box.look):
 			var light: Array = LIGHTS[box.look]
 			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3], parent)

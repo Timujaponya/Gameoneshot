@@ -100,6 +100,20 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Malzeme adı ve rengi `MeshKit.COLORS`'takidir; oyun rengi oradan alır.
 - GLB'de ikinci ağ `Far`: aynı biçim, en çok üçte biri kadar üçgen, pahsız. Yaklaşık 28 m'den sonra bu çizilir, gölgeyi de her uzaklıkta bu atar. Yükseklik ve siluet aynı kalır.
 
+### Yerleşimin yapı biçimi
+
+Yerleşim, merkezinin biyomuna göre kurulur; hangi parçanın basılacağını `HouseStyle` söyler. Ölçüler ve çarpışma kutuları değişmez.
+
+| Biyom | Duvar | Dam | Duvarın önü |
+|---|---|---|---|
+| Orman (ve biçimi olmayanlar) | taş dip, ahşap çatkı, sıva ya da tahta | kiremit, saz | sıra ve fıçı, sarmaşık |
+| Bozkır | kerpiç, dışarı çıkan dam kirişi, kireçli kemer ve kafes, kumtaşı sur | düz, korkuluklu; büyük salonda kubbe, rüzgâr kulesi | kilim, küp, tente |
+| Dağ | yüksek taş dip, geçme köşeli kütük | dik, taş kapak; saçakta ve mahyada kar, buz saçağı | odun istifi, gerili post |
+
+- Aynı parçanın taşı ve kiremidi biçimin `paints` tablosuyla başka tona döner; kuyu, mezar, sundurma için ayrı model gerekmez.
+- Köşe parçası (`prop_city_corner_*`) iki duvarın birleştiği yerde durur, 2 m boyundadır, her açıda çalışır.
+- Süsün çarpışması yoktur: duvardan en çok 0,7 m çıkar, kapının ve pencerenin gözüne konmaz.
+
 ### Inner Domain parçası
 
 Basılan parça (`MeshKit.STAMPED`) şehir parçası gibidir: +Z yüzü, `Far` eşi, renk `MeshKit.COLORS`'tan.

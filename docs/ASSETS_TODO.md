@@ -5,7 +5,8 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
 | `gear_house_guard` | kiralık lonca binasının muhafızı | `gear_guard` | S.4 D.4 |
-| biyoma göre ev parçaları, avlu ve pazar süsleri | şehirler | bütün şehirler aynı parçalarla | S.4 D.4 |
+| avlu ve pazar süsleri | şehir meydanları | yalnızca duvar önü süslü, meydanın ortası boş | S.4 D.4 |
+| sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
 
 Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).
 Kaynak: `claude_creatures.py`, `claude_items.py`, `claude_sounds.py`; su `src/game/look/water.gdshader`, halka `src/game/ripple.gdshader`.
@@ -33,6 +34,9 @@ Yerdeki zırh için aynı ağ tek başına kullanılabilir.
 Üretildi (`Claude`, 25 Aralık 2026): 53 `prop_city_*`, 3 `prop_cave_rock_*`, `prop_lease_chest`. Kaynak `assets/models/source/claude_city.py`;
 ölçü ve yön kuralı `docs/ART_GUIDE.md` "Şehir parçası". `HouseParts` ve `TownKit` parçaları kutuya sığdırıp basar.
 Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
+
+Biyoma göre yapı biçimi 25 Aralık 2026'da eklendi (`Claude`): bozkır, dağ ve duvar önü süsleri. Kaynak `claude_homes.py`, seçim
+`src/game/house_style.gd`, kural `docs/ART_GUIDE.md` "Yerleşimin yapı biçimi". Sazlık ve volkanik, ilk yerleşimleri açılınca (D.5) eklenir.
 
 ## Simgeler
 

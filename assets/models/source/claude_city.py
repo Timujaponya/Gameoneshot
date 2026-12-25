@@ -14,7 +14,7 @@ from kit import BUILDERS, FAR, PAINT, Model, model, noise
 PAINT.update({
     "wood": ("33251A", .9, 0), "wood_dark": ("1D1610", .9, 0), "wood_light": ("4F3D2B", .9, 0),
     "stone": ("454645", .95, 0), "stone_dark": ("2B2C2C", .95, 0), "stone_light": ("575854", .95, 0),
-    "plaster": ("73695A", .95, 0), "shingle": ("29221F", .9, 0), "straw": ("453720", .95, 0),
+    "plaster": ("73695A", .95, 0), "shingle": ("29221F", .9, 0), "shingle_dark": ("1D1610", .9, 0), "straw": ("453720", .95, 0),
     "cloth": ("4D1F1A", .95, 0), "cloth_pale": ("6B6354", .95, 0), "iron": ("212124", .6, .7),
     "rope": ("5A4A33", .95, 0), "bark": ("241C16", .95, 0),
     "glow": ("FF9E47", .6, 0), "pane": ("BF7833", .6, 0), "ember": ("571305", .9, 0),
@@ -85,11 +85,11 @@ def prop_city_footing_b(m):
     footing(m, 2)
 
 
-def plaster(n, key, holes=()):
-    """2 x 2 m of hand-laid plaster in a few swollen fields. holes: (x, y, radius) where it fell off the stones beneath."""
-    block(n, -1, 1, 0, 2, -.1, -.045, "stone_dark", 0)
+def plaster(n, key, holes=(), skin="plaster", bricks=("stone", "stone_dark", "stone"), swell=.022, sunk=.014):
+    """2 x 2 m of hand-laid plaster in a few swollen fields. holes: (x, y, radius) where it fell off the bricks beneath."""
+    block(n, -1, 1, 0, 2, -.1, -.045, bricks[1], 0)
     if FAR[0]:
-        block(n, -1, 1, 0, 2, -.05, 0, "plaster", 0)
+        block(n, -1, 1, 0, 2, -.05, 0, skin, 0)
         return
     nx = ny = 9 if holes else 5
     away = lambda x, y: min([hypot(x - hx, y - hy) / (r * (1 + .22 * noise(key, round(atan2(y - hy, x - hx) * 2), 6))) for hx, hy, r in holes] or [9])
@@ -101,7 +101,7 @@ def plaster(n, key, holes=()):
         if 0 < k < ny:
             y += noise(key, k, i, 3) * .3 / ny
         edge = i in (0, nx) or k in (0, ny)
-        return x, y, 0 if edge else .012 + .022 * noise(key, i, k, 8)
+        return x, y, 0 if edge else swell * (.55 + noise(key, i, k, 8))
 
     gone = {(i, k) for i in range(nx) for k in range(ny) if away(*at(i + .5, k + .5)[:2]) < 1} if holes else set()
     verts = [at(i, k) for k in range(ny + 1) for i in range(nx + 1)]
@@ -118,7 +118,7 @@ def plaster(n, key, holes=()):
                                      (0, 1): (v(i + 1, k + 1), v(i, k + 1)), (-1, 0): (v(i, k + 1), v(i, k))}.items():
                 if (i + di, k + dk) in gone or not (0 <= i + di < nx and 0 <= k + dk < ny):
                     faces.append((b, a, a + back, b + back))
-    n.add(verts, faces, "plaster")
+    n.add(verts, faces, skin)
     for hx, hy, r in holes:
         r *= 1.35
         row = int((hy - r) / .17)
@@ -127,7 +127,7 @@ def plaster(n, key, holes=()):
             while x < hx + r:
                 a, b = max(-.99, x), min(.99, x + .33 + .05 * noise(row, x, key))
                 if row >= 0 and row * .17 + .16 < 2 and b - a > .08:
-                    block(n, a, b - .015, row * .17 + .008, row * .17 + .162, -.05, -.014 + .01 * noise(row, x, 4), pick(("stone", "stone_dark", "stone"), row, x), .018)
+                    block(n, a, b - .015, row * .17 + .008, row * .17 + .162, -.05, -sunk + .01 * noise(row, x, 4), pick(bricks, row, x), .018)
                 x = b if b > x else x + .3
             row += 1
 
@@ -531,7 +531,7 @@ def prop_city_bastion(m):
             top = max(r1 - .02, .02)
             n.add([(out * sin(a0), drop, out * cos(a0)), (out * sin(a1), drop, out * cos(a1)), (top * sin(a1), y1, top * cos(a1)), (top * sin(a0), y1, top * cos(a0)),
                    ((out - .12) * sin(a1), drop - .05, (out - .12) * cos(a1)), ((out - .12) * sin(a0), drop - .05, (out - .12) * cos(a0))],
-                  [(0, 1, 2, 3)] if FAR[0] else [(0, 1, 2, 3), (5, 4, 1, 0), (5, 0, 3), (1, 4, 2), (3, 2, 4, 5)], "wood_dark" if noise(r, i, 79) > .55 else "shingle")
+                  [(0, 1, 2, 3)] if FAR[0] else [(0, 1, 2, 3), (5, 4, 1, 0), (5, 0, 3), (1, 4, 2), (3, 2, 4, 5)], "shingle_dark" if noise(r, i, 79) > .55 else "shingle")
     n.lathe([(2.5, 7.58), (2.5, 7.62)], (0, 0, 0), "wood_dark", sides)
     n.lathe([(.09, 10.7), (.06, 11.4), (.13, 11.46), (0, 11.75)], (0, 0, 0), "iron", 6)
 
@@ -554,7 +554,7 @@ def prop_city_gate_bay(m):
     for s in (-1, 1):
         for r in range(2):
             for i in range(4):
-                n.box((.49, .06, .66), (-.75 + i * .5, 2.62 - r * .36, s * (.27 + r * .52)), "shingle" if noise(i, r, s) > -.4 else "wood_dark", (s * .6, 0, .02), bevel=.012)
+                n.box((.49, .06, .66), (-.75 + i * .5, 2.62 - r * .36, s * (.27 + r * .52)), "shingle" if noise(i, r, s) > -.4 else "shingle_dark", (s * .6, 0, .02), bevel=.012)
     n.box((2.04, .1, .2), (0, 2.84, 0), "wood_dark")
     # The raised portcullis hangs in its slot.
     for x in (-.75, -.25, .25, .75):
@@ -719,7 +719,7 @@ def prop_city_shed_bay(m):
     for r in range(6):
         t = r / 6
         for i in range(6):
-            n.box((.5, .05, .68), (-1.25 + i * .5 + .02 * noise(r, i), 2.18 + .55 * t + .035 + .01 * noise(i, r), -1.42 + 3.1 * t), "shingle" if noise(i, r, 103) > -.5 else "wood_dark",
+            n.box((.5, .05, .68), (-1.25 + i * .5 + .02 * noise(r, i), 2.18 + .55 * t + .035 + .01 * noise(i, r), -1.42 + 3.1 * t), "shingle" if noise(i, r, 103) > -.5 else "shingle_dark",
                   (-slope + .05, .03 * noise(i, r, 5), 0))
 
 
@@ -777,7 +777,7 @@ def prop_city_well(m):
     for s in (-1, 1):
         for r in range(2):
             for i in range(5):
-                n.box((.46, .05, .42), (-.92 + i * .46, 2.62 - r * .24, s * (.17 + r * .34)), "shingle" if noise(i, r, s, 9) > -.3 else "wood_dark", (s * .62, 0, .02 * noise(i, r)), bevel=.01)
+                n.box((.46, .05, .42), (-.92 + i * .46, 2.62 - r * .24, s * (.17 + r * .34)), "shingle" if noise(i, r, s, 9) > -.3 else "shingle_dark", (s * .62, 0, .02 * noise(i, r)), bevel=.01)
     n.box((2.36, .09, .16), (0, 2.76, 0), "wood_dark")
 
 
@@ -1051,8 +1051,8 @@ def prop_cave_rock_c(m):
     cave_rock(m, 15, .5)
 
 
-def main():
-    for name in sys.argv[1:] or [k for k in BUILDERS]:
+def main(names=()):
+    for name in sys.argv[1:] or names or [k for k in BUILDERS]:
         made = Model(name)
         BUILDERS[name](made)
         if name.startswith("prop_city_"):
