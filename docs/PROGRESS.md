@@ -35,6 +35,7 @@
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
+| v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Işınlanınca donma giderildi (25 Aralık 2026)
