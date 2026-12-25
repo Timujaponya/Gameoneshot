@@ -72,7 +72,7 @@ Pivot elin kavradığı noktadır, silah oyunda -Z yönüne uzanır. Tek el kıl
 
 ### Karakter
 
-Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yapılır; iskelet ve animasyon istenmez. Model ayrı, sert parçalardan oluşur. Düğüm adları ve pivotlar oyunun eksenindedir:
+Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yapılır; iskelet ve animasyon istenmez. Bacak tek parça verilir; oyun onu dizinden (kalçanın 0,42 m altı) keser, dizin çevresinde geniş parça olmasın. Model ayrı, sert parçalardan oluşur. Düğüm adları ve pivotlar oyunun eksenindedir:
 
 | Düğüm | Üst düğüm | Pivot (x, y, z) | İçerik |
 |---|---|---|---|

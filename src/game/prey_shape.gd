@@ -11,40 +11,44 @@ const GRAZE: Dictionary[String, float] = {"deer": -1.45, "hare": -0.45, "boar": 
 ## Başın yerde ve yukarıda geçirdiği sürenin toplamı, sn.
 const GRAZE_S := 9.0
 
-var _legs: Array[Node3D] = []
+## Yana devrilince yerden yüksekliği.
+var half_width := 0.0
+var _gait: HoofGait
+var _model: Node3D
 var _neck: Node3D
-var _phase := 0.0
 var _dip := 0.0
 var _time := randf() * GRAZE_S
 
 
 func _init(kind: String) -> void:
 	_dip = GRAZE[kind]
-	var model: Node3D = MODELS[kind].instantiate()
-	add_child(model)
-	for i in 4:
-		_legs.append(model.find_child("Leg_%d" % (i + 1)))
-	_neck = model.find_child("Neck")
+	_model = MODELS[kind].instantiate()
+	add_child(_model)
+	_gait = HoofGait.new(_model)
+	_neck = _model.find_child("Neck")
+	half_width = 0.12
 
 
-## Yürüyüş: çapraz ayaklar birlikte atılır. Duran hayvan ara ara başını yere eğer.
-func stride(speed: float, delta: float) -> void:
-	_phase = fposmod(_phase + speed * delta * 2.6, TAU)
+## Duran hayvan ara ara başını yere eğer. Leşin başı yana düşer, ayakları toplanmaz.
+func stride(speed: float, delta: float, is_alive: bool = true) -> void:
+	_gait.step(speed if is_alive else 0.0, delta)
+	_model.position.z = lerpf(_model.position.z, 0.0, 1.0 - exp(-10.0 * delta))
+	if not is_alive:
+		_neck.rotation.x = lerpf(_neck.rotation.x, 0.0, 1.0 - exp(-10.0 * delta))
+		return
 	_time = fposmod(_time + delta, GRAZE_S)
-	var share := clampf(speed / 4.0, 0.0, 1.0)
-	var swing := share * 0.7 * sin(_phase)
-	for i in 4:
-		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, swing * (1.0 if i in [0, 3] else -1.0), 1.0 - exp(-20.0 * delta))
 	var is_grazing := speed < 0.2 and _time < GRAZE_S * 0.6
-	var bow := _dip + 0.04 * sin(_time * 7.0) if is_grazing else 0.07 * sin(_phase * 2.0) * share
+	var bow := _dip + 0.04 * sin(_time * 7.0) if is_grazing else 0.08 * sin(_gait.phase * TAU * 2.0) * _gait.share
 	_neck.rotation.x = lerpf(_neck.rotation.x, bow, 1.0 - exp(-(3.0 if is_grazing else 12.0) * delta))
 
 
-## Saldırırken başını savurur.
-func lunge(share: float) -> void:
-	_neck.rotation.x = -0.6 * sin(share * PI)
-
-
-## Leşin başı yana düşer, ayakları toplanmaz.
-func rest() -> void:
-	_neck.rotation.x = 0.0
+## Saldırı: hazırlıkta geri çöküp boynunu toplar, vuruşta öne atılır, sonra yerine döner (9.23).
+func lunge(attack: AttackDef, tick: float) -> void:
+	var coil := smoothstep(0.0, 0.7, tick / attack.windup)
+	var out := smoothstep(-0.15, 0.7, (tick - attack.windup) / attack.active)
+	var back := smoothstep(0.2, 1.0, (tick - attack.windup - attack.active) / attack.recovery)
+	_neck.rotation.x = (0.4 * coil - 0.85 * out) * (1.0 - back)
+	_model.rotation.x += (0.06 * coil - 0.07 * out) * (1.0 - back)
+	_model.position.z = (0.16 * coil - 0.5 * out) * (1.0 - back)
+	_model.position.y -= 0.05 * coil * (1.0 - out)
+	_gait.brace((0.3 * coil - 0.95 * out) * (1.0 - back))

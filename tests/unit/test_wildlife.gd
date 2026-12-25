@@ -131,7 +131,7 @@ func test_every_animal_has_a_body_that_walks_and_stands_on_the_ground() -> void:
 		check(bounds.position.z < -0.4, "%s -Z'ye bakmıyor" % kind)
 		for i in 9:
 			shape.stride(4.0, 1.0 / 60.0)
-		check(absf(shape._legs[0].rotation.x) > 0.05 and signf(shape._legs[0].rotation.x) == -signf(shape._legs[1].rotation.x), "%s yürümüyor" % kind)
+		check(absf(shape._gait._legs[0].rotation.x) > 0.05 and signf(shape._gait._legs[0].rotation.x) == -signf(shape._gait._legs[1].rotation.x), "%s yürümüyor" % kind)
 		shape.free()
 
 
