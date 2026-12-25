@@ -28,7 +28,7 @@ func test_foes_carry_the_nodes_the_motion_needs() -> void:
 
 func test_outfits_hang_on_the_body() -> void:
 	# Adı bedende olmayan ağın üst düğümü bedende bulunmalı, yoksa giydirme hata verir.
-	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent"]:
+	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard"]:
 		var model: Node3D = FighterView.BODY_MODEL.instantiate()
 		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
 		for part in _parts(clothes):
@@ -46,6 +46,34 @@ func test_foes_of_each_land_have_their_own_body() -> void:
 		check(view.is_beast and view.beast_model not in seen, name + " başkasının bedeninde")
 		seen.append(view.beast_model)
 		view.free()
+
+
+func test_the_house_guard_is_told_from_the_town_guard() -> void:
+	# Kiralık binanın muhafızı kendi takımını giyer; çıkarılabilir zırhı dört bölgede de vardır (B15, B2 Fiziksel isabet).
+	var balance := tree.root.get_node("Balance")
+	check(FighterView.OUTFITS["house_guard"] != FighterView.OUTFITS["guard"], "yerleşim muhafızının takımını giyiyor")
+	var clothes: Node3D = FighterView.OUTFITS["house_guard"].instantiate()
+	var def := FighterDef.load_from(balance, "house_guard")
+	for zone in FighterView.GEAR_PARTS:
+		check(def.armor[zone] > 0, "%d. bölge zırhsız, takımı görünmez" % zone)
+		for path: String in FighterView.GEAR_PARTS[zone]:
+			check(clothes.get_node("Body").has_node(path), path + " takımda yok")
+	clothes.free()
+
+
+func test_dark_foes_keep_their_shape_against_the_light() -> void:
+	# Arkadan ışıkta yalnızca ortam ışığı kalır; ana rengi bundan koyu ya da metal olan siyah leke olur (B20 Siluet).
+	for case: Array in [[FighterView.FOES["ash_ghoul"], "Body/Torso", "mat_crust"], [FighterView.OUTFITS["ember_warden"], "Body/Torso/Armor_Torso", "mat_plate"]]:
+		var model: Node3D = case[0].instantiate()
+		var mesh := (model.get_node(case[1] as String) as MeshInstance3D).mesh
+		var found := false
+		for i in mesh.get_surface_count():
+			var material: StandardMaterial3D = mesh.surface_get_material(i)
+			if material.resource_name == case[2]:
+				found = true
+				check(material.albedo_color.get_luminance() >= 0.26 and material.metallic <= 0.1, "%s koyu: %.2f" % [case[2], material.albedo_color.get_luminance()])
+		check(found, case[2] + " yok")
+		model.free()
 
 
 func test_foes_without_a_kind_yet_can_be_drawn() -> void:

@@ -219,8 +219,8 @@ def chr_ghoul_frost(m):
 def chr_ghoul_ash(m):
     """Burnt from within: black crust split by embers, ribs open on a live coal, cinder spikes down the back."""
     n = body(m)
-    m.color("crust", "393130", .95)
-    m.color("cinder", "5C534D", .98)
+    m.color("crust", "4A4546", .95)
+    m.color("cinder", "746E6B", .98)
     m.color("coal_glow", "F2702A", .5)
     m.color("heart_glow", "FFB04A", .5)
     t = n["Torso"]
@@ -368,9 +368,9 @@ def tattered(n, rows, mat, tear, key=0, thick=.02):
 def gear_ember_warden(m):
     """The Warden's dead brother: black plate over live coals, a broken ring of flame-shaped horns round the helm."""
     n = rig(m)
-    m.color("plate", "413D3E", .65, .25)
-    m.color("scorch", "4A342A", .85, .2)
-    m.color("burnt", "241A18", .95)
+    m.color("plate", "534F4E", .7, .05)
+    m.color("scorch", "5E473B", .85, .05)
+    m.color("burnt", "3C312E", .95)
     m.color("coal_glow", "F2702A", .5)
     m.color("heart_glow", "FFB04A", .5)
     hood(n, "burnt")
@@ -415,6 +415,109 @@ def gear_ember_warden(m):
         g = part(m, n, "Armor_Legs_" + side, "Leg_" + side)
         leg_plate(g, s, "plate", "scorch", .1)
         g.box((.014, .13, .02), (s * .135, .26, -.106), "coal_glow", (.05, 0, 0))
+
+
+@model
+def gear_house_guard(m):
+    """Doorkeeper of a leased guild hall: closed helm with a crest from ear to ear, tall collar, mantle on the left
+    shoulder, the hall's key on the chest and its keys on the belt. Nothing on him is blue: the town guard's colour."""
+    n = rig(m)
+    m.color("wine", "6C2A30", .9)
+    m.color("wine_dark", "48262A", .95)
+    m.color("dark_plate", "565A5E", .55, .3)
+    hood(n, "wine_dark")
+    h = part(m, n, "Armor_Head", "Head")
+    h.lathe([(.135, 0), (.16, .07), (.163, .19), (.135, .29), (.07, .35), (0, .36)], (0, 1.52, 0), "dark_plate", 12)
+    h.sheet([[(x, y, z - .012) for x, _, z in ring(y, .165, .166, 12)] for y in (1.788, 1.758)], "gold", -.012)
+    # T-shaped opening: dark slot, gold lip.
+    for s in (-1, 1):
+        h.box((.09, .04, .03), (s * .056, 1.7, -.15), "charcoal", (0, -s * .35, 0))
+        h.box((.1, .015, .038), (s * .058, 1.728, -.153), "gold", (0, -s * .35, 0), bevel=.004)
+        h.tube([(s * .1, 1.675, -.14), (s * .032, 1.675, -.168), (s * .028, 1.6, -.172), (s * .022, 1.54, -.155)], .008, "gold", 4)
+    h.box((.044, .15, .03), (0, 1.62, -.156), "charcoal", (-.04, 0, 0))
+    # Crest: a fan of bristles on a gold rail, thicker at the root.
+    h.tube([(.168 * sin(a), 1.735 + .152 * cos(a), .02) for a in (-1.35, -.9, -.45, 0, .45, .9, 1.35)], [.02, .024, .026, .026, .026, .024, .02], "gold", 6)
+    arc = [-1.3 + 2.6 * i / 13 for i in range(14)]
+    for i, (a, b) in enumerate(zip(arc, arc[1:])):
+        out = .012 * (i % 2)
+        rows = [[(sin(q) * w, 1.735 + cos(q) * r + up) for q in (a, b)] for w, r, up in ((.166, .148, 0), (.24 + out, .23 + out, .01), (.305 + out, .315 + out, .02))]
+        verts = [(x, y, .02 + f * deep) for row, deep in zip(rows, (.04, .046, .026)) for f in (-1, 1) for x, y in row]
+        faces = [(8, 9, 11, 10), (0, 1, 3, 2)]
+        for k in (0, 4):
+            faces += [(k, k + 1, k + 5, k + 4), (k + 2, k + 3, k + 7, k + 6), (k, k + 2, k + 6, k + 4), (k + 1, k + 3, k + 7, k + 5)]
+        h.add(verts, faces, "wine" if i % 2 else "wine_dark")
+    trunk(n, "wine_dark")
+    t = part(m, n, "Armor_Torso", "Torso")
+    chest = ((1.49, .15, .11), (1.42, .238, .178), (1.3, .256, .212), (1.16, .24, .2), (1.03, .238, .19))
+    lames(t, chest, (1.2, 1.115), "dark_plate", "wine", .035, .014)
+    # Collar up to the chin.
+    t.sheet([ring(y, w, d, 12) for y, w, d in ((1.565, .15, .145), (1.52, .135, .125), (1.46, .19, .15))], "dark_plate", -.016)
+    t.tube(ring(1.565, .15, .145, 12), .011, "gold", 5)
+
+    def front(x, y, out):
+        """Point that far in front of the breastplate."""
+        for (y0, w0, d0), (y1, w1, d1) in zip(chest, chest[1:]):
+            if y >= y1:
+                break
+        k = (y0 - y) / (y0 - y1)
+        return x, y, -(d0 + (d1 - d0) * k) * (1 - (x / (w0 + (w1 - w0) * k)) ** 2) ** .5 - out
+
+    # The hall's arms: a dark shield lying on the plate, its gold key with the wards down.
+    form = ((1.435, .098), (1.38, .102), (1.3, .1), (1.215, .078), (1.15, .042), (1.115, .006))
+    t.sheet([[front(w * k, y, .016) for k in (-1, -.5, 0, .5, 1)] for y, w in form], "wine_dark", -.024)
+    rim = [front(w, y, .014) for y, w in form]
+    t.tube([front(0, 1.435, .014), *rim, *[(-x, y, z) for x, y, z in rim[::-1]], front(0, 1.435, .014)], .008, "gold", 4)
+    t.tube([front(.04 * sin(i * tau / 9), 1.375 + .04 * cos(i * tau / 9), .024) for i in range(10)], .0135, "gold", 5)
+    t.tube([front(0, y, .024) for y in (1.34, 1.3, 1.22, 1.165)], .014, "gold", 4)
+    for y, long in ((1.225, .058), (1.182, .046)):
+        t.tube([front(0, y, .024), front(long, y, .024)], .0125, "gold", 4)
+    # Coat tails: front and back panels, the sides stay open for the legs.
+    for f in (-1, 1):
+        rows = [[(w * k, y, f * (d - .035 * k * k + fold * (1 if i % 2 else -1))) for i, k in enumerate((-1, -.66, -.33, 0, .33, .66, 1))]
+                for y, w, d, fold in ((1.03, .17, .198, 0), (.87, .182, .214, .006), (.7, .2, .238, .012), (.655, .204, .244, .013))]
+        rows = rows if f < 0 else [r[::-1] for r in rows]
+        t.sheet(rows[:3], "wine" if f < 0 else "wine_dark", -.016)
+        t.sheet([[(x, y, z + f * .003) for x, y, z in r] for r in rows[2:]], "gold", -.022)
+    belt(t, 1.01, "leather", "gold", .25, .207, .06)
+    # Ring of keys on the right hip, clear of the sword hand's path.
+    ax, ay, az = .272, .925, -.05
+    t.box((.024, .08, .04), (ax - .014, .985, az), "leather", bevel=.005)
+    t.tube([(ax + .006, ay + .052 * cos(a), az + .052 * sin(a)) for a in (i * tau / 9 for i in range(10))], .009, "gold", 5)
+    for i, lean in enumerate((-.42, 0, .42)):
+        x, y, z = ax + .006 + .01 * (i - 1), ay - .045 + .008 * abs(i - 1), az + .032 * (i - 1)
+        long = .13 + .025 * (i % 2)
+        end = (x, y - long * cos(lean), z + long * sin(lean))
+        mat = "gold" if i == 1 else "dark_plate"
+        t.rod((x, y, z), end, .01, mat, sides=4)
+        t.box((.014, .042, .04), (x, end[1] + .02, end[2] + .02), mat, (-lean, 0, 0))
+    c = part(m, n, "Cape", "Body")
+    # Mantle hung from the left shoulder: long and wrapped round that side, cut away to the right.
+    cols = (-1, -.78, -.56, -.34, -.12, .1, .32, .54, .76, .95)
+    cloth = [[(w * k + (.03 * r * (k < -.9)), y - drop * (.5 - .5 * k), z - (.05 if k > 0 else wrap) * k * k + fold * (1 if i % 2 else -1)) for i, k in enumerate(cols)]
+             for r, (y, w, z, drop, wrap, fold) in enumerate(((1.515, .22, .155, 0, .05, .002), (1.37, .3, .228, .03, .09, .007), (1.18, .325, .262, .13, .1, .012),
+                                                              (1.0, .335, .285, .27, .1, .017), (.88, .335, .3, .34, .1, .02), (.845, .335, .304, .345, .1, .02)))]
+    c.sheet(cloth[:5], "wine", .018)
+    c.sheet([[(x, y, z + .002) for x, y, z in r] for r in cloth[4:]], "gold", .022)
+    # Its rolled edge comes over the shoulder to a brooch.
+    c.tube([(.17, 1.5, .13), (.05, 1.525, .165), (-.09, 1.53, .155), (-.17, 1.545, .07), (-.175, 1.53, -.03), (-.155, 1.475, -.12)], [.022, .034, .038, .038, .036, .024], "wine", 7)
+    c.lathe([(.036, -.014), (.036, .004), (.018, .016), (0, .018)], (-.15, 1.462, -.142), "gold", 8, (-pi / 2 + .35, 0, 0))
+    for s, side in SIDES:
+        sh = part(m, n, "Shoulder_" + side, "Body")
+        k = 1.26 if s < 0 else 1.1
+        for i, mat in enumerate(("dark_plate", "gold", "dark_plate")):
+            sh.ball((.23 * k - .03 * i, .115 - .012 * (i == 1), .26 * k - .02 * i), (s * (.27 + .045 * i), 1.47 - .045 * i, 0), mat, (0, 0, -s * .5))
+        if s < 0:
+            # Upright guard on the shield side.
+            wall = [[(-.292 - .009 * j + .035 * abs(q) ** 2, 1.505 + (.062 - .02 * q * q) * j, q * .12) for q in (-1, -.5, 0, .5, 1)] for j in (2, 1, 0)]
+            sh.sheet(wall, "dark_plate", .018)
+            sh.tube([(x + .004, y, z) for x, y, z in wall[0]], .013, "gold", 5)
+        arm_suit(n, side, "wine_dark", "leather")
+        arm_plate(part(m, n, "Armor_Arms_" + side, "Forearm_" + side), "dark_plate", "gold")
+        leg_suit(n["Leg_" + side], s, "wine_dark", "leather", .104, .08)
+        leg_plate(part(m, n, "Armor_Legs_" + side, "Leg_" + side), s, "dark_plate", "gold")
+    # Two plates on the left thigh, the upper over the lower; the right one carries the keys.
+    for rows, mat in ((((.82, .124), (.715, .137)), "dark_plate"), (((.715, .14), (.69, .143)), "gold"), (((.955, .124), (.8, .15)), "dark_plate")):
+        n["Leg_L"].sheet([[(-.135 - r * cos(b), y, r * sin(b) * 1.05) for b in (-.95, -.5, 0, .5, .95)] for y, r in rows], mat, .014)
 
 
 def husk(m, n, skin, eye):

@@ -31,7 +31,7 @@ const CLAW_COLORS: Dictionary[String, Array] = {
 ## Bedenin üstüne giyilen kıyafetler (docs/ASSETS_TODO.md, Takım bağlama).
 const OUTFITS: Dictionary[String, PackedScene] = {
 	"guard": preload("res://assets/models/gear_guard.glb"), "holy_guard": preload("res://assets/models/gear_holy_guard.glb"),
-	"house_guard": preload("res://assets/models/gear_guard.glb"),
+	"house_guard": preload("res://assets/models/gear_house_guard.glb"),
 	"guide": preload("res://assets/models/gear_guide.glb"), "crewman": preload("res://assets/models/gear_crew.glb"),
 	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
 	"ember_warden": preload("res://assets/models/gear_ember_warden.glb"), "ash_soldier": preload("res://assets/models/gear_ash_soldier.glb"),
@@ -276,7 +276,7 @@ static func for_name(key: String, cloak: Color) -> FighterView:
 			view.cloth = Color(0.42, 0.4, 0.34)
 			view.accent = Color(0.66, 0.56, 0.3)
 		"house_guard":
-			view.cloth = Color(0.24, 0.08, 0.09)
+			view.cloth = Color(0.33, 0.15, 0.17)
 			view.accent = Color(0.62, 0.5, 0.26)
 		"warden":
 			view.cloth = Color(0.12, 0.12, 0.14)
