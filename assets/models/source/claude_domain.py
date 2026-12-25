@@ -457,7 +457,7 @@ class Figure:
             for i in range(sides):
                 s, c = (v * max(abs(v), .01) ** (square - 1) for v in (sin(i * tau / sides), cos(i * tau / sides)))
                 r = 1 + fold * (1 - k / (len(rows) - 1)) * (1 if i % 2 else -1)
-                verts.append(self.at((x + wide * s * r, y + (0 if k else fold * .45 * noise(i, y)), z + c * r * (back if c > 0 else front) * (keel if i * 2 == sides else 1))))
+                verts.append(self.at((x + wide * s * r, y + (0 if k else fold * .7 * noise(i, y)), z + c * r * (back if c > 0 else front) * (keel if i * 2 == sides else 1))))
         for k in range(len(rows) - 1):
             faces += [(k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + (i + 1) % sides, (k + 1) * sides + i) for i in range(sides)]
         self.n.add(verts, faces + [tuple(range(sides)), tuple(range(len(verts) - sides, len(verts)))], mat)

@@ -16,6 +16,10 @@ const GUEST_REACH := 3.1
 const ECHO_REACH := 1.8
 ## İki sütunun arası bundan genişse kiriş yıkılmıştır, yalnızca kütükleri kalmıştır.
 const SPAN := 5.5
+const BROKEN := 1.5
+const BEAM_HIGH := 0.65
+## Görüş çizgisi kirişe bundan yakın geçiyorsa oyuncu arkasında kalır.
+const BEAM_CLEAR := 1.0
 const VIOLET := Color(0.72, 0.7, 0.95)
 const PAVERS: Array[String] = ["prop_domain_paver_a", "prop_domain_paver_b", "prop_domain_paver_c"]
 const EDGES: Array[String] = ["prop_isle_edge_a", "prop_isle_edge_b", "prop_isle_edge_c"]
@@ -23,11 +27,19 @@ const WALLS: Array[String] = ["prop_memory_wall_a", "prop_memory_wall_b", "prop_
 const STATUE := "res://assets/models/prop_essence_statue%s.glb"
 const ACCENT_GLOW := 0.5
 
+class Beam:
+	var node: MeshInstance3D
+	var from := Vector3.ZERO
+	var to := Vector3.ZERO
+	var fade := 0.0
+
+
 var room := -1
 var tier := -1
 var path := -1
 
 var _plan: HomePlan
+var _beams: Array[Beam] = []
 
 
 ## region iş yerlerinin modelini ve tabelasını kurar.
@@ -56,7 +68,7 @@ func _init(region: RegionView, layout: RegionLayout, new_room: int, new_path: in
 				pillars.append(box)
 			_:
 				region._build_box(box, self)
-	_span(raised, pillars, middle)
+	_span(pillars, middle)
 	if not raised.is_empty():
 		add_child(raised.build())
 	for station in layout.stations:
@@ -112,6 +124,8 @@ func _island(shore: PackedVector2Array) -> Node3D:
 	if not _plan.circle.is_empty():
 		kit.stamp("prop_guest_circle", Transform3D(Basis.IDENTITY, _plan.guests))
 	if not _plan.deck.is_empty():
+		# Tahtaların arasından alttaki açık taş görünmesin.
+		kit.sheet("mat_slab_dark", _plan.deck, 0.005, Vector3.UP)
 		_lay_deck(kit)
 	_scatter(kit, shore)
 	var node := kit.build()
@@ -250,7 +264,7 @@ func _raise_wall(kit: MeshKit, box: CombatArena.Box) -> void:
 
 
 ## Revakın kirişleri: her yandaki sütunlar sırayla bağlanır.
-func _span(kit: MeshKit, pillars: Array[CombatArena.Box], middle: Vector3) -> void:
+func _span(pillars: Array[CombatArena.Box], middle: Vector3) -> void:
 	for side: float in [-1.0, 1.0]:
 		var row: Array[CombatArena.Box] = pillars.filter(func(box: CombatArena.Box) -> bool: return (box.center.x - middle.x) * side > 0.0)
 		row.sort_custom(func(a: CombatArena.Box, b: CombatArena.Box) -> bool: return a.center.z < b.center.z)
@@ -260,10 +274,43 @@ func _span(kit: MeshKit, pillars: Array[CombatArena.Box], middle: Vector3) -> vo
 			var way := to - from
 			var turn := Basis(Vector3.UP, atan2(-way.z, way.x))
 			if way.length() <= SPAN:
-				kit.stamp("prop_domain_lintel", Transform3D(turn * Basis.from_scale(Vector3(way.length() / 4.0, 1, 1)), (from + to) * 0.5))
+				_keep_beam("prop_domain_lintel", from, to, Transform3D(turn * Basis.from_scale(Vector3(way.length() / 4.0, 1, 1)), (from + to) * 0.5))
 			else:
-				kit.stamp("prop_domain_lintel_broken", Transform3D(turn, from))
-				kit.stamp("prop_domain_lintel_broken", Transform3D(turn * Basis(Vector3.UP, PI), to))
+				var stub := way.normalized() * BROKEN
+				_keep_beam("prop_domain_lintel_broken", from, from + stub, Transform3D(turn, from))
+				_keep_beam("prop_domain_lintel_broken", to - stub, to, Transform3D(turn * Basis(Vector3.UP, PI), to))
+
+
+func _keep_beam(part: String, from: Vector3, to: Vector3, at: Transform3D) -> void:
+	var kit := MeshKit.new()
+	kit.stamp(part, at)
+	var beam := Beam.new()
+	beam.node = kit.build()
+	beam.from = from
+	beam.to = to
+	add_child(beam.node)
+	_beams.append(beam)
+
+
+## Kamera ile oyuncunun arasına giren kiriş çekilir, gölgesi kalır.
+func show_from(camera: Vector3, body: Vector3, delta: float) -> void:
+	var chest := body + EnclosureView.CHEST
+	for beam in _beams:
+		var goal := 1.0 if _is_between(beam, camera, chest) else 0.0
+		if beam.fade == goal:
+			continue
+		beam.fade = move_toward(beam.fade, goal, delta / EnclosureView.FADE_S)
+		beam.node.transparency = beam.fade if beam.fade < 1.0 else 0.0
+		beam.node.layers = 0 if beam.fade == 1.0 else 1
+
+
+static func _is_between(beam: Beam, camera: Vector3, chest: Vector3) -> bool:
+	var middle := beam.from.y + BEAM_HIGH * 0.5
+	if camera.y <= middle or chest.y >= middle:
+		return false
+	var at := camera.lerp(chest, (camera.y - middle) / (camera.y - chest.y))
+	var near := Geometry3D.get_closest_point_to_segment(at, beam.from + Vector3.UP * BEAM_HIGH * 0.5, beam.to + Vector3.UP * BEAM_HIGH * 0.5)
+	return near.distance_to(at) < BEAM_CLEAR
 
 
 ## Özün heykeli: sahibinin sınıfını taşıyan taş gövde. Işıyan yerleri sınıfın rengindedir.

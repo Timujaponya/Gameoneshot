@@ -210,6 +210,13 @@ func test_every_home_tier_and_class_statue_is_built() -> void:
 		var box := ground.mesh.get_aabb()
 		check(box.size.x > HomePlan.of(tier).half * 2.0 and box.size.z > HomePlan.of(tier).half * 2.0, "%d: ada yürünen yerden küçük" % tier)
 		check(box.end.y < 1.6, "%d: zemin parçası ayağa takılır" % tier)
+		if tier == HomePlan.TIERS - 1:
+			var beam := home._beams[0]
+			var under := (beam.from + beam.to) * 0.5 - Vector3.UP * beam.from.y
+			home.show_from(under + Vector3(8, 12, 0), under, 1.0)
+			check_eq(beam.node.layers, 1, "kiriş görüşü kesmezken kalktı")
+			home.show_from(under + Vector3(0, 12, 0.5), under, 1.0)
+			check_eq(beam.node.layers, 0, "kiriş oyuncuyu örtüyor")
 		home.free()
 	for path in AbilityBook.shared(Balance).paths:
 		var statue := HomeView.STATUE % ("_" + path.key if path else "")
