@@ -15,6 +15,9 @@ signal secured(what: NetMessages.Secured)
 ## Anahtar değişti; saklanınca keep_token() çağrılmalıdır.
 signal token_given(token: PackedByteArray)
 signal profile_changed
+signal story_changed
+## Bir Inner Domain'e girildi; home onu anlatır.
+signal home_changed
 ## Birinin adı ve görünüşü öğrenildi.
 signal people_changed
 signal disconnected
@@ -66,6 +69,11 @@ var token: PackedByteArray
 var profile_key: PackedByteArray
 ## Son gelen profil (Profiles.view).
 var profile: Dictionary = {}
+## Kişisel hikâye (B18): kuralları ve karakterin kaldığı yer.
+var story: Story
+var tale := Story.Tale.new()
+## Son girilen Inner Domain (Domains.view).
+var home: Dictionary = {}
 ## Sunucunun parolası.
 var server_password := ""
 ## Dünyadaki karakterler, oyuncu numarasıyla.
@@ -216,9 +224,15 @@ func scene(reach: float) -> Interaction.Scene:
 	seen.owns = func(engine: SiegeEngine) -> bool: return engine.is_mine
 	seen.opens = func(building: Building, piece: Piece) -> bool: return building.is_mine or building.is_abandoned or piece.is_forced
 	seen.layout = layout
+	seen.trace = trace()
 	seen.stages = chart.stages
 	seen.reach = reach
 	return seen
+
+
+## Hikâyenin şu an yerde görünen izi; yoksa INF.
+func trace() -> Vector3:
+	return story.trace_of(tale, climate.darkness()) if story and climate else Vector3.INF
 
 
 func def_of(fighter_id: int) -> FighterDef:
@@ -296,6 +310,7 @@ func _handle(data: PackedByteArray) -> void:
 			if welcome and phase in [Phase.CONNECTING, Phase.CREATING]:
 				id = welcome.id
 				layout = RegionLayouts.build(welcome.map)
+				home = {}
 				if layout == null:
 					phase = Phase.CLOSED
 					rejected.emit(NetMessages.Reject.VERSION)
@@ -305,6 +320,7 @@ func _handle(data: PackedByteArray) -> void:
 				engines = Engines.new(_balance, layout.arena)
 				rigs = Rigs.new(_balance, layout.arena)
 				risk = RiskZones.new(_balance, layout.slices_or(RiskZones.KEYS[mini(welcome.zone, RiskZones.KEYS.size() - 1)]), layout)
+				story = Story.new(_balance, layout)
 				chart_side = Cartography.side_of(layout, _balance)
 				chart.cells.resize(chart_side * chart_side)
 				chart.cells.fill(Chart.Cell.UNKNOWN)
@@ -413,6 +429,17 @@ func _handle(data: PackedByteArray) -> void:
 			var view := NetCodec.read_admin_view(data)
 			if not view.is_empty():
 				admin_changed.emit(view)
+		NetCodec.Kind.STORY:
+			var view := NetCodec.read_story(data)
+			if not view.is_empty() and story:
+				tale = story.from_data(view)
+				story_changed.emit()
+		NetCodec.Kind.HOME:
+			var view := NetCodec.read_home(data, layout) if layout else {}
+			if not view.is_empty():
+				home = view
+				layout.furnish(view.room, view.tier)
+				home_changed.emit()
 		NetCodec.Kind.PROFILE:
 			var view := NetCodec.read_profile_view(data)
 			if not view.is_empty():

@@ -6,13 +6,17 @@ extends GameWindow
 signal asked(op: GameWorld.Op, bag_index: int, amount: int, target: int)
 
 const Op := GameWorld.Op
-enum Tab { CLASS, SKILLS, LOADOUTS, PROFILE, ACCOUNT }
-const TABS: Array[String] = ["Sınıf ve mastery", "Beceriler", "Dizilimler", "Profil", "Hesabım"]
+enum Tab { CLASS, SKILLS, LOADOUTS, STORY, PROFILE, ACCOUNT }
+const TABS: Array[String] = ["Sınıf ve mastery", "Beceriler", "Dizilimler", "Hikâye", "Profil", "Hesabım"]
 
 ## Hesap kodu, parola ve sunucu kodu (V-41); yalnızca kendi sekmesinde görünür.
 var account := AccountRows.new()
 ## Sunucudan son gelen profil (Profiles.view); sekme açılınca istenir.
 var profile: Dictionary = {}
+## Kişisel hikâye ve sıradaki işin yönü.
+var story: Story
+var tale := Story.Tale.new()
+var way := ""
 
 var _tab := Tab.CLASS
 var _path := 0
@@ -72,6 +76,9 @@ func refresh() -> void:
 			_show_skills()
 		Tab.LOADOUTS:
 			_show_loadouts()
+		Tab.STORY:
+			if story:
+				StoryRows.show_journal(_column, story, tale, way)
 		Tab.PROFILE:
 			ProfileRows.show_in(_column, profile, func(kind: int, number: int) -> void: asked.emit(Op.WEAR_COSMETIC, -1, number, kind))
 		Tab.ACCOUNT:

@@ -3,10 +3,10 @@ extends RefCounted
 ## İletileri baytlara ve geri çevirir. Bozuk ya da eksik pakette null döner, hata yazmaz:
 ## ağdan gelen hiçbir şeye güvenilmez. İstemcinin sayıları tamsayı gelir; NaN veya sonsuz olamaz.
 
-enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE }
+enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE, STORY, HOME }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 46
+const VERSION := 47
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 48
@@ -22,7 +22,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster", "forge", "bench", "cauldron"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster", "forge", "bench", "cauldron", "echo", "memory"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \
@@ -563,6 +563,36 @@ static func read_profile_view(data: PackedByteArray) -> Dictionary:
 	var reader := _reader(data)
 	var view := _read_view(reader)
 	return view if reader.is_done() else {}
+
+
+## Story.to_data; yalnızca sahibine gider.
+static func story(view: Dictionary) -> PackedByteArray:
+	var out := _start(Kind.STORY)
+	_put_view(out, view)
+	return out.data_array
+
+
+static func read_story(data: PackedByteArray) -> Dictionary:
+	var reader := _reader(data)
+	var view := _read_view(reader)
+	return view if reader.is_done() else {}
+
+
+## İçine girilen Inner Domain'in odası, basamağı ve sahibi (Domains.view).
+static func home(view: Dictionary) -> PackedByteArray:
+	var out := _start(Kind.HOME)
+	out.put_u16(view.room)
+	out.put_u8(view.tier)
+	out.put_u16(view.owner)
+	out.put_u8(view.path)
+	return out.data_array
+
+
+## Bozuksa ya da öyle bir oda yoksa boş.
+static func read_home(data: PackedByteArray, layout: RegionLayout) -> Dictionary:
+	var reader := _reader(data)
+	var view := {"room": reader.u16(), "tier": reader.u8(), "owner": reader.u16(), "path": reader.u8()}
+	return view if reader.is_done() and view.room < layout.rooms.size() and view.tier < HomePlan.TIERS else {}
 
 
 ## Panelden değişen saat, takvim ve hava; olağan akışı istemci kendisi hesaplar.

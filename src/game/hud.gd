@@ -86,6 +86,7 @@ var map := MapPanel.new()
 var path := PathPanel.new()
 var menu := GameMenu.new()
 var first_steps := FirstStepsPanel.new()
+var story_card := StoryCard.new()
 var fall := FallCard.new()
 ## Yalnızca test dünyasında açılır.
 var admin := AdminPanel.new()
@@ -152,6 +153,7 @@ func _ready() -> void:
 		_float(one, HORIZONTAL_ALIGNMENT_RIGHT)
 		add_child(one)
 	add_child(first_steps)
+	add_child(story_card)
 	add_child(_help)
 	for window: GameWindow in _windows():
 		add_child(window)
@@ -164,7 +166,7 @@ func _ready() -> void:
 	menu.visibility_changed.connect(refresh_help)
 	refresh_help()
 	get_viewport().size_changed.connect(_arrange)
-	for one: Control in [_corner, _shortcuts, _strip, _stack]:
+	for one: Control in [_corner, _shortcuts, _strip, _stack, story_card]:
 		one.minimum_size_changed.connect(_arrange)
 
 
@@ -277,6 +279,7 @@ func _arrange() -> void:
 	# Yetenekler ortadadır; dar ekranda can çubuklarına binmeyecek kadar sağa kayar.
 	_skills.position = Vector2(maxf((view.x - _skills.size.x) * 0.5, _corner.position.x + _corner.size.x + GAP), view.y - EDGE - _skills.size.y).round()
 	_strip.position = Vector2(roundf((view.x - _strip.size.x) * 0.5), 0)
+	story_card.position = Vector2(roundf((view.x - story_card.size.x) * 0.5), _strip.size.y + GAP)
 	mini_map.position = Vector2(view.x - MINI_MAP - EDGE, EDGE)
 	var below := EDGE + (MINI_MAP + 6.0 if _has_map else 0.0)
 	for one: Label in [_training, _last]:
@@ -399,6 +402,7 @@ func add_news(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	story_card.advance(delta, not has_open_panel() and not _help.visible and not menu.visible)
 	# Pencere açıkken haberlere iki satır yer kalır; çanta ile iş yeri arasında bire iner.
 	var most := 1 if bag.visible and (stall.visible or trade.visible) else (2 if has_open_panel() or _help.visible else 4)
 	while _news_lines.size() > most:

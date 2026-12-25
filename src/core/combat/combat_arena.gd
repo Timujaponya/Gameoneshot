@@ -4,7 +4,6 @@ extends RefCounted
 ## kullanılır; sunucu, istemci tahmini ve testler aynı sonucu alır (TECH.md).
 
 const STEP_HEIGHT := 0.3
-const ROOM_HALF := 8.0
 const HALL_HALF := 17.0
 ## İlk odanın yeri ve odaların başladığı çizgi. Dünyanın büyüklüğünden bağımsızdır: harita büyüyünce kayıtlı yerler kaymaz.
 const ROOMS_AT := 4000.0
@@ -47,6 +46,8 @@ var half_extent := 30.0
 var rooms: Array[Vector3] = []
 ## İlk kaç oda Inner Domain'dir; orada kimse zarar görmez (B7). Ötekiler HALL_HALF genişliğindedir.
 var haven_count := 0
+## Inner Domain odalarının yarı kenarı; sahibinin basamağına göre değişir (HomePlan).
+var haven_half: PackedFloat32Array = []
 ## İçine girilen yerler: ev, han, mağara.
 var enclosures: Array[Enclosure] = []
 ## Yoksa zemin düzdür.
@@ -216,8 +217,8 @@ func box_at(point: Vector3, margin: float) -> Box:
 
 
 ## Arazinin üstüne oturan kutu; sunk kadarı toprağa gömülür.
-func add_on_ground(x: float, z: float, size: Vector3, yaw: float = 0.0, look: String = "stone", sunk: float = 0.4) -> void:
-	add_box(Vector3(x, base_height(x, z) + size.y * 0.5 - sunk, z), size, yaw, look)
+func add_on_ground(x: float, z: float, size: Vector3, yaw: float = 0.0, look: String = "stone", sunk: float = 0.4) -> Box:
+	return add_box(Vector3(x, base_height(x, z) + size.y * 0.5 - sunk, z), size, yaw, look)
 
 
 func base_height(x: float, z: float) -> float:
@@ -293,7 +294,7 @@ func push_out(point: Vector3, radius: float, height: float) -> Vector3:
 		point = Vector3(moved.x, point.y, moved.z)
 	var room := room_at(point)
 	if room >= 0:
-		var inside := (ROOM_HALF if room < haven_count else HALL_HALF) - radius
+		var inside := (haven_half[room] if room < haven_count else HALL_HALF) - radius
 		return Vector3(clampf(point.x, rooms[room].x - inside, rooms[room].x + inside), point.y,
 				clampf(point.z, rooms[room].z - inside, rooms[room].z + inside))
 	var limit := half_extent - radius

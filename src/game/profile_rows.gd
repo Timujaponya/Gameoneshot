@@ -5,7 +5,7 @@ extends RefCounted
 const KIND_NAMES: Array[String] = ["Unvan", "Pelerin rengi", "Adın önündeki nişan", "Çadır bezi", "Eyer örtüsü"]
 const STAT_NAMES: Dictionary[String, String] = {
 	"level": "Genel seviye", "researched": "Araştırılan yer", "firsts": "İlk keşif", "crafted": "Üretim",
-	"done": "Bitirilen iş", "paid": "Ödenen iş", "refused": "Geri çevrilen ödeme", "failed": "Yarım bırakılan iş",
+	"done": "Bitirilen iş", "paid": "Ödenen iş", "refused": "Geri çevrilen ödeme", "failed": "Yarım bırakılan iş", "chapters": "Hikâye bölümü",
 }
 
 

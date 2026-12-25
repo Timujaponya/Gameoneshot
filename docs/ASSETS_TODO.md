@@ -32,6 +32,11 @@ Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
 
 Eksik: bina muhafızının takımı (şimdi `gear_guard`), biyoma göre ev çeşidi (şimdi bütün şehirler aynı parçalarla), avlu ve pazar süsleri.
 
+## Inner Domain (D.8)
+
+Avlu ve saray koddan çizilir (`src/game/home_view.gd`, V-117). İstenenler: yüzen ada parçası (kıyı ve orta), Anı Duvarı levhası (1,5 m),
+konuk çemberi, revak sütunu, teras döşemesi, sınıf başına öz heykeli (şimdi taş boyalı `chr_wanderer`), Yankı ışığı (`essence_spark.gd`).
+
 ## Simgeler
 
 - Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.

@@ -146,6 +146,7 @@ var _paving: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
 var _is_laid := true
+var _home: HomeView
 var _is_followed := false
 
 static var _crowd_meshes: Dictionary[Array, Mesh] = {}
@@ -161,6 +162,9 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 		add_child(_ground)
 		_ground.start(layout)
 	for box in layout.arena.boxes:
+		if layout.arena.is_haven(box.center):
+			# Inner Domain'i, içine girilince HomeView çizer.
+			continue
 		if box.look == "watchtower" or box.is_shell or box.look in AtlasLayout.FURNITURE:
 			continue
 		if layout.stage > 0 and (TownKit.LOOKS.has(box.look) or TOWN_MODELS.has(box.look)) and not layout.arena.is_in_room(box.center):
@@ -180,8 +184,6 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	add_child(_woods)
 	enclosures = EnclosureViews.new(layout, _ground)
 	add_child(enclosures)
-	for room in layout.rooms:
-		_build_room(room)
 	for lair in layout.lairs:
 		_build_lair(lair)
 	var water := WaterViews.new()
@@ -189,7 +191,8 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	add_child(water)
 	show_works()
 	for station in layout.stations:
-		_add_sign(station)
+		if not layout.arena.is_haven(station.position):
+			_add_sign(station)
 	for place in layout.places:
 		if place.has_secret:
 			# Yarı gömülü oyma taş; ipucu olmadan dikkat çekmez.
@@ -420,6 +423,20 @@ func _add_crops(holder: Node3D) -> void:
 	_beds[_layout.arena.room_at(holder.position)] = bed
 
 
+## İçinde bulunulan Inner Domain; odanın basamağı RegionLayout.furnish ile kurulmuştur.
+## Yeniden bağlanınca istemcinin haritası yenilenir, görünüm kalır; odanın hâli yenisinden okunur.
+func show_home(layout: RegionLayout, room: int, path: int) -> void:
+	_layout = layout
+	if _home and _home.room == room and _home.tier == _layout.haven_tiers[room] and _home.path == path:
+		return
+	if _home:
+		_home.queue_free()
+	_beds.clear()
+	_home = HomeView.new(self, _layout, room, path)
+	add_child(_home)
+	LookPaint.dress(_home, true)
+
+
 ## plots: Garden.view'daki [bitki, kalan saniye ya da -1] satırları.
 func show_garden(room: int, plots: Array) -> void:
 	if not _beds.has(room):
@@ -523,7 +540,7 @@ static func crowd_mesh(look: String, biome: String) -> Mesh:
 	return mesh
 
 
-func _add_sign(station: RegionLayout.Station) -> void:
+func _add_sign(station: RegionLayout.Station, parent: Node3D = self) -> void:
 	var sign := Label3D.new()
 	sign.text = station.name
 	sign.font_size = 40
@@ -534,7 +551,7 @@ func _add_sign(station: RegionLayout.Station) -> void:
 	# Geçitlerin kemeri yüksektir; yazı modelin arkasında kalmasın.
 	sign.position = station.position + Vector3.UP * (4.2 if station.kind in ["gate", "door", "rift"] else 3.1)
 	sign.visibility_range_end = 22.0
-	add_child(sign)
+	parent.add_child(sign)
 
 
 func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:
@@ -557,19 +574,6 @@ static func shown_height(arena: CombatArena, x: float, z: float) -> float:
 
 static func rim_rise(arena: CombatArena, x: float, z: float) -> float:
 	return maxf(0.0, maxf(absf(x), absf(z)) - arena.half_extent) * 1.1
-
-
-## Inner Domain odası: boşlukta yüzen taş bir ada (B7).
-func _build_room(center: Vector3) -> void:
-	_place(DOMAIN_FLOOR, center, 0.0)
-	for i in 12:
-		var angle := TAU * i / 12.0
-		var at := center + Vector3(cos(angle), 0, sin(angle)) * (CombatArena.ROOM_HALF * 1.55) + Vector3.UP * (0.4 + sin(i * 1.7))
-		var shard := _place(DOMAIN_CRYSTAL, at, 0.0)
-		shard.rotation = Vector3(0.2 * sin(i), angle, 0.2 * cos(i))
-		shard.scale = Vector3.ONE * (0.8 + 0.5 * absf(sin(i * 2.1)))
-		ModelPaint.light_up(shard, "mat_glow", 1.2)
-	_add_light(center + Vector3.UP * 4.5, Color(0.72, 0.7, 0.95), 2.2, 16.0)
 
 
 ## Kapalı zindanın zemini ve iki türünün de meşaleleri.

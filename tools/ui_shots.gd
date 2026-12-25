@@ -21,12 +21,19 @@ func _run() -> void:
 	fast.smoothing = 0
 	fast.sharpness = 0.5
 	fast.ui_scale = maxf(0.8, OS.get_environment("UI_SCALE").to_float()) if OS.get_environment("UI_SCALE") else 1.0
+	if OS.get_environment("UI_QUALITY"):
+		fast.quality = OS.get_environment("UI_QUALITY").to_int()
 	Settings.current = fast
 	fast.apply(get_window())
 	Menu._started = true
 	if OS.get_environment("UI_PART") == "crafts":
 		await _open_world()
 		await _shoot_crafts()
+		get_tree().quit()
+		return
+	if OS.get_environment("UI_PART") == "story":
+		await _open_world()
+		await _shoot_story()
 		get_tree().quit()
 		return
 	var menu: Menu = (load(LaunchOptions.MENU_SCENE) as PackedScene).instantiate()
@@ -48,6 +55,7 @@ func _run() -> void:
 	await _shoot_stations()
 	await _shoot_custody()
 	await _shoot_crafts()
+	await _shoot_story()
 	get_tree().quit()
 
 
@@ -290,6 +298,128 @@ func _shoot_crafts() -> void:
 	_game._hud.admin._tabs.current_tab = 4
 	await _shoot("test-paneli-av")
 	_game._toggle_admin(false)
+
+
+## Üç basamağıyla Inner Domain, Yankı, Anı Duvarı ve kişisel hikâyenin ekranları (B7, B18).
+func _shoot_story() -> void:
+	var world := _server()
+	var id := _game.player_id
+	var layout := _game.client.layout
+	await _order(Admin.Order.PATH, 0, 3)
+	await _order(Admin.Order.STORY, 0)
+	_game._toggle_admin(false)
+	for level: int in [0, 20, 40]:
+		world.domains.leave(id, world)
+		await _order(Admin.Order.LEVEL, level)
+		await _wait(0.3)
+		world._enter_domain(id, id)
+		await _wait(0.8)
+		var tier := world.domains.tiers[world.players[id].room]
+		await _shoot("alan-%d-giris" % tier)
+		var middle := layout.rooms[world.players[id].room]
+		await _stand(middle + Vector3(HomePlan.of(tier).half * 0.55, 0, HomePlan.of(tier).half * 0.75), 0.6)
+		await _shoot("alan-%d-kose" % tier)
+		await _overlook(middle, HomePlan.of(tier).half, "alan-%d-ustten" % tier)
+	var room := world.players[id].room
+	var at := layout.rooms[room]
+	await _stand(at + HomePlan.of(2).guests + Vector3(0, 0, 3.4), 0.0)
+	await _shoot("alan-konuk-cemberi")
+	await _stand(at + Vector3(-3.4, 0, 3.4), 0.75)
+	await _shoot("alan-heykel-ters")
+	await _stand(at + HomePlan.of(2).statue + Vector3(3.5, 0, -3.5), 2.4)
+	await _shoot("alan-heykel")
+	var wall := _in_room(room, "memory")
+	await _stand(layout.stations[wall].position + Vector3(0, 0, 2.4), 0.0)
+	await _shoot("ani-duvari-uzaktan")
+	var first := Cartography.First.new()
+	first.accounts.append(world.players[id].account)
+	world.maps.firsts[1] = first
+	await _open_at(wall, "ani-duvari")
+	var echo := _in_room(room, "echo")
+	await _open_at(echo, "yanki-ilk")
+	_game.client.request(GameWorld.Op.LIVE_STORY)
+	await _wait(0.4)
+	await _open_at(echo, "yanki-dinlendi")
+	while world.story.current(world.players[id].tale).id != "name_or_lamp":
+		world.story.skip(world, id)
+	await _open_at(echo, "yanki-secim")
+	while world.story.current(world.players[id].tale).id != "offering":
+		world.story.skip(world, id)
+	await _open_at(echo, "yanki-ot")
+	while world.story.current(world.players[id].tale).id != "the_well":
+		world.story.skip(world, id)
+	await _open_at(echo, "yanki-bekliyor")
+	_game._toggle_path(true)
+	_game._hud.path.open_tab(PathPanel.Tab.STORY)
+	await _wait(0.3)
+	await _shoot("hikaye-gunlugu")
+	await _shoot_rest(_game._hud.path, "hikaye-gunlugu")
+	_game._toggle_panels(false)
+	world.domains.leave(id, world)
+	await _order(Admin.Order.STORY, 0)
+	await _order(Admin.Order.STORY, 1)
+	await _wait(0.4)
+	world.combat.undying[id] = true
+	var trace := world.story.trace_of(world.players[id].tale, 1.0)
+	for hour: int in [12, 24]:
+		await _order(Admin.Order.TIME, hour * 60)
+		await _stand(trace + Vector3(0, 0, 5.0), 0.0)
+		await _wait(0.6)
+		await _shoot("iz-%s" % ("gunduz" if hour == 12 else "gece"))
+	await _stand(trace + Vector3(0, 0, 1.2), 0.0)
+	await _shoot("iz-ipucu")
+	world.story.read_trace(world, id)
+	await _wait(0.5)
+	await _shoot("hikaye-karti")
+	await _order(Admin.Order.TIME, 12 * 60)
+	var inn: Townsfolk.Person = world.folk.all.filter(func(one: Townsfolk.Person) -> bool: return one.town == "Akçapınar" and one.trade == "innkeeper")[0]
+	await _stand(inn.work + Vector3(0, 0, 1.4), 0.0)
+	await _wait(2.0)
+	if world.combat.fighters.has(inn.id):
+		await _stand(world.combat.fighters[inn.id].position + Vector3(0, 0, 1.3), 0.0)
+	_game.client.request(GameWorld.Op.OPEN, -1, 0, GameWorld.WORKER_PLACE + inn.id)
+	await _wait(0.5)
+	await _shoot("hanci-soru")
+	_game.client.request(GameWorld.Op.LIVE_STORY)
+	await _wait(0.5)
+	await _shoot("hanci-cevap")
+	_game._toggle_panels(false)
+
+
+## Oyun kamerasından bağımsız, bütün odayı gösteren kare.
+func _overlook(middle: Vector3, half: float, title: String) -> void:
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.fov = 50.0
+	eye.look_at_from_position(middle + Vector3(half * 0.5, half * 1.9, half * 1.9), middle)
+	var own := get_viewport().get_camera_3d()
+	eye.make_current()
+	await _shoot(title)
+	own.make_current()
+	eye.queue_free()
+
+
+func _in_room(room: int, kind: String) -> int:
+	return _game.client.layout.stations.find_custom(func(one: RegionLayout.Station) -> bool: return one.room == room and one.kind == kind and one.lair < 0)
+
+
+func _stand(at: Vector3, yaw: float) -> void:
+	var world := _server()
+	at.y = world.layout.arena.base_height(at.x, at.z)
+	Domains.place(world, _game.player_id, at, yaw)
+	await _wait(0.5)
+	_game._camera.snap_to(at, yaw)
+	await _wait(0.3)
+
+
+func _open_at(index: int, title: String) -> void:
+	await _stand(_game.client.layout.stations[index].position + Vector3(0, 0, 1.3), 0.0)
+	_game.client.request(GameWorld.Op.OPEN, -1, 0, index)
+	await _wait(0.5)
+	await _shoot(title)
+	await _shoot_rest(_game._hud.stall, title)
+	_game._toggle_panels(false)
+	await _wait(0.2)
 
 
 func _scroll(under: Node, down: int) -> void:

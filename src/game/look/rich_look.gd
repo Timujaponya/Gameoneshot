@@ -26,7 +26,7 @@ var _haze_paint := ShaderMaterial.new()
 ## Yalnızca zengin görünümde duran çevre ayrıntısı.
 var _extras: Node3D
 ## Titreyen ışık -> asıl gücü.
-var _fires: Dictionary[OmniLight3D, float] = {}
+var _fires: Dictionary[int, float] = {}
 var _time := 0.0
 var _drift := Vector3.ZERO
 var _task := -1
@@ -125,13 +125,14 @@ func _process(delta: float) -> void:
 	if _land:
 		_land.refresh()
 	_time += delta
-	for lamp: Variant in _fires.keys():
-		# Uzaklaşılan yapı ışığıyla birlikte silinir.
-		if not is_instance_valid(lamp):
-			_fires.erase(lamp)
+	for id: int in _fires.keys():
+		var lamp := instance_from_id(id) as OmniLight3D
+		# Uzaklaşılan yapı ve Inner Domain, ışığıyla birlikte silinir.
+		if lamp == null:
+			_fires.erase(id)
 			continue
 		var seed: float = lamp.position.x * 3.7
-		lamp.light_energy = _fires[lamp] * (1.0 + 0.1 * sin(_time * 9.0 + seed) + 0.07 * sin(_time * 21.0 + seed * 2.0))
+		lamp.light_energy = _fires[id] * (1.0 + 0.1 * sin(_time * 9.0 + seed) + 0.07 * sin(_time * 21.0 + seed * 2.0))
 
 
 func _drop() -> void:
@@ -265,7 +266,7 @@ func tune_lamps() -> void:
 		lamp.distance_fade_shadow = 32.0 if quality >= 3 else 20.0
 		lamp.distance_fade_length = 12.0
 		if is_fire and quality > 0:
-			_fires[lamp] = lamp.light_energy
+			_fires[lamp.get_instance_id()] = lamp.light_energy
 
 
 func _light_works() -> void:

@@ -4,7 +4,7 @@ extends RefCounted
 ## dünyanın kaydından çıkarılır, ayrıca sayılmaz. Kozmetik bütün dünyaların toplamından açılır (V-120).
 
 ## level dünyaların en yükseği, ötekiler toplamıdır.
-const STATS: Array[String] = ["level", "researched", "firsts", "crafted", "done", "paid", "refused", "failed"]
+const STATS: Array[String] = ["level", "researched", "firsts", "crafted", "done", "paid", "refused", "failed", "chapters"]
 ## Sırası kayıt ve paket biçimidir; yenisi sona eklenir.
 enum Kind { TITLE, CLOAK, EMBLEM, TENT, SADDLE }
 const KINDS: Array[String] = ["title", "cloak", "emblem", "tent", "saddle"]
@@ -63,6 +63,7 @@ func entry(world: GameWorld, player: WorldPlayer) -> Dictionary:
 			"level": player.growth.general_level(world.experience.book, player.chart.xp),
 			"researched": Array(player.chart.stages).count(Chart.Stage.RESEARCHED), "firsts": firsts, "crafted": crafted,
 			"paid": tally[Reputation.Tally.PAID], "refused": tally[Reputation.Tally.REFUSED],
+			"chapters": world.story.chapters_done(player.tale),
 			"done": tally[Reputation.Tally.DONE], "failed": tally[Reputation.Tally.FAILED],
 		},
 		"upheld": complaints.size(), "complaints": complaints.slice(-MAX_COMPLAINTS),
