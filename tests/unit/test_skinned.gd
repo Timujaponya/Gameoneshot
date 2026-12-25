@@ -189,14 +189,12 @@ func test_skinned_clothes_are_sewn_to_the_bones() -> void:
 
 
 func test_still_bodies_accept_a_skinned_model() -> void:
-	# Ceset ve tezgâhtar FighterView'dan geçmez.
+	# Tezgâhtar FighterView'dan geçmez.
 	var body := BodyFrame.open(_model("plain"))
 	tree.root.add_child(body)
 	FighterView.hang_arms(body)
 	var rig := SkinRig.of(body)
 	check((rig.grip(0)[0] as Vector3).y < 0.9 and (rig.grip(1)[0] as Vector3).y < 0.9, "kolları yanına inmedi")
-	BodyMotion.lay_out(body.get_node("Body"))
-	check(rig._out * rig.skeleton.get_bone_global_pose(rig._bones["Foot_L"]).origin != rig.rest_place("Foot_L"), "bacakları yatmadı")
 	body.queue_free()
 
 

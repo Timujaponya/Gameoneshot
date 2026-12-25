@@ -4,7 +4,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
 
 Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).
@@ -13,6 +12,9 @@ Av hayvanı `chr_horse` ile aynı düğümleri taşır (`Leg_1`–`Leg_4`, `Neck
 
 Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, terası, sekiz heykeli (yedi sınıf ve sınıfsız) ve Yankı'nın feneri
 25 Aralık 2026'da üretildi (`Claude`). Kaynak `claude_domain.py`; ölçü kuralı `docs/ART_GUIDE.md` "Inner Domain parçası".
+
+Ganimet bırakan ceset 25 Aralık 2026'da bağlandı: sahibi çiziliyorsa onun bedeni, tanınmıyorsa `prop_corpse` (`Claude`, kaynak
+`claude_corpse.py`; kural `docs/ART_GUIDE.md` "Ceset bedeni").
 
 ## Takım bağlama
 

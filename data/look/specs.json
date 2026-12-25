@@ -237,6 +237,7 @@
 		"prop_city_wreck": {"min":[-1.577,-0.062,-1.771],"max":[2.121,1.727,1.836],"triangles":2000,"nodes":{"Far":[0.0,0.0,0.0],"prop_city_wreck":[0.0,0.0,0.0]},"materials":["mat_wood","mat_wood_light","mat_wood_dark","mat_iron","mat_cloth_pale","mat_cloth","mat_rope"]},
 		"prop_cliff": {"min":[-4.87,-4.2,-4.869],"max":[4.838,4.2,4.837],"triangles":1000,"nodes":{"prop_cliff":[0.0,0.0,0.0]},"materials":["mat_stone","mat_stone_dark","mat_moss","mat_stone_light"]},
 		"prop_compass": {"min":[-0.167,-0.007,-0.167],"max":[0.167,0.303,0.31],"triangles":1000,"nodes":{"prop_compass":[0.0,0.0,0.0]},"materials":["mat_red"]},
+		"prop_corpse": {"min":[-0.43,0.003,-0.036],"max":[0.572,0.307,1.995],"triangles":1000},
 		"prop_depot": {"min":[-0.67,-0.75,-0.525],"max":[0.67,0.8,0.472],"triangles":1000,"nodes":{"prop_depot":[0.0,0.0,0.0]},"materials":["mat_wood_dark","mat_wood_light"]},
 		"prop_domain_crystal": {"min":[-0.4,-0.894,-0.228],"max":[0.432,0.997,0.197],"triangles":1000,"nodes":{"prop_domain_crystal":[0.0,0.0,0.0]},"materials":["mat_glow"]},
 		"prop_domain_deck": {"min":[-0.998,-0.066,-0.198],"max":[0.998,0.04,0.197],"triangles":1000,"nodes":{"Far":[0.0,0.0,0.0],"prop_domain_deck":[0.0,0.0,0.0]},"materials":["mat_wood","mat_iron"]},

@@ -119,6 +119,7 @@ var _counts: Dictionary[int, int] = {}
 func _ready() -> void:
 	super()
 	add_child(_objects)
+	_objects.figure_of = _figure_of
 	add_child(_telegraphs)
 	add_child(_veins)
 	add_child(_prints)
@@ -226,7 +227,7 @@ func _process(delta: float) -> void:
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
 		_show_arrival(delta)
 		WorldSigns.tidy(get_viewport().get_camera_3d(), _hud.covered())
-		_objects.show_objects(client.objects, client.shown, delta)
+		_objects.show_objects(client.objects, client.shown, client.world.rules, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
 		_telegraphs.show_eruptions(client.fields, _is_friend)
 		_magic.show_magic(client.shown, _views, client.world.rules, client.shots, client.fields, _is_friend, delta)
@@ -889,6 +890,11 @@ func _match_views() -> void:
 				_hud.portrait.show_face(client.people[id], def)
 		if id != player_id and client.people.has(id):
 			_views[id].title = _sign_of(client.people[id]) if _is_name_seen(client.shown[id]) else ""
+
+
+## Cesedin sahibi hâlâ çiziliyorsa bedeni onun görünüşünü alır (B9 Ceset).
+func _figure_of(id: int) -> FighterView:
+	return _views[id].twin() if _views.has(id) else null
 
 
 ## Ad, varsa önünde nişan ve altında unvan.

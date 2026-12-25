@@ -1,6 +1,6 @@
 {
 	"_kural": "Hangi tür hangi modelle çizilir (FighterView). Anahtar FighterDef.KINDS adı ya da folk_<meslek>; model adları assets/models içindedir, uzantısız. body: kendi bedeni olan yaratık; outfit: insan bedeninin üstüne giyilen takım; machine: kımıldamayan araç; prey ve mount: dört ayaklı (graze otlarken boynun açısı). skirt: etekli, bacakları birlikte savrulur; solidity 1 altında saydam; tint bütün rengi çarpar; cloth, skin, accent bedenin kumaş, ten ve pelerin rengi; claws pençenin dibi ve ucu. Burada olmayan tür sade insan bedenidir. Savaş kuralları bu dosyayı okumaz.",
-	"bodies": {"person": "chr_wanderer", "beast": "chr_ghoul"},
+	"bodies": {"person": "chr_wanderer", "beast": "chr_ghoul", "corpse": "prop_corpse"},
 	"gear": {"leather": "gear_leather", "plate": "gear_warden", "fur": "gear_fur"},
 	"_weapons": "length: kabzadan uca boy; model kuraldaki namlu boyuna bu ölçüden uzatılır.",
 	"weapons": {

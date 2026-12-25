@@ -236,3 +236,10 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   çıkar. Şimdilik yalnızca Taş Boğa yazar. Kurt, yaban domuzu ve binekler insan boyundaki dairede kalır; av dengesi değişmesin diye.
 - Uzun bedenin modeli, burnu kuraldaki yere gelecek biçimde kayar (`PreyShape.fit`); yeni model ayar istemez.
 - Boğanın başına artık önden vurulabildiği için canı 540, hasar çarpanı 1,8, vuruş uzaklıkları 2,9 ve 3,1 m oldu (ÖNERİ).
+
+## V-142 Cesedin görünüşü (B9 Ceset, B20)
+
+- GDD cesedin neye benzeyeceğini söylemez. Ceset sahibinin bedenidir: kıyafeti, yüzü ve üstünde kalan zırhla, silahsız yatar; adı yazmaz, kim
+  olduğunu yine inceleme söyler. Sahibi istemcide bilinmiyorsa (sunucu yeniden açılmış, sahibi ayrılmış) pelerinine bürünmüş bir yabancıdır.
+- Yalnızca görünüm: ganimet, ömür, sürükleme, paket ve kayıt biçimi değişmedi. Görünüş pakette gitmediği için cesedi sonradan gören, sahibini o an
+  nasıl çiziyorsa öyle görür.
