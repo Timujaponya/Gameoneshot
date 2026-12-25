@@ -968,14 +968,18 @@ def spread(start, shut):
     return came
 
 
-def ways_in(p):
+def gates_of(plan):
+    return [m for m in plan["marks"] if m["kind"] in ("entry", "exit")]
+
+
+def ways_in(p, gates=None, bodies=(1.9, 1.5, 1.2, .7)):
     """Her kapıdan ruh taşına giden yol; araba geçer. İlk nokta kapının dışı, sonuncusu taşın önüdür."""
     plan = p.d
     bind = next((m for m in plan["marks"] if m["kind"] == "bind"), None)
-    gates = [m for m in plan["marks"] if m["kind"] in ("entry", "exit")]
+    gates = gates or gates_of(plan)
     if bind is None or not gates:
         return [[[m["x"], m["z"]]] for m in gates]
-    for body in (1.9, 1.5, 1.2, .7):       # taşın çevresi dardır; geniş yol yoksa daralt
+    for body in bodies:       # taşın çevresi dardır; geniş yol yoksa daralt
         shut, n, lo = blocked(plan, body)
         cell = lambda m: (round((m["z"] - lo) / CELL), round((m["x"] - lo) / CELL))
         free = [(j, i) for j in range(n) for i in range(n) if not shut[j][i]]

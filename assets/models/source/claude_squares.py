@@ -685,7 +685,7 @@ def prop_city_inlay_adobe(m):
 def prop_city_inlay_log(m):
     """Dark slate slabs, trodden free of snow."""
     n = m.node()
-    paving(n, ((1.2, 6, ("trod",)), (2.05, 9, ("trod", "slate_dark", "trod")), (2.95, 13, ("trod",))), 3)
+    paving(n, ((1.2, 6, ("trod",)), (2.05, 9, ("trod",)), (2.95, 13, ("trod",))), 3)
 
 
 if __name__ == "__main__":

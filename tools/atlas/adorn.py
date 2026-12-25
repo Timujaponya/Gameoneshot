@@ -2,7 +2,7 @@
 sonra konur; bu yüzden hiçbirini kapatmaz ve yerleşimin başka hiçbir parçasını yerinden oynatmaz. Süs katıdır (görünen her şeye
 çarpılır), sayısı azdır ve aralarında dövüşülecek yer kalır. Modeli türüne ve yerleşimin biyomuna göre oyun seçer (HouseStyle.whole)."""
 import math
-from plans import BODY, corners, crossed, reached
+from plans import BODY, corners, crossed, gates_of, reached, ways_in
 
 # Tür -> (en, boy, yükseklik; 0,4 m'si gömülüdür, nereye konur). Ölçüler TownKit.WHOLE'dakilerle aynıdır.
 KINDS = {"monument": (2.4, 2.4, 1.1, "open"), "planter": (1.6, 1.6, 1.3, "rim"), "seat": (2.0, .6, .9, "rim"), "lamp": (.5, .5, 3.4, "rim"), "flag": (.6, .6, 4.4, "rim"),
@@ -22,11 +22,12 @@ SETS = {
     "Han Avlusu": "trough lamp cart lamp planter cargo flag seat planter cargo seat",
 }
 DEFAULT = {"plaza": "monument lamp planter lamp flag seat planter cargo cart", "court": "lamp flag lamp seat planter cargo", "bind": "lamp seat cargo planter lamp cart seat trough flag"}
-BIND_CLEAR = 5.4        # ruh taşında uyananlar 3,2 m çevresindedir
+BIND_CLEAR = 6.4        # ruh taşında uyananlar 3,2 m çevresindedir; araba taşın her yanından dolanabilir
 OPEN = 9.0              # döşemesiz yerleşimin ortası, ruh taşından
 PASS = 1.6              # iki şeyin arasından geçilen en dar yer
 APART = 2.4             # süslerin arası
 STEP = .5
+CART = 2.7              # arabanın yarı eni 1,9 m; oyun yolunu 2 m'lik karelerde arar (Roads.CELL), bir kare de ona kalır
 
 
 def strip(a, b, wide):
@@ -79,6 +80,10 @@ def adorn(p):
     keep += [spot(m["x"], m["z"], 9 if m["kind"] == "watch" else 4) for m in plan["marks"]]
     keep += [strip(a, b, 3.6) for way in plan["ways"] for a, b in zip(way, way[1:])]
     keep += [spot(b["x"], b["z"], 11) for b in plan["boxes"] if b["kind"] == "fire"]       # ateşin çevresinde toplanılır
+    if plan["ways"]:        # surlu yerde arabanın geçebildiği en geniş yol; kapıdan gelen yoldan ayrı düşebilir
+        for gate in gates_of(plan):
+            way = ways_in(p, [gate], (CART, 2.4, 1.9, 1.5, 1.2, .7))[0]
+            keep += [strip(a, b, CART * 2) for a, b in zip(way, way[1:])]
     ahead = lambda q, far, deg: (q["x"] + math.sin(math.radians(deg)) * far, q["z"] + math.cos(math.radians(deg)) * far)
     keep += [strip(ahead(q, -6, q["rot"]), ahead(q, 6, q["rot"]), q["w"] + .8) for a in plan["areas"] if "shell" in a for q in a["shell"]["doors"]]
     keep += [strip((b["x"], b["z"]), ahead(b, 4, b["rot"]), b["w"] + 1) for b in plan["boxes"] if b.get("station") not in (None, "bind")]

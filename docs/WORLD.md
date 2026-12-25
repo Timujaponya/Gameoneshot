@@ -63,7 +63,7 @@ kapıdan meydana giden yolu verir. `AtlasLayout` hepsini okur; yaratığın tür
 
 **Meydan süsleri:** `adorn.py` plan bükülüp yollar bulunduktan sonra her meydana, avluya ve ruh taşının çevresine çeşme, sıra, fener, yük, araba
 koyar (`SETS` ve `DEFAULT` listesi; yer yoksa sondakiler konmaz). Süs katıdır; kapıdan gelen yolun, sokağın, sakin yürüyüşünün, iş yeri ve kapı
-önünün dışında durur, ruh taşına 5,4 m'den çok yaklaşmaz, süslerin arası en az 2,4 m, öteki kutularla 1,6 m'dir (yük ve araba tezgâha
+önünün dışında durur, her kapıdan ruh taşına arabanın geçtiği yolu (`CART`) boş bırakır, ruh taşına 6,4 m'den çok yaklaşmaz, süslerin arası en az 2,4 m, öteki kutularla 1,6 m'dir (yük ve araba tezgâha
 yaslanabilir). Sonraki açılışların yerleşimleri de aynı koşuda süslenir. Biyoma göre modeli `HouseStyle.whole` seçer.
 
 Oyulmuş plan `p.cover(h)` ile mağara olur: `ground.py` çevresine tepe yığar, zeminini yerin düzlüğünde bırakır, `mouths` ağızlarıdır.

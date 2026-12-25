@@ -93,7 +93,8 @@ func test_square_props_leave_room_to_walk_and_fight() -> void:
 				if place.radius > 20.0 and place.position.distance_to(box.center) < place.radius:
 					props.get_or_add(place.name, []).append(box)
 	for town: String in ["Akçapınar", "Külkapı", "Tozluhan", "Değirmenli", "Dörtyol Hanı", "Donuk Karakol"]:
-		check(props.get(town, []).size() >= 4, "%s meydanı boş" % town)
+		# Külkapı'nın küçük meydanı üç araba yolunun kavşağıdır.
+		check(props.get(town, []).size() >= (3 if town == "Külkapı" else 4), "%s meydanı boş" % town)
 		var lines: Array[PackedVector3Array] = [layout.way_into(town)]
 		for one in layout.residents:
 			if one.town == town:
