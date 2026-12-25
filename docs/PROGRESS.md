@@ -36,6 +36,17 @@
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
+## Kalabalık dövüş hızlandı (25 Aralık 2026)
+
+- 64 oyuncu tek yerde dövüşürken saniyede atılan adım 31'den 44'e, 48 oyuncuda 50'den 60'a çıktı (`tools/crowd_try.sh`; B1, V-124).
+  Ağsız ölçümde sunucu adımı açık alanda 22 ms'den 15 ms'ye, bir evin kapısında 35 ms'den 22 ms'ye indi.
+- PR 112–115'in şehirleri, muhafızları ve yaratıkları aynı ölçümde yükü 14 ms'den 22 ms'ye çıkarmıştı; bu artış geri alındı.
+- Kurallar değişmedi: altı ayrı düzende sunucunun yolladığı her bayt öncekiyle aynı. Paket ve kayıt sürümü değişmedi.
+- Düzeltilen hata: dünyaya girerken şehir tek karede kuruluyordu (2,5 sn); yavaş bilgisayarda bağlantı kopuyordu. Artık "Dünya kuruluyor"
+  ekranında karelere yayılır (en uzunu 0,8 sn).
+
+**Bilinen:** 64 oyuncu tek yerde dövüşünce dünya hâlâ dörtte bir kadar yavaş (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet.
+
 ## Şehir ve yapı parçaları (25 Aralık 2026)
 
 - Şehir evleri, sur, burç, tezgâh, çadır, kuyu, mezar ve girilebilen yapıların duvarı, damı, eşyası, mağara kayaları kutu yerine 58 hazır

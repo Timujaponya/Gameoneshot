@@ -156,6 +156,15 @@ func is_wanted(town: String, account: String) -> bool:
 	return false
 
 
+## Bu yerleşimin aradıklarının hepsi; çok kişiye birden bakan muhafız dosyaları bir kez okusun.
+func wanted_in(town: String) -> Dictionary[String, bool]:
+	var found: Dictionary[String, bool] = {}
+	for one in cases:
+		if one.town == town and one.state == State.OPEN and not found.has(one.accused) and credibility(one) >= _mark_at:
+			found[one.accused] = true
+	return found
+
+
 func is_exiled(town: String, account: String) -> bool:
 	return exiles.get(town, {}).has(account)
 

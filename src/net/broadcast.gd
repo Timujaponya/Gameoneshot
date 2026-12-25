@@ -43,6 +43,12 @@ class Plot:
 	## Küçük karede, açık havadaki savaşçılar.
 	var middle := Vector2.ZERO
 	var fighters: Array[FighterState] = []
+	## fighters sırasıyla: yeri, numarası, bu yayında durumu gidiyor mu ve paketteki baytları (ilk isteyen için yazılır).
+	## Kalabalıkta her oyuncu için herkese bakılır; en sıcak döngü budur, nesneye ve çağrıya dokunmaz.
+	var flats: PackedVector2Array = []
+	var ids: PackedInt32Array = []
+	var due: Array[bool] = []
+	var parts: Array[PackedByteArray] = []
 	## Sırası gelenlerin durumu ve ötekilerin numaraları; ilk isteyen için yazılır.
 	var is_written := false
 	var count := 0
@@ -61,6 +67,10 @@ class Glow:
 var _plots: Array[Plot] = []
 ## Kapalı yerdeki savaşçılar: kimin gördüğüne tek tek bakılır.
 var _inside: Array[FighterState] = []
+## _inside sırasıyla içinde oldukları yer.
+var _shells: Array[Enclosure] = []
+## Paketi kurulan oyuncunun içinde olduğu yer; açıktaysa null.
+var _shell: Enclosure
 ## Savaşçı -> açık havada olduğu son adım.
 var _outside: Dictionary[int, int] = {}
 var _objects: Grid
@@ -122,11 +132,15 @@ func _lay_out() -> void:
 	var world := _game.combat
 	_plots.clear()
 	_inside.clear()
+	_shells.clear()
+	var turn := world.tick / _every
 	var plots: Dictionary[Vector2i, Plot] = {}
 	for s: FighterState in world.fighters.values():
 		var at := s.position
-		if world.arena.enclosure_at(at):
+		var shell := world.arena.enclosure_at(at)
+		if shell:
 			_inside.append(s)
+			_shells.append(shell)
 			continue
 		_outside[s.id] = world.tick
 		var cell := Vector2i(floori(at.x / PLOT), floori(at.z / PLOT))
@@ -137,6 +151,10 @@ func _lay_out() -> void:
 			plots[cell] = plot
 			_plots.append(plot)
 		plot.fighters.append(s)
+		plot.flats.append(Vector2(at.x, at.z))
+		plot.ids.append(s.id)
+		plot.due.append((turn + s.id) % 2 == 0)
+		plot.parts.append(PackedByteArray())
 	if world.tick % (_keep * 100) < _every:
 		# Ayrılanlar birikmesin.
 		for id: int in _outside.keys():
@@ -175,12 +193,13 @@ func _seen_by(session: Session) -> NetMessages.Snapshot:
 	message.last_command = session.commands.last_number
 	message.own = world.fighters[session.fighter_id]
 	var here := message.own.position
+	_shell = world.arena.enclosure_at(here)
 	_add_fighters(session, message, here)
 	_add_events(session, message, here)
 	message.objects = _near_objects(here)
 	for site: int in _veins.around(here):
 		var at := _game.layout.sites[site].position
-		if at.distance_to(here) < _object_range and _game.nodes.active[site].is_open_to(session.fighter_id) and _sight.is_open(here, at):
+		if at.distance_to(here) < _object_range and _game.nodes.active[site].is_open_to(session.fighter_id) and _is_in_sight(here, at):
 			message.veins[site] = _game.nodes.active[site]
 	message.tents = _near_tents(here)
 	for engine: SiegeEngine in _game.engines.all.values():
@@ -188,15 +207,15 @@ func _seen_by(session: Session) -> NetMessages.Snapshot:
 			message.engines.append(engine)
 			message.owned_engines.append(_game.engines.is_owner(_game, engine, session.fighter_id))
 	for rig: Rigs.Rig in _rigs.around(here):
-		if message.rigs.size() < MAX_RIGS and rig.position.distance_to(here) < _object_range and _sight.is_open(here, rig.position):
+		if message.rigs.size() < MAX_RIGS and rig.position.distance_to(here) < _object_range and _is_in_sight(here, rig.position):
 			message.rigs.append(rig)
 	for shot: Projectile in _shots.around(here):
 		if message.shots.size() < NetCodec.MAX_SHOTS and shot.position.distance_to(here) < _view_range \
-				and (shot.source == session.fighter_id or _sight.is_open(here, shot.position - Vector3.UP * Sightlines.EYE)):
+				and (shot.source == session.fighter_id or _is_in_sight(here, shot.position - Vector3.UP * Sightlines.EYE)):
 			message.shots.append(shot)
 	for field: Field in _fields.around(here):
 		if message.fields.size() < NetCodec.MAX_FIELDS and field.position.distance_to(here) < _object_range \
-				and _sight.is_open(here, field.position) and _game.danger.is_field_seen(_game, session.fighter_id, field):
+				and _is_in_sight(here, field.position) and _game.danger.is_field_seen(_game, session.fighter_id, field):
 			message.fields.append(field)
 	return message
 
@@ -208,8 +227,12 @@ func _add_fighters(session: Session, message: NetMessages.Snapshot, here: Vector
 	message.crowd = crowd
 	var turn := message.tick / _every
 	var clear := session.clear_range
+	# Diziler başvurudur: buraya eklenen crowd'a eklenir.
+	var states := crowd.states
+	var held := crowd.held
 	var near := 0
-	var is_out := _game.combat.arena.enclosure_at(here) == null
+	var me := session.fighter_id
+	var is_out := _shell == null
 	var center := Vector2(here.x, here.z)
 	for plot in _plots:
 		var gap := plot.middle.distance_to(center)
@@ -217,20 +240,32 @@ func _add_fighters(session: Session, message: NetMessages.Snapshot, here: Vector
 			continue
 		if is_out and gap >= clear + PLOT_DIAGONAL * 0.5 and gap < _view_range - PLOT_DIAGONAL * 0.5:
 			if not plot.is_written:
-				_write_plot(plot, turn)
+				_write_plot(plot)
 			crowd.count += plot.count
 			crowd.states.append_array(plot.states)
 			crowd.held_count += plot.held_count
 			crowd.held.append_array(plot.held)
 			continue
-		for s in plot.fighters:
-			var away := center.distance_to(Vector2(s.position.x, s.position.z))
-			if away < _view_range and s.id != session.fighter_id and (is_out or _is_seen(session, s, here, message.tick)):
-				near += int(away < clear)
-				_add_fighter(crowd, s, away < clear or (turn + s.id) % 2 == 0)
-	for s in _inside:
+		for i in plot.ids.size():
+			var id := plot.ids[i]
+			var away := center.distance_to(plot.flats[i])
+			if away >= _view_range or id == me or not (is_out or _is_seen(session, plot.fighters[i], null, here, message.tick)):
+				continue
+			if away < clear:
+				near += 1
+			elif not plot.due[i]:
+				crowd.held_count += 1
+				held.append(id & 0xff)
+				held.append(id >> 8)
+				continue
+			if plot.parts[i].is_empty():
+				plot.parts[i] = NetCodec.part(plot.fighters[i])
+			crowd.count += 1
+			states.append_array(plot.parts[i])
+	for i in _inside.size():
+		var s := _inside[i]
 		var away := center.distance_to(Vector2(s.position.x, s.position.z))
-		if away < _view_range and s.id != session.fighter_id and _is_seen(session, s, here, message.tick):
+		if away < _view_range and s.id != session.fighter_id and _is_seen(session, s, _shells[i], here, message.tick):
 			near += int(away < clear)
 			_add_fighter(crowd, s, away < clear or (turn + s.id) % 2 == 0)
 	session.clear_range = clampf(clear * (0.9 if near > _near_count else 1.05), _near_least, _near_range)
@@ -245,15 +280,18 @@ func _add_fighter(crowd: NetMessages.Crowd, s: FighterState, is_due: bool) -> vo
 		crowd.held.append_array([s.id & 0xff, s.id >> 8])
 
 
-func _write_plot(plot: Plot, turn: int) -> void:
+func _write_plot(plot: Plot) -> void:
 	plot.is_written = true
-	var crowd := NetMessages.Crowd.new()
-	for s in plot.fighters:
-		_add_fighter(crowd, s, (turn + s.id) % 2 == 0)
-	plot.count = crowd.count
-	plot.states = crowd.states
-	plot.held_count = crowd.held_count
-	plot.held = crowd.held
+	for i in plot.ids.size():
+		if plot.due[i]:
+			if plot.parts[i].is_empty():
+				plot.parts[i] = NetCodec.part(plot.fighters[i])
+			plot.count += 1
+			plot.states.append_array(plot.parts[i])
+		else:
+			plot.held_count += 1
+			plot.held.append(plot.ids[i] & 0xff)
+			plot.held.append(plot.ids[i] >> 8)
 
 
 ## Aynı savaşçıyı ya da olayı çok kişi görür; bir kez yazılır.
@@ -263,9 +301,14 @@ func _part(what: RefCounted) -> PackedByteArray:
 	return _written[what]
 
 
+## Paketi kurulan oyuncunun durduğu yerden (here) bu nokta görünür mü.
+func _is_in_sight(here: Vector3, at: Vector3) -> bool:
+	return _sight.is_open_between(here, _shell, at, _game.combat.arena.enclosure_at(at))
+
+
 ## İkisi de az önce açıktaydıysa birbirlerini görüyorlardı; kapıdan giren birden kaybolmaz (V-123).
-func _is_seen(session: Session, s: FighterState, here: Vector3, tick: int) -> bool:
-	return _sight.keeps_seeing(session.seen, s.id, here, s.position, tick) \
+func _is_seen(session: Session, s: FighterState, shell: Enclosure, here: Vector3, tick: int) -> bool:
+	return _sight.keeps_seeing(session.seen, s.id, here, _shell, s.position, shell, tick) \
 			or (_outside.get(s.id, -_keep - 1) + _keep >= tick and _outside.get(session.fighter_id, -_keep - 1) + _keep >= tick)
 
 
@@ -302,13 +345,13 @@ func _add_events(session: Session, message: NetMessages.Snapshot, here: Vector3)
 
 ## Kapalı yerin içindeki olay dışarıdan duyulmaz; oyuncunun kendi yaptığı ve kendine yapılan hep gider.
 func _is_witnessed(session: Session, event: CombatEvent, here: Vector3) -> bool:
-	return session.seen.get(event.target, -1) >= _game.combat.tick or _sight.is_open(here, event.position)
+	return session.seen.get(event.target, -1) >= _game.combat.tick or _is_in_sight(here, event.position)
 
 
 func _near_objects(at: Vector3) -> Array[WorldObject]:
 	var near: Array[WorldObject] = []
 	for object: WorldObject in _objects.around(at):
-		if object.position.distance_to(at) < _object_range and _sight.is_open(at, object.position):
+		if object.position.distance_to(at) < _object_range and _is_in_sight(at, object.position):
 			near.append(object)
 	if near.size() > _max_objects:
 		near.sort_custom(func(a: WorldObject, b: WorldObject) -> bool:
@@ -322,7 +365,7 @@ func _near_objects(at: Vector3) -> Array[WorldObject]:
 func _near_tents(at: Vector3) -> Array[Campsites.Tent]:
 	var near: Array[Campsites.Tent] = []
 	for glow in _glows:
-		if glow.tent.position.distance_to(at) < glow.reach and _sight.is_open(at, glow.tent.position):
+		if glow.tent.position.distance_to(at) < glow.reach and _is_in_sight(at, glow.tent.position):
 			near.append(glow.tent)
 	near.sort_custom(func(a: Campsites.Tent, b: Campsites.Tent) -> bool:
 		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))

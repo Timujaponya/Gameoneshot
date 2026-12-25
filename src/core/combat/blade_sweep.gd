@@ -42,6 +42,10 @@ static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: floa
 	var deepest: Dictionary[int, float] = {}
 	var entry_cos: Dictionary[Vector2i, float] = {}
 	var found: Dictionary[int, Contact] = {}
+	# Hedef tarama boyunca kıpırdamaz; bölgelerinin dünyadaki yeri bir kez hesaplanır.
+	var bodies: Array[PackedVector3Array] = []
+	for target in near:
+		bodies.append(_body(target, scales.get(target.id, 1.0)))
 	var previous: PackedVector3Array = []
 	for i in SUBSTEPS + 1:
 		var part := float(i) / SUBSTEPS
@@ -60,21 +64,29 @@ static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: floa
 		if result.wall_point != null:
 			break
 		if not previous.is_empty():
-			for target in near:
-				_test_target(target, blade, previous, def.blade_radius * def.scale, scales.get(target.id, 1.0), deepest, entry_cos, found)
+			for k in near.size():
+				_test_target(near[k], bodies[k], blade, previous, def.blade_radius * def.scale, scales.get(near[k].id, 1.0), deepest, entry_cos, found)
 		previous = blade
 	result.contacts.assign(found.values())
 	return result
 
 
-static func _test_target(target: FighterState, blade: PackedVector3Array, previous: PackedVector3Array,
+## Bölge kapsüllerinin alt ve üst uçları, BodyZones.CAPSULES sırasıyla ikişer ikişer.
+static func _body(target: FighterState, scale: float) -> PackedVector3Array:
+	var ends: PackedVector3Array = []
+	var perch := target.perch()
+	for capsule in BodyZones.CAPSULES:
+		ends.append(target.to_world(capsule[1] * scale) + perch)
+		ends.append(target.to_world(capsule[2] * scale) + perch)
+	return ends
+
+
+static func _test_target(target: FighterState, body: PackedVector3Array, blade: PackedVector3Array, previous: PackedVector3Array,
 		blade_radius: float, scale: float, deepest: Dictionary[int, float],
 		entry_cos: Dictionary[Vector2i, float], found: Dictionary[int, Contact]) -> void:
 	for index in BodyZones.CAPSULES.size():
 		var capsule := BodyZones.CAPSULES[index]
-		var bottom := target.to_world(capsule[1] * scale) + target.perch()
-		var top := target.to_world(capsule[2] * scale) + target.perch()
-		var near := Geometry3D.get_closest_points_between_segments(blade[0], blade[1], bottom, top)
+		var near := Geometry3D.get_closest_points_between_segments(blade[0], blade[1], body[index * 2], body[index * 2 + 1])
 		var depth: float = capsule[3] * scale + blade_radius - near[0].distance_to(near[1])
 		if depth <= 0.0:
 			continue

@@ -171,6 +171,7 @@ var haven_tiers: PackedInt32Array = []
 ## Kare -> oradan STATION_CELL içinde olabilecek iş yerleri, sırayla. İş yeri eklenince baştan kurulur.
 var _station_cells: Dictionary[Vector2i, Array] = {}
 var _stations_known := 0
+var _by_kinds: Dictionary[Array, Array] = {}
 ## Inner Domain odası -> içindeki kutular.
 var _room_boxes: Dictionary[int, Array] = {}
 
@@ -332,15 +333,25 @@ func boxes_of(room: int) -> Array[CombatArena.Box]:
 ## Erişilen en yakın iş yeri; kinds boşsa hepsi sayılır. Yoksa -1. El erişiminde duvarın öte yanındaki sayılmaz.
 func station_near(at: Vector3, reach: float, kinds: Array[String] = []) -> int:
 	if reach > STATION_CELL:
-		return _nearest_of(range(stations.size()), at, reach, kinds)
+		return _nearest_of(_of_kinds(kinds), at, reach, kinds)
 	if _stations_known != stations.size():
 		_index_stations()
 	return _nearest_of(_station_cells.get(Vector2i(floori(at.x / STATION_CELL), floori(at.z / STATION_CELL)), []), at, reach, kinds)
 
 
+## Bu türlerden iş yerlerinin sırası; bütün haritada aranırken yüzlercesine bakılmaz.
+func _of_kinds(kinds: Array[String]) -> Array:
+	if _stations_known != stations.size():
+		_index_stations()
+	if not _by_kinds.has(kinds):
+		_by_kinds[kinds.duplicate()] = range(stations.size()).filter(func(i: int) -> bool: return kinds.is_empty() or kinds.has(stations[i].kind))
+	return _by_kinds[kinds]
+
+
 ## Her iş yeri, STATION_CELL kadar yakınındaki karelerin hepsine yazılır: arayan yalnızca kendi karesine bakar.
 func _index_stations() -> void:
 	_station_cells.clear()
+	_by_kinds.clear()
 	_stations_known = stations.size()
 	for i in stations.size():
 		var cell := Vector2i(floori(stations[i].position.x / STATION_CELL), floori(stations[i].position.z / STATION_CELL))

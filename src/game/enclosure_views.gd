@@ -53,6 +53,22 @@ func follow(at: Vector3, is_whole: bool) -> void:
 		lit.emit()
 
 
+## Çevredeki eksik yapıları until'e (Time.get_ticks_msec) varana dek kurar; hepsi bittiyse true.
+func gather(at: Vector3, until: int) -> bool:
+	var flat := Vector2(at.x, at.z)
+	for shell in _layout.arena.enclosures:
+		if _made.has(shell) or flat.distance_to(flat.clamp(shell.bounds.position, shell.bounds.end)) >= NEAR:
+			continue
+		if Time.get_ticks_msec() >= until:
+			return false
+		if _coming == shell:
+			_take()
+			continue
+		_made[shell] = EnclosureView.new(_layout, shell, _ground)
+		add_child(_made[shell])
+	return true
+
+
 ## Dizilen yapıyı yerine koyar; bitmediyse bekler.
 func _take() -> void:
 	WorkerThreadPool.wait_for_task_completion(_job)

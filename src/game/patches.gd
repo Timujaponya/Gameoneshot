@@ -31,13 +31,28 @@ func follow(at: Vector3, is_whole: bool = false) -> bool:
 	var count := _queue.size() if is_whole or not _made.has(middle) else mini(PER_FRAME, _queue.size())
 	var is_built := false
 	for i in count:
-		var cell: Vector2i = _queue.pop_front()
-		var one: Node3D = _make.call(cell)
-		_made[cell] = one
-		if one:
-			add_child(one)
-			is_built = true
+		is_built = _build_next() or is_built
 	return is_built
+
+
+## Çevredeki eksikleri, saat until'e (Time.get_ticks_msec) varana dek kurar; hepsi bittiyse true. Ağır yeri tek karede kurmamak içindir.
+func gather(at: Vector3, until: int) -> bool:
+	var middle := cell_of(at, _size)
+	if middle != _middle:
+		_middle = middle
+		_look_around()
+	while not _queue.is_empty() and Time.get_ticks_msec() < until:
+		_build_next()
+	return _queue.is_empty()
+
+
+func _build_next() -> bool:
+	var cell: Vector2i = _queue.pop_front()
+	var one: Node3D = _make.call(cell)
+	_made[cell] = one
+	if one:
+		add_child(one)
+	return one != null
 
 
 static func cell_of(at: Vector3, size: float) -> Vector2i:

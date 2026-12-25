@@ -14,6 +14,7 @@ class Frame:
 
 var keep_ticks := 0
 var _frames: Array[Frame] = []
+var _spare: Array[FighterState] = []
 
 
 func _init(ticks_to_keep: int) -> void:
@@ -26,11 +27,16 @@ func record(tick: int, states: Array[FighterState]) -> void:
 		return
 	var frame := Frame.new()
 	frame.tick = tick
+	# Süresi dolan kaydın nesneleri yeniden doldurulur; kayıtlar dışarı verilmez (sample kopya döndürür).
+	while not _frames.is_empty() and _frames[0].tick < tick - keep_ticks:
+		_spare.append_array(_frames.pop_front().states.values())
 	for s in states:
-		frame.states[s.id] = s.shadow()
+		var kept: FighterState = _spare.pop_back() if not _spare.is_empty() else FighterState.new()
+		s.cast_shadow(kept)
+		frame.states[s.id] = kept
 	_frames.append(frame)
-	while _frames[0].tick < tick - keep_ticks:
-		_frames.pop_front()
+	if _spare.size() > states.size():
+		_spare.resize(states.size())
 
 
 func newest_tick() -> int:
@@ -56,6 +62,35 @@ func place(id: int, at: float, otherwise: Vector3) -> Vector3:
 	if before.position.distance_to(after.position) <= TELEPORT_DISTANCE:
 		return before.position.lerp(after.position, (at - _frames[i].tick) / (_frames[k].tick - _frames[i].tick))
 	return after.position if after.action_tick - (_frames[k].tick - at) >= 0.0 else before.position
+
+
+## states içinden, at anında center'ın (x, z) içinde kalan karedekiler, o anki durumlarıyla. drift: savaşçının geri alınan
+## sürede gidebileceği en uzak yol; bundan da uzaktaki sorulmaz. as_is olduğu gibi geçer, kaydı olmayan şimdiki hâliyle girer.
+func around(center: Vector3, at: float, within: float, drift: float, states: Array[FighterState], as_is: int) -> Array[FighterState]:
+	var found: Array[FighterState] = []
+	var far := within + drift
+	var next := _first_after(at)
+	# Sunucuda hemen her savaşçı iki komşu kayıtta da vardır; olmayana place ve sample tek tek bakar.
+	var before: Frame = _frames[next - 1] if next > 0 else null
+	var after: Frame = _frames[next] if next < _frames.size() else null
+	var part := (at - before.tick) / (after.tick - before.tick) if before and after else 0.0
+	for s in states:
+		if s.id == as_is:
+			found.append(s)
+			continue
+		var now := s.position
+		if absf(now.x - center.x) > far or absf(now.z - center.z) > far:
+			continue
+		var a: FighterState = before.states.get(s.id) if before else null
+		var b: FighterState = after.states.get(s.id) if after else null
+		var is_known := a != null and b != null
+		var spot := a.position.lerp(b.position, part) if is_known and a.position.distance_to(b.position) <= TELEPORT_DISTANCE \
+				else place(s.id, at, now)
+		if absf(spot.x - center.x) > within or absf(spot.z - center.z) > within:
+			continue
+		var past := _between(a, before.tick, b, after.tick, at) if is_known else sample(s.id, at)
+		found.append(past if past else s)
+	return found
 
 
 ## at'ten sonraki ilk kaydın sırası; hepsi eskiyse kayıt sayısı.
@@ -96,7 +131,10 @@ func sample(id: int, at: float, extrapolate_ticks: float = 0.0) -> FighterState:
 		if held.action != FighterState.Action.FREE:
 			held.action_tick += int(ahead)
 		return held
+	return _between(before, before_tick, after, after_tick, at)
 
+
+func _between(before: FighterState, before_tick: int, after: FighterState, after_tick: int, at: float) -> FighterState:
 	# Eylem sonraki kayıtta başlamışsa başlangıç anı, o kayıttaki adım sayısından bilinir.
 	var to_go := after_tick - at
 	var after_running := after.action_tick - to_go >= 0.0
