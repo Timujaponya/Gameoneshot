@@ -225,6 +225,7 @@ func _process(delta: float) -> void:
 	if client and client.shown.has(player_id) and _views.has(player_id):
 		_draw_fighters(client.shown, client.world.defs, client.world.rules, delta)
 		_show_arrival(delta)
+		WorldSigns.tidy(get_viewport().get_camera_3d(), _hud.covered())
 		_objects.show_objects(client.objects, client.shown, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
 		_magic.show_magic(client.shown, _views, client.world.rules, client.shots, client.fields, _is_friend, delta)

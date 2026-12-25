@@ -305,6 +305,7 @@ func setup(new_def: FighterDef) -> void:
 	_sign.pixel_size = 0.005
 	_sign.outline_size = 10
 	add_child(_sign)
+	WorldSigns.add(_sign)
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
 	if steed >= 0:

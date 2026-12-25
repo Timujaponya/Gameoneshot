@@ -169,3 +169,28 @@ func test_the_menu_version_keeps_up_with_the_last_package() -> void:
 	var last := packages[-1].get_string(1)
 	var shown: String = ProjectSettings.get_setting("application/config/version")
 	check(shown.naturalnocasecmp_to(last) >= 0, "menüde %s yazıyor, son paket %s" % [shown, last])
+
+
+func test_world_signs_stay_out_of_the_screens_own_text() -> void:
+	await _open()
+	var hud := game._hud
+	game._toggle_admin(false)
+	for i in 10:
+		await tree.process_frame
+	check(not hud.covered().is_empty(), "üst sırada dolu yer yok")
+	var camera := game.get_viewport().get_camera_3d()
+	var sign := Label3D.new()
+	sign.text = "Yargıç Aldemir"
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	game.add_child(sign)
+	WorldSigns.add(sign)
+	await tree.process_frame
+	sign.global_position = camera.project_position(hud._strip.get_global_rect().get_center(), 8.0)
+	WorldSigns.tidy(camera, hud.covered())
+	check(not sign.visible, "bölge başlığının altında kaldı")
+	sign.global_position = camera.project_position(hud.get_viewport().get_visible_rect().get_center(), 8.0)
+	WorldSigns.tidy(camera, hud.covered())
+	check(sign.visible, "boş yerde gizli kaldı")
+	var place := WorldSigns.place_of(sign, camera)
+	check(place.size.x > place.size.y and place.size.x < 600.0, "yazının yeri: %s" % place)
+	await _close()
