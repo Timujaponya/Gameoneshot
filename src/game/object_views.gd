@@ -46,12 +46,18 @@ const PROPS: Dictionary[String, Array] = {
 ## Işıyan malzemesi olan eşyalar.
 const GLOWING: Array[String] = ["ward_seal", "dungeon_essence", "legend_essence", "moon_scale"]
 
+## Sahibi bilinmeyen cesedin bedeni (data/look/fighters.json).
+static var UNKNOWN_BODY := LookBook.model(LookBook.section("fighters", "bodies")["corpse"])
+
+## Cesedin sahibinin görünümü: func(owner_id) -> FighterView, tanınmıyorsa null. Sahneyi kuran verir.
+var figure_of := Callable()
 var _views: Dictionary[int, Node3D] = {}
 var _time := 0.0
 
 
 ## bodies: hâlâ ayakta çizilen bedenler; sahibinin ölü bedeni görünürken ceset ayrıca çizilmez.
-func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int, FighterState], delta: float) -> void:
+func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int, FighterState], rules: CombatRules,
+		delta: float) -> void:
 	_time += delta
 	for id: int in _views.keys():
 		if not objects.has(id):
@@ -64,6 +70,10 @@ func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int,
 			add_child(_views[id])
 			_views[id].position = object.position
 			_views[id].rotation.y = object.yaw
+			var figure := _views[id].get_node_or_null("Figure") as FighterView
+			if figure:
+				figure.lie_dead(rules)
+				LookPaint.dress(figure)
 		if object.kind == WorldObject.Kind.CORPSE:
 			# Sürüklenen ceset yer değiştirir (B9 Ceset).
 			_views[id].position = _views[id].position.lerp(object.position, 1.0 - exp(-12.0 * delta))
@@ -78,7 +88,7 @@ func show_objects(objects: Dictionary[int, WorldObject], bodies: Dictionary[int,
 func _build(object: WorldObject) -> Node3D:
 	var root := Node3D.new()
 	if object.kind == WorldObject.Kind.CORPSE:
-		root.add_child(_lying_body(not Census.is_player(object.owner_id)))
+		root.add_child(_body_of(object.owner_id))
 	var glint := Node3D.new()
 	glint.name = "Glint"
 	root.add_child(glint)
@@ -102,16 +112,15 @@ func _build(object: WorldObject) -> Node3D:
 	return root
 
 
-## Yere düşen savaşçıyla aynı duruş: sırtüstü, ayaklar düştüğü yerde.
-static func _lying_body(is_beast: bool) -> Node3D:
-	var model := BodyFrame.open(FighterView.BEAST_MODEL if is_beast else FighterView.BODY_MODEL)
-	for part in model.find_children("Armor_*", "MeshInstance3D") + model.find_children("Shoulder_*", "MeshInstance3D"):
-		part.visible = false
-	FighterView.hang_arms(model)
-	BodyMotion.lay_out(model.get_node("Body"))
-	model.rotation.x = PI / 2
-	model.position.y = 0.14
-	return model
+## Ölen kimse odur: kıyafeti, yüzü ve üstünde kalanla. Tanınmayan (sunucu yeniden açılmış, sahibi ayrılmış) pelerinine
+## bürünmüş yabancıdır.
+func _body_of(owner_id: int) -> Node3D:
+	var figure: FighterView = figure_of.call(owner_id) if figure_of.is_valid() and owner_id != 0 else null
+	if figure == null:
+		return UNKNOWN_BODY.instantiate()
+	figure.name = "Figure"
+	figure.setup(figure.def)
+	return figure
 
 
 func _build_item(parent: Node3D, def: ItemDef) -> void:

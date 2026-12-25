@@ -568,3 +568,4 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/prop_city_inlay.glb` | Claude | İstenirse |
 | `models/prop_city_inlay_adobe.glb` | Claude | İstenirse |
 | `models/prop_city_inlay_log.glb` | Claude | İstenirse |
+| `models/prop_corpse.glb` | Claude | İstenirse |

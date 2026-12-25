@@ -212,3 +212,10 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - GDD meydanda ne durduğunu söylemez. Süsler katıdır: arkasına saklanılan nesneden vuruş da geçmez. İşlevleri yoktur; yalaktan içilmez, sırada
   oturulmaz, arabadaki mal alınmaz.
 - Fenerler gündüz de yanar ve gölge atmaz.
+
+## V-140 Cesedin görünüşü (B9 Ceset, B20)
+
+- GDD cesedin neye benzeyeceğini söylemez. Ceset sahibinin bedenidir: kıyafeti, yüzü ve üstünde kalan zırhla, silahsız yatar; adı yazmaz, kim
+  olduğunu yine inceleme söyler. Sahibi istemcide bilinmiyorsa (sunucu yeniden açılmış, sahibi ayrılmış) pelerinine bürünmüş bir yabancıdır.
+- Yalnızca görünüm: ganimet, ömür, sürükleme, paket ve kayıt biçimi değişmedi. Görünüş pakette gitmediği için cesedi sonradan gören, sahibini o an
+  nasıl çiziyorsa öyle görür.

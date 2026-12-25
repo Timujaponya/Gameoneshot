@@ -210,6 +210,35 @@ static func for_sheet(sheet: CharacterSheet) -> FighterView:
 	return view
 
 
+## Yerdeki cesedin bedeni için aynı görünüşte yeni görünüm (B9 Ceset). Önce setup(def), ağaca girince lie_dead.
+func twin() -> FighterView:
+	var view := FighterView.new()
+	for part: StringName in [&"cloth", &"skin", &"accent", &"tint", &"look", &"worn", &"outfit", &"is_beast", &"beast_model",
+			&"body_model", &"claw_colors", &"has_skirt", &"solidity"]:
+		view.set(part, get(part))
+	view.def = def
+	return view
+
+
+## Düşen savaşçının son duruşunu verir ve orada bırakır; görünüm ana düğümünün yerine oturur. Silah yoktur: düşen eşyadır,
+## kalanı sahibiyle gider.
+func lie_dead(rules: CombatRules) -> void:
+	var state := FighterState.new()
+	state.kind = def.kind
+	state.gear = def.gear.duplicate()
+	state.action = Action.DOWN
+	state.action_tick = 600
+	# Ayaktaki yaralı kadar kızarır; canı sıfır bedenin boyası kıyafeti okunmaz yapar.
+	state.health = def.health * 0.6
+	state.position = (get_parent() as Node3D).global_position
+	state.yaw = (get_parent() as Node3D).global_rotation.y
+	for frame in 30:
+		show_state(state.to_array(), state, def, rules, 1.0, 1.0 / 30.0)
+	hide_weapons()
+	position = Vector3.ZERO
+	rotation = Vector3.ZERO
+
+
 func setup(new_def: FighterDef) -> void:
 	def = new_def
 	_sign.position.y = BodyZones.HEIGHT + 0.35
