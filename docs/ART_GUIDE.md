@@ -45,12 +45,13 @@ Roughness ailesi: kumaş 0,9 · deri 0,75 · taş ve toprak 0,95 · zırh demiri
 ## Dosya biçimi ve adlandırma
 
 - Adlar ASCII, küçük harf ve alt çizgi: `<tür>_<ad>[_<harita>].<uzantı>`.
-- Türler: `tex` doku, `wpn` silah, `chr` karakter, `prop` nesne, `icon` simge, `sfx` ses.
+- Türler: `tex` doku, `wpn` silah, `chr` karakter, `prop` nesne, `icon` simge, `sfx` ses, `mus` müzik.
 
 | Tür | Biçim | Yer |
 |---|---|---|
 | Doku | PNG, 1024×1024, 8 bit RGB, 4 kenardan kesintisiz | `assets/textures/` |
 | Model | GLB, tek dosya, doku gömülü değil | `assets/models/` |
+| Müzik | OGG Vorbis, 44,1 kHz iki kanal, en çok 5 MB; ekseni re, dolaşma −24, dövüş −19 LUFS dolayında | `assets/audio/` |
 | Model kaynağı | Modeli üreten Blender Python betiği, aynı adla. Claude'unkiler konuya göre toplu: `claude_*.py`, ortak şekiller `kit.py` | `assets/models/source/` |
 
 - Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. İlk aşamada yalnızca `_albedo` istenir.

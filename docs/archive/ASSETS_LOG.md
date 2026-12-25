@@ -465,6 +465,17 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/prop_memory_wall_c.glb` | Claude | İstenirse |
 | `models/prop_memory_wall_d.glb` | Claude | İstenirse |
 | `models/prop_memory_wall_e.glb` | Claude | İstenirse |
+| `audio/mus_boss.ogg` | Claude | İstenirse |
+| `audio/mus_deep.ogg` | Claude | İstenirse |
+| `audio/mus_fall.ogg` | Claude | İstenirse |
+| `audio/mus_fight.ogg` | Claude | İstenirse |
+| `audio/mus_home.ogg` | Claude | İstenirse |
+| `audio/mus_menu.ogg` | Claude | İstenirse |
+| `audio/mus_night.ogg` | Claude | İstenirse |
+| `audio/mus_town.ogg` | Claude | İstenirse |
+| `audio/mus_wild_green.ogg` | Claude | İstenirse |
+| `audio/mus_wild_high.ogg` | Claude | İstenirse |
+| `audio/mus_wild_waste.ogg` | Claude | İstenirse |
 | `models/prop_city_awning.glb` | Claude | İstenirse |
 | `models/prop_city_bastion_adobe.glb` | Claude | İstenirse |
 | `models/prop_city_bench.glb` | Claude | İstenirse |

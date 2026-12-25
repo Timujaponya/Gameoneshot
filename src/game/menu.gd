@@ -36,6 +36,8 @@ func _ready() -> void:
 			_open(LaunchOptions.SERVER_SCENE)
 		elif options.is_host or options.address:
 			_open(LaunchOptions.ONLINE_SCENE)
+	if not LaunchOptions.current.is_server:
+		Music.ask(MusicBox.MENU)
 	_address.text = LaunchOptions.current.address
 	_password.text = LaunchOptions.current.server_password
 	_notice.text = LaunchOptions.current.notice

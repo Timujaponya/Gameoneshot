@@ -112,6 +112,7 @@ func _fill() -> void:
 	_keys = VBoxContainer.new()
 	var page := _page("Ses")
 	_slider(page, "Genel", &"master", 0.05, _percent)
+	_slider(page, "Müzik", &"music", 0.05, _percent)
 	_slider(page, "Dövüş ve efektler", &"effects", 0.05, _percent)
 	_slider(page, "İnsan sesleri", &"voices", 0.05, _percent)
 	_slider(page, "Hava, ateş ve çevre", &"ambience", 0.05, _percent)

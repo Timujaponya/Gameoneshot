@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Balance="*res://src/core/balance.gd"
+Music="*res://src/game/music_box.gd"
 
 [debug]
 
