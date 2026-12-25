@@ -55,11 +55,12 @@ var _strips: Array[Array] = [
 	["kurt-saldir", "wolf", "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}],
 	["geyik-dus", "deer", "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}],
 ]
-## Kıyafeti ya da bedeni olanlar ve hareketini ödünç aldığı tür; dünyada olan kendi türüyledir.
+## Kıyafeti ya da bedeni olanlar ("folk_" yerleşim sakinleri) ve hareketini ödünç aldığı tür; dünyada olan kendi türüyledir.
 const FOES: Dictionary[String, String] = {
 	"starved_ghoul": "ghoul", "frost_ghoul": "ghoul", "ash_ghoul": "ghoul", "ember_warden": "warden", "ash_soldier": "raider", "keep_lord": "warden",
 	"black_regent": "raid_chief", "root_mother": "ghoul", "rime_mother": "ghoul", "sleeping_forge": "ghoul", "stone_bull": "boar",
 	"house_guard": "house_guard", "guard": "guard",
+	"folk_elder": "townsman", "folk_trader": "townsman", "folk_smith": "townsman", "folk_healer": "townsman", "folk_hunter": "townsman", "folk_innkeeper": "townsman",
 }
 var _rules: CombatRules
 var _holder: Node3D
@@ -79,7 +80,9 @@ func _ready() -> void:
 	for foe: String in FOES:
 		_strips.append(["bak-" + foe, foe, "", Action.FREE, -1, Vector3.ZERO, 20, 20, {"spin": true}])
 		_strips.append([foe + "-yuru", foe, "", Action.FREE, -1, Vector3(0, 0, -3.1), 60, 95, {}])
-		_strips.append([foe + "-saldir", foe, "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}])
+		# Sakin silahsızdır, saldırmaz.
+		if not foe.begins_with("folk_"):
+			_strips.append([foe + "-saldir", foe, "", Action.ATTACK, 0, Vector3.ZERO, 0, -1, {}])
 		_strips.append([foe + "-dus", foe, "", Action.DOWN, -1, Vector3.ZERO, 0, 44, {}])
 	var wanted := _strips.filter(func(strip: Array) -> bool: return only.is_empty() or (strip[0] as String).contains(only))
 	for page in ceili(wanted.size() / float(ROWS)):
@@ -155,7 +158,8 @@ func _add_strip(strip: Array, row: int) -> void:
 
 
 func _act(def: FighterDef, strip: Array, attack: int, last: int, stop: int, at: Vector3, column: int) -> void:
-	var view := FighterView.for_name(strip[1], Color(0.42, 0.2, 0.13))
+	var view := FighterView.for_resident((strip[1] as String).trim_prefix("folk_"), column) if (strip[1] as String).begins_with("folk_") \
+			else FighterView.for_name(strip[1], Color(0.42, 0.2, 0.13))
 	_holder.add_child(view)
 	view.setup(def)
 	if FOES.has(strip[1]):

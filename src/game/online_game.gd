@@ -873,15 +873,16 @@ func _leave(message: String) -> void:
 ## Katılan için görünüm açar, ayrılanınkini kaldırır, kuşandığı değişeninkini yeniler.
 func _match_views() -> void:
 	for id: int in _views.keys():
-		var look := client.people[id].look if client.people.has(id) else PackedByteArray()
+		var look := client.people[id].look if client.people.has(id) else (_views[id].look if Townsfolk.is_one(id) else PackedByteArray())
 		var cosmetics := client.people[id].worn if client.people.has(id) else PackedByteArray()
 		if not client.shown.has(id) or _views[id].def != client.def_of(id) or _views[id].look != look or _views[id].worn != cosmetics:
 			_remove_view(id)
 	for id in client.shown:
 		if not _views.has(id):
 			var def := client.def_of(id)
+			var trade := FolkLook.trade_of(id, client.layout)
 			_add_view(client.shown[id], def, FighterView.for_sheet(client.people[id]) if client.people.has(id)
-					else FighterView.for_kind(def.kind, CLOAK))
+					else (FighterView.for_resident(trade, id) if trade else FighterView.for_kind(def.kind, CLOAK)))
 			if id == player_id and client.people.has(id):
 				_hud.portrait.show_face(client.people[id], def)
 		if id != player_id and client.people.has(id):

@@ -168,3 +168,10 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Dolaşma parçaları bir kez çalar, sonra 50–140 sn susar; yarıda kesilen kaldığı yerden sürer. Adım sesi bilgi taşıdığı için müzik
   kısıktır ve ayrı ses ayarı vardır (varsayılan %70).
 - Yerleşimde gece de yerleşim parçası çalar. Kuşatma ve dünya olaylarının ayrı parçası yoktur.
+
+## V-134 Sakinlerin görünüşü (B18 NPC toplumu, B20 Siluet)
+
+- GDD sakinlerin ne giydiğini söylemez. Altı mesleğin (hancı dâhil) kendi kıyafeti vardır; meslek uzaktan silüetten ve renkten okunur.
+- Mesleği ve yüzü ağdan gelmez: numarası haritadaki sakin sırasıdır, istemci ikisini bundan çıkarır (`FolkLook`). Aynı sakin herkese aynı görünür.
+- Ölen sakinin yerine geçen çırak aynı yüzü taşır, yalnızca adı değişir. Adı uzaktan bilinmediği için sakal verilmez.
+- Demircinin balyozu ve avcının yayı süstür; sakin silahsızdır, saldırmaz.

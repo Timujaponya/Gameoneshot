@@ -530,3 +530,9 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/chr_sleeping_forge.glb` | Claude | İstenirse |
 | `models/chr_stone_bull.glb` | Claude | İstenirse |
 | `models/gear_house_guard.glb` | Claude | İstenirse |
+| `models/gear_folk_elder.glb` | Claude | İstenirse |
+| `models/gear_folk_trader.glb` | Claude | İstenirse |
+| `models/gear_folk_smith.glb` | Claude | İstenirse |
+| `models/gear_folk_healer.glb` | Claude | İstenirse |
+| `models/gear_folk_hunter.glb` | Claude | İstenirse |
+| `models/gear_folk_innkeeper.glb` | Claude | İstenirse |
