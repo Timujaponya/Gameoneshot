@@ -152,6 +152,7 @@ var _jobs: Array[Array] = []
 var _is_laid := true
 var _home: HomeView
 var _is_followed := false
+var _is_gathering := false
 
 static var _crowd_meshes: Dictionary[Array, Mesh] = {}
 
@@ -229,8 +230,11 @@ func gather(at: Vector3) -> bool:
 	if _layout.arena.is_in_room(at):
 		return true
 	var until := Time.get_ticks_msec() + GATHER_MS
-	_finish_town(false)
-	return _woods.gather(at, until) and _houses.gather(at, until) and enclosures.gather(at, until) and _jobs.is_empty()
+	# Her şehir karesi bitmeden ötekine geçilmez: ağ üretimi ekransız çizicide iki iş parçacığından birden yapılamaz.
+	_is_gathering = true
+	var is_done := _woods.gather(at, until) and _houses.gather(at, until) and enclosures.gather(at, until)
+	_is_gathering = false
+	return is_done
 
 
 ## Oyuncunun çevresini kurar; her karede çağrılır. İlk çağrıda (dünyaya giriş) çevrenin tamamı beklenir.
@@ -327,6 +331,8 @@ func _build_town(cell: Vector2i) -> Node3D:
 		for kit: MeshKit in kits.values():
 			made.append(kit.build())
 	_jobs.append([WorkerThreadPool.add_task(work, false, "town"), root, made])
+	if _is_gathering:
+		_finish_town(true)
 	return root
 
 
