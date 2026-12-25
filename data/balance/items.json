@@ -202,6 +202,9 @@
     "raider": {
       "items": [["bandage", 0.4], ["wood_arrow", 0.5], ["hide", 0.4], ["small_potion", 0.15]]
     },
+    "raider_archer": {
+      "items": [["wood_arrow", 1.0], ["wood_arrow", 1.0], ["wood_arrow", 0.6], ["bandage", 0.3], ["worn_bow", 0.12]]
+    },
     "raid_chief": {
       "items": [["small_potion", 1.0], ["iron_ingot", 0.8], ["essence_shard", 0.6]],
       "gear_chance": 0.35, "gear_toughness": 0.7

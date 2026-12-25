@@ -55,6 +55,9 @@ Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı a
 (`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
+Okçu yağmacı (`raider_archer`, 25 Aralık 2026) yağmacının renkleri ve deri takımıyla çizilir; yağmacı kıyafeti üretilirken `OUTFITS` içine
+onun için de bir satır eklenmeli (yayı görünsün, omzunda sadak olsun).
+
 ## Şehir ve yapı parçaları (D.3, D.4)
 
 Üretildi (`Claude`, 25 Aralık 2026): 53 `prop_city_*`, 3 `prop_cave_rock_*`, `prop_lease_chest`. Kaynak `assets/models/source/claude_city.py`;

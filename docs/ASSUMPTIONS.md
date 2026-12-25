@@ -176,7 +176,22 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Ölen sakinin yerine geçen çırak aynı yüzü taşır, yalnızca adı değişir. Adı uzaktan bilinmediği için sakal verilmez.
 - Demircinin balyozu ve avcının yayı süstür; sakin silahsızdır, saldırmaz.
 
-## V-135 Lonca askeri ve yol muhafızının görünüşü (B15, B17, B20 Siluet)
+## V-135 Düşmanların huyu ve vuruşu (B18 Yaratıklar ve bosslar, 9.23, 9.5, S.A4)
+
+- B18 saldırganlığı türe, açlığa, korkuya ve bölgeselliğe bağlar, ayrıntı vermez (ÖNERİ). Sayılar `creatures.json` (huy, sıra) ve
+  `combat.json` `fighters` (`heavy`, `special`) içindedir; huyu yazılmayan tür eskisi gibi dövüşür.
+- **Aç gulyabani:** ağır yaralı ve yalnızken bir kez kaçar; oyuncunun açık yarası varsa daha sık vurur, sargı bunu keser.
+- **Gulyabani:** biri saldırınca yakındaki sürü de uyanır; öndeki dövüşürken ötekiler yana ve arkaya dolanır.
+- **Ayaz gulyabanisi:** uzaktaki yabancıya önce döner ve bekler; geri çekilen kurtulur. Yer işaretli ayaz vuruşu yavaşlatır, ıslağı dondurur (9.5).
+- **Kül gulyabanisi:** 4 m'den atılıp yakar (savuşturulur, yana yürüyen kurtulur); canı %40'ın altında yer işaretli kor patlamasına başlar.
+- **Kor Bekçisi:** ağır vuruşu yakar, çevresine kor halkası açar, yarı candan sonra sırası değişir. Gücü ve ganimeti sabittir.
+  Kor vuruşu bekçinindir, düşen kılıca geçmez.
+- **Yağmacı:** sıra gelince block tutar; tekme, boğuşma ve arkadan vuruş bunu aşar. Her üç yağmacıdan biri okçudur: durduğun yere atar,
+  önünü almaz, düşey nişanı düzeltmez (9.10); oku kaba oktur ve bitmez. Akında da vardır.
+- Bir oyuncuya iki yaratık vuruşu arasındaki en az süre (`strike_gap_s`) değişmedi; ok germek de bu sırayı kullanır.
+- Davranış modelden ve animasyondan habersizdir: yeni model ya da hareket gelince kural ve denge dosyası değişmez.
+
+## V-136 Lonca askeri ve yol muhafızının görünüşü (B15, B17, B20 Siluet)
 
 - GDD ne giydiklerini söylemez. Asker sırtında lonca flaması, yol muhafızı battaniye rulosu ve işaret boynuzu taşır; ikisi de süstür, savaş değeri değişmez.
 - Bütün loncaların flaması aynı renktir, çünkü loncanın rengi ya da arması kuralda yoktur. Hangi loncanın askeri olduğu görünüşten okunmaz.

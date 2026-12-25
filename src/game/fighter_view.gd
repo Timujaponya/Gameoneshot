@@ -257,7 +257,7 @@ static func for_name(key: String, cloak: Color) -> FighterView:
 		"townsman":
 			view.cloth = Color(0.3, 0.26, 0.2)
 			view.accent = Color(0.34, 0.24, 0.2)
-		"raider":
+		"raider", "raider_archer":
 			view.cloth = Color(0.17, 0.11, 0.1)
 			view.accent = Color(0.42, 0.12, 0.08)
 		"raid_chief":
@@ -318,6 +318,7 @@ func setup(new_def: FighterDef) -> void:
 	_sign.pixel_size = 0.005
 	_sign.outline_size = 10
 	add_child(_sign)
+	WorldSigns.add(_sign)
 	scale = Vector3.ONE * def.scale
 	add_child(_body)
 	if steed >= 0:

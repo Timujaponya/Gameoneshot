@@ -200,6 +200,13 @@ func show_area(s: FighterState, ability: AbilityDef) -> void:
 			_flash(center + Vector3.UP, look, 1.8, ability.radius * 2.0, 0.6, plain)
 
 
+## Yaratığın alev ya da ayaz saçan alan vuruşu; düz darbeyi yer izi ve sesi anlatır.
+func show_slam(s: FighterState, attack: AttackDef) -> void:
+	if attack.is_area() and attack.damage_type in ["fire", "cold"]:
+		var center := attack.area_center(s)
+		_show_burst(center, attack.area_radius, MagicLook.plain(MagicLook.BY_TYPE[attack.damage_type]), _is_plain(s.id, center))
+
+
 ## Gökten inen yıldırım: vurduğu yerde kalın, yukarıda dallanır.
 func _show_strike(at: Vector3, look: MagicLook, plain: bool) -> void:
 	for i in 1 if plain else 3:

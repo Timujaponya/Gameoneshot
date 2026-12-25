@@ -93,7 +93,7 @@ func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
 	for home in camp.spots:
 		var spot := Spot.new()
 		spot.id = FIRST_ID + spots.size()
-		spot.creature = camp.creature
+		spot.creature = member_of(_balance, camp.creature, added.size())
 		spot.home = home
 		spot.place = home
 		spot.lair = camp.lair
@@ -103,6 +103,15 @@ func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
 	_nests.append(added)
 	_spread.append(camp.spots.reduce(func(far: float, home: Vector3) -> float: return maxf(far, home.distance_to(camp.spots[0])), 0.0))
 	return added
+
+
+## Topluluğun index sıradaki üyesinin türü: harami çetesinde okçu da vardır.
+static func member_of(balance: Node, creature: String, index: int) -> String:
+	var path := "creatures.%s.mix" % creature
+	if not balance.has_value(path):
+		return creature
+	var mix: Array = balance.list(path)
+	return mix[index % mix.size()]
 
 
 ## Kalabalıklaşan yuvanın fazladan yerleri: ötekilerin arasında, biraz dışta. Bütün yerlerin sonuna eklenir ki numaralar kaymasın.
@@ -253,6 +262,11 @@ func tend_sleep(people: Array[FighterState]) -> void:
 		for spot: Spot in _nests[nest]:
 			if spot.is_alive:
 				_tend(spot, _nearest(people, spot.home) if spot.trek else nearest, people)
+		var awake: Array[CreatureBrain] = []
+		for spot: Spot in _nests[nest]:
+			if spot.is_awake and spot.trek == null:
+				awake.append(spot.brain)
+		CreatureBrain.band(awake)
 
 
 func _tend(spot: Spot, nearest: float, people: Array[FighterState]) -> void:

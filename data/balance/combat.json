@@ -408,13 +408,39 @@
       "health": 95, "stamina": 110, "poise": 45, "armor_weight": 0.0, "mass": 1.2, "windup_factor": 1.1, "damage_factor": 1.45,
       "speed": 0.95, "scale": 1.1, "weapon": "claws",
       "armor_material": "leather",
-      "armor": { "head": 6, "torso": 14, "arms": 6, "legs": 6 }
+      "armor": { "head": 6, "torso": 14, "arms": 6, "legs": 6 },
+      "special": {
+        "windup_s": 0.95, "active_s": 0.14, "recovery_s": 0.9,
+        "from": [0, 85, 1.6, 0.3], "to": [0, -45, 0.9, 0.6],
+        "type": "cold", "damage": 9, "penetration": 6, "poise_damage": 20, "knockback": 1.0,
+        "stamina_cost": 24, "block_cost": 24, "lunge": 0.0,
+        "area_radius": 2.3, "area_offset": 1.7, "effects": { "frost": 2.0 },
+        "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0,
+        "turn_windup": 60, "turn_active": 0, "turn_recovery": 60
+      }
     },
     "ash_ghoul": {
-      "health": 135, "stamina": 130, "poise": 60, "armor_weight": 0.0, "mass": 1.4, "windup_factor": 1.0, "damage_factor": 1.9,
+      "health": 120, "stamina": 130, "poise": 55, "armor_weight": 0.0, "mass": 1.4, "windup_factor": 1.0, "damage_factor": 1.55,
       "speed": 1.0, "scale": 1.18, "weapon": "claws",
       "armor_material": "leather",
-      "armor": { "head": 10, "torso": 20, "arms": 10, "legs": 10 }
+      "armor": { "head": 10, "torso": 20, "arms": 10, "legs": 10 },
+      "heavy": {
+        "windup_s": 0.7, "active_s": 0.24, "recovery_s": 0.95,
+        "from": [0, 25, 1.35, 0.3], "to": [0, -10, 1.15, 0.6],
+        "type": "fire", "damage": 14, "penetration": 8, "poise_damage": 22, "knockback": 2.0,
+        "stamina_cost": 26, "block_cost": 24, "lunge": 3.2, "effects": { "burn": 1.5 },
+        "cancel_windup_until": 0.3, "cancel_recovery_from": 0.9,
+        "turn_windup": 120, "turn_active": 0, "turn_recovery": 60
+      },
+      "special": {
+        "windup_s": 1.0, "active_s": 0.14, "recovery_s": 1.1,
+        "from": [0, 95, 1.7, 0.2], "to": [0, -45, 0.9, 0.5],
+        "type": "fire", "damage": 15, "penetration": 8, "poise_damage": 28, "knockback": 3.0,
+        "stamina_cost": 26, "block_cost": 34, "lunge": 0.0,
+        "area_radius": 2.8, "area_offset": 0.0, "effects": { "burn": 3.0 },
+        "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0,
+        "turn_windup": 60, "turn_active": 0, "turn_recovery": 40
+      }
     },
     "wraith": {
       "health": 40, "stamina": 100, "poise": 24, "armor_weight": 0.0, "mass": 0.7, "windup_factor": 1.15, "damage_factor": 0.8,
@@ -492,6 +518,10 @@
       "health": 95, "stamina": 120, "poise": 35, "mass": 1.0, "windup_factor": 1.2, "damage_factor": 0.8,
       "gear": ["steel_sword", "leather_hood", "leather_vest", "leather_greaves"]
     },
+    "raider_archer": {
+      "health": 70, "stamina": 120, "poise": 28, "mass": 0.9, "windup_factor": 1.2, "damage_factor": 0.65,
+      "gear": ["worn_bow", "leather_hood", "leather_vest"]
+    },
     "raid_chief": {
       "health": 190, "stamina": 150, "poise": 60, "mass": 1.5, "windup_factor": 1.15, "scale": 1.1,
       "gear": ["guard_sword", "iron_helm", "iron_cuirass", "leather_bracers", "leather_greaves"]
@@ -547,12 +577,20 @@
       "health": 460, "stamina": 190, "poise": 160, "mass": 5.0, "control_taken": 0.25, "windup_factor": 1.15, "damage_factor": 1.3,
       "scale": 1.6, "speed": 0.82,
       "gear": ["warden_blade", "warden_helm", "warden_cuirass", "warden_gauntlets", "warden_greaves"],
+      "heavy": {
+        "windup_s": 0.95, "active_s": 0.16, "recovery_s": 0.85,
+        "from": [-6, 100, 1.6, 0.3], "to": [4, -34, 1.05, 0.6],
+        "type": "slash", "damage": 42, "penetration": 24, "poise_damage": 65, "knockback": 5.5,
+        "stamina_cost": 36, "block_cost": 48, "lunge": 1.2, "effects": { "burn": 2.5 },
+        "cancel_windup_until": 0.4, "cancel_recovery_from": 0.75,
+        "turn_windup": 95, "turn_active": 10, "turn_recovery": 60
+      },
       "special": {
-        "windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.0,
+        "windup_s": 1.25, "active_s": 0.14, "recovery_s": 1.1,
         "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6],
-        "type": "blunt", "damage": 44, "penetration": 12, "poise_damage": 60, "knockback": 7.0,
+        "type": "fire", "damage": 34, "penetration": 12, "poise_damage": 60, "knockback": 7.0,
         "stamina_cost": 30, "block_cost": 60, "lunge": 0.0,
-        "area_radius": 3.4, "area_offset": 2.0,
+        "area_radius": 4.4, "area_offset": 0.0, "effects": { "burn": 3.0 },
         "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0,
         "turn_windup": 35, "turn_active": 0, "turn_recovery": 40
       }

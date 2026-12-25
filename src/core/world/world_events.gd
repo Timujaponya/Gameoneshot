@@ -179,7 +179,7 @@ func start(world: GameWorld, kind: Kind, town: String = "") -> bool:
 			one.ends_tick = world.combat.tick + CombatRules.to_ticks(warning)
 			one.at = _muster_place(one.town)
 			for i in int(num("raid.count")):
-				_spawn(world, "raider" if i > 0 else "raid_chief", one.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / num("raid.count")) * 3.0)
+				_spawn(world, _raider(i), one.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / num("raid.count")) * 3.0)
 			world.folk.warn_friends(world, one.town, ceili(warning / 60.0))
 			world.folk.hear_event(world, one.town, kind, one.town, 0.9)
 		Kind.SHORTAGE:
@@ -427,6 +427,11 @@ static func accepts(item: Item, kind: int, wanted: String, balance: Node) -> boo
 
 # ---- Yaratıkları
 
+## Akının i. kişisi: başta reisi, ardında karışık çete.
+func _raider(i: int) -> String:
+	return "raid_chief" if i == 0 else Creatures.member_of(_balance, "raider", i - 1)
+
+
 func _spawn(world: GameWorld, creature: String, at: Vector3) -> void:
 	var foe := Foe.new()
 	foe.id = FIRST_ID
@@ -441,6 +446,10 @@ func _spawn(world: GameWorld, creature: String, at: Vector3) -> void:
 	now.foes_left += 1
 	world.combat.add_fighter(foe.id, FighterDef.load_from(_balance, creature), at, _random.randf_range(-PI, PI))
 	world.combat.fighters[foe.id].party = Creatures.PARTY
+	var band: Array[CreatureBrain] = []
+	for one: Foe in foes.values():
+		band.append(one.brain)
+	CreatureBrain.band(band)
 
 
 func think(world: GameWorld, inputs: Dictionary[int, CombatInput], seen: Array[FighterState]) -> void:
@@ -579,5 +588,5 @@ func apply_data(data: Dictionary, world: GameWorld) -> void:
 	now.pleaders.assign(row.pleaders)
 	# Kalanlar toplandıkları yerden yeniden başlar.
 	for i in int(row.foes):
-		_spawn(world, "drake" if now.kind == Kind.DRAKE else "raider" if i > 0 else "raid_chief",
+		_spawn(world, "drake" if now.kind == Kind.DRAKE else _raider(i),
 				now.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / maxf(1.0, row.foes)) * 3.0)
