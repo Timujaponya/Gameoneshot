@@ -195,7 +195,10 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		var attack := defs[attacker.id].attacks[attacker.attack_index]
 		if attack.phase_at(attacker.action_tick) != AttackDef.Phase.ACTIVE:
 			continue
-		if attack.is_area() and attacker.action_tick != attack.windup:
+		if attacker.action_tick == attack.windup:
+			for key in attack.casts:
+				Caster.unleash(self, attacker, rules.book.by_key(key), events)
+		if attack.is_gesture() or (attack.is_area() and attacker.action_tick != attack.windup):
 			continue
 		var seen := _sight(attacker, seen_ticks, targets, _strike_reach(attacker, attack))
 		var swept := _strike_area(attacker, attack, seen) if attack.is_area() \
@@ -223,6 +226,8 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 		if swept.wall_point != null:
 			_end_swing(attacker, attack)
 			events.append(CombatEvent.create(CombatEvent.Type.HIT_WALL, attacker.id, swept.wall_point))
+			if attack.crash > 0:
+				_stagger(attacker, attack.crash, attacker.id, events)
 	var sight := func(s: FighterState) -> Array[FighterState]: return _sight(s, seen_ticks, targets, FAR_SIGHT)
 	strikes.append_array(Caster.release(self, sight, events))
 	strikes.append_array(Grapple.step(self, sight, events))

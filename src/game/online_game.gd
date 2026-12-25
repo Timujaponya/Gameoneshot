@@ -229,6 +229,7 @@ func _process(delta: float) -> void:
 		WorldSigns.tidy(get_viewport().get_camera_3d(), _hud.covered())
 		_objects.show_objects(client.objects, client.shown, client.world.rules, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
+		_telegraphs.show_eruptions(client.fields, _is_friend)
 		_magic.show_magic(client.shown, _views, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_prints.show_prints(client.prints, client.layout.arena)

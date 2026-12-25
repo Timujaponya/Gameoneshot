@@ -6,6 +6,9 @@ func test_data_is_consistent() -> void:
 	for i in range(1, book.all.size()):
 		var ability := book.all[i]
 		check_eq(ability.id, i, ability.key)
+		if ability.is_natural:
+			# Bedeli ve hazırlığı onu salan yaratık saldırısındadır (test_bosses).
+			continue
 		check(ability.cooldown > 0 and ability.stamina + ability.essence > 0.0, "%s bedelsiz" % ability.key)
 		check(ability.cast != AbilityDef.Cast.INSTANT or ability.windup == 0, "%s anlık ama hazırlıklı" % ability.key)
 		check(ability.cast == AbilityDef.Cast.INSTANT or ability.windup > 0, "%s hazırlıksız" % ability.key)

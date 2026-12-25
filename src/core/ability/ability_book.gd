@@ -52,6 +52,13 @@ func _init(balance: Node) -> void:
 		def.id = all.size()
 		_ids[key] = def.id
 		all.append(def)
+	# Yaratıklarınki sondadır; oyuncunun yuvasına hiçbir yoldan girmez.
+	for key in balance.keys("foe_abilities"):
+		var def := AbilityDef.load_from(balance, key, "foe_abilities")
+		def.is_natural = true
+		def.id = all.size()
+		_ids[key] = def.id
+		all.append(def)
 	for key in balance.keys("classes"):
 		var at := "classes.%s." % key
 		var path := Path.new()

@@ -83,8 +83,13 @@ var _rage_below := 0.0
 var _rage_pattern: Array = []
 var _rage_pause := 0
 var _is_raging := false
+## Arkadaşının düştüğünü gören, canı ne olursa olsun öfkeli sırasına geçer.
+var _avenges := false
+var _is_avenging := false
 var _guard_ticks := 0
 var _heavy_range := 0.0
+## Hareket -> başladığı uzaklık [en az, en çok]; daha yakındaki hedefe o hareketi atlar.
+var _ranges: Dictionary[String, Vector2] = {}
 ## Okçunun durmak istediği uzaklık, [en az, en çok]; yakın dövüşende sıfır.
 var _shot_range := Vector2.ZERO
 var _aim_ticks := 0
@@ -120,6 +125,10 @@ func _init(balance: Node, creature: String, home_position: Vector3, random: Rand
 		_rage_below = balance.num(path + "rage_below")
 		_rage_pattern = balance.list(path + "rage_pattern")
 		_rage_pause = CombatRules.to_ticks(balance.num(path + "rage_pause_s"))
+	_avenges = balance.has_value(path + "avenges")
+	if balance.has_value(path + "ranges"):
+		for move: String in balance.keys(path + "ranges"):
+			_ranges[move] = balance.num_range(path + "ranges." + move)
 	if balance.has_value(path + "shot_range"):
 		_shot_range = balance.num_range(path + "shot_range")
 
@@ -127,10 +136,16 @@ func _init(balance: Node, creature: String, home_position: Vector3, random: Rand
 ## Verilenleri birbirine tanıtır; bir yuvanın ya da akının ayaktakileri.
 static func band(brains: Array[CreatureBrain]) -> void:
 	for one in brains:
+		one._mourn()
 		one.mates.clear()
 		for other in brains:
 			if other != one:
 				one.mates.append(other.me_as_mate)
+
+
+func _mourn() -> void:
+	if _avenges and mates.any(func(mate: Member) -> bool: return mate.body != null and mate.body.is_down()):
+		_is_avenging = true
 
 
 func think(me: FighterState, def: FighterDef, players: Array[FighterState], arena: CombatArena,
@@ -305,7 +320,8 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 	var distance := Vector2(offset.x, offset.z).length()
 	var pattern := _pattern
 	var pause := _pause_ticks
-	if me.health < def.health * _rage_below:
+	_mourn()
+	if me.health < def.health * _rage_below or _is_avenging:
 		if not _is_raging:
 			_is_raging = true
 			_place = 0
@@ -320,6 +336,11 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 		wanted = _special_range
 	elif move == "heavy":
 		wanted = _heavy_range
+	if _ranges.has(move):
+		wanted = _ranges[move].y
+		if distance < _ranges[move].x and me.action == Action.FREE:
+			_place += 1
+			return
 	var flank := _flank_goal(me, target, distance) if _flanks else Vector3.INF
 	if me.action == Action.STAGGER:
 		_wait = maxi(_wait, pause / 2)
@@ -357,7 +378,8 @@ func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: Fight
 			and me.action_tick >= def.attacks[me.attack_index].cancel_recovery_tick
 	if (me.action != Action.FREE or not may_strike) and not can_chain:
 		return
-	input.buttons = PRESSES[move]
+	input.buttons = PRESSES.get(move, Press.SPECIAL)
+	input.choice = def.moves.get(move, -1)
 	_place += 1
 
 

@@ -213,7 +213,22 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   oturulmaz, arabadaki mal alınmaz.
 - Fenerler gündüz de yanar ve gölge atmaz.
 
-## V-140 Cesedin görünüşü (B9 Ceset, B20)
+## V-140 Yedi yeni düşmanın dövüşü (B18 Yaratıklar ve bosslar, 9.23, S.A4, D.5, D.6)
+
+- GDD ve WORLD.md yalnızca yeri ve rolü söyler; saldırılar, can ve ganimet önerimizdir (`combat.json` `fighters`, `creatures.json`, `foe_abilities`).
+  Hiçbirinin açık dünyada yeri yoktur; yalnızca test dünyasında, F10 panelinden çağrılır.
+- **Kök Ana** (tek kişilik): önünden sırayla kök kabartır, öfkelenince çevresini kök halkasıyla sarar; köklerin arasından geçilir.
+- **Taş Boğa:** 12 m düz hücum eder, yolu yerde işaretlidir. Duvara ya da kayaya çarparsa 2,8 sn sersemler.
+- **Kırağı Anası:** buz yelpazesi atar, ayaz halkası üşütür; öfkede kurduğu buz tacının içi ve dışı boştur.
+- **Kül Neferi:** yaklaşanı önce uyarır, block tutar, hamlesi yakar. Yanındaki asker ölünce block'u bırakıp saldırır.
+- **Karataş Naibi:** karşı duruşa geçer; o sırada vuran savuşturulur. Uzun hamlesi ve susturan vuruşu vardır, öfkede önünden kara taş çıkar.
+- **Kale Beyi:** yeri üç kolda çatlatır, "kale kapısı" ile kendini ve yakınındaki dostlarını 4 sn korur. Kalabalık için ayarlıdır.
+- **Uyuyan Ocak:** beş kolda ateş fışkırtır, cüruf atar ve bırakır. Büyük patlamasından sonra kabuğu 5 sn çatlar, zırhı gevşer.
+- Kabaran her yer önceden işaretlidir ve hareket edene yetişmez; engelin arkasına geçmez. Mermi işaretsizdir, elden çıktığı görülür.
+- Saldırılar model bilmez: yeni model, `attack_<hareket>` klibi (`rigs.json`) ve kabaran şeyin modeli (`effects.json`) kod değişmeden girer.
+- **D.5 ve D.6 ile:** yerleri, kırılan sütun, donmuş göl ve ateş çukuru gibi arena parçaları, Dipsiz Kale'nin raid kapasitesi.
+
+## V-141 Cesedin görünüşü (B9 Ceset, B20)
 
 - GDD cesedin neye benzeyeceğini söylemez. Ceset sahibinin bedenidir: kıyafeti, yüzü ve üstünde kalan zırhla, silahsız yatar; adı yazmaz, kim
   olduğunu yine inceleme söyler. Sahibi istemcide bilinmiyorsa (sunucu yeniden açılmış, sahibi ayrılmış) pelerinine bürünmüş bir yabancıdır.

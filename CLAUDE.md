@@ -21,7 +21,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Kalabalıkta sunucu adımını ölç (ağsız; `--spread` kaç ayrı yer, `--atlas=1` büyük harita, `--door=1` ev kapısında) | `godot --headless --path . res://tests/crowd_bench.tscn -- --count=64 --spread=4 --ticks=300` |
 | Savaşçı görünümlerinin betik süresi ve (xvfb ile) çizim çağrısı | `godot --headless --path . res://tests/view_bench.tscn -- --count=64` |
 | Hareketlerin film şeritleri (`out/motion/`); `--only=ghoul` ile süz, yaratığa dört yandan bakmak için `--only=bak-` | `xvfb-run -a godot --path . --resolution 1600x900 res://tools/motion_sheet.tscn` |
-| Büyülerin film şeritleri (`out/magic/`, bütünü 3 dk); `--only=frost,flame` ile süz, `--part=1/3` ile böl | `xvfb-run -a godot --path . --resolution 480x320 res://tools/magic_sheet.tscn` |
+| Büyülerin film şeritleri (`out/magic/`, bütünü 5 dk; yaratıkların kendi hareketleri de vardır); `--only=frost,flame` ya da `--only=keep_lord` ile süz, `--part=1/3` ile böl | `xvfb-run -a godot --path . --resolution 480x320 res://tools/magic_sheet.tscn` |
 | Şehre ışınlanınca ve yürüyünce (`--walk=1`) kare süreleri; `--only=` ile tek yer | `xvfb-run -a godot --path . --resolution 160x120 res://tests/arrive_bench.tscn -- --only=Tozluhan` |
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 9 dk; büyük haritada bir tur 7 dk) |
@@ -52,7 +52,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
 - Hareket: `BodyMotion` (kalça, bel, baş, bacak), `FighterView` (silah ve eller), `HoofGait` (dört ayaklı). Aktif evrede silah `AttackDef.pose_at` yolundan ayrılmaz.
 - Asset bağı: `LookBook` ve `data/look/` (`fighters` tür-model-renk, `surfaces` yüzey dokusu, `rigs` iskelet ve klip, `specs` ölçü kaydı). `BodyFrame` ve `SkinRig` iskeletli modeli ayrı parçalı gibi gösterir, `BodyClips` klibi kuralın süresine uydurur; `FighterView` farkı bilmez.
-- Büyü efekti: `MagicViews` (ne zaman, nerede), `src/game/magic/` (`MagicLook` renk ve element, `MagicKit` parçalar, `StatusViews` bedendeki etki). Ölçüsü kuraldan gelir; yeni yeteneğin elementi `MagicLook`'a yazılır.
+- Büyü efekti: `MagicViews` (ne zaman, nerede), `src/game/magic/` (`MagicLook` renk ve element, `MagicKit` parçalar, `StatusViews` bedendeki etki). Yaratığın yeteneği `abilities.json` `foe_abilities`, kabaran şeyin modeli `data/look/effects.json`. Ölçüsü kuraldan gelir; yeni yeteneğin elementi `MagicLook`'a yazılır.
 - Müzik: `MusicMood` parçayı seçer (yalnızca oyuncunun bildiğinden), `MusicBox` (autoload `Music`) geçişi yapar; `data/balance/music.json`.
 - Şehir ve girilebilen yapı `prop_city_*` parçalarından dizilir: `HouseParts` (yüz, dam), `TownKit` (şehir), `EnclosureView` (içerisi), `MeshKit.stamp`.
 - `src/game/look/`: orta ve üstü kalitenin gölgelendiricileri, ışığı, otu (V-114); sahne `CombatStage._look` ile kullanır. Sade kalite `RegionView` ve `DaySky`'dır. Yeni model `LookPaint.dress`'ten geçer; görüş uzaklığı kaliteye göre değişmez.

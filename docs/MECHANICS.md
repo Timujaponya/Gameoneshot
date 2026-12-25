@@ -55,6 +55,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Yaratık ve boss: fark etme, kovalama, dönme, doğuş penceresi | B18 | 3 | ✅ |
 | Yaratık nüfusu: av, iklim ve mevsimle değişir; kalabalık yuvadan göç, avcının haberi | B18 | S.4 D.7 | ✅ V-129; Obalı Yurdu'nun göçü D.5'i bekler |
 | Türe göre dövüş: korku, açlık, sürü ve kuşatma, uyarı, öfke, block, okçu yağmacı; türün kendi ağır ve özel vuruşu | B18, 9.23, 9.5 | S.A4 | ✅ V-135, yağmacılar kendi takımlarıyla (V-138) |
+| Yedi yeni düşman: Kök Ana, Taş Boğa, Kırağı Anası, Kül Neferi, Karataş Naibi, Kale Beyi, Uyuyan Ocak | B18, 9.23 | S.A4 | 🟡 V-140, dövüşleri hazır, yalnızca test dünyasında; yerleri D.5 ve D.6 ile |
 | Av baskısı ve av hayvanının mevsimlik yeri | B17, B18 | S.4 D.7 | ✅ V-129 |
 | Ceset | B9, 4.1-2 | 3 | ✅ |
 | Canlı yakalama: bağlama, sürükleme, muhafıza teslim | B9, B13, 12.7 | S.5 | ✅ V-119 |

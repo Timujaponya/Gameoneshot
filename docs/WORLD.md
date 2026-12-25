@@ -133,4 +133,4 @@ Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra g
 
 **Yeni model gerekenler** (D.3 başlayınca `ASSETS_TODO.md`'ye yazılır; kod geçici kutuyla sürer): sur parçası, kapı kulesi, üç yapı damı, tezgâh
 örtüsü, değirmen, kazıklı ev, keçe çadır, köprü, iskele, maden rayı, buz sütunu, lav kabuğu. Yaratıkların modeli hazır (`ASSETS_TODO.md` Yaratıklar): Kök Ana, Taş Boğa, Kırağı Anası,
-Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak.
+Kale Beyi, Kül Neferi, Karataş Naibi, Uyuyan Ocak. Dövüşleri de hazır (V-140); açılışta yuva yeri ve arena parçaları kalır.
