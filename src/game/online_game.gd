@@ -678,7 +678,7 @@ func _on_joined() -> void:
 ## Görünüm hazırsa oyunu açar. Beklerken paketler işlenir: tek karede kurulan dünya, yavaş bilgisayarda
 ## net.timeout_s'yi aşıp bağlantıyı koparıyordu.
 func _enter() -> bool:
-	if not _region.is_ready() or not _look.is_ready():
+	if not _region.is_ready() or not _look.is_ready() or not _region.gather(client.world.fighters[player_id].position):
 		return false
 	_is_entering = false
 	for building: Building in client.buildings.all.values():

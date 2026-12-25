@@ -42,6 +42,9 @@
   Ağsız ölçümde sunucu adımı açık alanda 22 ms'den 15 ms'ye, bir evin kapısında 35 ms'den 22 ms'ye indi.
 - PR 112–115'in şehirleri, muhafızları ve yaratıkları aynı ölçümde yükü 14 ms'den 22 ms'ye çıkarmıştı; bu artış geri alındı.
 - Kurallar değişmedi: altı ayrı düzende sunucunun yolladığı her bayt öncekiyle aynı. Paket ve kayıt sürümü değişmedi.
+- Düzeltilen hata: dünyaya girerken şehir tek karede kuruluyordu (2,5 sn); yavaş bilgisayarda bağlantı kopuyordu. Artık "Dünya kuruluyor"
+  ekranında karelere yayılır (en uzunu 0,8 sn).
+
 **Bilinen:** 64 oyuncu tek yerde dövüşünce dünya hâlâ dörtte bir kadar yavaş (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet.
 
 ## Şehir ve yapı parçaları (25 Aralık 2026)

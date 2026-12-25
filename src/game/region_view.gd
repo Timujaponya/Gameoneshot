@@ -17,6 +17,8 @@ const TREE_HEIGHT := 6.5
 ## Mağara duvarının kayaları; birim kutuyu doldurur.
 const CAVE_ROCKS: Array[PackedScene] = [preload("res://assets/models/prop_cave_rock_a.glb"), preload("res://assets/models/prop_cave_rock_b.glb"),
 	preload("res://assets/models/prop_cave_rock_c.glb")]
+## Girişte bir karede kurulum için en uzun süre, ms; başlanan parça bitirilir.
+const GATHER_MS := 30
 ## Kapının iki burcu arasındaki en büyük açıklık.
 const GATE_SPAN := 15.0
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
@@ -219,6 +221,16 @@ func is_ready() -> bool:
 		_is_laid = true
 		visible = true
 	return _is_laid
+
+
+## Dünyaya girmeden önce çevreyi karelere bölerek kurar; bittiyse true. Tek karede kurulan şehir yavaş bilgisayarda
+## net.timeout_s'yi aşıp bağlantıyı koparıyordu. Ardından gelen follow'a iş kalmaz.
+func gather(at: Vector3) -> bool:
+	if _layout.arena.is_in_room(at):
+		return true
+	var until := Time.get_ticks_msec() + GATHER_MS
+	_finish_town(false)
+	return _woods.gather(at, until) and _houses.gather(at, until) and enclosures.gather(at, until) and _jobs.is_empty()
 
 
 ## Oyuncunun çevresini kurar; her karede çağrılır. İlk çağrıda (dünyaya giriş) çevrenin tamamı beklenir.
