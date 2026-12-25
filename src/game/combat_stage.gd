@@ -131,6 +131,8 @@ func _leave_warning() -> String:
 func _set_up_stage(layout: RegionLayout, is_waiting: bool = true) -> void:
 	if not _magic.is_inside_tree():
 		add_child(_magic)
+	_magic.player_id = player_id
+	_magic.arena = layout.arena
 	_camera.arena = layout.arena
 	_feedback.views = _views
 	_feedback.camera = _camera

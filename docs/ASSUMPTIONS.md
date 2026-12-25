@@ -146,3 +146,15 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   yaratıkta 0,44 m ayrılır; diz çökme gibi büyük alçalmalar yapılmaz.
 - Canı yarının altına inen kambur durur ve topallar; hızı değişmez. Herkes görür (B19: can bedenden okunur).
 - Kalkan, kural onu hemen serbest bıraksa da yaklaşık yarım saniyede doğrulur; bu sırada eylemi görünür.
+
+## V-132 Büyü ve yetenek efektleri (B2 Okunabilirlik, B3 Cast tipleri, B19, S.A1)
+
+- Efekt yalnızca görüntüdür: yeri, yarıçapı, açısı ve süresi kuraldan okunur, kurala bir şey vermez. Yer izi yarıçapın dışına boyanmaz.
+- Öz enerjisi harcayan ve hazırlığı 0,2 sn'yi geçen büyü elde toplanan ışıkla görünür; çağrı ve kurulan alanın çemberi de hazırlıkta yerde
+  belirir. Bunu rakip de görür. Gücünü bedenden alan yetenek yalnızca duruşuyla okunur (9.23).
+- Kurulu alanın halkası dostta düz mavi, düşmanda dişli kırmızıdır: ayrım hem renkte hem şekildedir (B19). Telegraph hep üsttedir.
+- Kalabalık: 25 m içinde 12'den çok savaşçı varken ya da 45 m'den uzakta başkalarının efektinde zerre üçte bire iner, ışık yanmaz. Yer izi,
+  yay ve mermi kalır; kendi efekti sadeleşmez.
+- Süreli etki bedende de görünür (en çok iki öbek, sersemlik ve yanma önce). Bilgi yeni değildir: beden zaten o renge dönüyordu.
+- Dumanın görüntüsü ve örtme gücü değişmedi, çünkü görüş kapatması kuraldır.
+- Kalite yalnızca zerre sayısını ve ışığı değiştirir; sade kalitede ışık yoktur.

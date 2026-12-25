@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 		_show_arrival(delta)
 		_objects.show_objects(client.objects, client.shown, delta)
 		_telegraphs.show_attacks(client.shown, client.world.defs, client.world.rules, _is_friend)
-		_magic.show_magic(client.shown, client.world.rules, client.shots, client.fields, _is_friend, delta)
+		_magic.show_magic(client.shown, _views, client.world.rules, client.shots, client.fields, _is_friend, delta)
 		_veins.show_veins(client.veins, client.layout.sites)
 		_prints.show_prints(client.prints, client.layout.arena)
 		_rigs.show_rigs(client.rigs.all)
