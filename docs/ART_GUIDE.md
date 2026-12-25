@@ -122,6 +122,19 @@ Beş muhafız uzaktan önce silüetten, sonra renkten ayrılır. Yenisi aynı do
 - Flamanın kumaşı ayrı malzemedir (`mat_guild`) ve başka parçada kullanılmaz: loncalara renk gelirse `ModelPaint` yalnızca onu boyar.
 - Etek yarımı `Leg_*` ağındadır ve dizden kesilir: dizin 4 cm yakınında kalan, 8 cm'den dar yatay şerit çizilmez, geniş verilir.
 
+### Yağmacı takımı
+
+Üçünün ortak işareti başındaki kırmızı ve örtülü yüzdür: oyuncu da muhafız da bunu taşımaz. Birbirinden silüetle ayrılırlar. Yenisi aynı dosya adıyla konur, kod değişmez.
+
+| Kim | Dosya | Silüet | Renk |
+|---|---|---|---|
+| Yağmacı | `gear_raider` | kırmızı kıl sorguç, sırtta ganimet çuvalı, sol omuzda post, çıplak kol | ham deri ve ten |
+| Okçu yağmacı | `gear_raider_archer` | sivri kukuleta, sağ omzun üstünde kırmızı tüylü oklar, kısa pelerin | kül grisi ve pas |
+| Yağmacı başı | `gear_raid_chief` | geniş boynuz, kürk yele, yırtık uzun pelerin, dikenli sol omuz | hurda demiri ve kırmızı |
+
+- Kuralda yağmacının kolu, okçunun kolu ve bacağı zırhsızdır: oradaki sargı ve deri uzvun kendi ağındadır (`Forearm_*`, `Leg_*`), omuzdaki `ArmTop_*` adını
+  taşır. `Armor_*` ya da `Shoulder_*` adı verilen parça zırhsız bölgede takılmaz.
+
 ### Şehir parçası
 
 `prop_city_*` yan yana dizilip ölçeklenir, o yüzden ölçüsü ve yönü sabittir.

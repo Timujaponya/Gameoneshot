@@ -768,6 +768,96 @@
    "prompt": "Charred burning ghoul, dark grey-brown burnt crust skin with cracks of glowing orange ember, open ribcage with a live coal inside, cinder spikes on the shoulders and back, burning eyes and mouth, grey ash rag at the hips, feral"
   },
   {
+   "id": "raider",
+   "kind": "raider",
+   "place": "steppe",
+   "group": "foes",
+   "file": "gear_raider.glb",
+   "rig": "person",
+   "title": "Raider",
+   "tr": "Yağmacı",
+   "role": "Bandit who fights with a longsword, guards his turn and robs villages in packs of three and more. Players meet him early and often.",
+   "look": [
+    "Leather cap with a red bristle crest from brow to nape",
+    "Hammered iron half mask with a stripe of red paint across it",
+    "Bare arms, open hide vest over a bare chest, three mismatched scrap-iron plates, red sash",
+    "Shaggy hide with bone spikes on the left shoulder, a tied sack of loot with a candlestick sticking out on the back"
+   ],
+   "keep": [
+    "Red bristle crest and masked face: red on the head marks the whole gang",
+    "Loot sack on the back",
+    "Bare arms and one shaggy shoulder"
+   ],
+   "improve": [
+    "Weathered, scarred arms with real muscle",
+    "Fur in big clumps",
+    "A sack that sags with weight and shows what is in it"
+   ],
+   "tech": [
+    "The rules give him no arm armour: bare arms, wraps and the shaggy shoulder belong to the body, not to Armor_Arms or Shoulder meshes."
+   ],
+   "prompt": "Medieval bandit raider, leather cap with a red bristle crest, hammered iron half mask with a red painted stripe, bare muscular arms, open dark hide vest with mismatched scrap iron plates, red sash, shaggy fur with bone spikes on the left shoulder, tied loot sack on the back"
+  },
+  {
+   "id": "raider_archer",
+   "kind": "raider_archer",
+   "place": "steppe",
+   "group": "foes",
+   "file": "gear_raider_archer.glb",
+   "rig": "person",
+   "title": "Raider Archer",
+   "tr": "Okçu yağmacı",
+   "role": "Every third raider: stands behind the swordsmen and shoots at where the player stands. Must be spotted first in a crowd.",
+   "look": [
+    "Peaked grey cowl with a red band, red scarf over the lower face",
+    "Torn grey shoulder cape over a short rust cloak with a red hem, longer on the left",
+    "Quiver high over the right shoulder with big red fletching",
+    "Slim build, breastband of scrap plates, leather and bone bracer on the bow arm, bound shins"
+   ],
+   "keep": [
+    "Tall peaked cowl",
+    "Red fletching standing above the right shoulder",
+    "Slim outline next to the broad swordsman"
+   ],
+   "improve": [
+    "Cloth with weight and torn edges",
+    "Narrowed eyes between cowl and scarf",
+    "Fletching readable from far above"
+   ],
+   "tech": [
+    "The rules give him no arm or leg armour: bracer and shin wraps belong to the body, not to Armor_ meshes."
+   ],
+   "prompt": "Medieval bandit archer, slim, tall peaked grey cowl with a red band, red scarf covering the lower face, torn grey shoulder cape over a short rust-brown ragged cloak with red hem, quiver over the right shoulder with big red-fletched arrows, scrap iron breastband, leather bracer, wrapped shins"
+  },
+  {
+   "id": "raid_chief",
+   "kind": "raid_chief",
+   "place": "steppe",
+   "group": "foes",
+   "file": "gear_raid_chief.glb",
+   "rig": "person",
+   "title": "Raid Chief",
+   "tr": "Yağmacı başı",
+   "role": "Leads the raids and holds the bandit forts. A tenth larger than his men, armoured on every zone, carries a sword and shield.",
+   "look": [
+    "Closed iron helm with eye slits and a stripe of red paint, wide pale bull horns with dark tips",
+    "Mane of brown fur round the neck, long torn red cape",
+    "Patched scrap-iron breastplate, red sash, gold belt buckle",
+    "Three iron spikes on the left shoulder, a beaten guard's helm and a string of teeth on the belt"
+   ],
+   "keep": [
+    "Wide horns",
+    "Fur mane and torn red cape",
+    "Spiked left shoulder"
+   ],
+   "improve": [
+    "Dents and old repairs on the iron",
+    "Fur in big clumps",
+    "Trophies that tell whom he has beaten"
+   ],
+   "prompt": "Hulking medieval bandit warlord, closed iron helm with wide pale bull horns and a red painted stripe, thick brown fur mane around the neck, long torn red cape, patched scrap iron breastplate, spiked left shoulder plate, red sash, trophy helmet and teeth on the belt"
+  },
+  {
    "id": "ash_soldier",
    "kind": "ash_soldier",
    "rules": "raider",
