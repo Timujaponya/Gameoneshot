@@ -170,8 +170,9 @@ func _wall(box: CombatArena.Box) -> MeshKit:
 	var low := maxf(box.bottom(), shell.level + BASE - 0.14)
 	var tall := box.top() - low
 	var out := _outward(box)
+	var is_plank := style.planks > 0.0 and shell.kind == "shop" and out != Vector3.ZERO
 	# Damın altından ışık sızmasın diye biraz taşar.
-	kit.box(style.skin, Vector3(box.center.x, low + tall * 0.5 + 0.04, box.center.z), Vector3(box.size.x, tall + 0.08, maxf(0.06, box.size.z - 0.34)), turn)
+	kit.box("mat_wood" if is_plank else style.skin, Vector3(box.center.x, low + tall * 0.5 + 0.04, box.center.z), Vector3(box.size.x, tall + 0.08, maxf(0.06, box.size.z - 0.34)), turn)
 	if box.is_overhead:
 		if style.gable:
 			# Kapının üstündeki kütükler yandaki duvarın sıralarını sürdürür.
@@ -199,7 +200,7 @@ func _wall(box: CombatArena.Box) -> MeshKit:
 				if i - last > 1 and _has_room(box.center + turn.x * ((i + 0.5) / bays - 0.5) * box.size.x):
 					last = i
 					windows.append(i if side == 0 else bays - 1 - i)
-		HouseParts.wall(kit, _face(box, side), box.size.x, low - shell.level, box.top() - shell.level, _seed_of(box) + side, style, style.planks > 0.0 and shell.kind == "shop" and is_outer,
+		HouseParts.wall(kit, _face(box, side), box.size.x, low - shell.level, box.top() - shell.level, _seed_of(box) + side, style, is_plank and is_outer,
 				"lit" if is_outer else "plain", windows)
 	_add_corner(kit, box, low, tall)
 	return kit
