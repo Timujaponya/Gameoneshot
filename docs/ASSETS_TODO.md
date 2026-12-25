@@ -6,7 +6,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 |---|---|---|---|
 | yağmacı ve yağmacı başı takımı | köy baskını (açık haritada) | oyuncu bedeni, koyu kumaş rengi | S.A4 |
 | yol muhafızı ve lonca askeri takımı | yük arabası, sancak nöbeti | oyuncu bedeni, kumaş rengi | S.5 |
-| sakinlerin kıyafeti (muhtar, tezgâhtar, demirci, şifacı, avcı) | bütün yerleşimler | hepsi aynı deri takım | S.4 D.4 |
 | ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
 | avlu ve pazar süsleri | şehir meydanları | yalnızca duvar önü süslü, meydanın ortası boş | S.4 D.4 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
@@ -29,6 +28,8 @@ Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, teras
 Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `FighterView.OUTFITS`.
 
 Kiralık lonca binasının muhafızının takımı `gear_house_guard` 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_foes.py`).
+Sakinlerin kıyafetleri `gear_folk_<meslek>` (altı meslek) 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_folk.py`); kural `docs/ART_GUIDE.md` "Sakin kıyafeti".
+Bilinen: yere düşünce balyoz, yay ve muhtarın pelerini zemine biraz girer.
 Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Kor Bekçisi, Kül Neferi, Kale Beyi ve Karataş Naibi de öyledir. Çağrılan gulyabani, gulyabaninin kodda boyanmış hâlidir.
 
 Yerdeki zırh için aynı ağ tek başına kullanılabilir.

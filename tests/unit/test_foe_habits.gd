@@ -1,5 +1,5 @@
 extends WorldCase
-## Türlerin huyu (B18, V-134): korku, açlık, sürü, bölgesellik, öfke; her türün kendi vuruşu ve okçu yağmacı.
+## Türlerin huyu (B18, V-135): korku, açlık, sürü, bölgesellik, öfke; her türün kendi vuruşu ve okçu yağmacı.
 
 const FOE := Creatures.FIRST_ID
 const Status := Effects.Status

@@ -169,7 +169,14 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
   kısıktır ve ayrı ses ayarı vardır (varsayılan %70).
 - Yerleşimde gece de yerleşim parçası çalar. Kuşatma ve dünya olaylarının ayrı parçası yoktur.
 
-## V-134 Düşmanların huyu ve vuruşu (B18 Yaratıklar ve bosslar, 9.23, 9.5, S.A4)
+## V-134 Sakinlerin görünüşü (B18 NPC toplumu, B20 Siluet)
+
+- GDD sakinlerin ne giydiğini söylemez. Altı mesleğin (hancı dâhil) kendi kıyafeti vardır; meslek uzaktan silüetten ve renkten okunur.
+- Mesleği ve yüzü ağdan gelmez: numarası haritadaki sakin sırasıdır, istemci ikisini bundan çıkarır (`FolkLook`). Aynı sakin herkese aynı görünür.
+- Ölen sakinin yerine geçen çırak aynı yüzü taşır, yalnızca adı değişir. Adı uzaktan bilinmediği için sakal verilmez.
+- Demircinin balyozu ve avcının yayı süstür; sakin silahsızdır, saldırmaz.
+
+## V-135 Düşmanların huyu ve vuruşu (B18 Yaratıklar ve bosslar, 9.23, 9.5, S.A4)
 
 - B18 saldırganlığı türe, açlığa, korkuya ve bölgeselliğe bağlar, ayrıntı vermez (ÖNERİ). Sayılar `creatures.json` (huy, sıra) ve
   `combat.json` `fighters` (`heavy`, `special`) içindedir; huyu yazılmayan tür eskisi gibi dövüşür.

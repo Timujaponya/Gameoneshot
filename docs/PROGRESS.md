@@ -40,14 +40,14 @@
 | S.A3 Karakter ve yaratık hareketleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-131 |
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
 | S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
-| S.A4 Düşman çeşitliliği | Bitti (25 Aralık 2026), zorluk ve his denemesi Arda'da | V-134 |
+| S.A4 Düşman çeşitliliği | Bitti (25 Aralık 2026), zorluk ve his denemesi Arda'da | V-135 |
 | v0.26 Windows paketi | 25 Aralık 2026; Inner Domain, hareketler, biyom evleri, büyü efektleri, müzik, yeni yaratıklar, muhafız takımı (PR 120–126) ve omuz kamerası düzeltmesi | v0.26, bu satırı ekleyen PR |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## S.A4 Düşman çeşitliliği (25 Aralık 2026)
 
-- Dört gulyabani, Kor Bekçisi ve yağmacılar artık ayrı dövüşür; yağmacı çetesine okçu katıldı (B18, V-134). Yeni model yok.
+- Dört gulyabani, Kor Bekçisi ve yağmacılar artık ayrı dövüşür; yağmacı çetesine okçu katıldı (B18, V-135). Yeni model yok.
 - Deneme oyuncusuyla ölçüm (yarı yarıya savunan bot, 10 dövüş, alınan toplam hasar, eski → yeni): üç gulyabani 19 → 19, üç yağmacı
   107 → 61, üç ayaz 47 → 57, tek kül 121 → 73, üç kül 135 → 196. Bot insan gibi oynamaz; asıl zorluk Arda'nın denemesinde anlaşılır.
 - Paket sürümü 49 (yeni tür: `raider_archer`). Kayıt sürümü değişmedi.

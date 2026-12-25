@@ -37,6 +37,9 @@ const OUTFITS: Dictionary[String, PackedScene] = {
 	"ember_warden": preload("res://assets/models/gear_ember_warden.glb"), "ash_soldier": preload("res://assets/models/gear_ash_soldier.glb"),
 	"keep_lord": preload("res://assets/models/gear_keep_lord.glb"), "black_regent": preload("res://assets/models/gear_black_regent.glb"),
 	"dummy": preload("res://assets/models/gear_dummy.glb"), "grandmaster": preload("res://assets/models/gear_grandmaster.glb"),
+	"folk_elder": preload("res://assets/models/gear_folk_elder.glb"), "folk_trader": preload("res://assets/models/gear_folk_trader.glb"),
+	"folk_smith": preload("res://assets/models/gear_folk_smith.glb"), "folk_healer": preload("res://assets/models/gear_folk_healer.glb"),
+	"folk_hunter": preload("res://assets/models/gear_folk_hunter.glb"), "folk_innkeeper": preload("res://assets/models/gear_folk_innkeeper.glb"),
 }
 const ROD_MODEL := preload("res://assets/models/wpn_fishing_rod.glb")
 const FLOAT_MODEL := preload("res://assets/models/prop_fishing_float.glb")
@@ -93,7 +96,7 @@ const CLAW_BLADE := Vector3(-0.1, -0.35, -0.9)
 var cloth := Color(0.2, 0.23, 0.26)
 var skin := Color(0.55, 0.45, 0.38)
 var accent := Color(0.42, 0.2, 0.13)
-## Oyuncunun seçtiği görünüş (CharacterSheet.look); boşsa hazır model.
+## Oyuncunun seçtiği (CharacterSheet.look) ya da sakinin sırasından çıkan (FolkLook) görünüş; boşsa hazır model.
 var look: PackedByteArray = []
 ## Takılı kozmetikler (CharacterSheet.worn); boşsa oyuncu değil.
 var worn: PackedByteArray = []
@@ -282,6 +285,15 @@ static func for_name(key: String, cloak: Color) -> FighterView:
 			view.cloth = Color(0.12, 0.12, 0.14)
 			view.skin = Color(0.3, 0.27, 0.27)
 			view.accent = Color(0.4, 0.07, 0.06)
+	return view
+
+
+## Yerleşim sakini: mesleğinin kıyafeti, kendi yüzü (B18, FolkLook).
+static func for_resident(trade: String, id: int) -> FighterView:
+	var view := for_name(Townsfolk.KIND, Color.WHITE)
+	view.outfit = OUTFITS["folk_" + trade]
+	view.look = FolkLook.face_of(trade, id)
+	view.skin = CharacterSheet.color_of(Balance, view.look, CharacterSheet.Trait.SKIN)
 	return view
 
 
@@ -1016,10 +1028,13 @@ func _build_model(def: FighterDef) -> void:
 
 ## Başı açık oyuncunun yüzü; miğfer ve başlık takınca modelin kapalı başı görünür.
 func _show_face() -> void:
-	(_motion.neck.get_node("Head") as MeshInstance3D).visible = false
+	# Düğüm kalır, çünkü sakinin başlığı ona bağlıdır.
+	var hooded: MeshInstance3D = _motion.neck.get_node("Head")
+	hooded.mesh = null
 	var holder := Node3D.new()
 	# Baş, gövdeyle birlikte genişlemez.
 	holder.scale = Vector3.ONE / _body.scale
+	hooded.scale = holder.scale
 	holder.position.y = -BodyMotion.NECK
 	_motion.neck.add_child(holder)
 	var face := Face.build(look)

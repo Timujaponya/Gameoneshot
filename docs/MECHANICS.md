@@ -54,7 +54,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Bölgesel yara | B9 Düşme ve yara | 3 | ✅ |
 | Yaratık ve boss: fark etme, kovalama, dönme, doğuş penceresi | B18 | 3 | ✅ |
 | Yaratık nüfusu: av, iklim ve mevsimle değişir; kalabalık yuvadan göç, avcının haberi | B18 | S.4 D.7 | ✅ V-129; Obalı Yurdu'nun göçü D.5'i bekler |
-| Türe göre dövüş: korku, açlık, sürü ve kuşatma, uyarı, öfke, block, okçu yağmacı; türün kendi ağır ve özel vuruşu | B18, 9.23, 9.5 | S.A4 | ✅ V-134 |
+| Türe göre dövüş: korku, açlık, sürü ve kuşatma, uyarı, öfke, block, okçu yağmacı; türün kendi ağır ve özel vuruşu | B18, 9.23, 9.5 | S.A4 | ✅ V-135 |
 | Av baskısı ve av hayvanının mevsimlik yeri | B17, B18 | S.4 D.7 | ✅ V-129 |
 | Ceset | B9, 4.1-2 | 3 | ✅ |
 | Canlı yakalama: bağlama, sürükleme, muhafıza teslim | B9, B13, 12.7 | S.5 | ✅ V-119 |
@@ -129,7 +129,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
 | Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97 |
 | Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin kapalı mekânları ve raid zindanı yok |
-| NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94) |
+| NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94), mesleğinin kıyafetiyle (V-134) |
 | Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ üç bölüm (V-128); Kör Kuyu D.5'i, Sönük Tapınak D.6'yı bekler |
 | Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95) |
 
