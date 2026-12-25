@@ -99,6 +99,16 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Malzeme adı ve rengi `MeshKit.COLORS`'takidir; oyun rengi oradan alır.
 - GLB'de ikinci ağ `Far`: aynı biçim, en çok üçte biri kadar üçgen, pahsız. Yaklaşık 28 m'den sonra bu çizilir, gölgeyi de her uzaklıkta bu atar. Yükseklik ve siluet aynı kalır.
 
+### Inner Domain parçası
+
+Basılan parça (`MeshKit.STAMPED`) şehir parçası gibidir: +Z yüzü, `Far` eşi, renk `MeshKit.COLORS`'tan.
+
+- Kıyı `prop_isle_edge_*`: x kıyı boyunca 2 m, kıyı çizgisi z = 0, +Z boşluğa; kaya basamakları aşağı indikçe dışarı açılır, çünkü kamera yukarıdan bakar.
+- Döşeme `prop_domain_paver_*` 1,6×1,6 m, üstü y = 0. Çember ve terasın üstü en çok 5 cm yüksektir; kutusu yoktur, üzerinde yürünür.
+- Duvar levhası 1,5×3×0,6 m, sütun 0,8×3,6×0,8 m, kiriş 4 m (ayağı y = 0). Oyun kutuya sığdırır.
+- Heykel `prop_essence_statue_<sınıf anahtarı>`: 2×2 m kaideyle birlikte, en çok 4,1 m, önü -Z. Işıyan yeri `mat_essence_accent`; oyun sınıfın rengine boyar.
+- `prop_echo_light`: pivot alevin ortası; `Flame`, `Ribs`, `Crumbs` düğümlerini oyun ayrı döndürür.
+
 ## Dokular
 
 - Zemin dokusu 4×4 m alanı kaplar. En büyük şekil karonun dörtte birini geçmez; göze batan tek leke tekrar edince desen yapar.

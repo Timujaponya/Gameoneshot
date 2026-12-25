@@ -75,7 +75,6 @@ const TORCHES: Array[Array] = [
 	[Vector3(15.5, 2.4, -2), PI * 0.5], [Vector3(-6, 2.4, 15.5), 0.0],
 ]
 const TORCH_GAP := 9.0
-const DOMAIN_FLOOR := preload("res://assets/models/prop_domain_floor.glb")
 const DOMAIN_CRYSTAL := preload("res://assets/models/prop_domain_crystal.glb")
 ## Yataktaki bitkinin filiz ve olgun hâli.
 const CROPS: Dictionary[String, Array] = {
@@ -152,7 +151,8 @@ var _ground: GroundView
 ## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, çıkan ağlar].
 var _jobs: Array[Array] = []
 var _is_laid := true
-var _home: HomeView
+## İçinde bulunulan Inner Domain.
+var home: HomeView
 var _is_followed := false
 var _last_at := Vector3.ZERO
 ## Ekransız çizicide iki iş parçacığı birden ağ üretemez: varış orada arka plana iş bırakmaz.
@@ -521,14 +521,14 @@ func _add_crops(holder: Node3D) -> void:
 ## Yeniden bağlanınca istemcinin haritası yenilenir, görünüm kalır; odanın hâli yenisinden okunur.
 func show_home(layout: RegionLayout, room: int, path: int) -> void:
 	_layout = layout
-	if _home and _home.room == room and _home.tier == _layout.haven_tiers[room] and _home.path == path:
+	if home and home.room == room and home.tier == _layout.haven_tiers[room] and home.path == path:
 		return
-	if _home:
-		_home.queue_free()
+	if home:
+		home.queue_free()
 	_beds.clear()
-	_home = HomeView.new(self, _layout, room, path)
-	add_child(_home)
-	LookPaint.dress(_home, true)
+	home = HomeView.new(self, _layout, room, path)
+	add_child(home)
+	LookPaint.dress(home, true)
 
 
 ## plots: Garden.view'daki [bitki, kalan saniye ya da -1] satırları.

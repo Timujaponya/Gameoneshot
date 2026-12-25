@@ -177,11 +177,13 @@ func test_the_lab_opens_and_steps_through_qualities() -> void:
 	await tree.process_frame
 
 
-## Şehir parçaları (D.4): her parça bulunur, seyrek eşi vardır, rengi MeshKit'indir.
-func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
+## Basılan parçalar (D.4, B7): her parça bulunur, seyrek eşi vardır, rengi MeshKit'indir.
+func test_stamped_parts_are_stamped_with_a_lighter_far_twin() -> void:
 	var parts := Array(DirAccess.get_files_at("res://assets/models")).filter(func(one: String) -> bool:
-		return one.begins_with("prop_city_") and one.ends_with(".glb"))
-	check(parts.size() > 40, "parça yok")
+		return MeshKit.STAMPED.any(func(kind: String) -> bool: return one.begins_with(kind)) and one.ends_with(".glb"))
+	for kind in MeshKit.STAMPED:
+		check(parts.any(func(one: String) -> bool: return one.begins_with(kind)), kind + ": parça yok")
+	check(parts.size() > 60, "parça yok")
 	for file: String in parts:
 		var near := 0
 		var far := 0
@@ -192,6 +194,34 @@ func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
 			else:
 				near += part.points.size()
 		check(far > 0 and far <= near, "%s: seyrek eşi ağır (%d / %d)" % [file, far, near])
+
+
+## Inner Domain (B7, V-117): her basamak yalnızca basılan parçalardan kurulur, her sınıfın heykeli vardır, zemin gölge atmaz.
+func test_every_home_tier_and_class_statue_is_built() -> void:
+	var layout := RegionLayouts.world()
+	var region := RegionView.new()
+	region._layout = layout
+	var room := layout.arena.room_at(layout.rooms[0])
+	for tier in HomePlan.TIERS:
+		layout.furnish(room, tier)
+		var home := HomeView.new(region, layout, room, 1)
+		var ground := home.get_child(0).get_child(0) as MeshInstance3D
+		check(ground.get_node_or_null(NodePath(MeshKit.SHADE)) == null, "%d: zemin gölge atıyor" % tier)
+		var box := ground.mesh.get_aabb()
+		check(box.size.x > HomePlan.of(tier).half * 2.0 and box.size.z > HomePlan.of(tier).half * 2.0, "%d: ada yürünen yerden küçük" % tier)
+		check(box.end.y < 1.6, "%d: zemin parçası ayağa takılır" % tier)
+		if tier == HomePlan.TIERS - 1:
+			var beam := home._beams[0]
+			var under := (beam.from + beam.to) * 0.5 - Vector3.UP * beam.from.y
+			home.show_from(under + Vector3(8, 12, 0), under, 1.0)
+			check_eq(beam.node.layers, 1, "kiriş görüşü kesmezken kalktı")
+			home.show_from(under + Vector3(0, 12, 0.5), under, 1.0)
+			check_eq(beam.node.layers, 0, "kiriş oyuncuyu örtüyor")
+		home.free()
+	for path in AbilityBook.shared(Balance).paths:
+		var statue := HomeView.STATUE % ("_" + path.key if path else "")
+		check(ResourceLoader.exists(statue), "heykel yok: " + statue)
+	region.free()
 
 
 ## Kesilen dam ve duvar görünmez olur ama gölgesi kalır.
