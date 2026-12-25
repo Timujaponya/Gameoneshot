@@ -497,10 +497,20 @@ func _build_box(box: CombatArena.Box, parent: Node3D = self) -> void:
 		if LIGHTS.has(box.look):
 			var light: Array = LIGHTS[box.look]
 			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3], parent)
+	elif LookBook.section("halls", "halls")[""].props.has(box.look):
+		_build_hall_prop(holder, box, _hall_look(_layout.hall_at(box.center)).props[box.look])
 	elif box.look == "dungeon":
 		_build_dungeon_wall(holder, box.size, _hall_look(_layout.hall_at(box.center)))
 	else:
 		_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
+
+
+## prop: [model, ölçüsü]; kutuyu doldurur.
+func _build_hall_prop(holder: Node3D, box: CombatArena.Box, prop: Array) -> void:
+	var model: Node3D = LookBook.model(prop[0]).instantiate()
+	model.scale = box.size / Vector3(prop[1][0], prop[1][1], prop[1][2])
+	model.position.y = -box.size.y * 0.5
+	holder.add_child(model)
 
 
 ## Uzun duvar yan yana parçalardan kurulur; parça uzunluğu en çok yarı yarıya esner.
@@ -593,8 +603,23 @@ func show_hall(layout: RegionLayout, at: Vector3, is_lit: bool) -> bool:
 		if station.room == room:
 			_add_sign(station, _hall)
 	_build_lair(hall, _hall, is_lit)
+	if is_lit:
+		_light_fires(hall)
 	LookPaint.dress(_hall)
 	return true
+
+
+## Hikâyenin yaktığı ateş, parçanın üstünde yanar.
+func _light_fires(hall: RegionLayout.Lair) -> void:
+	var look := _hall_look(hall)
+	for box in _layout.arena.boxes:
+		if look.fires.has(box.look) and _layout.hall_at(box.center) == hall:
+			var fire: Array = look.fires[box.look]
+			var top := box.center + Vector3.UP * box.size.y * 0.5
+			var flame := MagicKit.motes(MagicLook.plain(MagicLook.Element.FIRE), MagicKit.Motion.RISE, 40, fire[0], fire[1], 0.3, -1.0)
+			flame.position = top
+			_hall.add_child(flame)
+			_add_light(top + Vector3.UP * fire[1], LookBook.color(look.lit_light[0]), look.lit_light[1], look.lit_light[2], _hall)
 
 
 ## plots: Garden.view'daki [bitki, kalan saniye ya da -1] satırları.

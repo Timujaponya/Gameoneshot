@@ -5,6 +5,8 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
 | ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
+| Basamaktaki (`stair_shade`) | Sönük Tapınak, hikâyenin sonu | koyu boyalı `chr_wraith`, 1,4 boy | S.4 D.6 |
+| tapınağın kuyu kapısı ve ad taşı, sönük sunak | hikâye mekânları (`halls.json` `props`) | şehir kapısı, Anı Duvarı levhası, közü hep kızıl şehir sunağı | S.4 D.6 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
 
 Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).

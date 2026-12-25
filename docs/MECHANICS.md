@@ -129,9 +129,9 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
 | Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
 | Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97, kendi takımıyla (V-136) |
-| Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin kapalı mekânları ve raid zindanı yok |
+| Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin iki kapalı mekânı (V-142); raid zindanı yok |
 | NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94), mesleğinin kıyafetiyle (V-134) |
-| Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ üç bölüm (V-128); Kör Kuyu D.5'i, Sönük Tapınak D.6'yı bekler |
+| Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ beş bölüm, iki son (V-128, V-142); son iki bölümün yeri haritada D.5 ve D.6 ile açılır, bugün test dünyasında |
 | Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95) |
 
 ## Karakter

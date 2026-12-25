@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Oyunun bütün ekranlarını açıp görüntülerini kaydeder (varsayılan out/ui/). Ekransız Linux'ta xvfb ve mesa-vulkan-drivers ister.
 #   tools/ui_shots.sh [klasör] [genişlikxyükseklik] [arayüz boyu 0.8-1.25]
-#   UI_PART=crafts yalnızca zanaat ekranlarını ve göleti çeker (yarım dakika); UI_PART=story Inner Domain'i ve kişisel hikâyeyi
+#   UI_PART=crafts yalnızca zanaat ekranlarını ve göleti çeker (yarım dakika); UI_PART=story Inner Domain'i ve kişisel hikâyeyi, UI_PART=halls yalnızca hikâyenin kapalı mekânlarını
 #   UI_QUALITY=2 grafik kalitesini seçer (0-3)
 # Sonda tekil görüntülerden 3x3 kolajlar yapılır (klasör/sheets/); Python ya da Pillow yoksa bu adım atlanır.
 set -euo pipefail
