@@ -29,16 +29,26 @@ class Spot:
 	var born_at := 0
 	## Zindandaysa RegionLayout.lairs sırası, değilse -1.
 	var lair := -1
+	## RegionLayout.camps sırası; ardından kapalı zindanların yuvaları gelir.
+	var nest := 0
+	## Yuvadaki yeri. home, göçte onunla birlikte yürür.
+	var place := Vector3.ZERO
+	## Haritada olmayan fazladan yer: yalnızca kalabalıklaşan yuvada dolar (Herds).
+	var is_guest := false
+	## Yoldaysa göçü.
+	var trek: Herds.Trek
 
 
 var spots: Array[Spot] = []
-## RegionLayout.camps sırası, ardından kapalı zindanlarınki -> yuvanın ilk yeri; sonda bütün yerlerin sayısı.
-var _nests: PackedInt32Array = []
+## Yuva sırası -> yerleri; konuk yerleri sondadır.
+var _nests: Array[Array] = []
 var senses: Senses
 ## Zindan özleri; Dungeons kurulurken kendini yazar.
 var dungeons: Dungeons
 ## Dönüş süresi ve açlık mevsime uyar (B18); verilmezse uymaz.
 var climate: Climate
+## Nüfus (B18); Herds kurulurken kendini yazar, yoksa yuva hep haritadaki sayıdadır.
+var herds: Herds
 
 var _balance: Node
 var _combat: CombatWorld
@@ -47,11 +57,12 @@ var _random: RandomNumberGenerator
 var _body_ticks := 0
 var _sleep_range := 0.0
 var _wake_range := 0.0
-## _nests sırası -> yuvanın ilk yeriyle en uzak yeri arası.
+## Yuva sırası -> yuvanın ilk yeriyle en uzak yeri arası.
 var _spread: PackedFloat32Array = []
 var _strike_gap := 0
 ## Oyuncu numarası -> bir sonraki yaratık vuruşunun başlayabileceği adım.
 var _next_strike: Dictionary[int, int] = {}
+var _travellers: Array[Spot] = []
 
 
 func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: WorldObjects,
@@ -64,7 +75,6 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 	_sleep_range = balance.num("creatures.sleep_range")
 	_wake_range = balance.num("creatures.wake_range")
 	_strike_gap = CombatRules.to_ticks(balance.num("creatures.strike_gap_s"))
-	_nests.append(0)
 	for camp in layout.camps:
 		for spot in _add_spots(camp):
 			_give_birth(spot)
@@ -73,6 +83,9 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 		for camp in lair.camps:
 			for spot in _add_spots(camp):
 				spot.born_at = NEVER
+	for nest in layout.camps.size():
+		if is_free_nest(nest):
+			_add_guests(nest, layout.arena)
 
 
 func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
@@ -82,12 +95,116 @@ func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
 		spot.id = FIRST_ID + spots.size()
 		spot.creature = camp.creature
 		spot.home = home
+		spot.place = home
 		spot.lair = camp.lair
+		spot.nest = _nests.size()
 		spots.append(spot)
 		added.append(spot)
-	_nests.append(spots.size())
+	_nests.append(added)
 	_spread.append(camp.spots.reduce(func(far: float, home: Vector3) -> float: return maxf(far, home.distance_to(camp.spots[0])), 0.0))
 	return added
+
+
+## Kalabalıklaşan yuvanın fazladan yerleri: ötekilerin arasında, biraz dışta. Bütün yerlerin sonuna eklenir ki numaralar kaymasın.
+func _add_guests(nest: int, arena: CombatArena) -> void:
+	var count := _nests[nest].size()
+	var middle := Vector3.ZERO
+	for spot: Spot in _nests[nest]:
+		middle += spot.place / count
+	for i in ceili(count * (_balance.num("herds.crowd") - 1.0)):
+		var spot := Spot.new()
+		spot.id = FIRST_ID + spots.size()
+		spot.creature = _nests[nest][0].creature
+		spot.nest = nest
+		spot.is_guest = true
+		var at := middle + Vector3.FORWARD.rotated(Vector3.UP, TAU * (i * 2 + 0.5) / count) * (_spread[nest] * 0.5 + 2.2)
+		at = arena.push_out(at, 0.7, 2.0)
+		spot.place = Vector3(at.x, arena.base_height(at.x, at.z), at.z)
+		spot.home = spot.place
+		spots.append(spot)
+		_nests[nest].append(spot)
+		_spread[nest] = maxf(_spread[nest], spot.place.distance_to(_nests[nest][0].place))
+
+
+## Nüfusu Herds'ün tuttuğu yuva: zindanda değil ve boss yuvası değil.
+func is_free_nest(nest: int) -> bool:
+	return _nests[nest][0].lair < 0 and _is_common(_nests[nest][0])
+
+
+## Yuvanın yerleri. guests_first: önce konuklar; seyrelirken ve göçerken onlar gider.
+func members(nest: int, guests_first: bool = false) -> Array[Spot]:
+	var found: Array[Spot] = []
+	found.assign(_nests[nest])
+	if guests_first:
+		found.reverse()
+	return found
+
+
+## Yuvanın canlı yaratıkları; yolda olanlar da yeni yuvasından sayılır.
+func living(nest: int) -> int:
+	var count := 0
+	for spot: Spot in _nests[nest]:
+		count += int(spot.is_alive)
+	return count
+
+
+## Doğuş penceresi süren yerler.
+func awaited(nest: int) -> int:
+	var count := 0
+	for spot: Spot in _nests[nest]:
+		count += int(not spot.is_alive and spot.born_at > _combat.tick)
+	return count
+
+
+# ---- Nüfus ve göç (Herds)
+
+## Yaratık ganimet bırakmadan yuvadan ayrılır; yerine yuvada yer varsa yenisi doğabilir.
+func withdraw(spot: Spot) -> void:
+	_end_trek(spot)
+	keep_dead(spots.find(spot), _combat.tick)
+
+
+func revive(spot: Spot) -> void:
+	_give_birth(spot)
+
+
+## Yaratık bu yuvanındır ama önce yolu yürür.
+func send(spot: Spot, trek: Herds.Trek, at: Vector3) -> void:
+	_give_birth(spot)
+	spot.trek = trek
+	spot.home = at
+	_travellers.append(spot)
+
+
+func travellers() -> Array[Spot]:
+	return _travellers.duplicate()
+
+
+func move_home(spot: Spot, at: Vector3) -> void:
+	spot.home = at
+	if spot.is_awake:
+		spot.brain.home = at
+
+
+## Yeni yuvasına vardı.
+func settle(spot: Spot) -> void:
+	_end_trek(spot)
+	if spot.is_awake:
+		spot.brain.home = spot.home
+		spot.brain.marches = false
+
+
+func _end_trek(spot: Spot) -> void:
+	if spot.trek:
+		spot.trek = null
+		spot.home = spot.place
+		_travellers.erase(spot)
+
+
+## Bakan olsa da uyutur (Admin).
+func lull(spot: Spot) -> void:
+	if spot.is_awake:
+		_sleep(spot)
 
 
 ## Kapalı zindanı doldurur: kapasite düştükçe olağan yaratık azalır, boss hep vardır (B18).
@@ -118,10 +235,10 @@ func think(inputs: Dictionary[int, CombatInput], seen: Array[FighterState], peop
 		if not spot.is_awake:
 			continue
 		var me := _combat.fighters[spot.id]
-		if spot.brain.is_away(me) or _is_any_near(seen, me.position):
+		if spot.trek or spot.brain.is_away(me) or _is_any_near(seen, me.position):
 			# Aynı oyuncuya vuruşlar arasında boşluk vardır: kalabalık da okunabilir kalır (B2 Okunabilirlik).
 			spot.brain.senses = senses
-			spot.brain.hunger = hunger if _is_common(spot) else 1.0
+			spot.brain.hunger = hunger * (herds.mood(spot.nest) if herds else 1.0) if _is_common(spot) else 1.0
 			var may_strike: bool = _combat.tick >= _next_strike.get(spot.brain.target_id, 0)
 			var input := spot.brain.think(me, _combat.defs[spot.id], seen, _combat.arena, may_strike)
 			inputs[spot.id] = input
@@ -132,20 +249,25 @@ func think(inputs: Dictionary[int, CombatInput], seen: Array[FighterState], peop
 ## Yalnızca oyuncuya yakın yuvalar savaşçı olarak yaşar (docs/WORLD.md D.2). Dünya büyüdükçe yük oyuncuyla artar, yuvayla değil.
 func tend_sleep(people: Array[FighterState]) -> void:
 	for nest in _spread.size():
-		var first := _nests[nest]
-		var nearest := INF
-		for s in people:
-			nearest = minf(nearest, s.position.distance_to(spots[first].home))
-		nearest -= _spread[nest]
-		for i in range(first, _nests[nest + 1]):
-			var spot := spots[i]
-			if not spot.is_alive:
-				continue
-			if not spot.is_awake:
-				if nearest < _wake_range:
-					_wake(spot)
-			elif nearest > _wake_range * SLEEP_FACTOR and not _is_busy(spot, people):
-				_sleep(spot)
+		var nearest := _nearest(people, _nests[nest][0].place) - _spread[nest]
+		for spot: Spot in _nests[nest]:
+			if spot.is_alive:
+				_tend(spot, _nearest(people, spot.home) if spot.trek else nearest, people)
+
+
+func _tend(spot: Spot, nearest: float, people: Array[FighterState]) -> void:
+	if not spot.is_awake:
+		if nearest < _wake_range:
+			_wake(spot)
+	elif nearest > _wake_range * SLEEP_FACTOR and not _is_busy(spot, people):
+		_sleep(spot)
+
+
+func _nearest(people: Array[FighterState], at: Vector3) -> float:
+	var nearest := INF
+	for s in people:
+		nearest = minf(nearest, s.position.distance_to(at))
+	return nearest
 
 
 ## Yuvasından uzaktayken yanında oyuncu olan ya da hâlâ yanan, zehirli olan yaratık uyumaz.
@@ -158,6 +280,7 @@ func _is_busy(spot: Spot, people: Array[FighterState]) -> bool:
 func _wake(spot: Spot) -> void:
 	spot.is_awake = true
 	spot.brain = CreatureBrain.new(_balance, spot.creature, spot.home, _random)
+	spot.brain.marches = spot.trek != null
 	var s := _combat.add_fighter(spot.id, FighterDef.load_from(_balance, spot.creature), spot.home, spot.yaw)
 	s.party = PARTY
 	if spot.hurt:
@@ -193,22 +316,32 @@ func after_step(events: Array[CombatEvent], players: Array[FighterState]) -> voi
 		if spot.body_until > 0 and _combat.tick >= spot.body_until:
 			spot.body_until = 0
 			_combat.remove_fighter(spot.id)
-		if spot.body_until == 0 and _combat.tick >= spot.born_at and _is_clear(spot, players) \
+		if spot.body_until == 0 and _combat.tick >= spot.born_at and _has_room(spot) and _is_clear(spot, players) \
 				and (spot.lair < 0 or dungeons.may_be_born(spot.lair)):
 			if spot.lair >= 0:
 				dungeons.born(spot.lair)
 			_give_birth(spot)
 
 
-## Yuvada canlı yaratık var mı. nest: RegionLayout.camps sırası.
+func _has_room(spot: Spot) -> bool:
+	if not herds:
+		return not spot.is_guest
+	# Konuk, yeni ölenin yerini penceresi dolmadan kapamaz (B18).
+	return herds.has_room(spot.nest, awaited(spot.nest) if spot.is_guest else 0)
+
+
+## Yuvada canlı yaratık var mı; yoldaki daha gelmemiştir. nest: RegionLayout.camps sırası.
 func is_nest_alive(nest: int) -> bool:
-	return spots.slice(_nests[nest], _nests[nest + 1]).any(func(spot: Spot) -> bool: return spot.is_alive)
+	return _nests[nest].any(func(spot: Spot) -> bool: return spot.is_alive and spot.trek == null)
 
 
 ## Ölü yuva yaratıkları beklemeden doğar (Admin); zindanlarınki Dungeons'a kalır.
 func wake_all() -> void:
+	if herds:
+		for herd: Herds.Herd in herds.all.values():
+			herd.stock = maxf(herd.stock, herd.slots)
 	for spot in spots:
-		if not spot.is_alive and spot.lair < 0:
+		if not spot.is_alive and spot.lair < 0 and not spot.is_guest:
 			_give_birth(spot)
 
 
@@ -226,6 +359,9 @@ func keep_dead(index: int, born_at: int) -> void:
 func _fall(spot: Spot) -> void:
 	spot.is_alive = false
 	spot.is_awake = false
+	_end_trek(spot)
+	if herds:
+		herds.lose(spot.nest)
 	spot.body_until = _combat.tick + _body_ticks
 	var window: Vector2 = _balance.num_range("creatures.%s.respawn_s" % spot.creature)
 	var pace := climate.factor("respawn") if climate and _is_common(spot) else 1.0

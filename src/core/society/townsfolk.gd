@@ -14,7 +14,9 @@ const SECOND := 60
 const TRADES: Array[String] = ["elder", "trader", "smith", "healer", "hunter", "innkeeper"]
 ## Evindeyken dünyada bedeni yoktur; BEGGING teslim olmuştur.
 enum State { HOME, WORK, SQUARE, HOMEWARD, FLEEING, BEGGING, DEAD }
-enum About { CRIME, FIGHT, BEAST, HELP, DEATH, EVENT }
+enum About { CRIME, FIGHT, BEAST, HELP, DEATH, EVENT, HERD }
+## Kırdaki yaratıkların hâlini bilenler.
+const ROAMERS: Array[String] = ["hunter", "innkeeper"]
 enum Source { SEEN, HEARD }
 
 
@@ -24,7 +26,7 @@ class Memory:
 	var who := ""
 	## Nerede: yerin adı.
 	var place := ""
-	## CRIME'da Law.Crime, EVENT'te WorldEvents.Kind.
+	## CRIME'da Law.Crime, EVENT'te WorldEvents.Kind, HERD'de Herds.State | FighterDef.KINDS sırası << 2.
 	var detail := 0
 	var day := 0
 	## 1 kendi gözü; aktarıldıkça ve günler geçtikçe düşer.
@@ -427,6 +429,20 @@ func hear_event(world: GameWorld, town: String, kind: int, place: String, trust:
 	for one in all:
 		if one.state != State.DEAD and (town.is_empty() or one.town == town):
 			remember(one, About.EVENT, "", place, kind, world.climate.days, trust, "haberci")
+
+
+## Yuvanın değişen hâlini en yakın yerleşimin avcısı ve hancısı duyar; eskisinin yerine geçer (B18).
+func hear_herd(world: GameWorld, at: Vector3, place: String, detail: int) -> void:
+	var town := ""
+	var nearest := _balance.num("herds.heard_from") as float
+	for one in all:
+		if ROAMERS.has(one.trade) and one.square.distance_to(at) < nearest:
+			nearest = one.square.distance_to(at)
+			town = one.town
+	for one in all:
+		if town and one.town == town and ROAMERS.has(one.trade) and one.state != State.DEAD:
+			one.memory = one.memory.filter(func(old: Memory) -> bool: return old.about != About.HERD or old.place != place)
+			remember(one, About.HERD, "", place, detail, world.climate.days, 0.9)
 
 
 ## Yerleşimine olayda emek vereni herkes duyar.

@@ -1,6 +1,6 @@
 class_name Climate
 extends RefCounted
-## Takvim, mevsim, hava, sıcaklık ve üşüme (B17 Biyomlar, iklim ve zaman). Hava, tohumdan ve saatten hesaplanır: istemci
+## Takvim, mevsim, hava, sıcaklık, üşüme ve bunalma (B17 Biyomlar, iklim ve zaman). Hava, tohumdan ve saatten hesaplanır: istemci
 ## aynı sayıları kendisi bulur, ağdan yalnızca başlangıç gider. Etkilerini Weathering uygular.
 
 enum Season { SPRING, SUMMER, AUTUMN, WINTER }
@@ -51,6 +51,12 @@ var _span := 1.0
 var _cool_step := 0.0
 var _warm_step := 0.0
 var _shelter_range := 0.0
+var _hot_from := 0.0
+var _hot_span := 1.0
+var _clothes := 0.0
+var _plate := 0.0
+var _heat_step := 0.0
+var _rest_step := 0.0
 var _balance: Node
 var _season_days := 1.0
 var _season_blend := 0.0
@@ -80,6 +86,10 @@ func _init(balance: Node) -> void:
 	_cool_step = CombatRules.DT / balance.num("climate.cool_s")
 	_warm_step = CombatRules.DT / balance.num("climate.warm_s")
 	_shelter_range = balance.num("climate.shelter_range")
+	for key: String in ["hot_from", "hot_span", "clothes", "plate"]:
+		set("_" + key, balance.num("climate." + key))
+	_heat_step = CombatRules.DT / balance.num("climate.heat_s")
+	_rest_step = CombatRules.DT / balance.num("climate.rest_s")
 	_season_days = balance.num("seasons.length_days")
 	_season_blend = balance.num("seasons.blend")
 	_season_warmth = balance.list("seasons.temperature")
@@ -202,6 +212,11 @@ func temperature(layout: RegionLayout, at: Vector3) -> float:
 			+ seasonal(_season_warmth) - sky_at(layout, at).cold
 
 
+## Yerin bu mevsimdeki ortalaması; saat ve hava katılmaz (yaratıkların yerleştiği iklim, B18).
+func usual(layout: RegionLayout, at: Vector3) -> float:
+	return _by_biome[layout.biome_at(at)] - _night_drop * 0.5 - _per_m * maxf(0.0, at.y) + seasonal(_season_warmth)
+
+
 ## Kar yalnızca dağlara yağar (B17); ovada kışın da yağmurdur.
 func is_snow(layout: RegionLayout, at: Vector3) -> bool:
 	return layout.biome_at(at) == "mountain" and temperature(layout, at) < _snow_below
@@ -229,9 +244,15 @@ func chill_at(degrees: float, warmth: float) -> float:
 	return clampf((_comfort - degrees - warmth) / _span, 0.0, 1.0)
 
 
-## Üşüme hedefe yavaş yaklaşır, ısınma daha hızlıdır.
-func apply(s: FighterState, goal: float) -> void:
-	s.chill = move_toward(s.chill, goal, _cool_step if goal > s.chill else _warm_step)
+## Bu sıcaklıkta varılacak bunalma, [0, 1]. Kürk ve ağır zırh burada yüktür; armor_weight tam ağır takımda 1'dir.
+func heat_at(degrees: float, warmth: float, armor_weight: float) -> float:
+	return clampf((degrees + warmth * _clothes + armor_weight * _plate - _hot_from) / _hot_span, 0.0, 1.0)
+
+
+## Üşüme hedefe yavaş yaklaşır, ısınma daha hızlıdır; bunalma ve serinleme de öyle.
+func apply(s: FighterState, chill: float, heat: float) -> void:
+	s.chill = move_toward(s.chill, chill, _cool_step if chill > s.chill else _warm_step)
+	s.heat = move_toward(s.heat, heat, _heat_step if heat > s.heat else _rest_step)
 
 
 func clock_text() -> String:

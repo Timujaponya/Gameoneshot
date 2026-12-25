@@ -117,6 +117,9 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   iki katına çıkarıyordu. Gizli damarı `ResourceNodes.Vein.finders` içinde olmayana sunucu göndermez.
 - **Uyku (V-121):** `Creatures`, `Guards` ve `Townsfolk` da böyledir: canlı olmak (`is_alive`) savaşçısı olmak (`is_awake`, `has_body`)
   demek değildir. Yaralının hâlini `Slumber` saklar. `combat.fighters[spot.id]` okumadan önce uyanıklığa bak. Testte `place` çevresini uyandırır.
+- **Nüfus (V-129):** `Herds` her sıradan yuvanın kesirli nüfusunu tutar, `Creatures` ona sorarak doğurur. Fazlalar için yuvada konuk
+  yerleri vardır (`Spot.is_guest`); numaraları bütün yerlerden sonra gelir. Göçen, yeni yuvasının yaratığıdır: `Spot.home` yolu yürür,
+  savaşçısı yalnızca bakan varken bulunur. Kayıtta yuva sırayla değil, türü ve yeriyle yazılır.
 - Gölet, arazide `Terrain.dig` çanağı ve `RegionLayout.Pond` su yüzüdür; balık yerleri `sites` listesinin sonuna eklenir.
 
 ## Ekonomi ve kayıt (`src/core/economy/`, `src/core/save/`)

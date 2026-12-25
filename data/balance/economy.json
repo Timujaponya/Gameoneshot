@@ -51,6 +51,7 @@
     "trail_kit": { "station": "bench", "trade": "leatherwork", "in": [["hide", 2], ["wood", 2], ["herb", 2]], "count": 1 },
     "camp_kit": { "station": "bench", "trade": "leatherwork", "in": [["hide", 4], ["wood", 6]], "count": 1 },
     "barley_soup": { "station": "cauldron", "trade": "medicine", "in": [["barley", 3], ["wood", 1]], "count": 2 },
+    "mint_water": { "station": "cauldron", "trade": "medicine", "in": [["herb", 2]], "count": 2 },
     "warm_broth": { "station": "cauldron", "trade": "medicine", "in": [["herb", 2], ["wood", 1]], "count": 2 },
     "repair_kit": { "station": "bench", "trade": "leatherwork", "in": [["iron_ingot", 1], ["hide", 1]], "count": 2 },
     "small_potion": { "station": "cauldron", "trade": "medicine", "in": [["herb", 3]], "count": 1 },

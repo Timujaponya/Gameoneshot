@@ -492,6 +492,10 @@ func _show_wounds(s: FighterState, rules: CombatRules) -> void:
 		parts.append("donuyorsun: soluk ve can çok yavaş yenileniyor")
 	elif s.chill > 0.15:
 		parts.append("üşüyorsun")
+	if s.heat > 0.6:
+		parts.append("sıcaktan bitkinsin: soluk ve can çok yavaş yenileniyor")
+	elif s.heat > 0.15:
+		parts.append("sıcaktan bunaldın")
 	_wounds.text = ", ".join(parts)
 	_wounds.visible = _wounds.text != ""
 

@@ -287,3 +287,32 @@ func test_chart_opens_whole() -> void:
 	order(Order.CHART)
 	check(not world.players[A].chart.cells.has(Chart.Cell.UNKNOWN), "harita açılmadı")
 	check_eq(world.players[A].growth.general_level(world.experience.book, world.players[A].chart.xp), level)
+
+
+## Büyük haritada: seyreltme, kalabalıklaştırma, yolu gerçekten açık bir göç ve avcının haberi (B18, V-129).
+func test_herds_can_be_tried_on_the_open_map() -> void:
+	world = GameWorld.new(balance, RegionLayouts.build(RegionLayouts.Map.ATLAS), "yellow", 1)
+	world.admin = Admin.new(balance, KEY)
+	a = world.add_player(A, "ada")
+	unlock()
+	var herd := world.herds.nearest(a.position)
+	order(Order.HERD, 0)
+	check_eq(world.creatures.living(herd.nest), 1, "seyrelmedi")
+	order(Order.HERD, 1)
+	check(world.creatures.living(herd.nest) > herd.slots, "kalabalıklaşmadı")
+	check_eq(order(Order.HERD, 2), Answer.DONE)
+	var band := world.creatures.travellers()
+	check(not band.is_empty(), "haritada göç yolu yok")
+	if band.is_empty():
+		return
+	world.creatures.tend_sleep(world._people())
+	check(band[-1].is_awake and band[-1].home.distance_to(a.position) < 40.0, "sürünün yanına gidilmedi")
+	var told := world.folk.all.filter(func(one: Townsfolk.Person) -> bool:
+		return one.memory.any(func(memory: Townsfolk.Memory) -> bool: return memory.about == Townsfolk.About.HERD))
+	check(not told.is_empty(), "göçü duyan avcı ya da hancı yok")
+	var open := {}
+	for from: Herds.Herd in world.herds.all.values():
+		for to: Herds.Herd in world.herds.all.values():
+			if from != to and from.creature == to.creature and from.home.distance_to(to.home) < balance.num("herds.trek.range") and world.herds.way(from.home, to.home):
+				open[from.creature] = true
+	check(open.size() >= 3, "yolu açık türler: %s" % [open.keys()])

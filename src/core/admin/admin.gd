@@ -51,6 +51,8 @@ enum Order {
 	LEASE,
 	## amount: 0 hikâyeyi başa al, 1 sıradaki adımı yaşanmış say (Story).
 	STORY,
+	## En yakın sıradan yuva: 0 seyrelt, 1 kalabalıklaştır; 2 yakındaki iki yuva arasında göç başlat ve yanına git (Herds).
+	HERD,
 }
 enum Spot { PLACE, STATION, LAIR, NEST, EVENT, PLAYER, POND }
 enum Answer { NONE, DONE, REFUSED, WRONG_KEY, NOT_NOW, NO_ROOM, LIMIT, DROPPED }
@@ -247,6 +249,8 @@ func _do(world: GameWorld, id: int, order: Order, amount: int, target: int, text
 			player.is_stall_changed = true
 		Order.ANIMAL:
 			return _call_animals(world, id, text, amount)
+		Order.HERD:
+			return _move_herd(world, id, amount)
 		Order.HIDDEN:
 			return _show_hidden(world, id)
 		_:
@@ -296,6 +300,7 @@ func _heal(world: GameWorld, id: int) -> Answer:
 	s.wounds.fill(0.0)
 	s.fatigue_ticks = 0
 	s.chill = 0.0
+	s.heat = 0.0
 	s.effects = Effects.none()
 	s.health = world.combat.defs[id].health
 	_refresh(world, id)
@@ -472,6 +477,20 @@ func _call_animals(world: GameWorld, id: int, kind: String, amount: int) -> Answ
 		if world.wildlife.place(world, kind, s.position + s.forward().rotated(Vector3.UP, 0.25 * (i - amount * 0.5)) * 14.0) == null:
 			return Answer.LIMIT
 	return Answer.DONE
+
+
+func _move_herd(world: GameWorld, id: int, amount: int) -> Answer:
+	var at := world.combat.fighters[id].position
+	var herd := world.herds.nearest(at)
+	if herd == null or world.players[id].room >= 0:
+		return Answer.NOT_NOW
+	if amount < 2:
+		world.herds.force(herd, _balance.num("herds.crowd") if amount == 1 else 0.0)
+		return Answer.DONE
+	if world.combat.fighters[id].is_down() or world.combat.held.has(id):
+		return Answer.NOT_NOW
+	var spot := world.herds.force_trek(world, at)
+	return _move(world, id, spot.home + Vector3.BACK * 25.0) if spot else Answer.NOT_NOW
 
 
 func _show_hidden(world: GameWorld, id: int) -> Answer:

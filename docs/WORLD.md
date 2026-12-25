@@ -115,7 +115,9 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   Buz Tahtı, Karataş.
 - [ ] **D.6 Üçüncü açılış, 2,5 km.** 42 yer: Kızılkum, uzak köyler, Son Ateş, Batık Tapınak, Kök Ana, Taş Boğa, Ejder Yuvası, Uyuyan Ocak,
   Dipsiz Kale.
-- [ ] **D.7 Yaşayan dünya.** Yaratık nüfusu ve göçü, Obalı Yurdu'nun mevsimlik göçü, sıcağın etkisi (B17, B18).
+- [ ] **D.7 Yaşayan dünya** (B17, B18). Yaratık nüfusu ve göçü (`Herds`, V-129), av baskısı ve av hayvanının mevsimlik yeri (`Wildlife`),
+  sıcağın etkisi (`Weathering`, V-130) D.5'ten önce yapıldı; sonraki açılışların yuvalarında da kendiliğinden çalışır. **Kalan, D.5 ile:**
+  Obalı Yurdu'nun mevsimlik göçü; oba ve yolu ikinci açılıştadır.
 - [x] **D.8 Kişisel hikâye ve Inner Domain'in büyümesi** (B7, B18; V-117, V-128). Oda genel seviyeyle avluya ve saraya büyür (`HomePlan`);
   hikâye `Story` ve `data/balance/story.json` içindedir. D.5'ten önce yapıldı. **Kalan, D.5 ile:** Kör Kuyu'nun içi (iki kişilik, kendi
   kopyası olan oda). Hikâyenin son adımı bugün orada bekler, yer açılınca kendiliğinden sürer; `the_well`'in bekleme sözü o zaman

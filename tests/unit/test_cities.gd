@@ -112,3 +112,17 @@ func test_the_same_towns_are_built_every_time() -> void:
 	check_eq([again.arena.boxes.size(), again.stations.size(), again.camps.size()], [layout.arena.boxes.size(), layout.stations.size(), layout.camps.size()], "kutular")
 	for i in range(0, again.arena.boxes.size(), 97):
 		check(again.arena.boxes[i].center == layout.arena.boxes[i].center, "kutu %d kaydı" % i)
+
+
+## Atlasın bütün açılışlarında yazılı yaratıklar yuvada yaşayabilmeli: doğuş penceresi, ganimeti ve savaşçısı vardır (B18).
+func test_every_creature_of_the_atlas_can_live_in_a_nest() -> void:
+	var balance := tree.root.get_node("Balance")
+	var seen := {}
+	for camp in AtlasLayout.build(AtlasLayout.LAST_STAGE).camps:
+		seen[camp.creature] = true
+	check(seen.size() > 5, "yuva okunamadı")
+	for creature: String in seen:
+		check(balance.has_value("creatures.%s.respawn_s" % creature) and balance.has_value("creatures.%s.needs_absence" % creature), "%s doğamaz" % creature)
+		var pool: String = balance.text("creatures.%s.pool" % creature) if balance.has_value("creatures.%s.pool" % creature) else ""
+		check(balance.has_value("loot_pools." + pool), "%s ganimetsiz" % creature)
+		check(FighterDef.KINDS.has(creature), "%s savaşçı değil" % creature)

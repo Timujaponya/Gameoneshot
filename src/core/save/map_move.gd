@@ -71,6 +71,8 @@ func _run() -> void:
 	_data.rigs = []
 	_data.buildings = []
 	_data.creatures = []
+	_data.erase("herds")
+	_data.erase("wildlife")
 	_data.erase("nodes")
 	# Süren olay eski yerindeydi; geçmişi ve sonraki olayın zamanı kalır.
 	if _data.has("events"):

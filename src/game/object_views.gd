@@ -25,7 +25,7 @@ const PROPS: Dictionary[String, Array] = {
 	"wood_arrow": [ARROW, 1.2], "iron_arrow": [ARROW, 1.2], "ember_arrow": [ARROW, 1.2, "mat_tip", Color(0.85, 0.35, 0.1)],
 	"iron_bolt": [BOLT, 1.6], "venom_bolt": [BOLT, 1.6, "mat_tip", Color(0.35, 0.6, 0.15)],
 	"herb": [preload("res://assets/models/prop_herb.glb"), 0.7], "barley": [preload("res://assets/models/prop_barley.glb"), 0.8],
-	"warm_broth": [preload("res://assets/models/prop_broth.glb"), 1.0], "barley_soup": [preload("res://assets/models/prop_barley_soup.glb"), 1.0],
+	"warm_broth": [preload("res://assets/models/prop_broth.glb"), 1.0], "mint_water": [POTION, 2.0, "mat_liquid", Color(0.45, 0.7, 0.5)], "barley_soup": [preload("res://assets/models/prop_barley_soup.glb"), 1.0],
 	"camp_kit": [preload("res://assets/models/prop_camp_kit.glb"), 0.9], "repair_kit": [preload("res://assets/models/prop_repair_kit.glb"), 0.9],
 	"parchment": [preload("res://assets/models/prop_parchment.glb"), 0.8], "map": [preload("res://assets/models/prop_map.glb"), 0.9],
 	"compass": [preload("res://assets/models/prop_compass.glb"), 0.9], "rope": [preload("res://assets/models/prop_rope.glb"), 1.0],
