@@ -54,7 +54,7 @@ Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı a
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
 Yağmacı, okçu yağmacı ve yağmacı başının takımları (`gear_raider`, `gear_raider_archer`, `gear_raid_chief`) 25 Aralık 2026'da üretildi (`Claude`,
-kaynak `claude_raiders.py`); kural `docs/ART_GUIDE.md` "Yağmacı takımı". Bilinen: sırtüstü düşünce ganimet çuvalı, sadak ve pelerin zemine girer.
+kaynak `claude_raiders.py`); kural `docs/ART_GUIDE.md` "Yağmacı takımı".
 
 ## Şehir ve yapı parçaları (D.3, D.4)
 

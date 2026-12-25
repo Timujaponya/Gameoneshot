@@ -238,7 +238,7 @@ func _is_shown(part: MeshInstance3D) -> bool:
 ## Pelerin, flama, balyoz, silah, kalkan ve kollar toprağa gömülmez; kalkınca sırttaki yük eski biçimine döner.
 func test_nothing_worn_sinks_when_a_person_falls() -> void:
 	var views: Array[FighterView] = []
-	for kind: String in ["player", "guard", "holy_guard", "house_guard", "soldier", "escort", "guide", "crewman", "laborer", "crypt_keeper", "raid_chief"]:
+	for kind: String in ["player", "guard", "holy_guard", "house_guard", "soldier", "escort", "guide", "crewman", "laborer", "crypt_keeper", "raider", "raider_archer", "raid_chief"]:
 		views.append(_view(kind))
 	var townsman := FighterDef.load_from(balance, "townsman")
 	for trade: String in ["elder", "trader", "smith", "healer", "hunter", "innkeeper"]:
