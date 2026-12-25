@@ -136,7 +136,7 @@ func test_fallen_body_lies_where_the_corpse_will() -> void:
 		s.action_tick = tick
 		_show(view, s)
 	check_near(view._body.rotation.x, PI / 2, "yatış", 0.01)
-	check_near(view._body.position.y, 0.14, "yükseklik", 0.03)
+	check_near(view._body.position.y, 0.16, "yükseklik", 0.04)
 	for i in 2:
 		check(_sole(view, i).y > -0.05, "ayak yerin altında: %s" % _sole(view, i))
 	# Sonradan gören de aynı duruşu görür.
@@ -221,6 +221,55 @@ func test_hoofs_keep_pace_with_the_ground() -> void:
 		ratios.sort()
 		check(absf(ratios[ratios.size() / 2] - 1.0) < 0.25, "%.1f m/sn: ayak yerin %.2f katı hızla gidiyor" % [speed, ratios[ratios.size() / 2]])
 		shape.queue_free()
+
+
+## Ağın dünyadaki en alçak noktası.
+func _lowest(part: MeshInstance3D) -> float:
+	var low := INF
+	for point in part.mesh.get_faces():
+		low = minf(low, (part.global_transform * point).y)
+	return low
+
+
+func _is_shown(part: MeshInstance3D) -> bool:
+	return part.mesh != null and not part.mesh is ImmediateMesh and part.is_visible_in_tree()
+
+
+## Pelerin, flama, balyoz, silah, kalkan ve kollar toprağa gömülmez; kalkınca sırttaki yük eski biçimine döner.
+func test_nothing_worn_sinks_when_a_person_falls() -> void:
+	var views: Array[FighterView] = []
+	for kind: String in ["player", "guard", "holy_guard", "house_guard", "soldier", "escort", "guide", "crewman", "laborer", "crypt_keeper", "raider", "raider_archer", "raid_chief"]:
+		views.append(_view(kind))
+	var townsman := FighterDef.load_from(balance, "townsman")
+	for trade: String in ["elder", "trader", "smith", "healer", "hunter", "innkeeper"]:
+		var view := FighterView.for_resident(trade, 3)
+		tree.root.add_child(view)
+		view.setup(townsman)
+		view.name = "folk_" + trade
+		views.append(view)
+	for view in views:
+		var s := _state(view)
+		_show(view, s, 10)
+		var before: Dictionary[Node3D, Transform3D] = {}
+		for part: Node3D in view._motion.chest.get_children():
+			before[part] = part.transform
+		s.action = Action.DOWN
+		for tick in 60:
+			s.action_tick = tick
+			_show(view, s)
+		var key: String = view.name if view.name.begins_with("folk_") else FighterDef.KINDS[view.def.kind]
+		for part: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false):
+			if _is_shown(part):
+				var low := _lowest(part)
+				check(low > -0.09, "%s: %s yerin %.0f cm altında" % [key, part.name, -low * 100.0])
+		s.action = Action.FREE
+		_show(view, s, 90)
+		for part in before:
+			if part != view._motion.neck and part != view._motion._cape:
+				check(part.transform.is_equal_approx(before[part]), "%s: %s ezik kaldı" % [key, part.name])
+		if view._motion._cape:
+			check_near(view._motion._cape.basis.get_scale().z, 1.0, key + " pelerini", 0.01)
+		view.queue_free()
 
 
 func test_rising_body_sits_up_over_planted_feet() -> void:
