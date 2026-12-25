@@ -538,3 +538,6 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/gear_folk_innkeeper.glb` | Claude | İstenirse |
 | `models/gear_guild_soldier.glb` | Claude | İstenirse |
 | `models/gear_road_guard.glb` | Claude | İstenirse |
+| `models/gear_raider.glb` | Claude | İstenirse |
+| `models/gear_raider_archer.glb` | Claude | İstenirse |
+| `models/gear_raid_chief.glb` | Claude | İstenirse |

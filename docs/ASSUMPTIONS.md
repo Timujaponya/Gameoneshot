@@ -201,3 +201,8 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - GDD modelin iskeletli olup olmayacağını söylemez. İkisi de kabul edilir; hareketi klip ya da kod verir, süreyi, yolu ve isabeti kural.
 - Klip bedeni kuralın yerinden en çok 0,35 m ayırabilir. Ayrılan kısım görüntüdür, isabet bölgesi yerinde kalır.
 - Yeni modelin kutusu eskisinden en çok %15 (en az 5 cm) sapabilir; yan yana dizilen parçada 5 cm, silahın ucunda 3 cm (ÖNERİ, `tools/asset_check.gd`).
+
+## V-138 Yağmacıların görünüşü (B18, B20 Siluet)
+
+- GDD ne giydiklerini söylemez. Üçü de yüzünü örter ve başında kırmızı taşır; yağmacıyı sırtındaki çuval, okçuyu sivri kukuletası ve okları, başı
+  boynuzu ayırır. Çuval, oklar ve kupalar süstür: ganimeti ve savaş değerini değiştirmez.

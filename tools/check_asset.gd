@@ -49,6 +49,8 @@ func _write(names: PackedStringArray) -> int:
 		if name in names or not old.has(name):
 			old[name] = AssetCheck.spec_of(LookBook.model(name), name, code)
 			print("yazıldı: ", name)
+		# JSON'dan okunan sayı kesirlidir; tam sayıya dönmezse dokunulmayan satırlar da değişir.
+		old[name].triangles = int(old[name].triangles)
 		lines.append('\t\t"%s": %s' % [name, JSON.stringify(old[name], "", false)])
 	var note := "Modellerin yerine geçecek dosyadan beklenenler (AssetCheck): kutu, düğüm ve pivot, oyunun boyadığı malzeme, en çok üçgen. Elle yazılmaz: tools/check_asset.sh --write [ad]."
 	var out := FileAccess.open(AssetCheck.SPECS, FileAccess.WRITE)
