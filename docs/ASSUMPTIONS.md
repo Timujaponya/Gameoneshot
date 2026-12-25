@@ -175,3 +175,8 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 - Mesleği ve yüzü ağdan gelmez: numarası haritadaki sakin sırasıdır, istemci ikisini bundan çıkarır (`FolkLook`). Aynı sakin herkese aynı görünür.
 - Ölen sakinin yerine geçen çırak aynı yüzü taşır, yalnızca adı değişir. Adı uzaktan bilinmediği için sakal verilmez.
 - Demircinin balyozu ve avcının yayı süstür; sakin silahsızdır, saldırmaz.
+
+## V-135 Lonca askeri ve yol muhafızının görünüşü (B15, B17, B20 Siluet)
+
+- GDD ne giydiklerini söylemez. Asker sırtında lonca flaması, yol muhafızı battaniye rulosu ve işaret boynuzu taşır; ikisi de süstür, savaş değeri değişmez.
+- Bütün loncaların flaması aynı renktir, çünkü loncanın rengi ya da arması kuralda yoktur. Hangi loncanın askeri olduğu görünüşten okunmaz.
