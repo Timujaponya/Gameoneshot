@@ -157,7 +157,7 @@ static func surface(material: Material, source: String) -> Material:
 	for name in TRAITS:
 		made.set_shader_parameter(name, kind[name])
 	made.set_shader_parameter("patchy", 0.15 if old.resource_name.contains("adobe") else 1.0)
-	made.set_shader_parameter("cling", 0.0 if old.resource_name.contains("log") else 1.0)
+	made.set_shader_parameter("cling", kind.get("cling", 1.0))
 	if is_fence:
 		made.set_shader_parameter("axis", 0.5)
 	if old.resource_name == "mat_needles":

@@ -100,6 +100,12 @@ const FAR := 130.0
 ## Döşeme taşının kenarı.
 const SLAB := 0.85
 const FAR_TOWN := 190.0
+## Yerleşimin ruh taşı çevresindeki taş çember ve yarıçapı; üstünde yürünür. Daha küçük yerdeki taş çembersizdir.
+const INLAY := "prop_city_inlay"
+const INLAY_RADIUS := 3.0
+const INLAID_FROM := 20.0
+## Meydan fenerinin ışığı: yerden yüksekliği, rengi, gücü, erimi.
+const LAMP: Array = [2.75, Color(1.0, 0.68, 0.4), 2.2, 9.0]
 ## Şehrin karesinde duran hazır modeller.
 const TOWN_MODELS: Array[String] = ["wood", "ruin", "pillar", "dungeon", "fire", "wagon"]
 const CAMPFIRE := preload("res://assets/models/prop_campfire.glb")
@@ -138,6 +144,8 @@ var _woods: Patches
 var _town: Dictionary[Vector2i, Array] = {}
 ## Kare -> döşeme taşları.
 var _paving: Dictionary[Vector2i, Array] = {}
+## Kare -> ruh taşı çemberlerinin ortası.
+var _inlays: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
 ## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, çıkan ağlar].
@@ -170,7 +178,7 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 		if layout.arena.is_haven(box.center):
 			# Inner Domain'i, içine girilince HomeView çizer.
 			continue
-		if box.look == "watchtower" or box.is_shell or box.look in AtlasLayout.FURNITURE:
+		if box.look in ["watchtower", AtlasLayout.CORE] or box.is_shell or box.look in AtlasLayout.FURNITURE:
 			continue
 		if layout.stage > 0 and (TownKit.LOOKS.has(box.look) or TOWN_MODELS.has(box.look)) and not layout.arena.is_in_room(box.center):
 			_town.get_or_add(Patches.cell_of(box.center, CHUNK), []).append(box)
@@ -184,6 +192,10 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	_span_gates(layout.arena)
 	for field in layout.fields:
 		_sow(field)
+	if layout.stage > 0:
+		for bind in layout.bind_points:
+			if layout.places.any(func(place: RegionLayout.Place) -> bool: return place.radius > INLAID_FROM and place.position.distance_to(bind.position) < place.radius):
+				_inlays.get_or_add(Patches.cell_of(bind.position, CHUNK), []).append(bind.position)
 	for ring in layout.paved:
 		_lay_stones(ring)
 	_houses = Patches.new(CHUNK, FAR_TOWN, _build_town)
@@ -320,7 +332,7 @@ func _span_gates(arena: CombatArena) -> void:
 
 ## Şehrin bir karesi: parçalardan kurulanlar çeyrek başına tek ağ, hazır modeller ayrı düğüm.
 func _build_town(cell: Vector2i) -> Node3D:
-	if not _town.has(cell) and not _paving.has(cell):
+	if not _town.has(cell) and not _paving.has(cell) and not _inlays.has(cell):
 		return null
 	var root := Node3D.new()
 	# Seyrek eş ağın tamamı uzaklaşınca çizilir; kare dörde bölünür ki yanı başındaki ev bütün mahalleyi ayrıntılı tutmasın.
@@ -338,6 +350,10 @@ func _build_town(cell: Vector2i) -> Node3D:
 			"bastion":
 				stamped.append(box)
 				_add_light(ground + Vector3.UP * (box.size.y + 0.4), Color(1.0, 0.65, 0.35), 2.2, 14.0, root)
+			"lamp":
+				stamped.append(box)
+				# Meydanda çoktur: hiçbir kalitede gölge atmaz.
+				_add_light(ground + Vector3.UP * LAMP[0], LAMP[1], LAMP[2], LAMP[3], root).remove_from_group(RichLook.LAMP_GROUP)
 			_:
 				if TOWN_MODELS.has(box.look):
 					_build_box(box, root)
@@ -352,6 +368,8 @@ func _build_town(cell: Vector2i) -> Node3D:
 			kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
 		for box in stamped:
 			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new()), HouseStyle.at(_layout, box.center)).add(box)
+		for at: Vector3 in _inlays.get(cell, []):
+			_inlay(kits.get_or_add(Patches.cell_of(at, CHUNK * 0.5), MeshKit.new()), at)
 		for kit: MeshKit in kits.values():
 			made.append(kit.build())
 	if _is_gathering and _is_alone:
@@ -391,7 +409,15 @@ func _notification(what: int) -> void:
 		_jobs.clear()
 
 
-## Tarlanın başakları; sıraları tarlanın yönündedir.
+## Ruh taşının çevresindeki çember; zeminin eğimine uyar.
+func _inlay(kit: MeshKit, at: Vector3) -> void:
+	var style := HouseStyle.at(_layout, at)
+	kit.paints = style.paints
+	var since := kit.mark()
+	kit.stamp(style.whole.get("inlay", INLAY), Transform3D(Basis.IDENTITY, Vector3(at.x, 0, at.z)))
+	kit.bend(since, func(point: Vector3) -> Vector3: return point + Vector3.UP * _layout.arena.base_height(point.x, point.z))
+
+
 ## Meydanın aşınmış döşeme taşları: kenara doğru seyrelir, aralarında toprak kalır. Yürümeyi etkilemez.
 func _lay_stones(ring: PackedVector2Array) -> void:
 	var arena := _layout.arena
@@ -402,7 +428,7 @@ func _lay_stones(ring: PackedVector2Array) -> void:
 	for i in many.x * many.y:
 		var row := i / many.x
 		var at := frame.position + Vector2((i % many.x + 0.5 * (row % 2)) * SLAB, row * SLAB) + Vector2(sin(i * 2.3), sin(i * 3.7)) * 0.03
-		if not Geometry2D.is_point_in_polygon(at, ring):
+		if not Geometry2D.is_point_in_polygon(at, ring) or _is_inlaid(at):
 			continue
 		var edge := INF
 		for k in ring.size():
@@ -417,6 +443,7 @@ func _lay_stones(ring: PackedVector2Array) -> void:
 		_paving.get_or_add(Patches.cell_of(spot, CHUNK), []).append(Transform3D(Basis(side, up, side.cross(up)).scaled_local(shape), spot))
 
 
+## Tarlanın başakları; sıraları tarlanın yönündedir.
 func _sow(field: RegionLayout.Crop) -> void:
 	var turn := Basis(Vector3.UP, field.yaw)
 	var many := Vector2i((field.size / FURROW).floor())
@@ -722,7 +749,12 @@ func _pave(center: Vector3) -> void:
 	add_child(floor_view)
 
 
-func _add_light(at: Vector3, color: Color, energy: float, reach: float, parent: Node3D = self) -> void:
+func _is_inlaid(at: Vector2) -> bool:
+	return _inlays.values().any(func(stones: Array) -> bool:
+		return stones.any(func(stone: Vector3) -> bool: return at.distance_to(Vector2(stone.x, stone.z)) < INLAY_RADIUS + SLAB * 0.45))
+
+
+func _add_light(at: Vector3, color: Color, energy: float, reach: float, parent: Node3D = self) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.light_color = color
@@ -732,6 +764,7 @@ func _add_light(at: Vector3, color: Color, energy: float, reach: float, parent: 
 	light.distance_fade_begin = 60.0
 	light.add_to_group(RichLook.LAMP_GROUP)
 	parent.add_child(light)
+	return light
 
 
 func _add(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:

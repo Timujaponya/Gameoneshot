@@ -274,7 +274,9 @@ func test_a_stamped_part_fills_the_measure_it_is_given() -> void:
 func test_town_shapes_stay_near_their_rule_boxes() -> void:
 	var town := {"rampart": Vector3(7.5, 5, 2.2), "bastion": Vector3(3.4, 7, 3.4), "house": Vector3(7, 4.4, 5.6), "hut": Vector3(2.6, 2.9, 3.2),
 		"stall": Vector3(3, 2.4, 1.6), "tent": Vector3(5, 3, 4.6), "lean_to": Vector3(6, 3, 3), "well": Vector3(1.7, 1, 1.7), "grave": Vector3(0.8, 1.2, 0.3),
-		"wreck": Vector3(3.6, 1.6, 3.6), "altar": Vector3(2, 2, 2.4), "broken_wall": Vector3(4, 4.4, 1.6)}
+		"wreck": Vector3(3.6, 1.6, 3.6), "altar": Vector3(2, 2, 2.4), "broken_wall": Vector3(4, 4.4, 1.6),
+		"monument": Vector3(2.4, 1.1, 2.4), "planter": Vector3(1.6, 1.3, 1.6), "seat": Vector3(2, 0.9, 0.6), "lamp": Vector3(0.5, 3.4, 0.5),
+		"flag": Vector3(0.6, 4.4, 0.6), "trough": Vector3(2.4, 1.2, 1), "cargo": Vector3(2, 1.5, 1.4), "cart": Vector3(2.8, 1.6, 1.5)}
 	check_eq(town.size(), TownKit.LOOKS.size(), "denenmeyen görünüş var")
 	for style: HouseStyle in HouseStyle._styles.values():
 		for look: String in town:
@@ -313,6 +315,23 @@ func test_houses_follow_the_biome_of_their_town() -> void:
 			check(part.is_empty() or ResourceLoader.exists("res://assets/models/%s.glb" % part), part + ": model yok")
 		for name: String in style.paints.values() + [style.skin]:
 			check(MeshKit.COLORS.has(name), name + ": rengi yok")
+
+
+## Yerleşimin ruh taşı çemberi zemine yatar: üstünde yürünür, takılınacak yükseklikte değildir.
+func test_the_circle_around_a_town_stone_lies_on_the_ground() -> void:
+	var layout := AtlasLayout.build()
+	var view := RegionView.new()
+	view._layout = layout
+	for bind in layout.bind_points:
+		var kit := MeshKit.new()
+		view._inlay(kit, bind.position)
+		var node := kit.build()
+		var highest := -INF
+		for point in node.mesh.get_faces():
+			highest = maxf(highest, point.y - layout.arena.base_height(point.x, point.z))
+		check(highest > 0.02 and highest < 0.06, "%s: çemberin üstü %.3f m" % [bind.name, highest])
+		node.free()
+	view.free()
 
 
 ## Aynı ev her biçimde aynı kutuya sığar; düz damlı ev de beşik damlının boyunu geçmez.

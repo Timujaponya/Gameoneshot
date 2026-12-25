@@ -26,6 +26,8 @@ const TRIES := 20
 const FURNITURE: Array[String] = ["counter", "hearth", "bed", "shed", "wall"]
 ## Dışarıdaki kutunun görünüşü; yazmayan kendi adıyla kalır.
 const LOOKS: Dictionary[String, String] = {"wall": "rampart", "palisade": "wood", "tower": "bastion", "shed": "lean_to", "counter": "lean_to"}
+## Anıtın basamağından yükselen gövdesi: çarpılır, ayrı modeli yoktur (tools/atlas/adorn.py).
+const CORE := "core"
 ## Modelinin uzun kenarı z olanlar; planda uzun kenar x'tir.
 const ALONG_Z: Array[String] = ["wood", "ruin"]
 ## Yolun kenarında ağaçsız kalan pay.

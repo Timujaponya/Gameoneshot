@@ -47,7 +47,7 @@ var is_snowy := false
 var crest := ""
 var fringe := ""
 var merlons: Array[String] = ["prop_city_merlon_a", "prop_city_merlon_b"]
-## Bütün duran parçanın (TownKit.WHOLE) o biyomdaki eşi.
+## Bütün duran parçanın (TownKit.WHOLE) ve ruh taşının çevresindeki döşemenin (RegionView.INLAY) o biyomdaki eşi.
 var whole: Dictionary[String, String] = {}
 ## Evin sağır duvarına dayanan süsler. Çarpışmaları yoktur: duvardan en çok 0,7 m çıkarlar.
 var props: Array[String] = ["prop_city_bench", "prop_city_ivy"]
@@ -87,7 +87,9 @@ static func _adobe() -> HouseStyle:
 	made.foot = 0.5
 	made.is_flat = true
 	made.merlons = ["prop_city_merlon_adobe_a", "prop_city_merlon_adobe_b"]
-	made.whole = {"bastion": "prop_city_bastion_adobe"}
+	made.whole = {"bastion": "prop_city_bastion_adobe",
+			"monument": "prop_city_monument_adobe", "planter": "prop_city_planter_adobe", "seat": "prop_city_seat_adobe", "lamp": "prop_city_lamp_adobe", "flag": "prop_city_flag_adobe",
+			"trough": "prop_city_trough_adobe", "cargo": "prop_city_cargo_adobe", "cart": "prop_city_cart_adobe", "inlay": "prop_city_inlay_adobe"}
 	made.props = ["prop_city_rug", "prop_city_jars"]
 	return made
 
@@ -114,6 +116,8 @@ static func _logs() -> HouseStyle:
 	made.is_snowy = true
 	made.crest = "prop_city_gable_horns"
 	made.fringe = "prop_city_icicles"
-	made.whole = {"tent": "prop_city_tent_hide"}
+	made.whole = {"tent": "prop_city_tent_hide",
+			"monument": "prop_city_monument_log", "planter": "prop_city_planter_log", "seat": "prop_city_seat_log", "lamp": "prop_city_lamp_log", "flag": "prop_city_flag_log",
+			"trough": "prop_city_trough_log", "cargo": "prop_city_cargo_log", "cart": "prop_city_cart_log", "inlay": "prop_city_inlay_log"}
 	made.props = ["prop_city_firewood", "prop_city_hide_rack"]
 	return made

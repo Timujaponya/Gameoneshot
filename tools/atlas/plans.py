@@ -1068,9 +1068,10 @@ def check(plans):
             for m in p["marks"]:
                 if m["kind"] in ("stable", "exit") and cell(m) not in wide:
                     bad.append(f"plan {p['title']}: araba {m['label']} yerine giremiyor")
-        solid = [b for b in p["boxes"] if b["kind"] in ("house", "hut", "station", "stall", "tent", "shed", "bed", "counter", "altar", "well", "fire", "wagon", "wreck")]
+        solid = [b for b in p["boxes"] if b["kind"] in ("house", "hut", "station", "stall", "tent", "shed", "bed", "counter", "altar", "well", "fire", "wagon", "wreck",
+                                                             "monument", "planter", "seat", "lamp", "flag", "trough", "cargo", "cart")]
         for i, a in enumerate(solid):
             for b in p["boxes"]:
-                if b is not a and (b not in solid or solid.index(b) > i) and crossed(a, b, -.06):
+                if b is not a and b["kind"] != "core" and (b not in solid or solid.index(b) > i) and crossed(a, b, -.06):
                     bad.append(f"plan {p['title']}: {a['kind']} ({a['x']}, {a['z']}) ile {b['kind']} ({b['x']}, {b['z']}) iç içe")
     return bad
