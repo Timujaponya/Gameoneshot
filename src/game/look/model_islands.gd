@@ -7,6 +7,9 @@ static var _made: Dictionary[Mesh, ArrayMesh] = {}
 
 
 static func marked(mesh: Mesh) -> ArrayMesh:
+	# MeshKit renkleri kurarken yazar.
+	if mesh is ArrayMesh and mesh.get_surface_count() > 0 and (mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR:
+		return mesh
 	if not _made.has(mesh):
 		_made[mesh] = _mark(mesh)
 	return _made[mesh]

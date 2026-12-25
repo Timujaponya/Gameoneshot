@@ -33,6 +33,7 @@
 | S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
 | S.4 D.7 Yaşayan dünya, ilk kısım | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-129, V-130 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
+| Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 
 ## Kalabalık dövüş hızlandı (25 Aralık 2026)
@@ -42,6 +43,18 @@
 - PR 112–115'in şehirleri, muhafızları ve yaratıkları aynı ölçümde yükü 14 ms'den 22 ms'ye çıkarmıştı; bu artış geri alındı.
 - Kurallar değişmedi: altı ayrı düzende sunucunun yolladığı her bayt öncekiyle aynı. Paket ve kayıt sürümü değişmedi.
 **Bilinen:** 64 oyuncu tek yerde dövüşünce dünya hâlâ dörtte bir kadar yavaş (TECH.md, Bilinen sınırlar). **Denenmedi:** gerçek internet.
+
+## Şehir ve yapı parçaları (25 Aralık 2026)
+
+- Şehir evleri, sur, burç, tezgâh, çadır, kuyu, mezar ve girilebilen yapıların duvarı, damı, eşyası, mağara kayaları kutu yerine 58 hazır
+  modelden dizilir (`Claude`, `claude_city.py`); kiralık binanın kendi sandığı var. Kurallar, çarpışma ve paket değişmedi.
+- İki burç arasındaki kapıya ahşap geçit asıldı; yalnızca görünüştür, ok ve büyü içinden geçer (en az 3 m yukarıda).
+- Uzakta (1080p'de 28 m'den sonra) parçanın seyrek eşi çizilir; ev yakında yaklaşık 12.000, uzakta 3.500 üçgendir.
+- Çizim yükü birleştirmeden önce indirildi: gölgeyi tek yüzeyli seyrek ağ atar, kare dörde bölünüp ayrı ayrı sadeleşir, duvara gömülü yüzler
+  silindi. Meydanda gölge 1,79 milyon üçgenden 0,59'a, çizim çağrısı 767'den 222'ye indi. look_lab ölçümü artık bunları da yazar.
+- Yaklaşılan şehir karesi ve yapı arka planda dizilir, yürürken oyunu bekletmez; ışınlanınca hepsi hemen kurulur. 1064 test geçti.
+
+**Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eski kutu binalarınkinin 0,9–1,2 katı sürer.
 
 ## S.4 D.7 Yaşayan dünya, ilk kısım (25 Aralık 2026)
 

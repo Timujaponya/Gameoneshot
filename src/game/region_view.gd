@@ -14,6 +14,11 @@ const TREES: Dictionary[String, PackedScene] = {
 	"volcanic": preload("res://assets/models/prop_tree_burnt.glb"),
 }
 const TREE_HEIGHT := 6.5
+## Mağara duvarının kayaları; birim kutuyu doldurur.
+const CAVE_ROCKS: Array[PackedScene] = [preload("res://assets/models/prop_cave_rock_a.glb"), preload("res://assets/models/prop_cave_rock_b.glb"),
+	preload("res://assets/models/prop_cave_rock_c.glb")]
+## Kapının iki burcu arasındaki en büyük açıklık.
+const GATE_SPAN := 15.0
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
 ## Biyomun zemin dokusu ve dokunun ortalama rengi. İlki varsayılandır, ötekiler köşe payıyla karışır.
 const GROUNDS: Dictionary[String, Array] = {
@@ -44,7 +49,7 @@ const MODELS: Dictionary[String, Array] = {
 	"board": [preload("res://assets/models/prop_board.glb"), Vector3(2.0, 2.2, 0.4)],
 	"guard": [preload("res://assets/models/prop_guard_desk.glb"), Vector3(1.8, 1.2, 0.8)],
 	"registry": [preload("res://assets/models/prop_registry_desk.glb"), Vector3(1.6, 1.1, 0.8)],
-	"lease": [preload("res://assets/models/prop_vault.glb"), Vector3(1.6, 1.5, 1.0)],
+	"lease": [preload("res://assets/models/prop_lease_chest.glb"), Vector3(1.6, 1.5, 1.0)],
 	"guide": [preload("res://assets/models/prop_guide_post.glb"), Vector3(0.9, 1.5, 0.5)],
 	"garden": [preload("res://assets/models/prop_garden_bed.glb"), Vector3(3.4, 0.5, 1.4)],
 	"grandmaster": [preload("res://assets/models/prop_grand_anvil.glb"), Vector3(1.6, 1.1, 1.0)],
@@ -140,6 +145,8 @@ var _town: Dictionary[Vector2i, Array] = {}
 var _paving: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
+## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, çıkan ağlar].
+var _jobs: Array[Array] = []
 var _is_laid := true
 var _home: HomeView
 var _is_followed := false
@@ -168,6 +175,10 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_add_to_crowd(box)
 		else:
 			_build_box(box)
+	if layout.stage > 0:
+		MeshKit.warm()
+		Blaze.frame_at(0.0, 0)
+	_span_gates(layout.arena)
 	for field in layout.fields:
 		_sow(field)
 	for ring in layout.paved:
@@ -219,7 +230,11 @@ func follow(at: Vector3) -> void:
 	if _ground:
 		_ground.follow(at, is_whole)
 	_woods.follow(at, is_whole)
-	if _houses.follow(at, is_whole):
+	var waiting := _jobs.size()
+	var is_built := _houses.follow(at, is_whole)
+	# Çevresi bir kerede kurulan yerde (giriş, ışınlanma) boş arsa görünmez.
+	_finish_town(is_whole or _jobs.size() - waiting > Patches.PER_FRAME)
+	if is_built:
 		enclosures.lit.emit()
 	enclosures.follow(at, is_whole)
 
@@ -244,15 +259,38 @@ func show_works() -> void:
 		_add_light(ground + Vector3.UP * (RegionLayout.WORK_SIZE.y - 1.0), Color(1.0, 0.65, 0.35), 3.0, 20.0)
 
 
-## Şehrin bir karesi: koddan kurulanlar tek ağ, hazır modeller ayrı düğüm.
+## Kapının iki burcu arasına, başların çok üstüne asılan ahşap geçit; yalnızca görünüştür.
+func _span_gates(arena: CombatArena) -> void:
+	var towers := arena.boxes.filter(func(box: CombatArena.Box) -> bool: return box.look == "bastion")
+	var walls := arena.boxes.filter(func(box: CombatArena.Box) -> bool: return box.look == "rampart")
+	for i in towers.size():
+		for k in range(i + 1, towers.size()):
+			var a: CombatArena.Box = towers[i]
+			var b: CombatArena.Box = towers[k]
+			var way := b.center - a.center
+			var middle := (a.center + b.center) * 0.5
+			if way.length() > GATE_SPAN or walls.any(func(wall: CombatArena.Box) -> bool:
+					var at := wall.to_local(Vector3(middle.x, wall.center.y, middle.z)).abs()
+					return at.x < wall.size.x * 0.5 and at.z < wall.size.z * 0.5):
+				continue
+			var span := CombatArena.Box.new()
+			span.look = "gate_bridge"
+			span.size = Vector3(Vector2(way.x, way.z).length() - a.size.x + 0.5, minf(a.size.y, b.size.y), 1.6)
+			span.yaw = atan2(-way.z, way.x)
+			span.center = middle
+			_town.get_or_add(Patches.cell_of(middle, CHUNK), []).append(span)
+
+
+## Şehrin bir karesi: parçalardan kurulanlar çeyrek başına tek ağ, hazır modeller ayrı düğüm.
 func _build_town(cell: Vector2i) -> Node3D:
 	if not _town.has(cell) and not _paving.has(cell):
 		return null
 	var root := Node3D.new()
-	var kit := MeshKit.new()
-	var town := TownKit.new(kit)
+	# Seyrek eş ağın tamamı uzaklaşınca çizilir; kare dörde bölünür ki yanı başındaki ev bütün mahalleyi ayrıntılı tutmasın.
+	var kits: Dictionary[Vector2i, MeshKit] = {}
 	for slab: Transform3D in _paving.get(cell, []):
-		kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+		kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new()).box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+	var stamped: Array[CombatArena.Box] = []
 	for box: CombatArena.Box in _town.get(cell, []):
 		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
 		match box.look:
@@ -262,17 +300,46 @@ func _build_town(cell: Vector2i) -> Node3D:
 			"wagon":
 				_place(WAGON, ground, box.yaw, root)
 			"bastion":
-				town.add(box)
+				stamped.append(box)
 				_add_light(ground + Vector3.UP * (box.size.y + 0.4), Color(1.0, 0.65, 0.35), 2.2, 14.0, root)
 			_:
 				if TOWN_MODELS.has(box.look):
 					_build_box(box, root)
 				else:
-					town.add(box)
-	if not kit.is_empty():
-		root.add_child(kit.build())
+					stamped.append(box)
 	LookPaint.dress(root)
+	var made: Array[MeshInstance3D] = []
+	var work := func() -> void:
+		for box in stamped:
+			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new())).add(box)
+		for kit: MeshKit in kits.values():
+			made.append(kit.build())
+	_jobs.append([WorkerThreadPool.add_task(work, false, "town"), root, made])
 	return root
+
+
+## Dizilmiş kareleri yerine koyar; is_waiting ise bitmeyenleri de bekler.
+func _finish_town(is_waiting: bool) -> void:
+	for job: Array in _jobs.duplicate():
+		if not is_waiting and not WorkerThreadPool.is_task_completed(job[0]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(job[0])
+		_jobs.erase(job)
+		for part: MeshInstance3D in job[2]:
+			if is_instance_valid(job[1]) and not (job[1] as Node).is_queued_for_deletion():
+				(job[1] as Node).add_child(part)
+				LookPaint.dress(job[1])
+			else:
+				part.free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for job in _jobs:
+			WorkerThreadPool.wait_for_task_completion(job[0])
+			for part: MeshInstance3D in job[2]:
+				part.free()
+		_jobs.clear()
 
 
 ## Tarlanın başakları; sıraları tarlanın yönündedir.
@@ -487,11 +554,12 @@ static func crowd_of(kinds: Dictionary, size: float, cell: Vector2i, far: float,
 
 
 ## Modelin biyom renklerindeki kopyası.
+## look: "rock", "tree", ekin ya da CAVE_ROCKS'taki sıra.
 static func crowd_mesh(look: String, biome: String) -> Mesh:
 	if _crowd_meshes.has([look, biome]):
 		return _crowd_meshes[[look, biome]]
 	var colors := BIOMES[biome]
-	var model: Node3D = (ROCK if look == "rock" else CROPS[look][1] if CROPS.has(look) else TREES[biome]).instantiate()
+	var model: Node3D = (CAVE_ROCKS[int(look)] if look.is_valid_int() else ROCK if look == "rock" else CROPS[look][1] if CROPS.has(look) else TREES[biome]).instantiate()
 	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var mesh: Mesh = part.mesh.duplicate()
 	model.free()
@@ -500,7 +568,7 @@ static func crowd_mesh(look: String, biome: String) -> Mesh:
 		var color: Color = shared.albedo_color
 		if CROPS.has(look):
 			break
-		if look == "rock":
+		if look == "rock" or look.is_valid_int():
 			color *= colors[3]
 		elif shared.resource_name == "mat_needles":
 			color = colors[2]

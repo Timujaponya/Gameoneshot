@@ -4,6 +4,7 @@ extends RefCounted
 ## malzemesini giyer, kapanınca kendi malzemesine döner. Kendi malzemesi elle verilmiş parçaya (alev, yanık) dokunmaz.
 
 const SURFACE := preload("res://src/game/look/surface.gdshader")
+const SURFACE_SWAY := preload("res://src/game/look/surface_sway.gdshader")
 const GROUND := preload("res://src/game/look/ground.gdshader")
 const VEIL := preload("res://src/game/look/veil.gdshader")
 const PAINT := preload("res://assets/textures/img_look_paint.res")
@@ -20,6 +21,8 @@ const KINDS: Dictionary[String, Array] = {
 	"iron": [0.5, 0.7, 0.0, 0.5, 0.0], "steel": [0.35, 0.7, 0.0, 0.3, 0.0], "cloth": [0.95, 0.0, 0.5, 0.5, 0.0],
 	"": [0.9, 0.0, 0.0, 0.7, 0.0],
 }
+## Rüzgârda sallanan malzemeler.
+const SWAYING: Array[String] = ["mat_needles", "mat_bark"]
 ## Işıyan malzeme, yeni ışık dengesinde aynı parlaklıkta görünsün diye.
 const GLOW := 2.0
 
@@ -149,7 +152,7 @@ static func surface(material: Material, source: String) -> Material:
 	var made := ShaderMaterial.new()
 	_materials[key] = made
 	made.resource_name = old.resource_name
-	made.shader = SURFACE
+	made.shader = SURFACE_SWAY if old.resource_name in SWAYING else SURFACE
 	made.set_shader_parameter("tone", old.albedo_color)
 	made.set_shader_parameter("paint", paint())
 	var names: Array[String] = ["rough", "metal", "streak", "relief", "moss"]
@@ -159,8 +162,6 @@ static func surface(material: Material, source: String) -> Material:
 		made.set_shader_parameter("axis", 0.5)
 	if old.resource_name == "mat_needles":
 		made.set_shader_parameter("leaf", 0.6)
-	if old.resource_name in ["mat_needles", "mat_bark"]:
-		made.set_shader_parameter("sway", 0.09)
 	return made
 
 

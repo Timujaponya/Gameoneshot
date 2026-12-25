@@ -175,3 +175,113 @@ func test_the_lab_opens_and_steps_through_qualities() -> void:
 		await tree.process_frame
 	lab.queue_free()
 	await tree.process_frame
+
+
+## Şehir parçaları (D.4): her parça bulunur, seyrek eşi vardır, rengi MeshKit'indir.
+func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
+	var parts := Array(DirAccess.get_files_at("res://assets/models")).filter(func(one: String) -> bool:
+		return one.begins_with("prop_city_") and one.ends_with(".glb"))
+	check(parts.size() > 40, "parça yok")
+	for file: String in parts:
+		var near := 0
+		var far := 0
+		for part: MeshKit.Stamp in MeshKit._stamps_of(file.trim_suffix(".glb")):
+			check(MeshKit.COLORS.has(part.material), "%s: %s rengi yok" % [file, part.material])
+			if part.is_far:
+				far += part.points.size()
+			else:
+				near += part.points.size()
+		check(far > 0 and far <= near, "%s: seyrek eşi ağır (%d / %d)" % [file, far, near])
+
+
+## Kesilen dam ve duvar görünmez olur ama gölgesi kalır.
+func test_a_cut_away_part_keeps_its_shadow() -> void:
+	var layout := AtlasLayout.build()
+	var shell: Enclosure = layout.arena.enclosures.filter(func(one: Enclosure) -> bool: return not one.is_cave())[0]
+	var view := EnclosureView.new(layout, shell, null)
+	tree.root.add_child(view)
+	var roof: EnclosureView.Part = view._parts.filter(func(one: EnclosureView.Part) -> bool: return one.is_roof)[0]
+	var body := shell.doors[0].position
+	for ring in shell.rings:
+		for point in ring:
+			var probe := Vector2(body.x, body.z).lerp(point, 0.5)
+			if shell.covers(probe):
+				body = Vector3(probe.x, shell.level, probe.y)
+	view.show_from(body + Vector3(0, 14, 8), body, true, 1.0)
+	check_eq(roof.node.layers, 0, "dam kalkmadı")
+	check((roof.node.get_node(NodePath(MeshKit.SHADE)) as MeshInstance3D).layers == 1, "gölgesi de gitti")
+	view.show_from(body + Vector3(0, 14, 8), body, false, 1.0)
+	check_eq(roof.node.layers, 1, "dam geri gelmedi")
+	view.free()
+
+
+## Açık ağın yüzü ters çıkarsa duvarın yerinde arkasındaki taş görünür.
+func test_wall_panels_face_outwards() -> void:
+	for name: String in ["plaster_a", "plaster_b", "plaster_c", "plank"]:
+		for part: MeshKit.Stamp in MeshKit._stamps_of("prop_city_wall_" + name):
+			var facing := 0.0
+			for i in range(0, part.points.size(), 3):
+				# Godot'da ön yüz saat yönünde sıralıdır.
+				facing += (part.points[i + 2] - part.points[i]).cross(part.points[i + 1] - part.points[i]).z
+			check(facing > 0.3, "%s %s: yüzü ters (%.2f)" % [name, part.material, facing])
+
+
+func test_a_stamped_part_fills_the_measure_it_is_given() -> void:
+	var kit := MeshKit.new()
+	kit.stamp("prop_city_footing_a", Transform3D(Basis.from_scale(Vector3(2, 1, 1)), Vector3(10, 0, 0)))
+	var node := kit.build()
+	var size := node.mesh.get_aabb()
+	check_near(size.size.x, 4.0, "en", 0.05)
+	check_near(size.get_center().x, 10.0, "yer", 0.05)
+	var shade: MeshInstance3D = node.get_node(NodePath(MeshKit.SHADE))
+	check_near(shade.mesh.get_aabb().size.x, 4.0, "gölgenin eni", 0.1)
+	check(shade.mesh.get_surface_count() == 1 and shade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "gölge tek yüzeyden atılır")
+	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "ayrıntılı ağ ayrıca gölge atmaz")
+	check(ModelIslands.marked(node.mesh) == node.mesh, "rengi yazılmış ağ yeniden boyanmasın")
+	node.free()
+
+
+func test_town_shapes_stay_near_their_rule_boxes() -> void:
+	var town := {"rampart": Vector3(7.5, 5, 2.2), "bastion": Vector3(3.4, 7, 3.4), "house": Vector3(7, 4.4, 5.6), "hut": Vector3(2.6, 2.9, 3.2),
+		"stall": Vector3(3, 2.4, 1.6), "tent": Vector3(5, 3, 4.6), "lean_to": Vector3(6, 3, 3), "well": Vector3(1.7, 1, 1.7), "grave": Vector3(0.8, 1.2, 0.3),
+		"wreck": Vector3(3.6, 1.6, 3.6), "altar": Vector3(2, 2, 2.4), "broken_wall": Vector3(4, 4.4, 1.6)}
+	check_eq(town.size(), TownKit.LOOKS.size(), "denenmeyen görünüş var")
+	for look: String in town:
+		var box := CombatArena.Box.new()
+		box.look = look
+		box.size = town[look]
+		box.center = Vector3(3, box.size.y * 0.5, 5)
+		var kit := MeshKit.new()
+		TownKit.new(kit).add(box)
+		check(not kit.is_empty(), look + ": çizilmedi")
+		var node := kit.build()
+		var drawn := node.mesh.get_aabb()
+		check(drawn.size.x > box.size.x * 0.85 and drawn.size.z > minf(box.size.z, 1.0) * 0.8, "%s: kutudan küçük (%s)" % [look, drawn.size])
+		check(drawn.size.x < box.size.x + 3.6 and drawn.size.z < box.size.z + 3.6, "%s: kutudan çok taşıyor (%s)" % [look, drawn.size])
+		node.free()
+
+
+## Yürürken şehir ve yapılar arka planda dizilir; ışınlanınca hepsi hemen yerindedir, yarıda bırakmak iş sızdırmaz.
+func test_the_town_is_stamped_behind_the_scenes_while_walking() -> void:
+	var layout := AtlasLayout.build()
+	var view := RegionView.new()
+	tree.root.add_child(view)
+	view.build(layout)
+	var town := layout.places[0].position
+	view.follow(town + Vector3(400, 0, 0))
+	check_eq(view._jobs.size(), 0, "girişte bekleyen iş")
+	view.follow(town)
+	check_eq(view._jobs.size(), 0, "ışınlanınca bekleyen iş")
+	var has_town := func() -> bool: return view._houses.get_children().any(func(one: Node) -> bool:
+		return one.get_children().any(func(part: Node) -> bool: return part is MeshInstance3D and (part as MeshInstance3D).mesh is ArrayMesh))
+	check(has_town.call(), "şehir yok")
+	for i in 40:
+		view.follow(town + Vector3(-i * 6.0, 0, 0))
+	for i in 400:
+		if view._jobs.is_empty() and view.enclosures._coming == null:
+			break
+		OS.delay_msec(5)
+		view.follow(town + Vector3(-240.0, 0, 0))
+	check(view._jobs.is_empty() and view.enclosures._coming == null, "iş bitmedi")
+	view.follow(town + Vector3(-192.0, 0, 0))
+	view.free()

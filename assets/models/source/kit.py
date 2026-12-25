@@ -30,6 +30,10 @@ PAINT = {
 }
 
 
+# Set while the far twin of a stamped part is built: no bevels, fewer sides, no trinkets.
+FAR = [False]
+
+
 def spin(rot):
     """Godot's Euler order: Y, then X, then Z."""
     x, y, z = rot
@@ -46,6 +50,8 @@ class Node:
     def __init__(self, name, parent, pivot):
         self.name, self.parent, self.pivot = name, parent, pivot
         self.verts, self.faces, self.paints, self.mats = [], [], [], []
+        # Faces looking this way are dropped on save; with hide_until, only among the first so many.
+        self.hidden, self.hide_until = [], 0
 
     def add(self, verts, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), rough=0.0):
         """rough moves every corner a little; equal corners move together."""
@@ -64,7 +70,7 @@ class Node:
         return self
 
     def _solid(self, bm, mat, at, rot, rough, bevel):
-        if bevel:
+        if bevel and not FAR[0]:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=1, affect="EDGES", profile=.5)
         bm.verts.index_update()
         self.add([v.co[:] for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], mat, at, rot, rough)
@@ -73,6 +79,8 @@ class Node:
 
     def box(self, size, at, mat, rot=(0, 0, 0), bevel=0.0, top=(1, 1), rough=0.0, shift=(0, 0)):
         """top scales the upper face, shift slides it."""
+        if FAR[0] and sorted(size)[1] < .1:
+            return self
         bm = bmesh.new()
         x, y, z = (s / 2 for s in size)
         ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
@@ -87,6 +95,10 @@ class Node:
 
     def lathe(self, profile, at, mat, sides=8, rot=(0, 0, 0), squash=1.0, rough=0.0, phase=.5):
         """profile: (radius, y) from bottom to top. Zero radius closes to a point."""
+        if FAR[0]:
+            sides = min(sides, 6)
+            if max(r for r, _ in profile) < .08:
+                return self
         verts, faces, rings = [], [], []
         for r, y in profile:
             if r <= 1e-5:
@@ -120,6 +132,8 @@ class Node:
     def tube(self, points, radii, mat, sides=6, rough=0.0, flat=1.0):
         """Closed tube through points. A zero radius closes to a point. flat squashes it along its side axis."""
         points = [Vector(p) for p in points]
+        if FAR[0]:
+            sides = 3
         if not hasattr(radii, "__len__"):
             radii = [radii] * len(points)
         verts, faces, rings, side = [], [], [], None
@@ -154,6 +168,7 @@ class Node:
 
     def ball(self, size, at, mat, rot=(0, 0, 0), detail=1, rough=0.0):
         bm = bmesh.new()
+        detail = 1 if FAR[0] else detail
         bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=.5)
         for v in bm.verts:
             v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
@@ -240,7 +255,13 @@ class Model:
                 mesh.polygons.foreach_set("material_index", node.paints)
                 bm = bmesh.new()
                 bm.from_mesh(mesh)
-                bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+                # A lone face has no inside to turn away from; it keeps the order it was given.
+                bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if any(len(e.link_faces) > 1 for e in f.edges)])
+                # Hidden faces go only now: on an open sheet the call above could turn the rest inside out.
+                bm.faces.ensure_lookup_table()
+                hidden = [f for f in bm.faces if f.index < (node.hide_until or 1e9) and any(
+                    f.normal.x * x - f.normal.y * z + f.normal.z * y > .3 for x, y, z in node.hidden)]
+                bmesh.ops.delete(bm, geom=hidden, context="FACES")
                 bmesh.ops.triangulate(bm, faces=list(bm.faces))
                 count += len(bm.faces)
                 bm.to_mesh(mesh)
