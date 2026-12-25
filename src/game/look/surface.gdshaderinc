@@ -19,6 +19,16 @@ uniform float sway = 0.09;
 #endif
 uniform float leaf = 0.0;
 uniform sampler2D paint : filter_linear_mipmap_anisotropic, repeat_enable;
+#ifdef MAPPED
+// Türün hazır dokusu (data/look/surfaces.json), üç eksenden. Damarı dokunun dikeyi boyunca iner.
+uniform sampler2D map_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D map_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D map_rough : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 map_mean : source_color = vec3(0.5);
+uniform float map_size = 2.0;
+uniform float own_color = 0.0;
+uniform bool has_rough = false;
+#endif
 instance uniform float ground_y = -1000.0;
 // Dam altındaki yüzey: yağmur, kar ve yosun tutmaz.
 instance uniform float roofed = 0.0;
@@ -62,6 +72,18 @@ float rise(vec3 p, vec3 stretch, vec3 n) {
 	return mix(texture(paint, far).r * 0.6 + close.g * 0.4, close.r * 0.5 + close.b * 0.5, streak);
 }
 
+#ifdef MAPPED
+// Dokunun yatayı ve dikeyi hangi eksende: damarlı parçada dikey parçanın uzun eksenidir.
+void lay(int plane, float lengthwise, out vec3 u, out vec3 v) {
+	int long_axis = lengthwise < 0.25 ? 0 : (lengthwise < 0.75 ? 1 : 2);
+	int a = plane == 0 ? 2 : 0;
+	int b = plane == 1 ? 2 : 1;
+	if (streak > 0.5 && long_axis == a) { a = b; b = long_axis; }
+	u = vec3(a == 0 ? 1.0 : 0.0, a == 1 ? 1.0 : 0.0, a == 2 ? 1.0 : 0.0);
+	v = vec3(b == 0 ? 1.0 : 0.0, b == 1 ? 1.0 : 0.0, b == 2 ? 1.0 : 0.0);
+}
+#endif
+
 void fragment() {
 	vec3 w = pow(abs(normalize(facing)), vec3(4.0));
 	w /= w.x + w.y + w.z;
@@ -74,10 +96,30 @@ void fragment() {
 	vec3 fine = painted(p * stretch, w);
 	float height = mix(broad.r * 0.6 + fine.g * 0.4, fine.r * 0.5 + fine.b * 0.5, streak);
 	vec3 color = tone * mix(0.72, 1.3, piece) * mix(0.62, 1.42, height);
+#ifdef MAPPED
+	vec3 grain = vec3(0.0);
+	float own_rough = 0.0;
+	vec3 lean = vec3(0.0);
+	for (int i = 0; i < 3; i++) {
+		vec3 u;
+		vec3 v;
+		lay(i, lengthwise, u, v);
+		vec2 q = vec2(dot(p, u), -dot(p, v)) / map_size;
+		vec2 bump = texture(map_normal, q).xy * 2.0 - 1.0;
+		grain += texture(map_albedo, q).rgb * w[i];
+		own_rough += texture(map_rough, q).g * w[i];
+		lean += (u * bump.x + v * bump.y) * w[i];
+	}
+	color = mix(tone * dot(grain / map_mean, vec3(0.3333)), grain, own_color) * mix(0.8, 1.2, piece);
+	height = 0.5;
+#endif
 	// Yer yer soğuk, yer yer sıcak ton.
 	color *= mix(vec3(0.9, 0.98, 1.1), vec3(1.12, 1.0, 0.86), broad.g);
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float worn = rough + (height - 0.5) * 0.22;
+#ifdef MAPPED
+	if (has_rough) { worn = own_rough; }
+#endif
 	float grown = moss * (1.0 - roofed) * smoothstep(0.35, 0.85, up.y + (broad.g - 0.5) * 0.9) * smoothstep(0.38, 0.62, broad.g * 0.6 + fine.b * 0.4);
 	vec3 cap = mix(vec3(0.045, 0.058, 0.024), vec3(0.036, 0.046, 0.018), share.r);
 	cap = mix(cap, vec3(0.140, 0.108, 0.066), share.g);
@@ -103,5 +145,8 @@ void fragment() {
 	float here = rise(p, stretch, n);
 	vec3 slope = vec3(rise(p + vec3(0.012, 0.0, 0.0), stretch, n), rise(p + vec3(0.0, 0.012, 0.0), stretch, n), rise(p + vec3(0.0, 0.0, 0.012), stretch, n)) - here;
 	slope = (slope - n * dot(slope, n)) / 0.012 * 0.03 * relief;
+#ifdef MAPPED
+	slope = -(lean - n * dot(lean, n)) * relief;
+#endif
 	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(axis_x * slope.x + axis_y * slope.y + axis_z * slope.z, 0.0)).xyz);
 }

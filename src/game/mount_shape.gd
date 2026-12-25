@@ -12,14 +12,16 @@ const SADDLE_HEIGHT := 1.15
 var _gait: HoofGait
 var _model: Node3D
 var _neck: Node3D
+var _rig: SkinRig
 
 
 ## kind: Mounts.KEYS sırası.
 func _init(kind: int, has_saddle: bool = true) -> void:
-	var model: Node3D = MODELS[kind].instantiate()
+	var model: Node3D = BodyFrame.open_hoofed(MODELS[kind])
 	add_child(model)
 	_gait = HoofGait.new(model)
 	_model = model
+	_rig = SkinRig.of(model)
 	_neck = model.find_child("Neck")
 	(model.find_child("Saddle") as Node3D).visible = has_saddle
 
@@ -38,6 +40,8 @@ func stride(speed: float, delta: float, is_alive: bool = true) -> void:
 	# Sırtın altında sallanır: eyer binicinin altından kaymaz.
 	_model.position.z = -SADDLE_HEIGHT * _model.rotation.x
 	_neck.rotation.x = 0.07 * sin(_gait.phase * TAU * 2.0) * _gait.share
+	if _rig:
+		_rig.step_hoofed(speed, _gait.phase, delta, is_alive)
 
 
 ## Sırtın bu karedeki inip çıkışı, metre.

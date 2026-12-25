@@ -208,7 +208,7 @@ func _play(sound: StringName, at: Vector3) -> void:
 	_play_stream(SoundBank.pick(sound), at)
 
 
-func _play_stream(stream: AudioStreamWAV, at: Vector3, bus: StringName = SoundBank.EFFECTS) -> void:
+func _play_stream(stream: AudioStream, at: Vector3, bus: StringName = SoundBank.EFFECTS) -> void:
 	var player := _players[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
 	player.stream = stream

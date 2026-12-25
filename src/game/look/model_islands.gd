@@ -20,7 +20,8 @@ static func _mark(mesh: Mesh) -> ArrayMesh:
 	for i in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(i)
 		arrays[Mesh.ARRAY_COLOR] = colors_of(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX])
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods_of(mesh, i))
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods_of(mesh, i),
+				(mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if mesh is ArrayMesh else 0)
 		made.surface_set_material(i, mesh.surface_get_material(i))
 	return made
 

@@ -125,6 +125,30 @@ func shoulder(side: float) -> Vector3:
 	return _body.transform * (chest.transform * Vector3(SHOULDER.x * side, SHOULDER.y - WAIST, 0.0))
 
 
+## Bacakların ve baldırların üst düğüme göre dönüşü (SkinRig).
+func leg_turns() -> Array[Basis]:
+	return [_legs[0].basis, _legs[1].basis]
+
+
+func shin_turns() -> Array[Basis]:
+	# Etekli bedenin dizi yoktur.
+	if _shins.is_empty():
+		return [Basis.IDENTITY, Basis.IDENTITY]
+	return [_shins[0].basis, _shins[1].basis]
+
+
+## Bu karenin duruşunu klip verdi: düğümler onun yerine gelir, sonraki kare yine buradaki hesaptan başlar.
+func take(body: Transform3D, chest_turn: Basis, head_turn: Basis, legs: Array[Basis], shins: Array[Basis]) -> void:
+	_body.transform = Transform3D(body.basis * Basis.from_scale(_width), body.origin)
+	chest.basis = chest_turn
+	neck.basis = head_turn
+	for i in _legs.size():
+		_legs[i].basis = legs[i]
+	for i in _shins.size():
+		var knee := Vector3(0, -KneeCut.KNEE, 0)
+		_shins[i].transform = Transform3D(shins[i], knee - shins[i] * knee)
+
+
 ## Bir çizim adımı. tick kuralın adımıdır; blade_turn yetenekte silahın baktığı yön, hand_side vuran el (1 sağ, -1 sol).
 func step(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, delta: float, blade_turn: float,
 		hand_side: float = 1.0) -> void:
@@ -352,6 +376,7 @@ static func lay_out(body: Node3D) -> void:
 		var leg: MeshInstance3D = body.get_node("Leg_L" if i == 0 else "Leg_R")
 		leg.basis = Basis.from_euler(Vector3(LYING[i].x, 0.0, LYING[i].y), EULER_ORDER_YZX)
 		KneeCut.split(leg).transform = KneeCut.bent(LYING[i].z)
+	SkinRig.settle(body.get_parent())
 
 
 ## Adımın döngüsü. Dururken dönen de yerinde adım atar.

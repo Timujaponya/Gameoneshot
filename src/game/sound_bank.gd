@@ -1,68 +1,11 @@
 class_name SoundBank
 extends RefCounted
 ## Oyunun sesleri. Sık duyulanların birkaç kaydı vardır; her çalışta biri seçilir, kulak tekrarı yakalamaz.
-## Dosyaları assets/audio/source/claude_sounds.py üretir.
+## Kayıtlar klasörden bulunur: sfx_<ad>.wav ya da .ogg, birden çoksa sfx_<ad>_1, _2 … Yeni kayıt eklemek kod istemez.
+## Şimdikileri assets/audio/source/claude_sounds.py üretir.
 
-const SOUNDS: Dictionary[StringName, Array] = {
-	&"block": [
-		preload("res://assets/audio/sfx_block_1.wav"),
-		preload("res://assets/audio/sfx_block_2.wav"),
-		preload("res://assets/audio/sfx_block_3.wav"),
-	],
-	&"cast": [preload("res://assets/audio/sfx_cast.wav")],
-	&"charge": [preload("res://assets/audio/sfx_charge.wav")],
-	&"critical": [preload("res://assets/audio/sfx_critical.wav")],
-	&"crumble": [preload("res://assets/audio/sfx_crumble.wav")],
-	&"denied": [preload("res://assets/audio/sfx_denied.wav")],
-	&"dodge": [preload("res://assets/audio/sfx_dodge_1.wav"), preload("res://assets/audio/sfx_dodge_2.wav")],
-	&"down": [preload("res://assets/audio/sfx_down.wav")],
-	&"drink": [preload("res://assets/audio/sfx_drink.wav")],
-	&"fish_bite": [preload("res://assets/audio/sfx_fish_bite_1.wav"), preload("res://assets/audio/sfx_fish_bite_2.wav")],
-	&"fish_pull": [preload("res://assets/audio/sfx_fish_pull.wav")],
-	&"growl": [
-		preload("res://assets/audio/sfx_growl_1.wav"),
-		preload("res://assets/audio/sfx_growl_2.wav"),
-		preload("res://assets/audio/sfx_growl_3.wav"),
-	],
-	&"heal": [preload("res://assets/audio/sfx_heal.wav")],
-	&"hit": [
-		preload("res://assets/audio/sfx_hit_1.wav"),
-		preload("res://assets/audio/sfx_hit_2.wav"),
-		preload("res://assets/audio/sfx_hit_3.wav"),
-	],
-	&"hit_heavy": [preload("res://assets/audio/sfx_hit_heavy_1.wav"), preload("res://assets/audio/sfx_hit_heavy_2.wav")],
-	&"hit_wood": [preload("res://assets/audio/sfx_hit_wood_1.wav"), preload("res://assets/audio/sfx_hit_wood_2.wav")],
-	&"howl": [preload("res://assets/audio/sfx_howl.wav")],
-	&"loot": [preload("res://assets/audio/sfx_loot_1.wav"), preload("res://assets/audio/sfx_loot_2.wav")],
-	&"parry": [preload("res://assets/audio/sfx_parry_1.wav"), preload("res://assets/audio/sfx_parry_2.wav")],
-	&"ram": [preload("res://assets/audio/sfx_ram.wav")],
-	&"rod_cast": [preload("res://assets/audio/sfx_rod_cast.wav")],
-	&"rod_reel": [preload("res://assets/audio/sfx_rod_reel.wav")],
-	&"shot": [preload("res://assets/audio/sfx_shot_1.wav"), preload("res://assets/audio/sfx_shot_2.wav")],
-	&"skin": [
-		preload("res://assets/audio/sfx_skin_1.wav"),
-		preload("res://assets/audio/sfx_skin_2.wav"),
-		preload("res://assets/audio/sfx_skin_3.wav"),
-	],
-	&"stagger": [preload("res://assets/audio/sfx_stagger.wav")],
-	&"step": [
-		preload("res://assets/audio/sfx_step_1.wav"),
-		preload("res://assets/audio/sfx_step_2.wav"),
-		preload("res://assets/audio/sfx_step_3.wav"),
-		preload("res://assets/audio/sfx_step_4.wav"),
-	],
-	&"swing": [
-		preload("res://assets/audio/sfx_swing_1.wav"),
-		preload("res://assets/audio/sfx_swing_2.wav"),
-		preload("res://assets/audio/sfx_swing_3.wav"),
-	],
-	&"swing_heavy": [preload("res://assets/audio/sfx_swing_heavy_1.wav"), preload("res://assets/audio/sfx_swing_heavy_2.wav")],
-	&"voice_deep": [preload("res://assets/audio/sfx_voice_deep_1.wav"), preload("res://assets/audio/sfx_voice_deep_2.wav")],
-	&"voice_full": [preload("res://assets/audio/sfx_voice_full_1.wav"), preload("res://assets/audio/sfx_voice_full_2.wav")],
-	&"voice_hoarse": [preload("res://assets/audio/sfx_voice_hoarse_1.wav"), preload("res://assets/audio/sfx_voice_hoarse_2.wav")],
-	&"voice_thin": [preload("res://assets/audio/sfx_voice_thin_1.wav"), preload("res://assets/audio/sfx_voice_thin_2.wav")],
-	&"wall": [preload("res://assets/audio/sfx_wall_1.wav"), preload("res://assets/audio/sfx_wall_2.wav")],
-}
+const FOLDER := "res://assets/audio"
+static var SOUNDS: Dictionary[StringName, Array] = _find()
 ## Kesintisiz döngüler; döngü ayarı .import dosyasındadır.
 const WIND := preload("res://assets/audio/sfx_wind.wav")
 const RAIN := preload("res://assets/audio/sfx_rain.wav")
@@ -76,16 +19,30 @@ const AMBIENCE := &"Ambience"
 const VOICES: Array[StringName] = [&"voice_full", &"voice_deep", &"voice_hoarse", &"voice_thin"]
 
 
-static func pick(sound: StringName) -> AudioStreamWAV:
+static func _find() -> Dictionary[StringName, Array]:
+	var found: Dictionary[StringName, Array] = {}
+	var files := ResourceLoader.list_directory(FOLDER)
+	files.sort()
+	for file in files:
+		if not file.begins_with("sfx_") or file.get_extension() not in ["wav", "ogg"]:
+			continue
+		var name := file.get_basename().trim_prefix("sfx_")
+		if name.get_slice("_", name.get_slice_count("_") - 1).is_valid_int():
+			name = name.left(name.rfind("_"))
+		found.get_or_add(StringName(name), []).append(load(FOLDER.path_join(file)))
+	return found
+
+
+static func pick(sound: StringName) -> AudioStream:
 	return SOUNDS[sound].pick_random()
 
 
-static func voice(index: int) -> AudioStreamWAV:
+static func voice(index: int) -> AudioStream:
 	return pick(VOICES[mini(index, VOICES.size() - 1)])
 
 
 ## Yerinde sürekli çalan ses. Yan yana iki kaynak aynı anda başlamasın diye döngünün ortasından girer.
-static func add_loop(parent: Node3D, stream: AudioStreamWAV, volume_db: float, reach: float) -> AudioStreamPlayer3D:
+static func add_loop(parent: Node3D, stream: AudioStream, volume_db: float, reach: float) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
