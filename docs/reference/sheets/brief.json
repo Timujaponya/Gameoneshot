@@ -18,7 +18,11 @@
   "robed": "Full body, light A-pose, arms away from body, no weapon.",
   "creature": "Full body, light A-pose, arms away from body, no weapon.",
   "winged": "Full body, arms away from body, wings half open.",
-  "quadruped": "Full body, standing on four straight legs, mouth closed."
+  "quadruped": "Full body, standing on four straight legs, mouth closed.",
+  "mount": "Riding animal with saddle, standing on four straight legs, mouth closed.",
+  "weapon": "Single object, complete, seen straight on.",
+  "prop": "Single object, complete, three-quarter view.",
+  "kit": "Complete building, three-quarter view."
  },
  "file": [
   "One GLB file (glTF 2.0), Y up, facing -Z, 1 unit = 1 metre, all transforms applied. If your tool exports +Z forward, say so.",
@@ -63,9 +67,65 @@
   "quadruped": [
    "Either rigid parts or a skeleton, with these names: Leg_1 front right, Leg_2 front left, Leg_3 back right, Leg_4 back left (pivot at the top of the leg) and Neck (pivot at the base of the neck, carries the head).",
    "Rest pose: standing, legs straight down, head level."
+  ],
+  "mount": [
+   "Either rigid parts or a skeleton, with these names: Leg_1 front right, Leg_2 front left, Leg_3 back right, Leg_4 back left (pivot at the top of the leg) and Neck (pivot at the base of the neck, carries the head).",
+   "Rest pose: standing, legs straight down, head level.",
+   "Saddle: a separate part or bone named Saddle, with the saddle cloth on material mat_red."
+  ],
+  "weapon": [
+   "No skeleton, no animation. Keep the object name of the current model."
+  ],
+  "prop": [
+   "No skeleton. Keep moving parts as separate nodes with the names they have now."
+  ],
+  "kit": [
+   "No skeleton. Keep moving parts as separate nodes with the names they have now."
   ]
  },
  "claws": "The long claws in the game pictures are a separate model that the game adds to the hands. Do not model them.",
  "animation": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, stagger, down, get_up.",
- "animation_quadruped": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, down."
+ "animation_quadruped": "Optional. If you animate it, animate in place and name the clips: idle, walk, run, attack, down.",
+ "faults_object": [
+  "Flat facets, straight cuts, repeated blocks and plain flat colours come from the simple method we used. They are not part of the design."
+ ],
+ "file_for": {
+  "mount": [
+   "One GLB file (glTF 2.0), Y up, facing -Z, 1 unit = 1 metre, all transforms applied. If your tool exports +Z forward, say so.",
+   "Feet on the ground at height 0, origin on the ground between the feet.",
+   "Also send the source file (.blend or similar) and the textures as separate PNG files.",
+   "Keep height, width and depth within 15% of the current model.",
+   "Up to 8,000 triangles, bosses too. Spend them on the silhouette.",
+   "One texture set: base colour, normal (OpenGL, +Y), roughness/metallic. 1024 × 1024 is enough, 2048 × 2048 is the limit. Textures may be embedded in the GLB.",
+   "Clean closed surfaces, normals facing out, no hidden inner faces, no lights or cameras in the file."
+  ],
+  "weapon": [
+   "One GLB file per weapon (glTF 2.0), Y up, 1 unit = 1 metre, all transforms applied.",
+   "The pivot is where the hand grips. The weapon points along -Z.",
+   "Also send the source file and the textures as separate PNG files.",
+   "Keep length, width and thickness within 15% of the current model.",
+   "Up to 1,500 triangles.",
+   "One texture set: base colour, normal (OpenGL, +Y), roughness/metallic. 512 × 512 is enough, 2048 × 2048 is the limit.",
+   "Clean closed surfaces, normals facing out, no lights or cameras in the file."
+  ],
+  "prop": [
+   "One GLB file (glTF 2.0), Y up, 1 unit = 1 metre, all transforms applied.",
+   "Keep the pivot and the front direction of the current model (model.glb and the parts folder show them).",
+   "Also send the source file and the textures as separate PNG files.",
+   "Keep height, width and depth the same within 10%: collision in the game is a box of this size.",
+   "Triangle count: at most 1.5 times the current model.",
+   "One texture set: base colour, normal (OpenGL, +Y), roughness/metallic, 1024 × 1024, 2048 × 2048 at most.",
+   "For parts whose name starts with prop_city_: include a second mesh named Far with at most a third of the triangles and the same silhouette."
+  ],
+  "kit": [
+   "One GLB per part (glTF 2.0), Y up, 1 unit = 1 metre, all transforms applied, with the same file name as the part it replaces.",
+   "The assembled building is only the picture of how the parts fit: deliver the separate parts.",
+   "Each part keeps the size and the pivot of the current one (see the parts folder and the part list). The game places and scales parts by these sizes.",
+   "Faces of wall pieces look along +Z and their back may be left open.",
+   "Triangle count per part: at most 1.5 times the current part.",
+   "Share one texture set across the whole building: base colour, normal (OpenGL, +Y), roughness/metallic, 2048 × 2048 at most.",
+   "For parts whose name starts with prop_city_: include a second mesh named Far with at most a third of the triangles and the same silhouette."
+  ]
+ },
+ "animation_object": "None: the game moves these objects itself."
 }

@@ -970,6 +970,1681 @@
     "Stronger snout and jaw"
    ],
    "prompt": "Heavy wild boar standing, dark brown coarse fur, high shoulders and narrow rump, tall crest of black bristles along the spine, long head with pink-brown snout, curved ivory tusks, short legs, small amber eyes, natural animal"
+  },
+  {
+   "id": "horse",
+   "group": "mounts",
+   "place": "forest",
+   "rig": "mount",
+   "title": "Riding Horse",
+   "tr": "At",
+   "role": "The common mount and pack animal. Fastest on open ground; players know it from far away and attackers can knock the rider off it.",
+   "look": [
+    "Sturdy bay horse with a warm brown coat",
+    "Charcoal mane, forelock and tail",
+    "Saddle with a red saddle cloth and iron stirrups",
+    "Dark lower legs and hooves"
+   ],
+   "keep": [
+    "Saddle and saddle cloth stay a separate part: it can be hidden, and its colour shows the rider's cosmetic choice",
+    "Heavy working horse, not a parade horse",
+    "Four clearly separated legs"
+   ],
+   "improve": [
+    "Real horse muscles and joints",
+    "Mane and tail in big flowing clumps",
+    "Worn leather tack"
+   ],
+   "prompt": "Sturdy medieval riding horse, warm brown bay coat, charcoal mane and tail, dark lower legs, leather saddle over a red saddle cloth, iron stirrups",
+   "kind": "horse",
+   "file": "chr_horse.glb",
+   "tech": [
+    "The rider is placed by the game: keep the saddle where it is now, or the rider floats above it or sinks into it."
+   ]
+  },
+  {
+   "id": "mule",
+   "group": "mounts",
+   "place": "steppe",
+   "rig": "mount",
+   "title": "Mule",
+   "tr": "Katır",
+   "role": "Slower than the horse but tougher and carries more: the trader's animal on long roads.",
+   "look": [
+    "Stocky grey-brown mule with a paler muzzle",
+    "Very long ears",
+    "Short stiff dark mane",
+    "Saddle with red cloth, packs at the rear"
+   ],
+   "keep": [
+    "Long ears: they separate it from the horse at any distance",
+    "Loaded, patient pack animal",
+    "Red saddle cloth on a separate saddle part"
+   ],
+   "improve": [
+    "Packs, rope and pots that look used",
+    "Rough shaggy coat in large clumps",
+    "A heavier, lower head"
+   ],
+   "prompt": "Stocky medieval pack mule, grey-brown coat, pale muzzle, very long ears, short dark mane, leather saddle with a red cloth and tied packs, sturdy legs",
+   "kind": "mule",
+   "file": "chr_mule.glb",
+   "tech": [
+    "The rider is placed by the game: keep the saddle where it is now, or the rider floats above it or sinks into it."
+   ]
+  },
+  {
+   "id": "mountain_goat",
+   "group": "mounts",
+   "place": "mountain",
+   "rig": "mount",
+   "title": "Mountain Goat",
+   "tr": "Dağ keçisi",
+   "role": "A nimble mount for steep mountain country, smaller than the horse.",
+   "look": [
+    "Shaggy pale grey goat with long hanging fur along the flanks",
+    "Large curved horns",
+    "Split hooves, short upturned tail",
+    "Small saddle with a red cloth"
+   ],
+   "keep": [
+    "Big horns",
+    "Long flank fur",
+    "Clearly smaller and lighter than the horse"
+   ],
+   "improve": [
+    "Ridged horns with a sweeping curve",
+    "Fur in layered clumps",
+    "Strong climbing shoulders"
+   ],
+   "prompt": "Large shaggy mountain goat used as a riding mount, pale grey long fur, big curved ridged horns, split hooves, small leather saddle with red cloth",
+   "kind": "goat",
+   "file": "chr_mountain_goat.glb",
+   "tech": [
+    "The rider is placed by the game: keep the saddle where it is now, or the rider floats above it or sinks into it."
+   ]
+  },
+  {
+   "id": "marsh_strider",
+   "group": "mounts",
+   "place": "forest",
+   "rig": "mount",
+   "title": "Marsh Strider",
+   "tr": "Bataklık yürüyeni",
+   "role": "The strange mount of the swamps: a long lizard that crosses marsh and water that slows horses.",
+   "look": [
+    "Low, long marsh lizard, mossy green with a pale belly",
+    "Long tapering tail",
+    "Row of dark fins along the spine",
+    "Wide flat toes, saddle with a red cloth"
+   ],
+   "keep": [
+    "Long low silhouette with a tail longer than the neck",
+    "Wide feet made for marsh",
+    "Looks tame enough to ride, not like a monster"
+   ],
+   "improve": [
+    "Wet-looking scales painted by hand in big shapes",
+    "A head with character",
+    "Supple tail",
+    "Real webbing between the toes"
+   ],
+   "prompt": "Large tame swamp lizard riding mount, long low body, mossy green skin with pale belly, dark fin row along the spine, long tapering tail, wide webbed feet, leather saddle with red cloth",
+   "kind": "strider",
+   "file": "chr_marsh_strider.glb",
+   "tech": [
+    "The rider is placed by the game: keep the saddle where it is now, or the rider floats above it or sinks into it."
+   ]
+  },
+  {
+   "id": "sword",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Iron Sword",
+   "tr": "Demir kılıç",
+   "role": "The most common weapon: players see it in their own hand all the time.",
+   "look": [
+    "Straight double-edged steel blade with a darker iron groove down the middle",
+    "Iron crossguard",
+    "Dark leather grip",
+    "Round iron pommel"
+   ],
+   "keep": [
+    "Plain, honest soldier's sword",
+    "Blade reaches exactly 1.05 m from the grip",
+    "Readable cross shape"
+   ],
+   "improve": [
+    "A forged blade with a clear edge bevel",
+    "Wrapped grip with a little wear",
+    "A guard and pommel with some craft"
+   ],
+   "prompt": "Plain medieval one-handed arming sword, straight double-edged steel blade with a fuller, simple iron crossguard, dark leather wrapped grip, round pommel",
+   "object": {
+    "glb": "wpn_sword_iron"
+   },
+   "file": "wpn_sword_iron.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "longsword",
+   "tech": [
+    "Length from the grip to the tip: exactly 1.05 m. The flat of the blade faces ±Y, the edges ±X."
+   ]
+  },
+  {
+   "id": "greatsword",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Greatsword",
+   "tr": "Büyük kılıç",
+   "role": "Slow, two-handed, very dangerous. Others must see at a glance that this fighter carries it.",
+   "look": [
+    "Long, broad two-handed sword with a dark blade",
+    "Small crossguard",
+    "Long grip for two hands"
+   ],
+   "keep": [
+    "Clearly longer and broader than the one-handed sword",
+    "Blade reaches 1.35 m from the grip"
+   ],
+   "improve": [
+    "A wider crossguard and a stronger, more distinctive hilt",
+    "Weight you can see",
+    "Hand-painted wear"
+   ],
+   "prompt": "Medieval two-handed greatsword, very long broad dark steel blade, wide iron crossguard, long leather wrapped grip, heavy pommel",
+   "object": {
+    "glb": "wpn_greatsword_meshy"
+   },
+   "file": "wpn_greatsword_meshy.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "greatsword",
+   "zoom": 0.45,
+   "focus": 0.25,
+   "tech": [
+    "Length from the grip to the tip: 1.35 m."
+   ]
+  },
+  {
+   "id": "round_shield",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Round Shield",
+   "tr": "Yuvarlak kalkan",
+   "role": "Carried with the one-handed sword. It really stops projectiles, so its size is a game rule.",
+   "look": [
+    "Round wooden planks",
+    "Iron rim and central boss",
+    "Leather details and rivets"
+   ],
+   "keep": [
+    "Round, 0.4 m radius",
+    "Iron boss in the middle",
+    "Plain: guilds and players add their own colours later"
+   ],
+   "improve": [
+    "Visible planks and grain in big shapes",
+    "Dents and cuts on the rim",
+    "A worked boss"
+   ],
+   "prompt": "Medieval round wooden shield, planks with iron rim, domed iron boss in the center, leather straps and rivets, battle worn",
+   "object": {
+    "glb": "wpn_shield_round"
+   },
+   "file": "wpn_shield_round.glb",
+   "stand": [
+    0,
+    0,
+    0
+   ],
+   "held": "sword_shield",
+   "front": 180,
+   "zoom": 0.8,
+   "focus": 0.5,
+   "tech": [
+    "Radius 0.4 m. The front faces -Z, the centre is the pivot."
+   ]
+  },
+  {
+   "id": "bow",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Hunting Bow",
+   "tr": "Yay",
+   "role": "The ranger's weapon. The drawn string tells the target how strong the coming shot is.",
+   "look": [
+    "Curved wooden bow with darker tips",
+    "Leather wrapped grip with bindings",
+    "Bone-pale nocks"
+   ],
+   "keep": [
+    "Simple curved outline",
+    "The limbs end where the string is tied: the game draws the string itself"
+   ],
+   "improve": [
+    "Layered wood with a clear grain",
+    "Horn or bone tips",
+    "A grip shaped by use"
+   ],
+   "prompt": "Medieval wooden longbow with recurved dark tips, leather wrapped grip, bone nocks, no string",
+   "object": {
+    "weapon": "bow"
+   },
+   "file": "wpn_bow.glb",
+   "stand": [
+    -90,
+    0,
+    0
+   ],
+   "held": "bow",
+   "front": 90,
+   "zoom": 0.45,
+   "focus": 0.5,
+   "tech": [
+    "Do not model the string or the arrow: the game draws them. The string ends sit 0.62 m above and below the grip and 0.2 m behind it.",
+    "The string in the pictures is drawn by the game."
+   ]
+  },
+  {
+   "id": "light_crossbow",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Light Crossbow",
+   "tr": "Hafif arbalet",
+   "role": "Loaded once and fired at any moment, also while walking.",
+   "look": [
+    "Wooden stock with a shoulder end",
+    "Short wooden limbs",
+    "Iron trigger, nut and front fitting",
+    "Pale bone guide on top"
+   ],
+   "keep": [
+    "Small and quick looking",
+    "Limbs made of wood"
+   ],
+   "improve": [
+    "A carved stock",
+    "Real trigger mechanism and stirrup",
+    "Bindings that hold the limbs"
+   ],
+   "prompt": "Small medieval light crossbow, wooden stock, short wooden limbs, iron trigger and fittings, no string, no bolt",
+   "object": {
+    "weapon": "light_crossbow"
+   },
+   "file": "wpn_crossbow_light.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "light_crossbow",
+   "zoom": 0.6,
+   "focus": 0.6,
+   "tech": [
+    "Do not model the string or the bolt: the game draws the string and moves it while loading.",
+    "The string in the pictures is drawn by the game."
+   ],
+   "view_yaw": 1.4
+  },
+  {
+   "id": "heavy_crossbow",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Heavy Crossbow",
+   "tr": "Ağır arbalet",
+   "role": "Very long to load, hits very hard. Seeing it pointed at you must feel serious.",
+   "look": [
+    "Thick wooden stock",
+    "Heavy steel limbs",
+    "Large iron fittings"
+   ],
+   "keep": [
+    "Clearly bigger and heavier than the light one",
+    "Steel limbs"
+   ],
+   "improve": [
+    "Windlass or crank details",
+    "Forged steel limbs",
+    "Reinforced stock"
+   ],
+   "prompt": "Large medieval heavy crossbow, thick wooden stock, broad forged steel limbs, iron crank and fittings, no string, no bolt",
+   "object": {
+    "weapon": "heavy_crossbow"
+   },
+   "file": "wpn_crossbow_heavy.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "heavy_crossbow",
+   "zoom": 0.6,
+   "focus": 0.6,
+   "tech": [
+    "Do not model the string or the bolt: the game draws the string and moves it while loading.",
+    "The string in the pictures is drawn by the game."
+   ],
+   "view_yaw": 1.4
+  },
+  {
+   "id": "war_axe",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Iron Axe",
+   "tr": "Demir balta",
+   "role": "The woodcutter's axe, also seen in bags and on the ground.",
+   "look": [
+    "Curved wooden haft",
+    "Leather binding at the grip",
+    "Iron head with a bright steel edge"
+   ],
+   "keep": [
+    "A working axe, not a fantasy war axe",
+    "Bright edge against dark head"
+   ],
+   "improve": [
+    "Forged head with a wedge",
+    "Worn wood where the hands go"
+   ],
+   "prompt": "Medieval iron felling axe, curved oval wooden haft, leather wrapped grip, dark iron head with a bright steel cutting edge",
+   "object": {
+    "glb": "wpn_axe_iron"
+   },
+   "file": "wpn_axe_iron.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.45,
+   "focus": 0.75,
+   "front": 90
+  },
+  {
+   "id": "throwing_axe",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Hatchet",
+   "tr": "Küçük balta",
+   "role": "A small one-handed axe that can be hidden and thrown.",
+   "look": [
+    "Short straight haft",
+    "Leather grip",
+    "Broad steel head with a long edge"
+   ],
+   "keep": [
+    "Small, balanced for throwing",
+    "Broad head"
+   ],
+   "improve": [
+    "A shaped haft",
+    "A beard on the blade and a few notches"
+   ],
+   "prompt": "Small medieval throwing hatchet, short wooden haft with leather grip, broad steel head with a long curved edge",
+   "object": {
+    "glb": "wpn_axe_throwing"
+   },
+   "file": "wpn_axe_throwing.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "hatchet",
+   "zoom": 0.55,
+   "focus": 0.7,
+   "front": 90
+  },
+  {
+   "id": "pickaxe",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Iron Pickaxe",
+   "tr": "Demir kazma",
+   "role": "The miner's tool.",
+   "look": [
+    "Long wooden shaft",
+    "Leather binding",
+    "Iron head with a pointed pick and steel tips"
+   ],
+   "keep": [
+    "Tool silhouette that no one mistakes for a weapon"
+   ],
+   "improve": [
+    "Forged head with an eye and wedge",
+    "Chipped tips, dusty wood"
+   ],
+   "prompt": "Medieval iron pickaxe, long wooden shaft with leather wrap, curved dark iron pick head with steel tips",
+   "object": {
+    "glb": "wpn_pickaxe_iron"
+   },
+   "file": "wpn_pickaxe_iron.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.45,
+   "focus": 0.75,
+   "front": 90
+  },
+  {
+   "id": "hunting_knife",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Hunting Knife",
+   "tr": "Av bıçağı",
+   "role": "Used to skin the animals players hunt.",
+   "look": [
+    "Steel skinning blade with a broad belly",
+    "Small iron guard",
+    "Bone handle with two leather bands",
+    "Short thong at the end"
+   ],
+   "keep": [
+    "Broad curved belly",
+    "Pale bone handle"
+   ],
+   "improve": [
+    "A ground bevel",
+    "Bone with grain and wear"
+   ],
+   "prompt": "Medieval skinning knife, broad curved steel blade, small iron guard, bone handle with leather bands and a thong",
+   "object": {
+    "glb": "wpn_hunting_knife"
+   },
+   "file": "wpn_hunting_knife.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.75,
+   "focus": 0.5,
+   "front": 90
+  },
+  {
+   "id": "hunting_spear",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Hunting Spear",
+   "tr": "Av mızrağı",
+   "role": "Thrown by the hunter's javelin skill: seen mostly in flight.",
+   "look": [
+    "Thin pale wooden shaft",
+    "Leaf-shaped steel head in an iron socket",
+    "Leather grip in the middle",
+    "Two short red tassels below the head"
+   ],
+   "keep": [
+    "1.5 m long, balanced in the middle",
+    "Red tassels make it visible in flight"
+   ],
+   "improve": [
+    "A forged leaf blade with a midrib",
+    "Binding with cord"
+   ],
+   "prompt": "Medieval hunting javelin, pale wooden shaft, leaf shaped steel head in an iron socket, leather grip, two small red tassels",
+   "object": {
+    "glb": "wpn_spear_hunting"
+   },
+   "file": "wpn_spear_hunting.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.35,
+   "focus": 0.8,
+   "faults": [
+    "The tassels are flat slabs with a gap to the shaft: make them cord tied to the shaft."
+   ]
+  },
+  {
+   "id": "fishing_rod",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Fishing Rod",
+   "tr": "Olta",
+   "role": "Held while fishing by lakes and rivers.",
+   "look": [
+    "Long thin ash rod",
+    "Leather grip with a wooden end",
+    "Horn winder with spare line",
+    "Line rings along the rod"
+   ],
+   "keep": [
+    "About 2 m, very thin at the tip",
+    "Winder under the grip"
+   ],
+   "improve": [
+    "Knots in the wood",
+    "A better made winder"
+   ],
+   "prompt": "Simple medieval fishing rod, long thin ash wood, leather grip, horn line winder with coiled line, small line rings",
+   "object": {
+    "glb": "wpn_fishing_rod"
+   },
+   "file": "wpn_fishing_rod.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.3,
+   "focus": 0.2,
+   "tech": [
+    "Do not model the line in the water: the game draws it."
+   ],
+   "view_yaw": 1.2,
+   "back": 1.9
+  },
+  {
+   "id": "branch",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Branch",
+   "tr": "Dal",
+   "role": "The first improvised weapon: a new player may fight with it.",
+   "look": [
+    "Crooked dark branch, thicker at the far end",
+    "A knot, two broken side twigs"
+   ],
+   "keep": [
+    "Obviously picked up from the ground, not crafted"
+   ],
+   "improve": [
+    "Bark with big ridges",
+    "Splintered ends"
+   ],
+   "prompt": "Crooked heavy wooden branch used as an improvised club, dark bark, thick knotted end, broken side twigs",
+   "object": {
+    "glb": "wpn_branch"
+   },
+   "file": "wpn_branch.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "branch",
+   "zoom": 0.6,
+   "focus": 0.7
+  },
+  {
+   "id": "claws",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Claws",
+   "tr": "Pençeler",
+   "role": "Added by the game to the hands of ghouls and other creatures; each kind tints them.",
+   "look": [
+    "Three curved bone claws on a knuckle plate"
+   ],
+   "keep": [
+    "Three claws",
+    "Two materials only: root and tip, the game repaints them per creature"
+   ],
+   "improve": [
+    "Cracked horn texture",
+    "A sharper, meaner curve"
+   ],
+   "prompt": "Set of three long curved bone claws joined at the knuckles, creature weapon, cracked horn, darker at the root",
+   "object": {
+    "glb": "wpn_ghoul_claws"
+   },
+   "file": "wpn_ghoul_claws.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "held": "claws",
+   "zoom": 0.8,
+   "focus": 0.5,
+   "tech": [
+    "Keep the two material names mat_bone_root and mat_bone."
+   ]
+  },
+  {
+   "id": "arrow_and_bolt",
+   "group": "weapons",
+   "place": "forest",
+   "rig": "weapon",
+   "title": "Arrow and Bolt",
+   "tr": "Ok ve cıvata",
+   "role": "Projectiles in flight and stuck in the ground.",
+   "look": [
+    "Arrow: wooden shaft, broad steel head, three feathers",
+    "Bolt: short thick shaft, square point, two red vanes"
+   ],
+   "keep": [
+    "Fletching large enough to see in flight"
+   ],
+   "improve": [
+    "Feathers with a shaped edge",
+    "Forged heads"
+   ],
+   "prompt": "Medieval arrow with broad steel head and three feathers, and a short thick crossbow bolt with red vanes, game props",
+   "object": {
+    "parts": [
+     [
+      "wpn_arrow",
+      [
+       -0.1,
+       0,
+       0
+      ],
+      0
+     ],
+     [
+      "wpn_bolt",
+      [
+       0.1,
+       0,
+       0
+      ],
+      0
+     ]
+    ]
+   },
+   "file": "wpn_arrow.glb, wpn_bolt.glb",
+   "stand": [
+    90,
+    0,
+    0
+   ],
+   "zoom": 0.45,
+   "focus": 0.75
+  },
+  {
+   "id": "house_forest",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "kit",
+   "title": "Forest House",
+   "tr": "Orman evi",
+   "role": "The standard home of forest towns; dozens stand along the streets, so every house is assembled from the same parts in a different mix.",
+   "look": [
+    "Low stone footing",
+    "Dark timber framing with pale plaster or plank walls",
+    "Steep shingle or straw gable roof, sagging ridge",
+    "Small windows, some lit; chimney, bench, barrel, ivy"
+   ],
+   "keep": [
+    "A house built from repeating modules: walls 2 × 2 m, roof pieces 2 m along the ridge",
+    "Door 1.8 m high or more, readable as a door",
+    "Collision follows a simple box: nothing sticks out more than 0.7 m",
+    "Timber frame with plaster: that is what says forest"
+   ],
+   "improve": [
+    "Uneven, hand-built beams",
+    "Roof with thickness and ragged eaves",
+    "Stone that reads as separate blocks"
+   ],
+   "prompt": "Dark fantasy medieval village house, low stone footing, dark timber frame with weathered plaster, steep wooden shingle roof with sagging ridge, small lit windows, chimney, modular game building",
+   "object": {
+    "town": [
+     [
+      "house",
+      [
+       1,
+       0
+      ],
+      [
+       7.0,
+       4.8,
+       5.0
+      ],
+      0,
+      "forest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "house_steppe",
+   "group": "buildings",
+   "place": "steppe",
+   "rig": "kit",
+   "title": "Steppe House",
+   "tr": "Bozkır evi",
+   "role": "The home of steppe towns and caravan inns: same collision box as the forest house, a different people.",
+   "look": [
+    "Sun-baked mudbrick walls with jutting roof beams",
+    "Flat roof with a parapet, sometimes a second room or a wind catcher",
+    "Limewashed arches and lattice windows",
+    "Rugs, jars and awnings"
+   ],
+   "keep": [
+    "Door 1.8 m high or more, readable as a door",
+    "Collision follows a simple box: nothing sticks out more than 0.7 m",
+    "Flat roof: the silhouette that separates it from the forest house",
+    "Warm sand tones"
+   ],
+   "improve": [
+    "Softer, hand-plastered edges",
+    "Patched and cracked walls",
+    "Cloth with folds"
+   ],
+   "prompt": "Dark fantasy desert steppe house, sun baked mudbrick walls, flat roof with parapet and wind catcher, jutting wooden roof beams, limewashed arched door, lattice windows, rugs and clay jars",
+   "object": {
+    "town": [
+     [
+      "house",
+      [
+       0,
+       0
+      ],
+      [
+       7.0,
+       5.0,
+       5.0
+      ],
+      0,
+      "steppe"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "house_mountain",
+   "group": "buildings",
+   "place": "mountain",
+   "rig": "kit",
+   "title": "Mountain House",
+   "tr": "Dağ evi",
+   "role": "The home of mountain posts: built against snow and wind.",
+   "look": [
+    "High stone footing",
+    "Notched log walls with crossing corners",
+    "Steep slate roof with snow on it and icicles at the eaves",
+    "Firewood stacks, stretched hides"
+   ],
+   "keep": [
+    "A house built from repeating modules: walls 2 × 2 m, roof pieces 2 m along the ridge",
+    "Door 1.8 m high or more, readable as a door",
+    "Collision follows a simple box: nothing sticks out more than 0.7 m",
+    "Logs and a steep snowy roof"
+   ],
+   "improve": [
+    "Logs with bark and split ends",
+    "Heavy snow with shape",
+    "Carved gable ornaments"
+   ],
+   "prompt": "Dark fantasy mountain log cabin, high stone footing, notched log walls, steep slate roof with snow and icicles, firewood stack, stretched hides, carved gable",
+   "object": {
+    "town": [
+     [
+      "house",
+      [
+       0,
+       0
+      ],
+      [
+       7.0,
+       4.8,
+       5.0
+      ],
+      0,
+      "mountain"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "town_wall",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "kit",
+   "title": "Town Wall and Gate",
+   "tr": "Sur ve kapı",
+   "role": "Surrounds the large towns. Players see it from very far away and walk through its gate.",
+   "look": [
+    "Sloping stone base and coursed stone face with buttresses",
+    "Walkway on top with irregular merlons",
+    "Round stone towers about 11 m high to the roof tip, with shingle roofs and lamps",
+    "Roofed wooden bridge over the gate"
+   ],
+   "keep": [
+    "Modular: wall sections 3 m long, round tower about 5.5 m wide, gate spanned by 2 m bays",
+    "Gate stays wide open below the bridge",
+    "Heavy, old, patched stone"
+   ],
+   "improve": [
+    "Stones of different size and wear",
+    "Moss and damage at the foot",
+    "Better tower tops"
+   ],
+   "prompt": "Dark fantasy medieval town wall with gatehouse, sloping stone base, coursed stone blocks and buttresses, broken merlons, two round stone towers with shingle roofs, roofed wooden bridge over the gate",
+   "object": {
+    "town": [
+     [
+      "rampart",
+      [
+       -9.4,
+       0
+      ],
+      [
+       6.0,
+       5.4,
+       2.2
+      ],
+      0,
+      "forest"
+     ],
+     [
+      "bastion",
+      [
+       -4.7,
+       0
+      ],
+      [
+       3.4,
+       6.4,
+       3.4
+      ],
+      0,
+      "forest"
+     ],
+     [
+      "gate_bridge",
+      [
+       0,
+       0
+      ],
+      [
+       6.0,
+       6.4,
+       2.2
+      ],
+      0,
+      "forest"
+     ],
+     [
+      "bastion",
+      [
+       4.7,
+       0
+      ],
+      [
+       3.4,
+       6.4,
+       3.4
+      ],
+      0,
+      "forest"
+     ],
+     [
+      "rampart",
+      [
+       9.4,
+       0
+      ],
+      [
+       6.0,
+       5.4,
+       2.2
+      ],
+      0,
+      "forest"
+     ]
+    ]
+   },
+   "zoom": 0.6,
+   "focus": 0.45
+  },
+  {
+   "id": "market_stall",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Market Stall",
+   "tr": "Pazar tezgâhı",
+   "role": "Fills market squares; food and goods variants.",
+   "look": [
+    "Wooden counter on posts",
+    "Striped or plain cloth awning",
+    "Baskets, sacks, produce or tools"
+   ],
+   "keep": [
+    "3 × 1.6 m footprint",
+    "Awning above head height",
+    "Two variants: food and goods"
+   ],
+   "improve": [
+    "Cloth that sags",
+    "Goods you can tell apart",
+    "Hanging things"
+   ],
+   "prompt": "Medieval market stall, wooden counter and posts, patched cloth awning, baskets of food and sacks, game prop",
+   "object": {
+    "town": [
+     [
+      "stall",
+      [
+       0,
+       0
+      ],
+      [
+       3.0,
+       2.9,
+       1.6
+      ],
+      0,
+      "forest"
+     ]
+    ]
+   },
+   "also": [
+    "prop_city_stall_food",
+    "prop_city_stall_goods"
+   ],
+   "zoom": 0.7,
+   "focus": 0.5,
+   "faults": [
+    "A loose bar floating under the counter is a mistake."
+   ]
+  },
+  {
+   "id": "well",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Town Well",
+   "tr": "Kuyu",
+   "role": "Stands in squares and back yards.",
+   "look": [
+    "Round stone curb",
+    "Two posts with a small shingle roof",
+    "Rope, windlass and bucket"
+   ],
+   "keep": [
+    "1.7 × 1.7 m footprint",
+    "Roofed silhouette"
+   ],
+   "improve": [
+    "Mossy stones",
+    "Worn rope and wood"
+   ],
+   "prompt": "Medieval stone well with a small wooden shingle roof, windlass, rope and bucket, mossy stones",
+   "object": {
+    "town": [
+     [
+      "well",
+      [
+       0,
+       0
+      ],
+      [
+       1.7,
+       2.4,
+       1.7
+      ],
+      0,
+      "forest"
+     ]
+    ]
+   },
+   "zoom": 0.7,
+   "focus": 0.5,
+   "faults": [
+    "The roof floats above its posts: it must rest on them."
+   ]
+  },
+  {
+   "id": "tent",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Camp Tent",
+   "tr": "Çadır",
+   "role": "Used in camps and poorer corners of towns; steppe and mountain towns use a hide version.",
+   "look": [
+    "Large red and cream striped canvas tent on wooden poles",
+    "Guy ropes and pegs",
+    "Open front"
+   ],
+   "keep": [
+    "5.4 × 4.6 m footprint",
+    "Open front",
+    "Striped cloth that stands out in a camp"
+   ],
+   "improve": [
+    "Sewn patches",
+    "Cloth weight and folds",
+    "Bedding and straw inside"
+   ],
+   "prompt": "Large medieval pavilion tent, faded red and cream striped canvas on wooden poles, guy ropes and pegs, open front flap",
+   "object": {
+    "town": [
+     [
+      "tent",
+      [
+       0,
+       0
+      ],
+      [
+       5.4,
+       3.1,
+       4.6
+      ],
+      0,
+      "forest"
+     ]
+    ]
+   },
+   "zoom": 0.7,
+   "focus": 0.4
+  },
+  {
+   "id": "stable",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Stable",
+   "tr": "Ahır",
+   "role": "Where mounts are bought and kept.",
+   "look": [
+    "Open wooden shelter with plank roof",
+    "Manger with straw"
+   ],
+   "keep": [
+    "4 × 1.6 m footprint: it is a stand players walk up to",
+    "Reads as the place for animals"
+   ],
+   "improve": [
+    "Hanging tack, buckets and a water trough",
+    "Weathered timber"
+   ],
+   "prompt": "Small medieval stable stall, open wooden shelter with plank roof, straw filled manger, hanging saddles and bridles",
+   "object": {
+    "glb": "prop_stable"
+   },
+   "file": "prop_stable.glb",
+   "front": 180,
+   "zoom": 0.7,
+   "focus": 0.5,
+   "faults": [
+    "Small gaps between the posts and the roof are mistakes."
+   ]
+  },
+  {
+   "id": "forge",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Forge",
+   "tr": "Örs ve ocak",
+   "role": "The smith's workplace; the glow marks it at night.",
+   "look": [
+    "Stone hearth with glowing coals",
+    "Iron anvil on a wooden barrel"
+   ],
+   "keep": [
+    "1.5 × 1 m footprint, 1.4 m high",
+    "Orange glow is visible"
+   ],
+   "improve": [
+    "Hammers, tongs and bellows",
+    "An anvil block that looks solid",
+    "Soot and hammered metal"
+   ],
+   "prompt": "Medieval blacksmith forge, stone hearth with glowing orange coals, iron anvil on a wooden stump, hammers and tongs",
+   "object": {
+    "glb": "prop_forge"
+   },
+   "file": "prop_forge.glb",
+   "front": 180,
+   "zoom": 0.8,
+   "focus": 0.5,
+   "tech": [
+    "Keep the glowing coals on their own material, mat_glow."
+   ]
+  },
+  {
+   "id": "watchtower",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Watchtower",
+   "tr": "Gözetleme kulesi",
+   "role": "A landmark in the wild that players see from far off.",
+   "look": [
+    "Tall wooden tower on four stone feet",
+    "Cross braces",
+    "Covered lookout with a plank roof on top"
+   ],
+   "keep": [
+    "About 8.5 m tall, 3.5 m wide",
+    "Open braced frame: clearly a lookout"
+   ],
+   "improve": [
+    "Lashed joints",
+    "A ladder",
+    "A torn banner, a signal brazier"
+   ],
+   "prompt": "Tall medieval wooden watchtower on stone feet, cross braces, covered lookout platform with a plank roof",
+   "object": {
+    "glb": "prop_watchtower"
+   },
+   "file": "prop_watchtower.glb",
+   "front": 180,
+   "zoom": 0.45,
+   "focus": 0.75
+  },
+  {
+   "id": "dungeon_tower",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "prop",
+   "title": "Ruined Tower",
+   "tr": "Kule",
+   "role": "The tower at the heart of a world event: the largest single structure.",
+   "look": [
+    "Massive round stone tower",
+    "Crenellated top with a single glowing brazier"
+   ],
+   "keep": [
+    "About 10 m tall in the game, 5 m wide",
+    "A light at the top, seen from far off"
+   ],
+   "improve": [
+    "A broken, ruined top",
+    "Glowing openings",
+    "Cracks, fallen stones, roots"
+   ],
+   "prompt": "Ominous ruined dark fantasy stone tower, massive weathered blocks, broken crown, faint glowing windows",
+   "object": {
+    "glb": "prop_tower"
+   },
+   "file": "prop_tower.glb",
+   "front": 180,
+   "zoom": 0.45,
+   "focus": 0.75
+  },
+  {
+   "id": "build_wood",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "kit",
+   "title": "Wooden Player Base",
+   "tr": "Ahşap üs",
+   "role": "Players build their own bases from these pieces on a 3 m grid; others besiege them, so the material must read at a glance.",
+   "look": [
+    "Plank walls with iron rivets and corner posts",
+    "Plank floor on posts and beams",
+    "Two-leaf plank gate",
+    "Stairs, pillar and foundation in the same material"
+   ],
+   "keep": [
+    "Exact grid: cells 3 × 3 m, storeys 2.6 m: pieces must join without gaps",
+    "Each material clearly tougher looking than the one before (wood, stone, metal)",
+    "Gate leaves open as separate parts"
+   ],
+   "improve": [
+    "Richer surface without changing the outline",
+    "Edges that hide the grid seams",
+    "Damage-ready, chunky forms"
+   ],
+   "prompt": "Modular wood base building set for a survival game: foundation, wall, gate, floor, stairs, pillar, dark fantasy, hand painted",
+   "object": {
+    "parts": [
+     [
+      "prop_build_foundation_wood",
+      [
+       -1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_wood",
+      [
+       -1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_wood",
+      [
+       1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_wood",
+      [
+       1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_wood",
+      [
+       -1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_wood",
+      [
+       1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_wood",
+      [
+       -3.0,
+       1.2,
+       -1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_wood",
+      [
+       -3.0,
+       1.2,
+       1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_wood",
+      [
+       1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_gate_wood",
+      [
+       -1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_floor_wood",
+      [
+       -1.5,
+       3.9,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_stair_wood",
+      [
+       1.5,
+       1.2,
+       -1.2
+      ],
+      0
+     ],
+     [
+      "prop_build_pillar_wood",
+      [
+       0,
+       1.2,
+       0
+      ],
+      0
+     ]
+    ]
+   },
+   "also": [],
+   "zoom": 0.65,
+   "focus": 0.4,
+   "tech": [
+    "Gate: the two leaves are separate nodes named Leaf_L and Leaf_R, pivoting on their outer edges."
+   ]
+  },
+  {
+   "id": "build_stone",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "kit",
+   "title": "Stone Player Base",
+   "tr": "Taş üs",
+   "role": "Players build their own bases from these pieces on a 3 m grid; others besiege them, so the material must read at a glance.",
+   "look": [
+    "Coursed stone block walls",
+    "Stone slab floor on a thick footing",
+    "Heavy wooden gate banded with stone-dark iron",
+    "Stairs, pillar and foundation in the same material"
+   ],
+   "keep": [
+    "Exact grid: cells 3 × 3 m, storeys 2.6 m: pieces must join without gaps",
+    "Each material clearly tougher looking than the one before (wood, stone, metal)",
+    "Gate leaves open as separate parts"
+   ],
+   "improve": [
+    "Richer surface without changing the outline",
+    "Edges that hide the grid seams",
+    "Damage-ready, chunky forms"
+   ],
+   "prompt": "Modular stone base building set for a survival game: foundation, wall, gate, floor, stairs, pillar, dark fantasy, hand painted",
+   "object": {
+    "parts": [
+     [
+      "prop_build_foundation_stone",
+      [
+       -1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_stone",
+      [
+       -1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_stone",
+      [
+       1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_stone",
+      [
+       1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_stone",
+      [
+       -1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_stone",
+      [
+       1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_stone",
+      [
+       -3.0,
+       1.2,
+       -1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_stone",
+      [
+       -3.0,
+       1.2,
+       1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_stone",
+      [
+       1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_gate_stone",
+      [
+       -1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_floor_stone",
+      [
+       -1.5,
+       3.9,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_stair_stone",
+      [
+       1.5,
+       1.2,
+       -1.2
+      ],
+      0
+     ],
+     [
+      "prop_build_pillar_stone",
+      [
+       0,
+       1.2,
+       0
+      ],
+      0
+     ]
+    ]
+   },
+   "also": [],
+   "zoom": 0.65,
+   "focus": 0.4,
+   "tech": [
+    "Gate: the two leaves are separate nodes named Leaf_L and Leaf_R, pivoting on their outer edges."
+   ]
+  },
+  {
+   "id": "build_metal",
+   "group": "buildings",
+   "place": "forest",
+   "rig": "kit",
+   "title": "Metal Player Base",
+   "tr": "Metal üs",
+   "role": "Players build their own bases from these pieces on a 3 m grid; others besiege them, so the material must read at a glance.",
+   "look": [
+    "Riveted iron plate walls with ribs",
+    "Iron deck floor",
+    "Iron gate",
+    "Stairs, pillar and foundation in the same material"
+   ],
+   "keep": [
+    "Exact grid: cells 3 × 3 m, storeys 2.6 m: pieces must join without gaps",
+    "Each material clearly tougher looking than the one before (wood, stone, metal)",
+    "Gate leaves open as separate parts"
+   ],
+   "improve": [
+    "Richer surface without changing the outline",
+    "Edges that hide the grid seams",
+    "Damage-ready, chunky forms"
+   ],
+   "prompt": "Modular metal base building set for a survival game: foundation, wall, gate, floor, stairs, pillar, dark fantasy, hand painted",
+   "object": {
+    "parts": [
+     [
+      "prop_build_foundation_metal",
+      [
+       -1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_metal",
+      [
+       -1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_metal",
+      [
+       1.5,
+       1.2,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_foundation_metal",
+      [
+       1.5,
+       1.2,
+       1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_metal",
+      [
+       -1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_metal",
+      [
+       1.5,
+       1.2,
+       -3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_wall_metal",
+      [
+       -3.0,
+       1.2,
+       -1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_metal",
+      [
+       -3.0,
+       1.2,
+       1.5
+      ],
+      90
+     ],
+     [
+      "prop_build_wall_metal",
+      [
+       1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_gate_metal",
+      [
+       -1.5,
+       1.2,
+       3.0
+      ],
+      0
+     ],
+     [
+      "prop_build_floor_metal",
+      [
+       -1.5,
+       3.9,
+       -1.5
+      ],
+      0
+     ],
+     [
+      "prop_build_stair_metal",
+      [
+       1.5,
+       1.2,
+       -1.2
+      ],
+      0
+     ],
+     [
+      "prop_build_pillar_metal",
+      [
+       0,
+       1.2,
+       0
+      ],
+      0
+     ]
+    ]
+   },
+   "also": [],
+   "zoom": 0.65,
+   "focus": 0.4,
+   "tech": [
+    "Gate: the two leaves are separate nodes named Leaf_L and Leaf_R, pivoting on their outer edges."
+   ],
+   "faults": [
+    "In the game pictures the metal reads like mottled stone: it must read clearly as riveted iron."
+   ]
   }
  ]
 }

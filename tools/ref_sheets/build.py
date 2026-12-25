@@ -19,7 +19,9 @@ SHOTS = TURNS + ["detail", "scale", "game_close", "game_play"]
 # Sitedeki dörtlü resimde yeri: sütun, satır.
 GRID = {"detail": (0, 0), "game_close": (1, 0), "game_play": (0, 1), "scale": (1, 1)}
 CELL = (960, 720)
-GROUPS = {"characters": "Characters", "bosses": "Bosses", "foes": "Common enemies"}
+GROUPS = {"characters": "Characters", "bosses": "Bosses", "foes": "Common enemies", "mounts": "Mounts", "weapons": "Weapons", "buildings": "Buildings"}
+# Savaşçı olmayanın teknik isteği başkadır.
+OBJECTS = ["weapon", "prop", "kit"]
 # Metinden 3B yapan araçların istek sınırı.
 SHORT = 600
 
@@ -56,9 +58,24 @@ def surface(color):
 
 
 def facts(asset, measure):
+    if asset["rig"] in OBJECTS:
+        size = f"{measure['width']:.2f} × {measure['height']:.2f} × {measure['depth']:.2f} m"
+        model = f"{measure['triangles']:,} triangles" + (", textured (made with an AI generator)" if measure["textured"] else ", flat colours, no textures")
+        rows = [("Size (wide × high × deep)", size)]
+        if asset["rig"] == "weapon":
+            rows = [("Size", f"{measure['height']:.2f} m long, {measure['width']:.2f} m wide, {measure['depth']:.2f} m thick")]
+            if asset["id"] == "round_shield":
+                rows = [("Size", size)]
+        if asset["rig"] == "kit":
+            rows.append(("Parts to deliver", f"{len(measure['parts'])} separate models"))
+        rows.append(("Current model", model))
+        rows.append(("Replaces", asset.get("file", f"the {len(measure['parts'])} parts listed")))
+        return rows
     extra = ", with everything worn on the head and back" if asset["rig"] == "person" else ""
     rows = [("Height to deliver", f"{measure['file_height']:.2f} m{extra}")]
     if asset["rig"] == "quadruped":
+        rows = [("Size to deliver", f"{measure['file_height']:.2f} m high, {measure['file_depth']:.2f} m long")]
+    elif asset["rig"] == "mount":
         rows = [("Size to deliver", f"{measure['file_height']:.2f} m high, {measure['file_depth']:.2f} m long")]
     elif asset["rig"] == "person":
         rows.append(("Body height", "about 1.8 m to the top of the bare head, same as the player"))
@@ -72,6 +89,8 @@ def facts(asset, measure):
 
 def rig_lines(asset, brief, measure):
     lines = brief["rig"][asset["rig"]] + asset.get("tech", [])
+    if asset["rig"] in OBJECTS:
+        return lines
     if measure["weapon"] == "claws" and asset["rig"] != "quadruped":
         lines.append(brief["claws"])
     return lines
@@ -79,11 +98,26 @@ def rig_lines(asset, brief, measure):
 
 def faults(asset, brief):
     """Eski modelin kusurları: tasarım sanılıp kopyalanmasın."""
-    return asset.get("faults", []) + brief["faults"]
+    return asset.get("faults", []) + brief["faults_object" if asset["rig"] in OBJECTS + ["mount"] else "faults"]
 
 
 def animation(asset, brief):
-    return brief["animation_quadruped" if asset["rig"] == "quadruped" else "animation"]
+    if asset["rig"] in OBJECTS:
+        return brief["animation_object"]
+    return brief["animation_quadruped" if asset["rig"] in ("quadruped", "mount") else "animation"]
+
+
+def files(asset, brief):
+    return brief.get("file_for", {}).get(asset["rig"], brief["file"])
+
+
+def part_lines(measure):
+    return [f"{one['name']}: {one['width']:.2f} × {one['height']:.2f} × {one['depth']:.2f} m, {one['triangles']:,} triangles"
+            for one in measure.get("parts", [])]
+
+
+def subject(asset):
+    return {"mounts": "THE ANIMAL", "weapons": "THE WEAPON", "buildings": "THE BUILDING"}.get(asset["group"], "THE CHARACTER")
 
 
 def full_brief(asset, brief, measure):
@@ -92,22 +126,24 @@ def full_brief(asset, brief, measure):
         return title + "\n" + "\n".join("- " + one for one in lines)
 
     colors = [f"{one['hex']} ({surface(one)} of the surface)" for one in swatches(measure)]
+    parts = [block("PARTS (wide × high × deep)", part_lines(measure))] if asset["rig"] in ("kit", "prop") else []
+    size = [f"{name}: {value}" for name, value in facts(asset, measure)[:-2]]
     return "\n\n".join([
         f"Create a new, better 3D model of \"{asset['title']}\" for our game. The attached pictures show our current simple model: "
         "use them as the design reference, not as the quality level.",
         "THE GAME\n" + brief["game"],
-        "THE CHARACTER\n" + asset["role"],
+        subject(asset) + "\n" + asset["role"],
         block("WHAT IT LOOKS LIKE", asset["look"]),
         block("MUST STAY", asset["keep"]),
         block("PLEASE IMPROVE", asset["improve"]),
         block("IGNORE IN THE OLD MODEL", faults(asset, brief)),
         block("MAIN COLOURS (sRGB)", colors),
         block("STYLE", brief["style"]),
-        block("SIZE", [f"{name}: {value}" for name, value in facts(asset, measure)[:-2]]),
-        block("FILE", brief["file"]),
+        block("SIZE", size),
+        block("FILE", files(asset, brief)),
         block("RIG AND PARTS", rig_lines(asset, brief, measure)),
         "ANIMATION\n" + animation(asset, brief),
-    ]) + "\n"
+    ] + parts) + "\n"
 
 
 CSS = """
@@ -148,7 +184,7 @@ def sheet(asset, brief, measure, shots):
 
     turns = "".join(f"<figure>{pic(name)}<figcaption>{label}</figcaption></figure>"
                     for name, label in zip(TURNS, ["Front", "Side", "Back", "Three-quarter"]))
-    if asset["rig"] in ("quadruped", "winged"):
+    if asset["rig"] in ("quadruped", "winged", "mount", "kit", "prop"):
         # Geniş model dörtlü sırada ufalır: iki sıra.
         turns_css = 'style="height:134mm;gap:0 2mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:67mm 67mm"'
     else:
@@ -157,6 +193,10 @@ def sheet(asset, brief, measure, shots):
         f"<div><i style='background:{one['hex']}'></i><b>{one['hex']}</b><br>{surface(one)}</div>" for one in swatches(measure))
     rows = "".join(f"<dt>{esc(name)}</dt><dd>{esc(value)}</dd>" for name, value in facts(asset, measure))
     css = CSS.replace("FONTS", "file://" + os.path.join(ROOT, "assets/fonts"))
+    more = ""
+    if asset["rig"] in ("kit", "prop") and len(measure["parts"]) > 1:
+        columns = "".join(f"<li>{esc(one)}</li>" for one in part_lines(measure))
+        more = f"<section>{head('Parts')}<ul style='columns:2;column-gap:10mm;font-size:9.5pt;line-height:1.25'>{columns}</ul></section>"
     return f"""<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>{esc(asset['title'])}: reference sheet</title><style>{css}</style>
 <section>{head('Reference sheet for a new 3D model')}<div class="turn{' wide' if turns_css else ''}" {turns_css}>{turns}</div>
 <div class="cols"><p>{esc(asset['role'])} The pictures show our current simple model. Use it as the design reference, not as the quality level.</p>
@@ -172,9 +212,9 @@ def sheet(asset, brief, measure, shots):
 <div style="display:grid;grid-template-columns:86mm 1fr;gap:9mm;flex:1;min-height:0"><div style="height:69mm;background:#b9bec2;display:flex;justify-content:center">
 {pic('scale', 'style="max-width:100%;max-height:100%;object-fit:contain"')}</div><div class="tech"><p style="margin-bottom:2.5mm">{esc(brief['game'])} Left: close view. Right: the angle of the high game camera, zoomed in, facing a player.
 Below left: size next to a player.</p><h2>Style</h2>{items(brief['style'])}</div></div></section>
-<section>{head('Technical request')}<div class="cols tech" style="align-items:start"><div><h2>File</h2>{items(brief['file'])}<h2 style="margin-top:3mm">Animation</h2><p>{esc(animation(asset, brief))}</p></div>
+<section>{head('Technical request')}<div class="cols tech" style="align-items:start"><div><h2>File</h2>{items(files(asset, brief))}<h2 style="margin-top:3mm">Animation</h2><p>{esc(animation(asset, brief))}</p></div>
 <div><h2>Rig and parts</h2>{items(rig_lines(asset, brief, measure))}</div></div>
-<div class="box"><h2>Prompt for AI 3D generators</h2><p>{esc(short_prompt(asset, brief))}</p></div></section></html>"""
+<div class="box"><h2>Prompt for AI 3D generators</h2><p>{esc(short_prompt(asset, brief))}</p></div></section>{more}</html>"""
 
 
 def main():
@@ -238,6 +278,10 @@ def build(asset, brief, out, site):
     turn.save(os.path.join(site, asset["id"] + "-turnaround.jpg"), quality=84)
     grid.save(os.path.join(site, asset["id"] + "-pictures.jpg"), quality=84)
     shutil.copy(os.path.join(folder, "model.glb"), os.path.join(pack_dir, "current-model.glb"))
+    if measure.get("parts") and asset["rig"] in ("kit", "prop"):
+        os.makedirs(os.path.join(pack_dir, "parts"))
+        for one in measure["parts"]:
+            shutil.copy(os.path.join(ROOT, "assets/models", one["name"] + ".glb"), os.path.join(pack_dir, "parts"))
     with open(os.path.join(out, "html", asset["id"] + ".html"), "w", encoding="utf-8") as file:
         file.write(sheet(asset, brief, measure, asset["id"]))
     brief_text = full_brief(asset, brief, measure)
