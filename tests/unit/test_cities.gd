@@ -84,6 +84,34 @@ func test_the_way_from_the_gate_to_the_square_is_open() -> void:
 				check(layout.arena.push_out(at, 0.5, BodyZones.HEIGHT).distance_to(at) < 0.8, "%s yolu %s'de kapalı" % [town, at])
 
 
+## Meydan süsleri katıdır; kapıdan gelen yolu, sakinin işine ve meydana yürüyüşünü, uyanılan yeri kapatmaz, aralarından geçilir.
+func test_square_props_leave_room_to_walk_and_fight() -> void:
+	var props: Dictionary[String, Array] = {}
+	for box in layout.arena.boxes:
+		if box.look in ["monument", "planter", "seat", "lamp", "flag", "trough", "cargo", "cart"]:
+			for place in layout.places:
+				if place.radius > 20.0 and place.position.distance_to(box.center) < place.radius:
+					props.get_or_add(place.name, []).append(box)
+	for town: String in ["Akçapınar", "Külkapı", "Tozluhan", "Değirmenli", "Dörtyol Hanı", "Donuk Karakol"]:
+		# Külkapı'nın küçük meydanı üç araba yolunun kavşağıdır.
+		check(props.get(town, []).size() >= (3 if town == "Külkapı" else 4), "%s meydanı boş" % town)
+		var lines: Array[PackedVector3Array] = [layout.way_into(town)]
+		for one in layout.residents:
+			if one.town == town:
+				lines.append(PackedVector3Array([one.home, one.work, one.square]))
+		for box: CombatArena.Box in props.get(town, []):
+			for bind in layout.bind_points:
+				check(bind.position.distance_to(box.center) > 5.0, "%s: %s ruh taşının dibinde" % [town, box.look])
+			for line in lines:
+				for i in line.size() - 1:
+					var steps := maxi(1, ceili(line[i].distance_to(line[i + 1]) * 2.0))
+					for k in steps + 1:
+						var at := box.to_local(line[i].lerp(line[i + 1], float(k) / steps)).abs()
+						check(at.x > box.size.x * 0.5 + 0.5 or at.z > box.size.z * 0.5 + 0.5, "%s: %s yolun üstünde" % [town, box.look])
+			for other: CombatArena.Box in props[town]:
+				check(other == box or not layout.arena._is_crossed(box.center, box.size + Vector3(1.8, 0, 1.8), box.yaw, other), "%s: %s ile %s bitişik" % [town, box.look, other.look])
+
+
 func test_a_station_behind_a_wall_is_out_of_reach() -> void:
 	for i in layout.stations.size():
 		var one := layout.stations[i]

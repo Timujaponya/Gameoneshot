@@ -5,7 +5,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
 | ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
-| avlu ve pazar süsleri | şehir meydanları | yalnızca duvar önü süslü, meydanın ortası boş | S.4 D.4 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
 
 Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).
@@ -64,6 +63,9 @@ Codex yenisini aynı ad, ölçü ve `Far` eşiyle üretirse kod değişmez.
 
 Biyoma göre yapı biçimi 25 Aralık 2026'da eklendi (`Claude`): bozkır, dağ ve duvar önü süsleri. Kaynak `claude_homes.py`, seçim
 `src/game/house_style.gd`, kural `docs/ART_GUIDE.md` "Yerleşimin yapı biçimi". Sazlık ve volkanik, ilk yerleşimleri açılınca (D.5) eklenir.
+
+Meydan, avlu ve pazar süsleri 25 Aralık 2026'da üretildi (`Claude`): sekiz tür ve ruh taşının çemberi, üç biyomda 27 model. Kaynak
+`claude_squares.py`, yerlerini `tools/atlas/adorn.py` seçer, kural `docs/ART_GUIDE.md` "Meydan süsü". Sazlık ve volkanik eşleri D.5'te.
 
 ## Simgeler
 

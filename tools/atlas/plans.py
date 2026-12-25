@@ -968,14 +968,18 @@ def spread(start, shut):
     return came
 
 
-def ways_in(p):
+def gates_of(plan):
+    return [m for m in plan["marks"] if m["kind"] in ("entry", "exit")]
+
+
+def ways_in(p, gates=None, bodies=(1.9, 1.5, 1.2, .7)):
     """Her kapıdan ruh taşına giden yol; araba geçer. İlk nokta kapının dışı, sonuncusu taşın önüdür."""
     plan = p.d
     bind = next((m for m in plan["marks"] if m["kind"] == "bind"), None)
-    gates = [m for m in plan["marks"] if m["kind"] in ("entry", "exit")]
+    gates = gates or gates_of(plan)
     if bind is None or not gates:
         return [[[m["x"], m["z"]]] for m in gates]
-    for body in (1.9, 1.5, 1.2, .7):       # taşın çevresi dardır; geniş yol yoksa daralt
+    for body in bodies:       # taşın çevresi dardır; geniş yol yoksa daralt
         shut, n, lo = blocked(plan, body)
         cell = lambda m: (round((m["z"] - lo) / CELL), round((m["x"] - lo) / CELL))
         free = [(j, i) for j in range(n) for i in range(n) if not shut[j][i]]
@@ -1068,9 +1072,10 @@ def check(plans):
             for m in p["marks"]:
                 if m["kind"] in ("stable", "exit") and cell(m) not in wide:
                     bad.append(f"plan {p['title']}: araba {m['label']} yerine giremiyor")
-        solid = [b for b in p["boxes"] if b["kind"] in ("house", "hut", "station", "stall", "tent", "shed", "bed", "counter", "altar", "well", "fire", "wagon", "wreck")]
+        solid = [b for b in p["boxes"] if b["kind"] in ("house", "hut", "station", "stall", "tent", "shed", "bed", "counter", "altar", "well", "fire", "wagon", "wreck",
+                                                             "monument", "planter", "seat", "lamp", "flag", "trough", "cargo", "cart")]
         for i, a in enumerate(solid):
             for b in p["boxes"]:
-                if b is not a and (b not in solid or solid.index(b) > i) and crossed(a, b, -.06):
+                if b is not a and b["kind"] != "core" and (b not in solid or solid.index(b) > i) and crossed(a, b, -.06):
                     bad.append(f"plan {p['title']}: {a['kind']} ({a['x']}, {a['z']}) ile {b['kind']} ({b['x']}, {b['z']}) iç içe")
     return bad
