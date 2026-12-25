@@ -1,7 +1,8 @@
 class_name MeshKit
 extends RefCounted
-## Yan yana dizilen hazır parçalardan (prop_city_*) ve koddan kurulan kutu ile üçgenlerden tek ağ toplar, malzemesine göre
-## ayırır. Rengi parçanın kendisi değil COLORS verir; LookPaint yüzeyi malzemenin adından seçer.
+## Yan yana dizilen hazır parçalardan (prop_city_*, Inner Domain'in prop_domain_* ve prop_isle_* parçaları) ve koddan kurulan
+## kutu ile üçgenlerden tek ağ toplar, malzemesine göre ayırır. Rengi parçanın kendisi değil COLORS verir; LookPaint yüzeyi
+## malzemenin adından seçer.
 
 const COLORS: Dictionary[String, Color] = {
 	"mat_wood": Color(0.2, 0.145, 0.1), "mat_wood_dark": Color(0.115, 0.085, 0.062), "mat_stone": Color(0.27, 0.275, 0.27),
@@ -10,10 +11,15 @@ const COLORS: Dictionary[String, Color] = {
 	"mat_rope": Color(0.35, 0.29, 0.2), "mat_bark": Color(0.14, 0.11, 0.085), "mat_moss": Color(0.245, 0.275, 0.205),
 	"mat_cloth": Color(0.3, 0.12, 0.1), "mat_cloth_pale": Color(0.42, 0.39, 0.33), "mat_iron": Color(0.13, 0.13, 0.14),
 	"mat_glow": Color(1.0, 0.62, 0.28), "mat_pane": Color(0.75, 0.47, 0.2), "mat_ember": Color(0.34, 0.075, 0.02),
-	"mat_slab": Color(0.232, 0.228, 0.27), "mat_slab_dark": Color(0.187, 0.183, 0.227), "mat_essence_line": Color(0.5, 0.42, 0.85),
+	"mat_slab": Color(0.232, 0.228, 0.27), "mat_slab_dark": Color(0.187, 0.183, 0.227), "mat_slab_light": Color(0.33, 0.325, 0.385),
+	"mat_essence_line": Color(0.5, 0.42, 0.85),
 }
 ## Kendi ışıyanlar.
 const GLOWS: Dictionary[String, float] = {"mat_glow": 1.1, "mat_pane": 0.35, "mat_ember": 0.9, "mat_essence_line": 0.7}
+
+## stamp ile basılan modellerin ad başları.
+const STAMPED: Array[String] = ["prop_city_", "prop_domain_paver", "prop_domain_pillar", "prop_domain_lintel", "prop_domain_deck", "prop_isle_",
+	"prop_memory_wall", "prop_guest_circle", "prop_echo_circle"]
 
 ## Aynı parça her basışta aynı tonda görünmesin diye hazırlanan renk takımı sayısı.
 const SHADES := 4
@@ -56,7 +62,7 @@ static func warm() -> void:
 		material(name)
 	shade_material()
 	for file in ResourceLoader.list_directory("res://assets/models"):
-		if file.begins_with("prop_city_") and file.ends_with(".glb"):
+		if STAMPED.any(func(kind: String) -> bool: return file.begins_with(kind)) and file.ends_with(".glb"):
 			_stamps_of(file.trim_suffix(".glb"))
 
 

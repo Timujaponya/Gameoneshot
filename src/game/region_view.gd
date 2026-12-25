@@ -73,7 +73,6 @@ const TORCHES: Array[Array] = [
 	[Vector3(15.5, 2.4, -2), PI * 0.5], [Vector3(-6, 2.4, 15.5), 0.0],
 ]
 const TORCH_GAP := 9.0
-const DOMAIN_FLOOR := preload("res://assets/models/prop_domain_floor.glb")
 const DOMAIN_CRYSTAL := preload("res://assets/models/prop_domain_crystal.glb")
 ## Yataktaki bitkinin filiz ve olgun hâli.
 const CROPS: Dictionary[String, Array] = {
