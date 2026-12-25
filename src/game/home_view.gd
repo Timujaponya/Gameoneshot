@@ -191,7 +191,8 @@ func _raise_statue(box: CombatArena.Box) -> void:
 	var holder := _holder(box)
 	var kit := MeshKit.new()
 	kit.box("mat_slab_dark", Vector3(0, 0.25, 0), Vector3(box.size.x, 0.5, box.size.z))
-	kit.box("mat_slab", Vector3(0, 0.65, 0), Vector3(box.size.x * 0.78, 0.35, box.size.z * 0.78))
+	kit.box("mat_essence_line", Vector3(0, 0.52, 0), Vector3(box.size.x * 0.84, 0.05, box.size.z * 0.84))
+	kit.box("mat_slab_dark", Vector3(0, 0.66, 0), Vector3(box.size.x * 0.78, 0.32, box.size.z * 0.78))
 	holder.add_child(kit.build())
 	var figure: Node3D = RegionView.PERSON.instantiate()
 	figure.position.y = 0.8
@@ -200,7 +201,7 @@ func _raise_statue(box: CombatArena.Box) -> void:
 	figure.scale = Vector3.ONE * STATUE_SCALE
 	ModelPaint.cover(figure, MeshKit.material("mat_slab"))
 	holder.add_child(figure)
-	var spark := EssenceSpark.of_path(path, 0.8)
+	var spark := EssenceSpark.of_path(path, 0.45)
 	spark.position = Vector3(0, 0.8 + 1.8 * STATUE_SCALE + 0.55 - EssenceSpark.HEIGHT, 0)
 	holder.add_child(spark)
 
@@ -208,9 +209,11 @@ func _raise_statue(box: CombatArena.Box) -> void:
 func _raise_pillar(box: CombatArena.Box) -> void:
 	var kit := MeshKit.new()
 	var wide := box.size.x
+	# Gövde başlığın içinde biter; aynı düzlemde bitseler üstü titrerdi.
+	var tall := box.size.y - 0.1
 	kit.box("mat_slab_dark", Vector3(0, 0.15, 0), Vector3(wide, 0.3, wide))
-	kit.box("mat_slab", Vector3(0, box.size.y * 0.5, 0), Vector3(wide * 0.66, box.size.y, wide * 0.66))
-	kit.box("mat_slab", Vector3(0, box.size.y * 0.5, 0), Vector3(wide * 0.66, box.size.y, wide * 0.66), Basis(Vector3.UP, PI * 0.25))
-	kit.box("mat_essence_line", Vector3(0, box.size.y - 0.55, 0), Vector3(wide * 0.7, 0.06, wide * 0.7))
+	kit.box("mat_slab", Vector3(0, tall * 0.5, 0), Vector3(wide * 0.66, tall, wide * 0.66))
+	kit.box("mat_slab", Vector3(0, tall * 0.5, 0), Vector3(wide * 0.66, tall, wide * 0.66), Basis(Vector3.UP, PI * 0.25))
+	kit.box("mat_essence_line", Vector3(0, box.size.y - 0.55, 0), Vector3(wide * 0.97, 0.12, wide * 0.97))
 	kit.box("mat_slab_dark", Vector3(0, box.size.y - 0.15, 0), Vector3(wide, 0.3, wide))
 	_holder(box).add_child(kit.build())

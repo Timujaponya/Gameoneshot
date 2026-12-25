@@ -609,7 +609,7 @@ func _tell_story(index: int) -> void:
 ## İçine girilen Inner Domain, sahibinin basamağıyla (V-117).
 func _show_home() -> void:
 	if _region and client.home:
-		_region.show_home(client.home.room, client.home.path)
+		_region.show_home(client.layout, client.home.room, client.home.path)
 		_look.tune_lamps()
 
 

@@ -190,10 +190,22 @@ func think(world: GameWorld, inputs: Dictionary[int, CombatInput]) -> void:
 				goal = one.square
 			State.FLEEING:
 				input.buttons = CombatInput.Press.SPRINT
-		if me.position.distance_to(goal) > 0.8:
+		var speaker := _speaker(world, one)
+		if speaker:
+			# Konuşulan kişi durur ve yüzünü döner; işine konuşma bitince gider.
+			var away := speaker.position - me.position
+			input.aim_yaw = atan2(-away.x, -away.z)
+		elif me.position.distance_to(goal) > 0.8:
 			one.steering.walk(input, me, goal, 0.4, 1.0 if one.state == State.FLEEING else 0.55, world.layout.arena)
 		elif one.state == State.WORK:
 			input.aim_yaw = one.facing
+
+
+func _speaker(world: GameWorld, one: Person) -> FighterState:
+	for id in world.players:
+		if world.players[id].open_worker == one.id and _may_talk(world, id, one):
+			return world.combat.fighters[id]
+	return null
 
 
 func after_step(world: GameWorld, events: Array[CombatEvent]) -> void:

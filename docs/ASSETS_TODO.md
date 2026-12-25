@@ -33,6 +33,11 @@ kemeri, üç ev, kulübe, tezgâh, sundurma, otağ, kuyu, mezar taşı, devrik a
 bina muhafızının takımı (şimdi `gear_guard`). Kaya ve tahta malzeme adları
 `MeshKit.COLORS`'taki gibi olmalı.
 
+## Inner Domain (D.8)
+
+Avlu ve saray koddan çizilir (`src/game/home_view.gd`, V-117). İstenenler: yüzen ada parçası (kıyı ve orta), Anı Duvarı levhası (1,5 m),
+konuk çemberi, revak sütunu, teras döşemesi, sınıf başına öz heykeli (şimdi taş boyalı `chr_wanderer`), Yankı ışığı (`essence_spark.gd`).
+
 ## Simgeler
 
 - Yetenek: `icons/icon_<anahtar>.png`, 64 px; `assets/icons/source/claude_icons.py` çizer. Yeni yeteneğe simge gerekir, yoksa yuvada yalnızca adı görünür.

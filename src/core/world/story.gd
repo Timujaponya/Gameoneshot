@@ -148,7 +148,7 @@ func target(tale: Tale) -> Variant:
 func act(world: GameWorld, id: int, answer: int) -> bool:
 	var player := world.players[id]
 	var step := current(player.tale)
-	if step == null or not is_open(step) or world.combat.fighters[id].in_combat():
+	if step == null or not is_open(step):
 		return false
 	if step.kind == "talk":
 		var person := world.folk.opened_by(world, id)

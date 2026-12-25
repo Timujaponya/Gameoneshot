@@ -103,6 +103,23 @@ func test_names_are_unique_and_talk_opens_nearby_only() -> void:
 	check_eq(world.players[A].open_worker, 0, "uzaklaşınca konuşma sürdü")
 
 
+func test_one_who_is_spoken_to_stands_still_and_turns() -> void:
+	_set_hour(18.0)
+	run(70)
+	var me := _body(smith)
+	_stand_by(A, smith)
+	check(folk.open(world, A, smith.id), "yürürken de konuşulur")
+	var before := me.position
+	run(120)
+	check(me.position.distance_to(before) < 0.3, "konuşurken yürüyüp gitmez")
+	check(folk.opened_by(world, A) == smith, "konuşma açık kalır")
+	var way := world.combat.fighters[A].position - me.position
+	check(absf(angle_difference(me.yaw, atan2(-way.x, -way.z))) < 0.2, "yüzünü konuşana döner")
+	world.players[A].open_worker = 0
+	run(120)
+	check(me.position.distance_to(before) > 1.0, "konuşma bitince yoluna gider")
+
+
 func test_gifts_warm_slowly_and_need_pays() -> void:
 	_stand_by(A, smith)
 	_act(Op.OPEN, 0, GameWorld.WORKER_PLACE + smith.id)

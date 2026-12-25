@@ -396,7 +396,9 @@ func _add_crops(holder: Node3D) -> void:
 
 
 ## İçinde bulunulan Inner Domain; odanın basamağı RegionLayout.furnish ile kurulmuştur.
-func show_home(room: int, path: int) -> void:
+## Yeniden bağlanınca istemcinin haritası yenilenir, görünüm kalır; odanın hâli yenisinden okunur.
+func show_home(layout: RegionLayout, room: int, path: int) -> void:
+	_layout = layout
 	if _home and _home.room == room and _home.tier == _layout.haven_tiers[room] and _home.path == path:
 		return
 	if _home:

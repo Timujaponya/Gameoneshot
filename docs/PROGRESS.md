@@ -30,8 +30,21 @@
 | S.5 Maaşlı lonca askeri | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-121 |
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
+| S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## S.4 D.8 Kişisel hikâye ve büyüyen Inner Domain (25 Aralık 2026)
+
+- Inner Domain genel seviye 20'de 24 m'lik avluya, 40'ta 32 m'lik saraya büyür (B7, V-117): Anı Duvarı, konuk çemberi, özün heykeli,
+  revak ve teras. Depo, yatak ve üretim aynı kalır. Oda yalnızca içindeyken çizilir.
+- Kişisel hikâye (B18, V-128): odanın ortasındaki Yankı ile başlar, üç bölümdür, iki seçimi vardır. Günlüğü Yolun ekranındaki Hikâye
+  sekmesindedir. F10 panelinde "Başa al" ve "Sıradaki adımı geç" ile denenir.
+- Konuşulan sakin artık durur ve yüzünü döner; önceden yürüyüp gidince pencere kapanıyordu (B18).
+- Paket sürümü 47, kayıt sürümü 31. Eski karakterin hikâyesi baştan başlar.
+
+**Bekleyen:** Kör Kuyu'nun içi D.5'le, Sönük Tapınak ve son bölüm D.6'yla gelir. **Geçici:** ada, duvar, sütun ve heykel koddan kuruludur
+(`ASSETS_TODO.md`). **Denenmedi:** insan eliyle baştan sona oynanış, gerçek ekran kartı.
 
 ## S.6 Büyük ölçek (25 Aralık 2026)
 

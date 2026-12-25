@@ -111,6 +111,7 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Kamp, kamp sandığı, kamp ömrü | 10.12–10.15, 4.1-2 | 5 | ✅ büyülü önlem yok |
 | Sıcaklık | B17 Biyomlar, iklim ve zaman | 5 | ✅ yalnızca soğuk |
 | Inner Domain | B7 Inner Domain, 10.36 | 5 | ✅ |
+| Inner Domain'in büyümesi, Anı Duvarı, konuk çemberi | B7 Inner Domain, 10.22 | S.4 D.8 | ✅ V-117; güç vermez |
 | Inner Domain'de tarım | B7 Inner Domain | K.13 | ✅ V-92 |
 | Biyomlar, gün döngüsü | B17 | 5 | ✅ |
 | Gizlilik ve görünürlük | B17 Gizlilik, B14 | 7 | ✅ hava dâhil; gölge ayrıca hesaplanmaz (V-66, V-84) |
@@ -122,9 +123,10 @@ Kaynak: [GDD.md](GDD.md). "B3" Bölüm 3 demektir. Aşamalar [PLAN.md](PLAN.md) 
 | Mevsim, hava ve etkileri | B17, 4.1-3, 9.5, 9.30, 9.63, 10.7 | K.10 | ✅ V-83, V-84 |
 | Binekler: at, katır, dağ keçisi, bataklık yürüyeni; ölümde yaralanma | B17 Binekler, B9 Binekler ölümde | K.14 | ✅ V-96 |
 | Yük arabası, kendi giden yol, ahır, maaşlı yol muhafızı, yağma | B17 Kaynaklar ve lojistik, 4.1-1 | K.14 | ✅ V-97 |
-| Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâye ve raid zindanı yok |
+| Zindan ve zindan özü | B7, B18 Zindanlar | K.14 | ✅ bir açık, üç kapalı zindan (V-93); hikâyenin kapalı mekânları ve raid zindanı yok |
 | NPC toplumu | B18 NPC toplumu | K.14 | ✅ her kasabada beş sakin (V-94) |
-| Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95); kişisel hikâye yok |
+| Kişisel hikâye | B18, B8 | S.4 D.8 | ✅ üç bölüm (V-128); Kör Kuyu D.5'i, Sönük Tapınak D.6'yı bekler |
+| Dünya olayları | B7, B18 Dünya olayları | K.14 | ✅ ejder, akın, kıtlık, gözcü kulesi (V-95) |
 
 ## Karakter
 
