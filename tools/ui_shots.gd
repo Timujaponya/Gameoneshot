@@ -462,6 +462,9 @@ func _wait(seconds: float) -> void:
 func _shoot(title: String) -> void:
 	for i in 3:
 		await get_tree().process_frame
+	# Işınlanılan yer perdesi kalkmadan çekilmez.
+	while _game and (_game._is_arriving or _game._hud._veil.visible):
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_count += 1
 	get_viewport().get_texture().get_image().save_jpg("%s/%02d-%s.jpg" % [_folder, _count, title], 0.92)

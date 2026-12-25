@@ -35,7 +35,19 @@
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
+| v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## Işınlanınca donma giderildi (25 Aralık 2026)
+
+- Ölünce uyanma, Inner Domain'den başka yere çıkış ve panelle ışınlanmada varılan şehir tek karede kuruluyordu. Artık arka planda, bütün
+  çekirdeklerle kurulur; bu sırada sahnenin önüne "Varıyorsun..." perdesi iner, oyuncu görmediği yerde yürümez (B9, B19).
+- Ölçüm (`tests/arrive_bench.tscn`, 4 çekirdekli bulut makinesi): Akçapınar'da en uzun kare 2,4 sn'den 0,2–0,4 sn'ye indi, perde yaklaşık
+  1 sn duruyor. Çevresi hazır ya da boş yerde perde hiç inmez.
+- Şehre dörtnala yaklaşırken en uzun kare 0,1 sn'den 0,04 sn'ye indi: döşeme taşları da arka planda dizilir.
+- Tek çekirdeği üçe bölünmüş istemcide eski sürüm 7 sn donup bağlantıyı koparıyordu; yenisi aynı denemede kopmadı.
+
+**Denenmedi:** gerçek ekran kartı. Ölçüm kurulumu sayar, çizimi ve gölgelendirici derlemesini saymaz.
 
 ## Kalabalık dövüş hızlandı (25 Aralık 2026)
 

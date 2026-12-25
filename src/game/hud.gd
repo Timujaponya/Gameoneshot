@@ -45,6 +45,8 @@ const MINI_MAP := 176.0
 ## Ekranın kenarında bırakılan boşluk.
 const EDGE := 16.0
 const GAP := 12.0
+const VEIL_S := 0.35
+const ARRIVING := "Varıyorsun..."
 const BANDS: Array[String] = ["dik", "eğik", "sıyırma"]
 
 var portrait := Portrait.new()
@@ -66,6 +68,7 @@ var _route: Label
 var _training := Label.new()
 var _last := Label.new()
 var _center := Label.new()
+var _veil := Panel.new()
 var _hurt := ColorRect.new()
 ## Yetenek çubuğunun üstünde yukarı doğru dizilenler: haberler, istem, süren iş, etkiler.
 var _stack := VBoxContainer.new()
@@ -142,6 +145,11 @@ func _ready() -> void:
 	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hurt)
+	_veil.theme_type_variation = &"Veil"
+	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.visible = false
+	add_child(_veil)
 	_build_corner()
 	add_child(_skills)
 	_build_shortcuts()
@@ -569,6 +577,17 @@ func set_texts(help: String, foe: String, foe_genitive: String) -> void:
 func show_notice(text: String) -> void:
 	_notice = text
 	_center.text = text
+
+
+## Sahneyi örten perde: birden iner, yavaşça kalkar.
+func show_veil(is_down: bool, delta: float) -> void:
+	_veil.modulate.a = 1.0 if is_down else move_toward(_veil.modulate.a, 0.0, delta / VEIL_S)
+	_veil.visible = _veil.modulate.a > 0.0
+	# Bölge duyurusunun önüne geçmez, onu silmez de.
+	if is_down:
+		_notice = ARRIVING
+	elif _notice == ARRIVING:
+		_notice = ""
 
 
 func show_mode(text: String) -> void:
