@@ -126,7 +126,7 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   Obalı Yurdu'nun mevsimlik göçü; oba ve yolu ikinci açılıştadır.
 - [x] **D.8 Kişisel hikâye ve Inner Domain'in büyümesi** (B7, B18; V-117, V-128). Oda genel seviyeyle avluya ve saraya büyür (`HomePlan`);
   hikâye `Story` ve `data/balance/story.json` içindedir. D.5'ten önce yapıldı. Kör Kuyu'nun ve
-  Sönük Tapınak'ın içi de kuruldu (V-142): planları `<yer>_ici`, `tale` işareti izin yeri, `mouth` haritadaki ağzıdır. **Kalan:** D.5 Kör Kuyu'nun,
+  Sönük Tapınak'ın içi de kuruldu (V-143): planları `<yer>_ici`, `tale` işareti izin yeri, `mouth` haritadaki ağzıdır. **Kalan:** D.5 Kör Kuyu'nun,
   D.6 Sönük Tapınak'ın ağzını kendiliğinden açar; o zaman `story.json`'daki `the_well` ve `the_temple` adımlarının `wait` sözü silinir.
 
 Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra geçilir; D.1–D.4 bunu beklemez.

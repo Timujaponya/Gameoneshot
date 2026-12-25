@@ -395,15 +395,6 @@ func step(s: FighterState, def: FighterDef, rules: CombatRules, tick: float, del
 	_write(local, speed, delta)
 
 
-## Yerdeki ceset, düşen savaşçının son duruşundadır (ObjectViews).
-static func lay_out(body: Node3D) -> void:
-	for i in 2:
-		var leg: MeshInstance3D = body.get_node("Leg_L" if i == 0 else "Leg_R")
-		leg.basis = Basis.from_euler(Vector3(LYING[i].x, 0.0, LYING[i].y), EULER_ORDER_YZX)
-		KneeCut.split(leg).transform = KneeCut.bent(LYING[i].z)
-	SkinRig.settle(body.get_parent())
-
-
 ## Adımın döngüsü. Dururken dönen de yerinde adım atar.
 func _walk(s: FighterState, local: Vector3, speed: float, delta: float) -> void:
 	var turn := absf(angle_difference(_last_yaw, s.yaw)) / maxf(delta, 0.001)

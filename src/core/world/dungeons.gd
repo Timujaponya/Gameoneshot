@@ -190,7 +190,7 @@ func _join(world: GameWorld, id: int, lair: int) -> bool:
 	return true
 
 
-## Hikâyenin mekânına iner (V-142): çağrıldığı açık kopya varsa oraya, yoksa kendi hikâyesi buraya geldiyse boş bir
+## Hikâyenin mekânına iner (V-143): çağrıldığı açık kopya varsa oraya, yoksa kendi hikâyesi buraya geldiyse boş bir
 ## kopyaya. Yanındaki en yakın grup üyesi de iner. Yaratıkları inenin yaşadığı adıma göredir; ganimet ve XP vermezler.
 func descend(world: GameWorld, id: int, name: String) -> bool:
 	var player := world.players[id]

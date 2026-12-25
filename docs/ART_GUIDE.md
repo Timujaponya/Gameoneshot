@@ -188,6 +188,12 @@ Basılan parça (`MeshKit.STAMPED`) şehir parçası gibidir: +Z yüzü, `Far` e
 - Heykel `prop_essence_statue_<sınıf anahtarı>`: 2×2 m kaideyle birlikte, en çok 4,1 m, önü -Z. Işıyan yeri `mat_essence_accent`; oyun sınıfın rengine boyar.
 - `prop_echo_light`: pivot alevin ortası; `Flame`, `Ribs`, `Crumbs` düğümlerini oyun ayrı döndürür.
 
+### Ceset bedeni
+
+Sahibi bilinen ceset ayrı model istemez: sahibinin bedeni, kıyafeti ve yüzüyle, silahsız yatar. `prop_corpse` yalnızca sahibi bilinmeyen
+cesettir: taban origin'de, baş **+Z**'ye doğru (olduğu yerde sırtüstü düşen gibi), boy yaklaşık 2 m, yükseklik en fazla 0,45 m, en çok 1.000 üçgen.
+Hangi dosyanın çizileceği `data/look/fighters.json` `bodies.corpse`.
+
 ## Asset değiştirme
 
 Yeni model, doku, hareket ya da ses kod değiştirmeden girer (V-137). Süre, isabet, nişan ve silahın vuruştaki yolu her zaman kuraldan gelir; asset bunları değiştiremez.

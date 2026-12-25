@@ -127,7 +127,7 @@ func test_planted_foot_does_not_slide() -> void:
 		view.queue_free()
 
 
-func test_fallen_body_lies_where_the_corpse_will() -> void:
+func test_fallen_body_and_its_corpse_lie_alike() -> void:
 	var view := _view("player")
 	var s := _state(view)
 	_show(view, s, 10)
@@ -144,8 +144,31 @@ func test_fallen_body_lies_where_the_corpse_will() -> void:
 	s.action_tick = 600
 	_show(late, s)
 	check_near(late._body.rotation.x, PI / 2, "geç gelenin gördüğü yatış", 0.01)
+	# Ceset, sahibinin düşmüş bedeninin aynısıdır; silahsızdır.
+	var spot := Node3D.new()
+	spot.position = Vector3(4, 0, -7)
+	spot.rotation.y = 1.2
+	tree.root.add_child(spot)
+	var body := view.twin()
+	spot.add_child(body)
+	body.setup(body.def)
+	body.lie_dead(rules)
+	check(body.position == Vector3.ZERO and body.rotation == Vector3.ZERO, "ana düğümün yerine oturmadı")
+	check_near(body._body.rotation.x, PI / 2, "cesedin yatışı", 0.01)
+	check(body._body.position.distance_to(view._body.position) < 0.02, "ceset düşen bedenden ayrı duruyor")
+	check(not body._sword.visible, "cesette silah duruyor")
 	view.queue_free()
 	late.queue_free()
+	spot.queue_free()
+
+
+## Yabancının cesedi de düşen beden gibi yatar: tabanı yerde, başı +Z'de.
+func test_unknown_body_lies_along_the_fall() -> void:
+	var model: Node3D = ObjectViews.UNKNOWN_BODY.instantiate()
+	var box: AABB = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb()
+	check(box.position.y > -0.01 and box.end.y < 0.45, "yerden kopuk ya da gömülü: %s" % box)
+	check(box.position.z > -0.1 and box.end.z > 1.7, "yanlış yöne uzanıyor: %s" % box)
+	model.free()
 
 
 func test_hands_do_not_jump_between_poses() -> void:

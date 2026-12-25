@@ -380,7 +380,7 @@ static func _dig_hall(layout: RegionLayout, site: Dictionary, plan: Dictionary) 
 	_add_exit(layout, lair)
 
 
-## Kişisel hikâyenin mekânı (V-142): aynı planın kopyaları ve yeri açıksa hepsinin ortak ağzı.
+## Kişisel hikâyenin mekânı (V-143): aynı planın kopyaları ve yeri açıksa hepsinin ortak ağzı.
 static func _dig_tale(layout: RegionLayout, site: Dictionary, plan: Dictionary, is_open: bool) -> void:
 	var first := layout.lairs.size()
 	for i in TALE_COPIES:

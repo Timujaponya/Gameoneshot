@@ -31,7 +31,7 @@
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
 | S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
-| Kişisel hikâyenin son iki bölümü | Bitti (25 Aralık 2026), yalnızca test dünyasında; zorluk ve his denemesi Arda'da | V-142 |
+| Kişisel hikâyenin son iki bölümü | Bitti (25 Aralık 2026), yalnızca test dünyasında; zorluk ve his denemesi Arda'da | V-143 |
 | S.4 D.7 Yaşayan dünya, ilk kısım | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-129, V-130 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
@@ -52,7 +52,7 @@
 
 ## Kişisel hikâyenin son iki bölümü (25 Aralık 2026)
 
-- Kör Kuyu'nun ve Sönük Tapınak'ın içi, iki kişiye kadar, her gruba kendi kopyası; seçime göre iki son (B18, V-142). Zindan altyapısını kullanır.
+- Kör Kuyu'nun ve Sönük Tapınak'ın içi, iki kişiye kadar, her gruba kendi kopyası; seçime göre iki son (B18, V-143). Zindan altyapısını kullanır.
 - İki yer de bugünkü haritada yok. Test dünyasında F10 panelindeki "Kuyuya ya da tapınağa in" ile oynanır.
 - Mekânların duvarı, zemini, meşalesi, parçaları ve ışığı `data/look/halls.json` ile seçilir; kapalı zindanlar da oradan çizilir.
 - Paket sürümü 51. Kayıt sürümü değişmedi.
