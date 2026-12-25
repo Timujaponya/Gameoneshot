@@ -8,7 +8,7 @@ Dünyanın tasarımı ve haritaya giriş planı (B17, B18, B7; PLAN S.4). **Biri
 | Dosya | Ne |
 |---|---|
 | `tools/atlas/sites.py` | Yerler, boyalı biyom ve risk haritası (125 m kareler), yükseltiler, akarsular, yol bağlantıları. **Elle değiştirilen kaynak.** |
-| `tools/atlas/plans.py` | 33 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
+| `tools/atlas/plans.py` | 35 ölçülü kat planı. **Elle değiştirilen kaynak.** Plan değişirse `find_seeds()` ile bükme tohumu yeniden aranır |
 | `tools/atlas/adorn.py` | Meydan, avlu ve pazar süslerinin yerini seçer |
 | `tools/atlas/carve.py` | Salon ve geçitten serbest biçimli zindan zemini ve duvarı çıkarır |
 | `python3 tools/atlas/build.py` | Yolları bulur, kuralları denetler, `data/world/atlas.json` ile `out/atlas.html` sayfasını yazar (yaklaşık 20 sn; numpy, Pillow). `--check` yalnızca denetler |
@@ -125,9 +125,9 @@ ortadan dışa üç açılışla büyür: 1,2 km, 1,8 km, 2,5 km (`stage`). Atla
   sıcağın etkisi (`Weathering`, V-130) D.5'ten önce yapıldı; sonraki açılışların yuvalarında da kendiliğinden çalışır. **Kalan, D.5 ile:**
   Obalı Yurdu'nun mevsimlik göçü; oba ve yolu ikinci açılıştadır.
 - [x] **D.8 Kişisel hikâye ve Inner Domain'in büyümesi** (B7, B18; V-117, V-128). Oda genel seviyeyle avluya ve saraya büyür (`HomePlan`);
-  hikâye `Story` ve `data/balance/story.json` içindedir. D.5'ten önce yapıldı. **Kalan, D.5 ile:** Kör Kuyu'nun içi (iki kişilik, kendi
-  kopyası olan oda). Hikâyenin son adımı bugün orada bekler, yer açılınca kendiliğinden sürer; `the_well`'in bekleme sözü o zaman
-  kaldırılır. **Kalan, D.6 ile:** Sönük Tapınak ve son bölüm (ışığı saklama ya da geri götürme seçiminin sonucu).
+  hikâye `Story` ve `data/balance/story.json` içindedir. D.5'ten önce yapıldı. Kör Kuyu'nun ve
+  Sönük Tapınak'ın içi de kuruldu (V-143): planları `<yer>_ici`, `tale` işareti izin yeri, `mouth` haritadaki ağzıdır. **Kalan:** D.5 Kör Kuyu'nun,
+  D.6 Sönük Tapınak'ın ağzını kendiliğinden açar; o zaman `story.json`'daki `the_well` ve `the_temple` adımlarının `wait` sözü silinir.
 
 Bir sonraki açılışa, önceki açılış Arda tarafından denendikten sonra geçilir; D.1–D.4 bunu beklemez.
 

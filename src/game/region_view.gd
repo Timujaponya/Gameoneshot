@@ -57,10 +57,6 @@ const MODELS: Dictionary[String, Array] = {
 }
 const WATCHTOWER := preload("res://assets/models/prop_watchtower.glb")
 const CARVED_STONE := preload("res://assets/models/prop_carved_stone.glb")
-const DUNGEON_WALL := preload("res://assets/models/prop_dungeon_wall.glb")
-const DUNGEON_WALL_SIZE := Vector3(4.0, 4.4, 1.0)
-const DUNGEON_FLOOR := preload("res://assets/models/prop_dungeon_floor.glb")
-const TORCH := preload("res://assets/models/prop_torch.glb")
 ## Zindanın meşaleleri: planın ortasına göre duvardaki yeri ve yönü (RegionLayouts._build_warren).
 const TORCHES: Array[Array] = [
 	[Vector3(-10, 2.4, 5.5), PI], [Vector3(6, 2.4, 5.5), PI], [Vector3(8, 2.4, -15.5), PI], [Vector3(-9, 2.4, -15.5), PI],
@@ -153,6 +149,10 @@ var _jobs: Array[Array] = []
 var _is_laid := true
 ## İçinde bulunulan Inner Domain.
 var home: HomeView
+## İçinde bulunulan hikâye mekânı (show_hall).
+var _hall: Node3D
+var _hall_room := -1
+var _is_hall_lit := false
 var _is_followed := false
 var _last_at := Vector3.ZERO
 ## Ekransız çizicide iki iş parçacığı birden ağ üretemez: varış orada arka plana iş bırakmaz.
@@ -177,6 +177,10 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	for box in layout.arena.boxes:
 		if layout.arena.is_haven(box.center):
 			# Inner Domain'i, içine girilince HomeView çizer.
+			continue
+		var hall := layout.hall_at(box.center)
+		if hall and hall.is_tale:
+			# Kopyaların her biri ayrı oda; içine girilince show_hall kurar.
 			continue
 		if box.look in ["watchtower", AtlasLayout.CORE] or box.is_shell or box.look in AtlasLayout.FURNITURE:
 			continue
@@ -205,13 +209,15 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 	enclosures = EnclosureViews.new(layout, _ground)
 	add_child(enclosures)
 	for lair in layout.lairs:
-		_build_lair(lair)
+		if not lair.is_tale:
+			_build_lair(lair, self, false)
 	var water := WaterViews.new()
 	water.build(layout.ponds, layout.streams)
 	add_child(water)
 	show_works()
 	for station in layout.stations:
-		if not layout.arena.is_haven(station.position):
+		var hall := layout.hall_at(station.position)
+		if not layout.arena.is_haven(station.position) and not (hall and hall.is_tale):
 			_add_sign(station)
 	for place in layout.places:
 		if place.has_secret:
@@ -491,20 +497,32 @@ func _build_box(box: CombatArena.Box, parent: Node3D = self) -> void:
 		if LIGHTS.has(box.look):
 			var light: Array = LIGHTS[box.look]
 			_add_light(box.center + Vector3.UP * float(light[0]), light[1], light[2], light[3], parent)
+	elif LookBook.section("halls", "halls")[""].props.has(box.look):
+		_build_hall_prop(holder, box, _hall_look(_layout.hall_at(box.center)).props[box.look])
 	elif box.look == "dungeon":
-		_build_dungeon_wall(holder, box.size)
+		_build_dungeon_wall(holder, box.size, _hall_look(_layout.hall_at(box.center)))
 	else:
 		_add(holder, _box(box.size), Vector3.ZERO, COLORS.get(box.look, COLORS["stone"]))
 
 
+## prop: [model, ölçüsü]; kutuyu doldurur.
+func _build_hall_prop(holder: Node3D, box: CombatArena.Box, prop: Array) -> void:
+	var model: Node3D = LookBook.model(prop[0]).instantiate()
+	model.scale = box.size / Vector3(prop[1][0], prop[1][1], prop[1][2])
+	model.position.y = -box.size.y * 0.5
+	holder.add_child(model)
+
+
 ## Uzun duvar yan yana parçalardan kurulur; parça uzunluğu en çok yarı yarıya esner.
-func _build_dungeon_wall(holder: Node3D, size: Vector3) -> void:
+func _build_dungeon_wall(holder: Node3D, size: Vector3, look: Dictionary) -> void:
+	var model := LookBook.model(look.wall)
+	var made := Vector3(look.wall_size[0], look.wall_size[1], look.wall_size[2])
 	var is_deep := size.z > size.x
 	var long := maxf(size.x, size.z)
-	var count := maxi(1, roundi(long / DUNGEON_WALL_SIZE.x))
+	var count := maxi(1, roundi(long / made.x))
 	for i in count:
-		var part: Node3D = DUNGEON_WALL.instantiate()
-		part.scale = Vector3(long / count, size.y, minf(size.x, size.z)) / DUNGEON_WALL_SIZE
+		var part: Node3D = model.instantiate()
+		part.scale = Vector3(long / count, size.y, minf(size.x, size.z)) / made
 		var along := long * ((i + 0.5) / count - 0.5)
 		part.position = Vector3(0, 0, along) if is_deep else Vector3(along, 0, 0)
 		part.rotation.y = PI * 0.5 if is_deep else 0.0
@@ -554,6 +572,54 @@ func show_home(layout: RegionLayout, room: int, path: int) -> void:
 	home = HomeView.new(self, _layout, room, path)
 	add_child(home)
 	LookPaint.dress(home, true)
+
+
+## İçinde bulunulan hikâye mekânı; at başka yerdeyse önceki kalkar. is_lit: hikâyenin adımı orayı aydınlattı mı.
+## Yeni ışık konduysa true.
+func show_hall(layout: RegionLayout, at: Vector3, is_lit: bool) -> bool:
+	var hall := layout.hall_at(at)
+	var room := hall.room if hall and hall.is_tale else -1
+	if room == _hall_room and is_lit == _is_hall_lit:
+		return false
+	_hall_room = room
+	_is_hall_lit = is_lit
+	if _hall:
+		_hall.queue_free()
+		_hall = null
+	if room < 0:
+		return false
+	_layout = layout
+	_hall = Node3D.new()
+	add_child(_hall)
+	for box in layout.arena.boxes:
+		if box.center.distance_to(hall.center) < CombatArena.HALL_HALF * 1.6:
+			if TownKit.LOOKS.has(box.look):
+				var kit := MeshKit.new()
+				TownKit.new(kit).add(box)
+				_hall.add_child(kit.build())
+			else:
+				_build_box(box, _hall)
+	for station in layout.stations:
+		if station.room == room:
+			_add_sign(station, _hall)
+	_build_lair(hall, _hall, is_lit)
+	if is_lit:
+		_light_fires(hall)
+	LookPaint.dress(_hall)
+	return true
+
+
+## Hikâyenin yaktığı ateş, parçanın üstünde yanar.
+func _light_fires(hall: RegionLayout.Lair) -> void:
+	var look := _hall_look(hall)
+	for box in _layout.arena.boxes:
+		if look.fires.has(box.look) and _layout.hall_at(box.center) == hall:
+			var fire: Array = look.fires[box.look]
+			var top := box.center + Vector3.UP * box.size.y * 0.5
+			var flame := MagicKit.motes(MagicLook.plain(MagicLook.Element.FIRE), MagicKit.Motion.RISE, 40, fire[0], fire[1], 0.3, -1.0)
+			flame.position = top
+			_hall.add_child(flame)
+			_add_light(top + Vector3.UP * fire[1], LookBook.color(look.lit_light[0]), look.lit_light[1], look.lit_light[2], _hall)
 
 
 ## plots: Garden.view'daki [bitki, kalan saniye ya da -1] satırları.
@@ -668,7 +734,7 @@ func _add_sign(station: RegionLayout.Station, parent: Node3D = self) -> void:
 	sign.modulate = Color(0.85, 0.78, 0.62)
 	sign.outline_size = 10
 	# Geçitlerin kemeri yüksektir; yazı modelin arkasında kalmasın.
-	sign.position = station.position + Vector3.UP * (4.2 if station.kind in ["gate", "door", "rift"] else 3.1)
+	sign.position = station.position + Vector3.UP * (4.2 if station.kind in ["gate", "door", "rift", "descent"] else 3.1)
 	sign.visibility_range_end = 22.0
 	parent.add_child(sign)
 	WorldSigns.add(sign)
@@ -696,19 +762,29 @@ static func rim_rise(arena: CombatArena, x: float, z: float) -> float:
 	return maxf(0.0, maxf(absf(x), absf(z)) - arena.half_extent) * 1.1
 
 
+## Kapalı mekânın görünüşü (data/look/halls.json); hall null ise açık zindanınki.
+static func _hall_look(hall: RegionLayout.Lair) -> Dictionary:
+	var halls := LookBook.section("halls", "halls")
+	return (halls.get(hall.name if hall else "", {}) as Dictionary).merged(halls[""])
+
+
 ## Kapalı zindanın zemini ve iki türünün de meşaleleri.
-func _build_lair(lair: RegionLayout.Lair) -> void:
+func _build_lair(lair: RegionLayout.Lair, parent: Node3D, is_lit: bool) -> void:
+	var look := _hall_look(lair)
+	var flame: Array = look.lit_flame if is_lit and look.has("lit_flame") else look.flame
+	var light: Array = look.lit_light if is_lit and look.has("lit_light") else look.light
+	var shade := LookBook.color(light[0]) if lair.is_closed() else Color(1.0, 0.58, 0.3)
 	var center := lair.center if lair.is_closed() else lair.position
 	if lair.is_closed():
-		_pave(center)
+		_pave(center, LookBook.model(look.floor), parent)
 	for spot in (TORCHES if _layout.stage == 0 else _torch_spots(center, CombatArena.HALL_HALF if lair.is_closed() else lair.radius)):
-		var torch := _place(TORCH, center + spot[0], spot[1])
+		var torch := _place(LookBook.model(look.torch), center + spot[0], spot[1], parent)
 		if lair.is_closed():
-			ModelPaint.paint(torch, "mat_glow", Color(0.4, 0.85, 0.6), 2.0)
+			ModelPaint.paint(torch, "mat_glow", LookBook.color(flame[0]), flame[1])
 		else:
 			ModelPaint.light_up(torch, "mat_glow", 2.0)
 		_add_light(center + spot[0] + Vector3.FORWARD.rotated(Vector3.UP, spot[1]) * 0.6 + Vector3.UP * 0.5,
-				Color(0.5, 0.85, 0.65) if lair.is_closed() else Color(1.0, 0.58, 0.3), 4.0, 15.0)
+				shade, light[1], light[2], parent)
 
 
 ## Atlastaki zindanın meşaleleri: önü boş, uzun duvarlarda, birbirinden uzak. Biçim TORCHES'inkidir.
@@ -731,10 +807,10 @@ func _torch_spots(center: Vector3, radius: float) -> Array[Array]:
 	return spots
 
 
-func _pave(center: Vector3) -> void:
+func _pave(center: Vector3, slab: PackedScene, parent: Node3D) -> void:
 	var across := CombatArena.HALL_HALF * 2.0
 	var count := roundi(across / 4.0)
-	var tile: Node3D = DUNGEON_FLOOR.instantiate()
+	var tile: Node3D = slab.instantiate()
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = (tile.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
@@ -746,7 +822,7 @@ func _pave(center: Vector3) -> void:
 	var floor_view := MultiMeshInstance3D.new()
 	floor_view.multimesh = many
 	floor_view.position = center
-	add_child(floor_view)
+	parent.add_child(floor_view)
 
 
 func _is_inlaid(at: Vector2) -> bool:

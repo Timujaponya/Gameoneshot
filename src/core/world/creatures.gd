@@ -78,14 +78,21 @@ func _init(balance: Node, layout: RegionLayout, combat: CombatWorld, objects: Wo
 	for camp in layout.camps:
 		for spot in _add_spots(camp):
 			_give_birth(spot)
-	# Kapalı zindanınkiler yalnızca zindan açılınca doğar.
-	for lair in layout.lairs:
-		for camp in lair.camps:
-			for spot in _add_spots(camp):
-				spot.born_at = NEVER
+	_add_halls(layout, false)
 	for nest in layout.camps.size():
 		if is_free_nest(nest):
 			_add_guests(nest, layout.arena)
+	# En sonda: kayıt yerleri sırasıyla yazar, eskilerin sırası kaymamalı.
+	_add_halls(layout, true)
+
+
+## Kapalı zindanın ve hikâye mekânının yaratıkları yalnızca açılınca doğar.
+func _add_halls(layout: RegionLayout, is_tale: bool) -> void:
+	for lair in layout.lairs:
+		if lair.is_tale == is_tale:
+			for camp in lair.camps:
+				for spot in _add_spots(camp):
+					spot.born_at = NEVER
 
 
 func _add_spots(camp: RegionLayout.Camp) -> Array[Spot]:
@@ -228,10 +235,24 @@ func fill(lair: int, share: float) -> void:
 			_wake(spot)
 
 
+## Hikâye mekânında bu türler belirir; bu kopyada bir kez doğmuş olan yeniden doğmaz.
+func call_up(lair: int, kinds: Array[String]) -> void:
+	for spot in spots:
+		if spot.lair == lair and spot.creature in kinds and not spot.is_alive and spot.born_at == NEVER:
+			_give_birth(spot)
+			_wake(spot)
+
+
+## Bu türden, o mekânda doğmuş olan herkes devrildi mi.
+func are_fallen(lair: int, kind: String) -> bool:
+	var mine := spots.filter(func(spot: Spot) -> bool: return spot.lair == lair and spot.creature == kind)
+	return not mine.is_empty() and mine.all(func(spot: Spot) -> bool: return not spot.is_alive and spot.born_at < NEVER)
+
+
 ## Kapanan zindanın yaratıkları kalkar.
 func clear(lair: int) -> void:
 	for i in spots.size():
-		if spots[i].lair == lair and (spots[i].is_alive or spots[i].body_until > 0):
+		if spots[i].lair == lair and (spots[i].is_alive or spots[i].born_at != NEVER):
 			keep_dead(i, NEVER)
 
 

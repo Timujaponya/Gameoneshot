@@ -13,6 +13,7 @@ const CREATURES: Dictionary[String, String] = {
 	"raid_chief": "Yağmacı başı", "drake": "Ejder", "wolf": "Kurt", "boar": "Yaban domuzu",
 	"ash_soldier": "Kül Neferi", "root_mother": "Kök Ana", "stone_bull": "Taş Boğa", "rime_mother": "Kırağı Anası",
 	"black_regent": "Karataş Naibi", "keep_lord": "Kale Beyi", "sleeping_forge": "Uyuyan Ocak",
+	"stair_shade": "Basamaktaki",
 }
 const HOURS: Dictionary[String, int] = {"Şafak": 6, "Öğle": 12, "Akşam": 19, "Gece yarısı": 0}
 const ANSWERS: Array[String] = ["", "Yapıldı.", "Bu dünyada yetkin yok.", "Anahtar tutmadı.",
@@ -82,7 +83,8 @@ func set_up(layout: RegionLayout, me: int) -> void:
 		_ask(line, "%d. gölet" % (i + 1), Order.GO, i, Admin.Spot.POND)
 	line = _section(_places, "Zindanlar")
 	for i in layout.lairs.size():
-		_ask(line, layout.lairs[i].name, Order.GO, i, Admin.Spot.LAIR)
+		if not layout.lairs[i].is_tale:
+			_ask(line, layout.lairs[i].name, Order.GO, i, Admin.Spot.LAIR)
 
 
 func show_view(shown: Dictionary) -> void:
@@ -146,6 +148,8 @@ func _fill_self(page: VBoxContainer) -> void:
 	line = _section(page, "Hikâye (Inner Domain'in büyüklüğü genel seviyeye bağlı: 20 ve 40)")
 	_ask(line, "Başa al", Order.STORY, 0)
 	_ask(line, "Sıradaki adımı geç", Order.STORY, 1)
+	_ask(line, "Geç, seçimse ikinci cevapla", Order.STORY, 1, 1)
+	_ask(line, "Kuyuya ya da tapınağa in", Order.STORY, 2)
 	line = _section(page, "Binek")
 	for kind in Mounts.NAMES.size():
 		_ask(line, Mounts.NAMES[kind], Order.MOUNT, 0, kind)

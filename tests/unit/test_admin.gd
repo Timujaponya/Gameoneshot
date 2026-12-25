@@ -206,7 +206,8 @@ func test_goes_anywhere_on_the_map() -> void:
 			check_eq(order(Order.GO, i, Admin.Spot.STATION), Answer.DONE)
 			check(layout.station_near(a.position, balance.num("stations.reach")) >= 0, "iş yerine yetişmiyor: " + layout.stations[i].name)
 	for i in layout.lairs.size():
-		check_eq(order(Order.GO, i, Admin.Spot.LAIR), Answer.DONE)
+		# Hikâye mekânının kapısı kişinin adımına açılır; oraya Order.STORY indirir.
+		check_eq(order(Order.GO, i, Admin.Spot.LAIR), Answer.NOT_NOW if layout.lairs[i].is_tale else Answer.DONE)
 	for i in layout.camps.size():
 		check_eq(order(Order.GO, i, Admin.Spot.NEST), Answer.DONE)
 	check_eq(order(Order.GO, 9999, Admin.Spot.PLACE), Answer.NOT_NOW)

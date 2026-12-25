@@ -6,7 +6,7 @@ extends RefCounted
 enum Kind { HELLO, INPUT, WELCOME, REJECT, SNAPSHOT, ACTION, BELONGINGS, STALL, TRADE, NOTES, CHART, GROWTH, BUILDING, NEWCOMER, CREATE, PEOPLE, INK, SHEET, TRACKS, PARTY, LOGIN, LOGIN_REFUSED, SECURE, SECURED, WHO, GO, MATES, ADMIN, ADMIN_VIEW, SKY, CHART_PART, PROFILE, STORY, HOME }
 enum As { U8, U16, S16, U32, FLOAT, VECTOR2, VECTOR3, IDS, GEAR, WOUNDS, TIMERS, EDGES }
 
-const VERSION := 50
+const VERSION := 51
 const TOKEN_SIZE := 16
 const MAX_COMMANDS := 20
 const MAX_EVENTS := 48
@@ -22,7 +22,7 @@ const MAX_TEXT_BYTES := 512
 const MAX_NAME_BYTES := 64
 const MAX_PEOPLE := 200
 ## İçeriği Society.view_at'tan JSON olarak gelen iş yerleri.
-const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "stable", "grandmaster", "forge", "bench", "cauldron", "echo", "memory"]
+const WRITTEN: Array[String] = ["board", "guard", "registry", "guide", "garden", "rift", "descent", "stable", "grandmaster", "forge", "bench", "cauldron", "echo", "memory"]
 const SEEN_SCALE := 16.0
 ## Oyuncunun basabileceği tuşlar; Press.SPECIAL yaratıklara özeldir.
 const ALL_BUTTONS := 127 | CombatInput.Press.INTERACT | CombatInput.Press.FINISH | CombatInput.Press.RITUAL \

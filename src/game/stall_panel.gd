@@ -59,6 +59,8 @@ func show_stall(new_stall: NetMessages.Stall, station_name: String, belongings: 
 			_show_door()
 		"rift":
 			_rows.add_child(DungeonRows.new(stall.view, belongings.bag, asked.emit))
+		"descent":
+			StoryRows.show_descent(_rows, story, tale, stall.view, asked.emit)
 		"board":
 			_rows.add_child(BoardRows.new(stall.view, layout, belongings.money, _drafts, asked_in_writing.emit,
 					func() -> EventRows: return EventRows.new(stall.view.get("events", {}), belongings.bag, asked.emit)))

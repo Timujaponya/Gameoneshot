@@ -82,6 +82,19 @@ static func show_talk(column: Control, story: Story, view: Dictionary, asked: Ca
 		UiKit.primary(column, story.steps[int(view.ask)].ask, asked.bind(Op.LIVE_STORY, -1, 0, 0))
 
 
+## Hikâyenin kapalı mekânına inen ağız. view: Dungeons.view.
+static func show_descent(column: Control, story: Story, tale: Story.Tale, view: Dictionary, asked: Callable) -> void:
+	if view.mine or (view.may and not view.full):
+		UiKit.row_label(column, story.current(tale).goal if view.may else "Yanındaki seni çağırıyor.")
+		UiKit.primary(column, "İçeri gir", asked.bind(Op.ENTER_DUNGEON, -1, 0, 0))
+		UiKit.hint(column, "İçerisi yalnızca senin: en çok %d kişi, sen ve yanındaki grup üyesi. Ölüm ve kayıp kuralları dışarıdaki gibidir; yaratıklardan ganimet ve deneyim çıkmaz."
+				% int(Balance.num("story.hall_people")))
+	elif view.may:
+		UiKit.row_label(column, "Aşağıda başkaları var. Biraz sonra yeniden dene.", UiKit.WARN)
+	else:
+		UiKit.row_label(column, "Aşağısı karanlık ve sessiz. Hikâyen seni daha buraya getirmedi, ya da buradaki işin bitti.")
+
+
 ## Anı Duvarı (V-117). view: Domains.memories.
 static func show_wall(column: Control, story: Story, layout: RegionLayout, view: Dictionary) -> void:
 	var path := AbilityBook.shared(Balance).path_of(int(view.path))
@@ -95,5 +108,9 @@ static func show_wall(column: Control, story: Story, layout: RegionLayout, view:
 	UiKit.heading(column, "Yankı'nın anlattıkları")
 	for i in int(view.chapters):
 		UiKit.row_label(column, story.chapter_name(i))
+	for step in story.steps:
+		# Son bölümü bitirenin seçimi duvarda da durur.
+		if step.choice == "light" and int(view.chapters) == story.chapter_count():
+			UiKit.hint(column, step.answers[int(view.choices.get(step.choice, 0))])
 	if int(view.chapters) == 0:
 		UiKit.hint(column, "Bu duvarda daha hiçbir bölüm yazılı değil.")

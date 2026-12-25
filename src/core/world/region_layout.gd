@@ -31,6 +31,10 @@ class Lair:
 	var center := Vector3.ZERO
 	var door := Vector3.ZERO
 	var camps: Array[Camp] = []
+	## Kişisel hikâyenin mekânı (Story): kapısı özle değil hikâyeyle açılır, aynı adda birden çok kopyası vardır.
+	var is_tale := false
+	## Hikâyenin izlerinin ortaya göre yerleri, planda yazan adlarıyla.
+	var spots: Dictionary[String, Vector3] = {}
 
 	func is_closed() -> bool:
 		return room >= 0
@@ -77,7 +81,7 @@ class Stream:
 
 class Station:
 	## Kasabadaki iş yeri: "forge", "bench", "cauldron" (B12), "merchant", "terminal" (4.1-1), "depot" (B17 banka), "gate" (B7 sabit kapı),
-	## "rift" (B18 kapalı zindanın kapısı).
+	## "rift" (B18 kapalı zindanın kapısı), "descent" (kişisel hikâyenin mekânına inen ağız).
 	## Inner Domain odasında ayrıca "vault", "garden" ve "door".
 	var kind := ""
 	var name := ""
@@ -85,7 +89,7 @@ class Station:
 	var town := ""
 	## Inner Domain ya da zindan odasındaysa arena.rooms sırası, değilse -1.
 	var room := -1
-	## "rift" ise lairs sırası.
+	## "rift" ise lairs sırası; "descent" ise ilk kopyanınki.
 	var lair := -1
 	var position := Vector3.ZERO
 	## Önünde durulan yan (yerleşimin ortasına doğru).
@@ -404,14 +408,20 @@ func terminal_in(town: String) -> int:
 	return first
 
 
+## Noktanın içinde olduğu kapalı zindan ya da hikâye mekânı; başka yerdeyse null.
+func hall_at(at: Vector3) -> Lair:
+	if not arena.is_in_room(at) or arena.is_haven(at):
+		return null
+	var room := arena.room_at(at)
+	var found := lairs.find_custom(func(one: Lair) -> bool: return one.room == room)
+	return lairs[found] if found >= 0 else null
+
+
 ## Bulunulan yerin adı; adsız araziyse bölgenin adı.
 func place_name_at(at: Vector3) -> String:
 	if arena.is_in_room(at):
-		var room := arena.room_at(at)
-		for lair in lairs:
-			if lair.room == room:
-				return lair.name
-		return "Inner Domain"
+		var hall := hall_at(at)
+		return hall.name if hall else "Inner Domain"
 	for place in places:
 		if Vector2(at.x - place.position.x, at.z - place.position.z).length() < place.radius:
 			return place.name

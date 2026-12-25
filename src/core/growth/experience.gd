@@ -128,10 +128,14 @@ func tracked(world: GameWorld, id: int) -> void:
 	_gain(world, id, "tracking", _amount.tracked)
 
 
-## Karşıdakinin zorluğu; dost, kendi çağrısı ve karşılıksız duran için 0.
+## Karşıdakinin zorluğu; dost, kendi çağrısı ve karşılıksız duran için 0. Hikâyenin mekânında XP'yi bölüm verir: kimsenin
+## giremediği yerde yaratık kesilerek gelişilmez (V-143).
 func _worth(world: GameWorld, id: int, other: int) -> float:
 	var combat := world.combat
 	if not world.players.has(id) or not combat.fighters.has(other) or combat.is_ally(id, other):
+		return 0.0
+	var hall := world.layout.hall_at(combat.fighters[other].position)
+	if hall and hall.is_tale:
 		return 0.0
 	return clampf(combat.defs[other].health / 100.0, _threat.x, _threat.y)
 

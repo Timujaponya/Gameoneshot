@@ -144,6 +144,9 @@ const TEXTS: Dictionary[int, String] = {
 	Note.DOMAIN_GROWN: "Inner Domain'in büyüdü: {home}",
 	Note.STORY_STEP: "Hikâyen ilerledi: {step}",
 	Note.STORY_CHAPTER: "Bölüm bitti: {chapter}",
+	Note.HALL_ENTERED: "Burada yalnızca sen ve yanındaki varsınız. {amount} dakika sonra dışarı çıkarsın; hikâyen kaldığı yerden sürer",
+	Note.HALL_SHUT: "Aşağısı karanlık. Hikâyen seni daha buraya getirmedi",
+	Note.HALL_BUSY: "Aşağıda başkaları var. Biraz sonra yeniden dene",
 	Note.DOMAIN_LEFT: "Girdiğin yere döndün",
 	Note.DOMAIN_NONE_FREE: "Bu alana şu an girilemiyor",
 	Note.DOMAIN_KEEP: "Burada yere eşya bırakılmaz, depoya koy",
@@ -342,7 +345,7 @@ const SPECIES: Dictionary[String, String] = {"player": "insan", "guide": "insan"
 	"warden": "ağır zırhlı bir dev", "ember_warden": "ağır zırhlı bir dev", "crypt_keeper": "kemik zırhlı bir dev", "ghoul": "gulyabani", "starved_ghoul": "cılız gulyabani",
 	"frost_ghoul": "buz gulyabanisi", "ash_ghoul": "kül gulyabanisi", "raised_ghoul": "gulyabani", "hound": "tazı", "deer": "geyik", "hare": "tavşan", "boar": "yaban domuzu", "wolf": "kurt", "demon": "iblis",
 	"root_mother": "yürüyen bir ağaç", "stone_bull": "taş bir boğa", "rime_mother": "buzdan bir kadın", "ash_soldier": "insan", "black_regent": "insan",
-	"keep_lord": "ağır zırhlı bir dev", "sleeping_forge": "taştan bir dev"}
+	"keep_lord": "ağır zırhlı bir dev", "sleeping_forge": "taştan bir dev", "stair_shade": "ıslak bir gölge"}
 const GAITS: Array[String] = ["Olağan yürüyorsun", "İzini siliyorsun: yavaş yürürsün, koşamazsın", "Ters iz bırakıyorsun: yavaş yürürsün, koşamazsın"]
 ## İşçinin durma nedeni (Workers.State).
 const WORKER_WORDS: Dictionary[int, String] = {Workers.State.NO_STOCK: "İşçin: \"Malzeme bitti.\"",

@@ -1,15 +1,17 @@
 {
   "story": {
-    "_kural": "B18 Kişisel hikâyeler, B8 tek seferlik ödül (ÖNERİ, V-128). Adımlar sırayla yaşanır, süresi yoktur, karakter başına bir kezdir. kind: listen Yankı'yı dinle, visit yerdeki izi oku, talk yerleşimin sakinine sor, bring eşyayı Yankı'ya ver, slay yaratığı yerinde devir. place ya da town haritada yoksa hikâye orada bekler. if: yalnızca o seçimi yapana gelir. night: izi yalnızca gece görünür. xp: bölüm bitince bir kez genel XP. trace_s: izi okuma süresi. night_from: Climate.darkness eşiği. near: yaratığın yerin yarıçapına göre uzaklığı. company_range: devrilen yaratık yanındaki grup üyesine de sayılır. text ve goal ekrandadır; choice cevapları sırasıyla kayda girer, sırası değişmez",
+    "_kural": "B18 Kişisel hikâyeler, B8 tek seferlik ödül (ÖNERİ, V-128). Adımlar sırayla yaşanır, süresi yoktur, karakter başına bir kezdir. kind: listen Yankı'yı dinle, visit yerdeki izi oku, talk yerleşimin sakinine sor, bring eşyayı Yankı'ya ver, slay yaratığı yerinde devir. place, town ya da hall haritada yoksa hikâye orada bekler. hall: kişisel hikâyenin kapalı mekânı (atlasta story türü), spot: izin o plandaki adı; hall içindeki slay, oradaki bütün creature türü devrilince yaşanır; rises: yaratık ancak bu adımda belirir; lights: yaşanınca mekân aydınlanır. hall_people: bir kopyaya giren en çok kişi. if: yalnızca o seçimi yapana gelir. night: izi yalnızca gece görünür. xp: bölüm bitince bir kez genel XP. trace_s: izi okuma süresi. night_from: Climate.darkness eşiği. near: yaratığın yerin yarıçapına göre uzaklığı. company_range: devrilen yaratık yanındaki grup üyesine de sayılır. text ve goal ekrandadır; choice cevapları sırasıyla kayda girer, sırası değişmez",
     "trace_s": 4.0,
     "night_from": 0.6,
     "near": 2.0,
     "company_range": 25.0,
+    "hall_people": 2,
     "chapters": [
       {"name": "Kıvılcımdaki Yabancı", "xp": 120},
       {"name": "Fener Bekçisi", "xp": 220},
       {"name": "Karanlığın Eşiği", "xp": 400},
-      {"name": "Kuyunun Dibi", "xp": 0}
+      {"name": "Kuyunun Dibi", "xp": 500},
+      {"name": "Sönük Tapınak", "xp": 900}
     ],
     "opening": {
       "warrior": "Silahını indirdiğinde bir el onu geri kaldırıyor. İçeriden.",
@@ -63,7 +65,44 @@
       {"id": "the_well", "chapter": 3, "kind": "visit", "name": "Kör Kuyu'yu bul", "place": "Kör Kuyu",
         "goal": "Tapınağın altına inen yol Kör Kuyu'dan geçiyor.",
         "wait": "Yankı susuyor. \"Kuyu daha açılmadı. Yol açılınca seni uyandırırım.\" Hikâyen burada bekliyor, hiçbir şey kaçırmıyorsun.",
-        "text": "Kuyunun ağzından soğuk bir nefes geliyor. Dipte, çok aşağıda, bir basamak sesi var."}
+        "text": "Kuyunun ağzından soğuk bir nefes geliyor. Dipte, çok aşağıda, bir basamak sesi var."},
+      {"id": "seventeen", "chapter": 3, "kind": "visit", "name": "Basamakları say", "hall": "Kör Kuyu", "spot": "Basamaklar",
+        "goal": "Kuyuya in. Aşağıda, basamakların dibinde bir iz var. En çok bir kişiyle birlikte inebilirsin.",
+        "text": "Kuyunun duvarına basamaklar oyulmuş. On yedincisinde bir çentik var, dehlizdekilerle aynı elden. Üstündekiler kuru. Altındakilerin hepsi ıslak."},
+      {"id": "well_sleepers", "chapter": 3, "kind": "slay", "name": "Uyuyanları devir", "hall": "Kör Kuyu", "creature": "ghoul",
+        "goal": "Kuyunun dibinde gulyabaniler uyuyor. Kapıya ancak hepsi düşünce varırsın.",
+        "text": "Son gulyabani de düşünce su duruluyor. Hiçbiri kapının yanında uyumamış. Hepsi ondan en uzak köşeye sığınmış."},
+      {"id": "inner_door", "chapter": 3, "kind": "visit", "name": "Kapıyı incele", "hall": "Kör Kuyu", "spot": "Kapı",
+        "goal": "Kuyunun dibindeki odalardan biri tapınağa açılıyor olmalı. Kapıyı bul.",
+        "text": "Islak ayak izleri on yedinci basamaktan kalkıp bu eşiğe varıyor. Geri dönen iz yok. Kapı öte yandan sürgülü, anahtarın bu kilide uymuyor. Kulağını dayayınca ses duymuyorsun. Nefes duyuyorsun."},
+      {"id": "well_end", "chapter": 3, "kind": "listen", "name": "Yankı'ya anlat",
+        "goal": "Kapının ardında bir şey var. Bunu Yankı'ya anlat.",
+        "text": "\"Işığı söndürünce durdu sanmıştım. Durmamış. İçeri girmiş ve karanlıkta beklemiş. Ben ön kapıyı kilitleyip kaçarken o oradaymış. Anahtar o kapının. Bu kez birlikte açalım.\"", "ends": true},
+      {"id": "the_temple", "chapter": 4, "kind": "visit", "name": "Sönük Tapınak'ı bul", "place": "Sönük Tapınak",
+        "goal": "Tapınak kara topraklarda, batıda. Kapısına kadar git.",
+        "wait": "Yankı susuyor. \"Tapınağın yolu daha açılmadı. Açılınca seni uyandırırım.\" Hikâyen burada bekliyor, hiçbir şey kaçırmıyorsun.",
+        "text": "Anahtar, dün yağlanmış gibi dönüyor. Aralıktan karanlık sızıyor, soğuk ve ıslak. Göğsündeki kıvılcım büzülüyor."},
+      {"id": "temple_watch", "chapter": 4, "kind": "slay", "name": "Kül Neferlerini devir", "hall": "Sönük Tapınak", "creature": "ash_soldier",
+        "goal": "Tapınağın nöbetçileri hâlâ ayakta. Yanına en çok bir kişi alabilirsin.",
+        "text": "Zırhların içinden yalnızca kül dökülüyor. Üçü de yüzünü kuyu kapısına dönmüş duruyordu. Girecek olanı değil, çıkacak olanı bekliyorlarmış."},
+      {"id": "keeper_names", "chapter": 4, "kind": "visit", "name": "Bekçilerin adlarını oku", "hall": "Sönük Tapınak", "spot": "Adlar",
+        "goal": "Salonun batısındaki küçük odada, duvarda yazılar var.",
+        "text": "Kırk dört ad, kırk dört bekçi. Sonuncusu Sayru. Altında boş bir satır duruyor, kenarı yeni yontulmuş. Taş tozu parmağına bulaşıyor."},
+      {"id": "shut_door", "chapter": 4, "kind": "visit", "if": ["light", 0], "name": "Kuyu kapısını mühürle", "hall": "Sönük Tapınak", "spot": "Kuyu kapısı",
+        "goal": "Işığı saklayacağını söyledin. Karanlıkta kal ve salonun doğusundaki kuyu kapısını mühürle.",
+        "text": "Karanlıkta yanından geçiyorsun. Nefesi kesiliyor, sonra sürüyor. Işığın olmadığı yerde sen de onun gibisin. Anahtarı kuyu kapısında kırıyorsun. Aşağıdan artık kimse gelemez, buradan da kimse inemez."},
+      {"id": "last_kept", "chapter": 4, "kind": "listen", "if": ["light", 0], "name": "Yankı'yı son kez dinle",
+        "goal": "Tapınak karanlıkta kaldı. Yankı'ya dön.",
+        "text": "\"Karanlıkta kaldı demek, içindekiyle birlikte. Sönmüş bir feneri bekleyecek. Ben bunu korkudan yapmıştım, sen bilerek yaptın. Arada bir kapı kadar fark var. Işık sende. Artık ona ben değil, sen bakıyorsun.\"", "ends": true},
+      {"id": "relight", "chapter": 4, "kind": "visit", "if": ["light", 1], "name": "Sunağı yak", "hall": "Sönük Tapınak", "spot": "Sunak", "lights": true,
+        "goal": "Işığı geri götüreceğini söyledin. Salonun ucundaki sunağı yak. Aşağıdan gelen onu görecek.",
+        "text": "Kıvılcımından bir parça kopup sunağa düşüyor. Yağ, dün konmuş gibi tutuşuyor. Duvardaki bütün adlar bir anda okunuyor. Kuyu kapısının önünde bir şey başını çeviriyor."},
+      {"id": "the_climber", "chapter": 4, "kind": "slay", "if": ["light", 1], "name": "Basamaktaki'ni devir", "hall": "Sönük Tapınak", "creature": "stair_shade", "rises": true,
+        "goal": "On yedi gece basamak çıkan şey ışığı gördü. Onu burada durdur.",
+        "text": "Işığın içinde dağılıyor. Geriye bir avuç su kalıyor, bir de sunağın önünde tek bir kuru ayak izi. Küçük. Bir insanın."},
+      {"id": "last_lit", "chapter": 4, "kind": "listen", "if": ["light", 1], "name": "Yankı'yı son kez dinle",
+        "goal": "Tapınak yeniden yanıyor. Yankı'ya dön.",
+        "text": "\"Yanıyor. Buradan bile görüyorum. On yedi gece korktuğum şey, ışıkta bir geceyi çıkaramadı. Nöbet artık benim değil. Yine de burada kalacağım. Birinin sana basamakları sayması gerek.\"", "ends": true}
     ]
   }
 }
