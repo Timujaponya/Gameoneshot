@@ -88,7 +88,7 @@
   üçgen %9 azaldı. 26 m'den uzaktakinin ve kameranın arkasındakinin duruşu iki karede bir hesaplanır.
 - Bakmak için: `tools/motion_sheet.tscn` her hareketi film şeridi olarak çizer.
 
-**Bilinen:** binicinin ayağı üzengiye tam oturmaz; ısıran kurdun patileri biraz kayar; düşerken pelerin bir an yere girer.
+**Bilinen:** binicinin ayağı üzengiye tam oturmaz; ısıran kurdun patileri biraz kayar; uzun pelerin devrilirken bir an yere girer.
 **Denenmedi:** gerçek ekran kartı ve insan eliyle dövüş.
 
 ## Inner Domain assetleri (25 Aralık 2026)

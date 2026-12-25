@@ -170,6 +170,9 @@ Yeni model, doku, hareket ya da ses kod değiştirmeden girer (V-137). Süre, is
 | Hareket | İskeletli modelin GLB'sine hareket adlarıyla klip konur ya da `data/look/rigs.json` `animations` ile başka GLB'den alınır |
 | Ses | `sfx_<ad>.wav` ya da `.ogg`; birden çok kayıt `sfx_<ad>_1`, `_2` diye artırılır |
 
+Yere düşen için ayar gerekmez: oyun gövdenin, miğferin ve sırttaki yükün kalınlığını modelden ölçer, yükü bedenin altında yassıltır
+(`BodyMotion`). `Torso` ve `Shoulder_*` dışında göğse bağlı her parça yük sayılır; iskelete dikili ağ ölçülmez.
+
 Önce denetlenir, sonra konur:
 
 ```
