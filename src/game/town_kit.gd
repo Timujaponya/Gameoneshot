@@ -192,7 +192,7 @@ func _storey(middle: Vector3, plan: Vector2, low: float, high: float, is_plank: 
 		if style.corner:
 			HouseParts.corner(kit, style, face, Vector3(wide * 0.5 - 0.12, 0, -0.12), low + (style.foot - 0.06 if is_ground and style.is_corner_stacked else 0.0), high, 1.0)
 		elif not is_plank:
-			HouseParts.put(kit, "prop_city_post", face, Vector3(wide * 0.5 - 0.1, low + (style.foot if is_ground else 0.0), -0.1), Vector3(1.2, (high - low - style.foot) * 0.5, 1.3))
+			HouseParts.put(kit, "prop_city_post", face, Vector3(wide * 0.5 - 0.12, low + (style.foot if is_ground else 0.0), -0.12), Vector3(1.55, (high - low - style.foot) * 0.5, 1.7))
 		if style.is_flat and door >= 0 and _dice(44, 0.0, 1.0) < 0.6:
 			HouseParts.put(kit, "prop_city_awning", face, Vector3(((door + 0.5) / bays - 0.5) * wide, 2.42, 0.08), Vector3(minf(1.0, wide / bays / 2.0), 1, 1))
 
