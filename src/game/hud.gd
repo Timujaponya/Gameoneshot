@@ -307,6 +307,21 @@ func _arrange() -> void:
 	_place_stack(view)
 
 
+## Dünyadaki yazıların giremeyeceği yerler: üst sıradaki görünen öğeler.
+func covered() -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for one: Control in [_strip, mini_map, story_card, first_steps]:
+		if one.visible:
+			found.append(one.get_global_rect())
+	for one: Label in [_training, _last]:
+		# Kutusu geniş, yazısı sağa yaslıdır; yalnızca yazı kadarı doludur.
+		if one.visible and not one.text.is_empty():
+			var wide := minf(one.size.x, one.get_theme_font("font").get_multiline_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					one.get_theme_font_size("font_size")).x)
+			found.append(Rect2(one.global_position + Vector2(one.size.x - wide, 0), Vector2(wide, one.size.y)))
+	return found
+
+
 ## Hikâye kartı üst ortadadır. "İlk adımlar" ya da küçük harita ortaya kadar geliyorsa kart aralarında kalır, gerekirse daralır.
 func _place_story(view: Vector2) -> void:
 	var from := EDGE

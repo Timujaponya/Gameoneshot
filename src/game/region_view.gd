@@ -652,6 +652,7 @@ func _add_sign(station: RegionLayout.Station, parent: Node3D = self) -> void:
 	sign.position = station.position + Vector3.UP * (4.2 if station.kind in ["gate", "door", "rift"] else 3.1)
 	sign.visibility_range_end = 22.0
 	parent.add_child(sign)
+	WorldSigns.add(sign)
 
 
 func _build_nest(arena: CombatArena, camp: RegionLayout.Camp) -> void:
