@@ -71,11 +71,11 @@ static func sweep(attacker: FighterState, from_position: Vector3, from_yaw: floa
 	return result
 
 
-## Bölge kapsüllerinin alt ve üst uçları, BodyZones.CAPSULES sırasıyla ikişer ikişer.
+## Bölge kapsüllerinin alt ve üst uçları, BodyShape.zones_of sırasıyla ikişer ikişer.
 static func _body(target: FighterState, scale: float) -> PackedVector3Array:
 	var ends: PackedVector3Array = []
 	var perch := target.perch()
-	for capsule in BodyZones.CAPSULES:
+	for capsule in BodyShape.zones_of(target):
 		ends.append(target.to_world(capsule[1] * scale) + perch)
 		ends.append(target.to_world(capsule[2] * scale) + perch)
 	return ends
@@ -84,8 +84,9 @@ static func _body(target: FighterState, scale: float) -> PackedVector3Array:
 static func _test_target(target: FighterState, body: PackedVector3Array, blade: PackedVector3Array, previous: PackedVector3Array,
 		blade_radius: float, scale: float, deepest: Dictionary[int, float],
 		entry_cos: Dictionary[Vector2i, float], found: Dictionary[int, Contact]) -> void:
-	for index in BodyZones.CAPSULES.size():
-		var capsule := BodyZones.CAPSULES[index]
+	var zones := BodyShape.zones_of(target)
+	for index in zones.size():
+		var capsule := zones[index]
 		var near := Geometry3D.get_closest_points_between_segments(blade[0], blade[1], body[index * 2], body[index * 2 + 1])
 		var depth: float = capsule[3] * scale + blade_radius - near[0].distance_to(near[1])
 		if depth <= 0.0:

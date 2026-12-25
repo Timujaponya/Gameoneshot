@@ -13,5 +13,6 @@ var power := 1.0
 
 
 func covers(s: FighterState) -> bool:
-	return Vector2(s.position.x - position.x, s.position.z - position.z).length() <= ability.radius \
+	var near := BodyShape.nearest(s, position)
+	return Vector2(near.x - position.x, near.z - position.z).length() <= ability.radius \
 			and absf(s.position.y - position.y) < BodyZones.HEIGHT

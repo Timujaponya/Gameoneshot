@@ -46,7 +46,7 @@ func think(me: FighterState, foe: FighterState) -> CombatInput:
 	if not active:
 		_walk_to(input, me, home, 0.15)
 		return input
-	var offset := foe.position - me.position
+	var offset := BodyShape.nearest(foe, me.position) - me.position
 	input.aim_yaw = atan2(-offset.x, -offset.z)
 	if mode == Mode.GUARD:
 		input.buttons = Press.BLOCK

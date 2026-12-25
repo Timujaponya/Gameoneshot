@@ -18,7 +18,7 @@ func _init(balance: Node) -> void:
 ## Dövüş girdisine yeteneği ekler. Yetenek sürerken durur ve nişanı hedefte tutar.
 func add_to(input: CombatInput, me: FighterState, def: FighterDef, foe: FighterState, rules: CombatRules) -> void:
 	_wait = maxi(0, _wait - 1)
-	var offset := foe.position - me.position
+	var offset := BodyShape.nearest(foe, me.position) - me.position
 	if me.is_down():
 		return
 	if me.action == Action.CAST:

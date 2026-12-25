@@ -95,10 +95,11 @@ func _fight(input: CombatInput, me: FighterState, near: FighterState, fighters: 
 				and s.action_tick < defs[id].attacks[s.attack_index].windup + 6:
 			foe = s
 	var foe_def := defs[foe.id]
-	var offset := foe.position - me.position
+	var near_foe := BodyShape.nearest(foe, me.position)
+	var offset := near_foe - me.position
 	var distance := Vector2(offset.x, offset.z).length()
 	var gap := 1.35 + (foe_def.scale - 1.0) * 0.8
-	_steering.walk(input, me, foe.position, gap, 1.0, arena)
+	_steering.walk(input, me, near_foe, gap, 1.0, arena)
 	input.aim_yaw = atan2(-offset.x, -offset.z)
 	if foe != near or (foe.action == Action.ATTACK and distance < 4.5 * foe_def.scale):
 		var attack := foe_def.attacks[foe.attack_index]
