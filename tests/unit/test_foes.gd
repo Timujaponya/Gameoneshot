@@ -28,7 +28,7 @@ func test_foes_carry_the_nodes_the_motion_needs() -> void:
 
 func test_outfits_hang_on_the_body() -> void:
 	# Adı bedende olmayan ağın üst düğümü bedende bulunmalı, yoksa giydirme hata verir.
-	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard", "soldier", "escort",
+	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard", "soldier", "escort", "raider", "raider_archer", "raid_chief",
 			"folk_elder", "folk_trader", "folk_smith", "folk_healer", "folk_hunter", "folk_innkeeper"]:
 		var model: Node3D = FighterView.BODY_MODEL.instantiate()
 		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
@@ -69,6 +69,28 @@ func test_guards_for_hire_wear_armour_on_every_zone() -> void:
 			check(def.armor[zone] > 0, "%s: %d. bölge zırhsız, takımı görünmez" % [key, zone])
 			for path: String in FighterView.GEAR_PARTS[zone]:
 				check(clothes.get_node("Body").has_node(path), "%s: %s takımda yok" % [key, path])
+		clothes.free()
+
+
+func test_raiders_are_told_from_each_other_and_from_guards() -> void:
+	# Üç yağmacının her biri kendi takımındadır; dost ve düşman ilk bakışta ayrılır (B18, B20 Siluet).
+	var seen: Array[PackedScene] = []
+	for key: String in ["raider", "raider_archer", "raid_chief", "guard", "holy_guard", "house_guard", Soldiers.KIND, Escorts.KIND]:
+		var view := FighterView.for_kind(FighterDef.KINDS.find(key), Color.WHITE)
+		check(view.outfit != null and view.outfit not in seen, key + " başkasının takımında")
+		seen.append(view.outfit)
+		view.free()
+
+
+func test_raider_kits_match_the_armour_of_the_rules() -> void:
+	# Zırhlı bölgede takımın kendi ağı olmalı, yoksa altındaki sıradan deri görünür. Zırhsız bölgeye konan zırh ağı ise hiç takılmaz (B2 Fiziksel isabet).
+	var balance := tree.root.get_node("Balance")
+	for key: String in ["raider", "raider_archer", "raid_chief"]:
+		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
+		var def := FighterDef.load_from(balance, key)
+		for zone in FighterView.GEAR_PARTS:
+			for path: String in FighterView.GEAR_PARTS[zone]:
+				check_eq(clothes.get_node("Body").has_node(path), def.armor[zone] > 0, "%s: %s" % [key, path])
 		clothes.free()
 
 

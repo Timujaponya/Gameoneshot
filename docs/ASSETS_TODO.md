@@ -4,7 +4,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| yağmacı ve yağmacı başı takımı | köy baskını (açık haritada) | oyuncu bedeni, koyu kumaş rengi | S.A4 |
 | ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
 | avlu ve pazar süsleri | şehir meydanları | yalnızca duvar önü süslü, meydanın ortası boş | S.4 D.4 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
@@ -54,8 +53,8 @@ Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı a
 (`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
-Okçu yağmacı (`raider_archer`, 25 Aralık 2026) yağmacının renkleri ve deri takımıyla çizilir; yağmacı kıyafeti üretilirken `data/look/fighters.json` içine
-onun için de bir satır eklenmeli (yayı görünsün, omzunda sadak olsun).
+Yağmacı, okçu yağmacı ve yağmacı başının takımları (`gear_raider`, `gear_raider_archer`, `gear_raid_chief`) 25 Aralık 2026'da üretildi (`Claude`,
+kaynak `claude_raiders.py`); kural `docs/ART_GUIDE.md` "Yağmacı takımı". Bilinen: sırtüstü düşünce ganimet çuvalı, sadak ve pelerin zemine girer.
 
 ## Şehir ve yapı parçaları (D.3, D.4)
 
@@ -95,5 +94,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 484 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 487 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.
