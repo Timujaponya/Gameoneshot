@@ -22,7 +22,8 @@
       {"id": "tente_ak", "kind": "tent", "name": "Ak tente", "color": "a89f8a", "stat": "level", "need": 10},
       {"id": "eyer_hardal", "kind": "saddle", "name": "Hardal eyer", "color": "8c6d1f", "stat": "done", "need": 5},
       {"id": "eyer_mavi", "kind": "saddle", "name": "Lacivert eyer", "color": "2c4672", "stat": "researched", "need": 10},
-      {"id": "eyer_ak", "kind": "saddle", "name": "Ak eyer", "color": "b5ad99", "stat": "level", "need": 20}
+      {"id": "eyer_ak", "kind": "saddle", "name": "Ak eyer", "color": "b5ad99", "stat": "level", "need": 20},
+      {"id": "fener_bekcisi", "kind": "title", "name": "Fener Bekçisi", "stat": "chapters", "need": 3}
     ]
   }
 }

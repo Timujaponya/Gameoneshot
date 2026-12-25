@@ -12,12 +12,13 @@ const EVENTS: Array[String] = ["bir ejder inmiş", "yağmacılar toplanıyormuş
 
 
 ## asked: (Op, bag_index, amount, target)
-func _init(view: Dictionary, bag: Array[Item], asked: Callable) -> void:
+func _init(view: Dictionary, story: Story, bag: Array[Item], asked: Callable) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
 	UiKit.row_label(self, _greeting(view), UiKit.WARN if view.hostile else UiKit.TEXT)
 	if view.hostile:
 		return
+	StoryRows.show_talk(self, story, view.story, asked)
 	UiKit.heading(self, "Bildikleri")
 	for news: Dictionary in view.news:
 		UiKit.row_label(self, "\"%s\"" % tell(news), UiKit.TEXT if news.sure > 0.6 else UiKit.DIM)

@@ -37,7 +37,7 @@ func test_talk_give_and_raise_over_a_bad_link() -> void:
 	healer.warm_at.clear()
 	game.players[one.id].is_stall_changed = true
 	run(30)
-	var rows := FolkRows.new(one.stall.view, one.belongings.bag, one.request)
+	var rows := FolkRows.new(one.stall.view, one.story, one.belongings.bag, one.request)
 	_press(rows, "Ver")
 	run(30)
 	check(healer.bonds.values().any(func(bond: float) -> bool: return bond > 1.0), "hediye ulaşmadı")

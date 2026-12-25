@@ -94,6 +94,8 @@ enum Op {
 	TRADE_ASK, TRADE_OFFER, TRADE_TAKE_BACK, TRADE_MONEY, TRADE_LOCK, TRADE_CONFIRM, TRADE_CANCEL,
 	## Profil ekranını iste; target: Profiles.Kind, amount: Profiles.worn numarası, 0 çıkarır.
 	PROFILE, WEAR_COSMETIC,
+	## target: seçimin sırası; Yankı'nın ya da sorulan sakinin yanında (Story).
+	LIVE_STORY,
 }
 
 ## item_at yerleri: çantadaki sıra ya da bu sayı + kuşanma yuvası.
@@ -131,6 +133,7 @@ var parties: Parties
 var guides: Guides
 var first_steps: FirstSteps
 var domains: Domains
+var story: Story
 var dungeons: Dungeons
 var garden: Garden
 var society: Society
@@ -227,6 +230,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 	guides = Guides.new(balance, region)
 	first_steps = FirstSteps.new(balance, region)
 	domains = Domains.new(balance, region)
+	story = Story.new(balance, region)
 	garden = Garden.new(balance)
 	society = Society.new(balance, region, random_seed)
 	profiles = Profiles.new(balance)
@@ -277,6 +281,7 @@ func _init(balance: Node, region: RegionLayout, zone: String, random_seed: int) 
 		Interaction.Kind.GIVE_UP: ticks.call("downed.give_up_s"),
 		Interaction.Kind.FORCE: ticks.call("camp.force_s"),
 		Interaction.Kind.SURVEY: ticks.call("exploration.research_s"),
+		Interaction.Kind.TRACE: ticks.call("story.trace_s"),
 		Interaction.Kind.RITUAL: ticks.call("domain.ritual_s"),
 		Interaction.Kind.PREPARE: ticks.call("growth.prepare_s"),
 		Interaction.Kind.BREAK: ticks.call("building.break_s"),
@@ -493,6 +498,7 @@ func step(inputs: Dictionary[int, CombatInput], seen_ticks: Dictionary[int, floa
 	grandmaster.step(self)
 	parties.step(self)
 	first_steps.step(self, events)
+	story.step(self, events)
 	rigs.step()
 	camps.step(combat.fighters)
 	scatter.step(objects, combat.tick)
@@ -559,6 +565,8 @@ func act(id: int, op: Op, bag_index: int = 0, item_id: int = ANY_ITEM, amount: i
 			return true
 		Op.WEAR_COSMETIC:
 			return profiles.wear(self, id, target, amount)
+		Op.LIVE_STORY:
+			return story.act(self, id, target)
 		Op.PARTY_ASK:
 			return parties.ask(self, id, target)
 		Op.PARTY_LEAVE:
@@ -715,6 +723,7 @@ func _interact(id: int, buttons: int, is_disturbed: bool, events: Array[CombatEv
 	elif buttons & Press.INTERACT:
 		_scene.stages = player.chart.stages
 		_scene.prints = player.prints
+		_scene.trace = story.trace_of(player.tale, climate.darkness())
 		_scene.opens = func(building: Building, piece: Piece) -> bool: return buildings.is_open_to(self, building, piece, id)
 		_scene.owns = func(engine: SiegeEngine) -> bool: return engines.is_owner(self, engine, id)
 		job = Interaction.for_interact(s, _scene)
@@ -785,7 +794,7 @@ func _may_continue(id: int, job: Interaction, is_disturbed: bool) -> bool:
 				Interaction.Kind.DELIVER, Interaction.Kind.INSPECT:
 			return not is_disturbed and s.action == FighterState.Action.FREE and s.grounded \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
-		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK:
+		Interaction.Kind.SURVEY, Interaction.Kind.PREPARE, Interaction.Kind.TRACK, Interaction.Kind.TRACE:
 			return not is_disturbed and not s.in_combat() and s.action == FighterState.Action.FREE \
 					and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 		Interaction.Kind.SELF_HELP:
@@ -821,6 +830,8 @@ func _finish_job(id: int, job: Interaction, events: Array[CombatEvent]) -> void:
 			wildlife.skin(self, id, job.target)
 		Interaction.Kind.RITUAL:
 			_enter_domain(id, id)
+		Interaction.Kind.TRACE:
+			story.read_trace(self, id)
 		Interaction.Kind.SURVEY:
 			_survey(id, job.target)
 		Interaction.Kind.PREPARE:

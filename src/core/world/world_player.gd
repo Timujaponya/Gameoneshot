@@ -70,6 +70,8 @@ enum Note {
 	BODY_WHOSE, BODY_AGE, BODY_BLED, BODY_FINISHED, BODY_GAVE_UP, BODY_HEAD, BODY_TORSO, BODY_ARMS, BODY_LEGS, BODY_UNKNOWN,
 	SOLDIER_HIRED, SOLDIER_LIMIT, SOLDIER_HOLDS, SOLDIER_FOLLOWS, SOLDIER_NOT_HERE, SOLDIER_DIED, SOLDIER_UNPAID,
 	LEASE_TAKEN, LEASE_LIMIT, LEASE_NOT_EMPTY, LEASE_ENDED, LEASE_ALARM, LEASE_BROKEN, LEASE_FORCE_STOPPED, LEASE_UNPAID, LEASE_EVICTED,
+	## amount: HomePlan basamağı; Story.steps sırası; bölüm.
+	DOMAIN_GROWN, STORY_STEP, STORY_CHAPTER,
 }
 
 ## İmza sözünün hâli (B12): moderatörü olan sunucuda onay bekler.
@@ -113,6 +115,10 @@ var growth: Growth
 var lore := Lore.new()
 ## Yaptığı ilk adımlar (FirstSteps.Step bitleri).
 var steps := 0
+## Kişisel hikâyesi (B18).
+var tale := Story.Tale.new()
+## Gördüğü en büyük Inner Domain basamağı (HomePlan).
+var home_tier := 0
 ## Inner Domain'deki kişisel depo (B7) ve yerleşim adı -> oradaki deposu (B17 banka).
 var vault: Inventory
 var depots: Dictionary[String, Inventory] = {}
@@ -161,6 +167,9 @@ var is_growth_changed := true
 var is_ink_changed := true
 ## Profil ekranı istendi ya da değişti.
 var is_profile_changed := false
+var is_story_changed := true
+## Bir Inner Domain'e girdi; odanın basamağı bildirilir.
+var is_home_changed := false
 ## Unvanı ya da pelerini değişti; herkese yeniden tanıtılır.
 var is_sheet_changed := false
 ## Test dünyasının paneli açtı; kayda girmez.

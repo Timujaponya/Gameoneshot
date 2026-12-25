@@ -172,7 +172,85 @@ func test_every_room_fits_and_is_sealed() -> void:
 	for layout: RegionLayout in [RegionLayouts.world(), RegionLayouts.vale()]:
 		for i in layout.rooms.size():
 			var out := layout.arena.push_out(layout.rooms[i] + Vector3(30, 0, 0), 0.4, 1.8)
-			check(absf(out.x - layout.rooms[i].x) <= CombatArena.ROOM_HALF, "odadan çıkılıyor")
+			check(absf(out.x - layout.rooms[i].x) <= HomePlan.of(0).half, "odadan çıkılıyor")
 		check(layout.rooms.size() >= int(balance.num("net.max_players")), "herkese oda yetmiyor")
 		check(layout.stations.size() < NetMessages.Stall.CAMP, "iş yeri numarası pakete sığmıyor")
 	check(RegionLayouts.world().stations.any(func(s: RegionLayout.Station) -> bool: return s.kind == "depot" and s.town == "Akçapınar"), "şehirde banka yok")
+
+
+func level_up(level: int) -> void:
+	while world.players[A].growth.general_level(world.experience.book, 0) < level:
+		world.players[A].growth.general += 500.0
+
+
+func test_home_grows_with_general_level_only_when_it_opens() -> void:
+	enter()
+	var room := world.players[A].room
+	level_up(20)
+	check_eq(world.layout.arena.haven_half[room], 8.0, "içerideyken büyüdü")
+	leave(A)
+	for tier: int in [1, 2]:
+		level_up(20 * tier)
+		enter()
+		check_eq([world.domains.tiers[room], world.layout.arena.haven_half[room]], [tier, [8.0, 12.0, 16.0][tier]], "basamak (V-117)")
+		leave(A)
+	enter(B)
+	check_eq(world.layout.arena.haven_half[world.players[B].room], 8.0, "yeni sahibin odası önceki sahibinki gibi kaldı")
+
+
+func test_growth_is_announced_once() -> void:
+	level_up(20)
+	for i in 2:
+		enter()
+		leave(A)
+	check_eq(world.players[A].messages.filter(func(one: WorldPlayer.Message) -> bool: return one.note == Note.DOMAIN_GROWN).size(), 1, "haber")
+
+
+func test_growth_gives_room_but_no_power() -> void:
+	var vault := world.players[A].vault.grid
+	var plots := world.players[A].plots.size()
+	level_up(40)
+	enter()
+	check_eq([world.players[A].vault.grid, world.players[A].plots.size()], [vault, plots], "depo ya da yatak büyüdü (V-117)")
+	for kind: String in ["vault", "bench", "cauldron", "forge", "garden", "door", "echo", "memory"]:
+		go_to(A, station(kind, world.players[A].room))
+		check(act(A, Op.OPEN, 0, 0, station(kind, world.players[A].room)), kind + " açılmadı")
+
+
+func test_guests_arrive_at_their_circle_and_read_the_wall() -> void:
+	level_up(20)
+	act(A, Op.INVITE, 0, 0, B)
+	place(B, WILD)
+	enter()
+	go_to(B, station("gate"))
+	check(act(B, Op.ENTER, 0, 0, A), "konuk giremedi")
+	var room := world.players[A].room
+	check(b.position.distance_to(world.layout.rooms[room] + HomePlan.of(1).guests) < 3.0, "konuk çemberinde değil")
+	var wall := station("memory", room)
+	go_to(B, wall)
+	check(act(B, Op.OPEN, 0, 0, wall), "konuk duvarı okuyamadı")
+	check_eq(world.domains.memories(world, world.players[B]).owner, world.players[A].number, "duvar sahibini anlatmalı")
+
+
+func test_small_home_has_no_wall() -> void:
+	enter()
+	go_to(A, station("bench", world.players[A].room))
+	check(not act(A, Op.OPEN, 0, 0, station("memory", world.players[A].room)), "ilk odada Anı Duvarı var")
+
+
+func test_every_tier_can_be_walked() -> void:
+	var layout := RegionLayouts.vale()
+	for tier in HomePlan.TIERS:
+		layout.furnish(3, tier)
+		var plan := HomePlan.of(tier)
+		for spot: Vector3 in [plan.entry, plan.guests]:
+			for i in 4:
+				var at := layout.rooms[3] + spot + Vector3(-1.5 + i, 0, 0)
+				check(layout.arena.push_out(at, BodyZones.RADIUS, BodyZones.HEIGHT).distance_to(at) < 0.01, "varış yeri dolu, basamak %d" % tier)
+		for one in layout.stations:
+			if one.room == 3 and one.position.y > -1.0 and one.kind != "echo":
+				var front := layout.arena.push_out(one.position + one.facing * 1.5, BodyZones.RADIUS, BodyZones.HEIGHT)
+				check(layout.station_near(front, 2.6, [one.kind]) >= 0, "%s önünden uzanılmıyor, basamak %d" % [one.kind, tier])
+	layout.furnish(3, 0)
+	var count := layout.arena.boxes_in(Rect2(layout.rooms[3].x - 20, layout.rooms[3].z - 20, 40, 40)).size()
+	check_eq(count, layout.arena.boxes_in(Rect2(layout.rooms[4].x - 20, layout.rooms[4].z - 20, 40, 40)).size(), "küçülünce kutular kaldı")

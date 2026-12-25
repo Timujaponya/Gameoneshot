@@ -272,7 +272,7 @@ static func _write_player(player: WorldPlayer, tick: int, world: GameWorld) -> D
 		"parcels": player.parcels.map(func(p: WorldPlayer.Parcel) -> Dictionary:
 			return {"item": ItemData.write(p.item), "town": p.town, "left": p.ready_tick - tick}),
 		"vault": ItemData.write_all(player.vault.bag), "depots": _write_depots(player), "plots": Garden.to_data(player.plots, tick),
-		"dead": player.is_dead_away, "steps": player.steps, "xp": player.chart.xp,
+		"dead": player.is_dead_away, "steps": player.steps, "story": world.story.to_data(player.tale), "home": player.home_tier, "xp": player.chart.xp,
 		"growth": _write_growth(player.growth, world), "lore": player.lore.to_data(),
 		"chart": Marshalls.raw_to_base64(player.chart.cells.compress(FileAccess.COMPRESSION_DEFLATE)), "cells": player.chart.cells.size(), "places": _write_places(player.chart, world.layout), "ink": player.ink.to_data(),
 	}
@@ -341,6 +341,8 @@ static func _read_player(data: Dictionary, tick: int, catalog: ItemCatalog, worl
 		player.motto_state = int(data.motto[1]) as WorldPlayer.Motto
 	# Sürüm 24 ve öncesinin oyuncusu yeni değildir.
 	player.steps = int(data.get("steps", FirstSteps.ALL))
+	player.tale = world.story.from_data(data.get("story", {}))
+	player.home_tier = int(data.get("home", 0))
 	player.money = int(data.money)
 	player.fund = int(data.fund)
 	# Sürüm 29'a dek sırasıyla yazılırdı; harita büyüyünce sıra kayar.
