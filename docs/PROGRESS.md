@@ -31,6 +31,7 @@
 | S.4 D.3 Girilebilen yapı | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-123 |
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
 | S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
+| Kişisel hikâyenin son iki bölümü | Bitti (25 Aralık 2026), yalnızca test dünyasında; zorluk ve his denemesi Arda'da | V-143 |
 | S.4 D.7 Yaşayan dünya, ilk kısım | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-129, V-130 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
@@ -48,6 +49,15 @@
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
 | Assetler için referans sayfaları (66 model: karakter, yaratık, binek, silah, bina) | Bitti (25 Aralık 2026), beğeni Arda'da | `docs/reference/sheets/README.md` |
+
+## Kişisel hikâyenin son iki bölümü (25 Aralık 2026)
+
+- Kör Kuyu'nun ve Sönük Tapınak'ın içi, iki kişiye kadar, her gruba kendi kopyası; seçime göre iki son (B18, V-143). Zindan altyapısını kullanır.
+- İki yer de bugünkü haritada yok. Test dünyasında F10 panelindeki "Kuyuya ya da tapınağa in" ile oynanır.
+- Mekânların duvarı, zemini, meşalesi, parçaları ve ışığı `data/look/halls.json` ile seçilir; kapalı zindanlar da oradan çizilir.
+- Paket sürümü 51. Kayıt sürümü değişmedi.
+- **Denenmedi:** Basamaktaki'nin ve üç Kül Neferi'nin zorluğu, insan eliyle oynanış, gerçek ekran kartı. **Bilinen:** üstten kamerada yüksek duvarın
+  dibindeki oyuncu duvarın arkasında kalır; kapalı zindanlarda da böyledir, omuz kamerasında olmaz.
 
 ## Yedi yeni düşmanın dövüşü (25 Aralık 2026)
 
@@ -192,7 +202,7 @@
 - Konuşulan sakin artık durur ve yüzünü döner; önceden yürüyüp gidince pencere kapanıyordu (B18).
 - Paket sürümü 47, kayıt sürümü 31. Eski karakterin hikâyesi baştan başlar.
 
-**Bekleyen:** Kör Kuyu'nun içi D.5'le, Sönük Tapınak ve son bölüm D.6'yla gelir. **Geçici:** ada, duvar, sütun ve heykel koddan kuruludur
+**Geçici:** ada, duvar, sütun ve heykel koddan kuruludur
 (`ASSETS_TODO.md`). **Denenmedi:** insan eliyle baştan sona oynanış, gerçek ekran kartı.
 
 ## S.6 Büyük ölçek (25 Aralık 2026)

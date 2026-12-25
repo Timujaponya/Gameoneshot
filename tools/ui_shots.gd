@@ -31,6 +31,11 @@ func _run() -> void:
 		await _shoot_crafts()
 		get_tree().quit()
 		return
+	if OS.get_environment("UI_PART") == "halls":
+		await _open_world()
+		await _shoot_tale_halls()
+		get_tree().quit()
+		return
 	if OS.get_environment("UI_PART") == "story":
 		await _open_world()
 		await _shoot_story()
@@ -375,7 +380,7 @@ func _shoot_story() -> void:
 	await _order(Admin.Order.STORY, 1)
 	await _wait(0.4)
 	world.combat.undying[id] = true
-	var trace := world.story.trace_of(world.players[id].tale, 1.0)
+	var trace := world.story.trace_of(world.players[id].tale, 1.0, Vector3.ZERO)
 	for hour: int in [12, 24]:
 		await _order(Admin.Order.TIME, hour * 60)
 		await _stand(trace + Vector3(0, 0, 5.0), 0.0)
@@ -399,6 +404,67 @@ func _shoot_story() -> void:
 	await _wait(0.5)
 	await _shoot("hanci-cevap")
 	_game._toggle_panels(false)
+	await _shoot_tale_halls()
+
+
+## Kör Kuyu ile Sönük Tapınak'ın içi; tapınak sönükken ve sunak yanınca. UI_PART=halls yalnızca bunları çeker.
+func _shoot_tale_halls() -> void:
+	var world := _server()
+	var id := _game.player_id
+	world.combat.undying[id] = true
+	await _order(Admin.Order.STORY, 0)
+	_game._toggle_admin(false)
+	await _to_step("name_or_lamp")
+	await _order(Admin.Order.STORY, 1, 1)
+	await _to_step("keep_or_light")
+	await _order(Admin.Order.STORY, 1, 1)
+	for name: String in ["kuyu", "tapinak"]:
+		await _order(Admin.Order.STORY, 2)
+		await _wait(1.5)
+		var lair := world.layout.lairs[world.dungeons.tale_around(world.players[id])]
+		await _shoot("%s-giris" % name)
+		await _overlook(lair.center, 16.0, "%s-ustten" % name)
+		_game._camera.toggle(_game.client.shown[id].position)
+		for spot: String in lair.spots:
+			var at := lair.center + lair.spots[spot]
+			await _stand(at, _toward(at, ["steps", "seal", "names", "altar"]))
+			await _shoot("%s-%s" % [name, spot.to_lower().replace("ı", "i").replace(" ", "-")])
+		if name == "tapinak":
+			await _to_step("the_climber")
+			await _wait(1.0)
+			await _overlook(lair.center, 16.0, "tapinak-yanmis-ustten")
+			await _stand(lair.center + lair.spots["Sunak"], 0.0)
+			await _shoot("tapinak-sunak-yanmis")
+			var shade: Creatures.Spot = world.creatures.spots.filter(func(one: Creatures.Spot) -> bool: return one.lair >= 0 and one.creature == "stair_shade" and one.is_alive)[0]
+			var before := shade.home + Vector3(-3.0, 0, 1.0)
+			await _stand(before, atan2(-3.0, 1.0))
+			await _shoot("tapinak-basamaktaki")
+		var gate := world.layout.stations.find_custom(func(one: RegionLayout.Station) -> bool: return one.kind == "rift" and world.layout.arena.room_at(one.position) == lair.room)
+		if gate >= 0:
+			await _open_at(gate, "%s-cikis" % name)
+		_game._camera.toggle(_game.client.shown[id].position)
+		world.domains.leave(id, world)
+		await _to_step("the_temple")
+	_game._toggle_admin(true)
+	await _wait(0.5)
+	await _shoot("panel-hikaye")
+	await _shoot_rest(_game._hud.admin, "panel-hikaye")
+	_game._toggle_admin(false)
+
+
+## Bu noktadan en yakın parçaya bakış yönü.
+func _toward(at: Vector3, looks: Array[String]) -> float:
+	var near := _server().layout.arena.boxes.filter(func(box: CombatArena.Box) -> bool: return box.look in looks)
+	near.sort_custom(func(one: CombatArena.Box, two: CombatArena.Box) -> bool: return one.center.distance_to(at) < two.center.distance_to(at))
+	return atan2(at.x - near[0].center.x, at.z - near[0].center.z)
+
+
+func _to_step(step: String) -> void:
+	var world := _server()
+	var tale := world.players[_game.player_id].tale
+	while world.story.current(tale) and world.story.current(tale).id != step:
+		world.story.skip(world, _game.player_id, tale.choices.get("light", 1))
+	await _wait(0.4)
 
 
 ## Oyun kamerasından bağımsız, bütün odayı gösteren kare.

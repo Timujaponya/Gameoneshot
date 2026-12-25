@@ -1,0 +1,12 @@
+{
+	"_kural": "Kapalı zindanların ve kişisel hikâyenin kapalı mekânlarının görünüşü (RegionView). Anahtar yerin adı; \"\" ötekilerin hepsi ve burada yazılmayan alanların değeridir. wall, floor, torch: assets/models içindeki adı, uzantısız; wall_size modelin kendi ölçüsü (parça en çok yarı yarıya esner), floor 4 x 4 m'lik karodur. flame: meşalenin alevinin rengi ve ışıması; light: ışığın rengi, gücü, erimi. lit_flame, lit_light: hikâyenin adımı mekânı aydınlatınca. props: kat planındaki parçanın türü, [modeli, modelin ölçüsü]; model kutuyu doldurur, dibi yerde, önü +Z. fires: yalnızca aydınlanınca yanan ateş; parçanın türü, [ateşin yarıçapı, boyu]. Kurallar bu dosyayı okumaz.",
+	"halls": {
+		"": {"wall": "prop_dungeon_wall", "wall_size": [4.0, 4.4, 1.0], "floor": "prop_dungeon_floor", "torch": "prop_torch",
+			"flame": [[0.4, 0.85, 0.6], 2.0], "light": [[0.5, 0.85, 0.65], 4.0, 15.0],
+			"props": {"steps": ["prop_build_stair_stone", [1.6, 2.8, 3.0]], "seal": ["prop_city_door", [1.48, 2.2, 0.2]],
+				"names": ["prop_memory_wall_a", [1.5, 2.9, 0.82]]}, "fires": {"altar": [0.45, 1.1]}},
+		"Kör Kuyu": {"flame": [[0.35, 0.65, 0.85], 1.6], "light": [[0.42, 0.66, 0.85], 3.2, 14.0]},
+		"Sönük Tapınak": {"flame": [[0.42, 0.42, 0.55], 0.5], "light": [[0.5, 0.52, 0.72], 1.5, 13.0],
+			"lit_flame": [[1.0, 0.62, 0.3], 2.4], "lit_light": [[1.0, 0.58, 0.3], 4.6, 17.0]}
+	}
+}

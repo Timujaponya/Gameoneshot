@@ -41,6 +41,7 @@
 		"folk_innkeeper": {"outfit": "gear_folk_innkeeper"},
 		"ghoul": {"body": "chr_ghoul", "skin": [0.4, 0.43, 0.33], "cloth": [0.3, 0.32, 0.25], "accent": [0.2, 0.17, 0.12]},
 		"wraith": {"body": "chr_wraith", "skirt": true, "solidity": 0.7},
+		"stair_shade": {"body": "chr_wraith", "skirt": true, "solidity": 0.9, "tint": [0.32, 0.4, 0.46]},
 		"raised_ghoul": {"body": "chr_ghoul", "tint": [0.75, 1.35, 0.6]},
 		"turret": {"machine": "prop_turret"},
 		"barricade": {"machine": "prop_barricade"},

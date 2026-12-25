@@ -232,7 +232,7 @@ func scene(reach: float) -> Interaction.Scene:
 
 ## Hikâyenin şu an yerde görünen izi; yoksa INF.
 func trace() -> Vector3:
-	return story.trace_of(tale, climate.darkness()) if story and climate else Vector3.INF
+	return story.trace_of(tale, climate.darkness(), shown[id].position) if story and climate and shown.has(id) else Vector3.INF
 
 
 func def_of(fighter_id: int) -> FighterDef:

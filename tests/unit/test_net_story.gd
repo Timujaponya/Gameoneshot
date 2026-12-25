@@ -62,7 +62,7 @@ func test_grown_home_and_story_over_a_bad_link() -> void:
 	check_eq([one.tale.at, two.tale.at], [1, 0], "adım istemciye gelmedi")
 	var trace := one.trace()
 	check(trace != Vector3.INF and two.trace() == Vector3.INF, "izi yalnızca sahibi görmeli")
-	check(one.story.trace_of(one.tale, 0.0).is_equal_approx(game.story.trace_of(me.tale, 0.0)), "iz iki tarafta başka yerde")
+	check(one.story.trace_of(one.tale, 0.0, Vector3.ZERO).is_equal_approx(game.story.trace_of(me.tale, 0.0, Vector3.ZERO)), "iz iki tarafta başka yerde")
 	one.request(Op.LEAVE)
 	real(one).position = trace
 	me.room = -1
@@ -75,6 +75,36 @@ func test_grown_home_and_story_over_a_bad_link() -> void:
 	check_eq(Interaction.for_interact(one.shown[one.id], one.scene(balance.num("world_objects.reach"))).kind, Interaction.Kind.TRACE, "ekran ipucu iz demiyor")
 	run(300, func(k: int) -> CombatInput: return command(Press.INTERACT if k == 0 else 0))
 	check_eq(one.story.current(one.tale).id, "ask_town", "iz okunmadı")
+
+
+## Kuyuya sahibi ile yanındaki tek arkadaşı iner; iz yalnızca sahibine, yaratık ikisine de görünür.
+func test_well_over_a_bad_link() -> void:
+	start_server("yellow", false, RegionLayouts.Map.ATLAS)
+	var one := add_client(100.0, 20.0, 2.0)
+	var two := add_client(100.0, 20.0, 2.0)
+	run(90)
+	var game := server.game
+	real(two).position = real(one).position + Vector3(0.8, 0, 0)
+	run(30)
+	for client: MatchClient in [one, two]:
+		game.parties.join_everyone(game, client.id)
+	check(game.story.go_inside(game, one.id), "kuyuya inilemedi")
+	run(60)
+	var lair := game.dungeons.tale_around(game.players[one.id])
+	check(lair >= 0 and game.dungeons.tale_around(game.players[two.id]) == lair, "arkadaşı yanında değil")
+	check_eq([one.story.current(one.tale).id, one.layout.lairs[lair].name], ["seventeen", "Kör Kuyu"], "istemci başka yerde")
+	var trace := one.trace()
+	check(trace != Vector3.INF and two.trace() == Vector3.INF, "izi yalnızca sahibi görmeli")
+	check(trace.is_equal_approx(game.story.trace_of(game.players[one.id].tale, 0.0, real(one).position)), "iz iki tarafta başka yerde")
+	real(one).position = trace
+	run(60)
+	run(300, func(k: int) -> CombatInput: return command(Press.INTERACT if k == 0 else 0))
+	check_eq(one.story.current(one.tale).id, "well_sleepers", "iz okunmadı")
+	for client: MatchClient in [one, two]:
+		check(client.shown.keys().any(func(id: int) -> bool: return id >= Creatures.FIRST_ID and client.shown[id].position.distance_to(one.layout.lairs[lair].center) < 30.0), "yaratık istemciye gelmedi")
+	one.request(Op.LEAVE)
+	two.request(Op.LEAVE)
+	run(60)
 
 
 func test_wall_is_read_by_the_guest() -> void:

@@ -730,6 +730,22 @@ def dungeons():
              ("way", 3.4, [(3, -8), (-1, -5), (-4, -7)]), ("oval", -7.8, -7.4, 6.6, 6, -25), ("way", 3, [(-10.5, 9), (-12, 4), (-9, -2)])], rough=.4, t=1.4, seed=29, tol=.35)
     pillars(p, 1.2, (5, 6.2), (9.6, 10.6), (6, -10), (10.6, -5), (-10.4, -9.6), (-5, -4.6)); out.append(p)
 
+    # Kişisel hikâyenin mekânları: "tale" işareti izin yeridir, adını data/balance/story.json söyler. mouth: haritadaki ağzı.
+    p = Plan("kor_kuyu_ici", "Kör Kuyu'nun içi", 16, "Kişisel hikâyenin ilk kapalı mekânı, en çok iki kişilik. Basamakların dibinden uyuyanların salonuna, oradan tapınağa açılan kapıya gidilir.")
+    marks(p, entry=[(-10, 12)], foe=[(0, -6.4, 2), (7, -7, 2)], tale=[(7.4, 8.6, "Basamaklar"), (-11.6, -0.6, "Kapı")])
+    p.carve([("oval", -10, 11.4, 3.6, 3.4, 0), ("way", 3, [(-8, 11), (-3, 11.6), (2, 9.4)]), ("oval", 6, 8.6, 5.2, 4.2, -15), ("way", 3.2, [(9, 5), (11.4, 1), (9, -3)]), ("oval", 3.4, -6.6, 8.6, 5.6, 8),
+             ("way", 2.8, [(-4, -7), (-9, -6), (-11, -2)]), ("oval", -11.4, -0.8, 3.4, 3.2, 20)], rough=.5, t=1.4, seed=37, tol=.35)
+    # Hikâyenin andığı parçalar; modeli data/look/halls.json seçer.
+    p.box("steps", 10.2, 8.74, 1.6, 2.6, -92.8, 2.8); p.box("seal", -12.78, 2.02, 2, .4, 155.9, 3)
+    pillars(p, 1.1, (-1.6, -9.4), (6, -3.8), (9.6, -9.2)); p.d["mouth"] = {"look": "well", "w": 2.2, "d": 2.2, "h": 1.2}; out.append(p)
+
+    p = Plan("sonuk_tapinak_ici", "Sönük Tapınak'ın içi", 16, "Kişisel hikâyenin son kapalı mekânı, en çok iki kişilik. Sütunlu salonun ucunda sönmüş sunak, batısında adların odası, doğusunda kuyu kapısı.")
+    marks(p, entry=[(0, 12)], foe=[(0.4, 1.6, 1), (-1.4, -4.6, 2)], boss=[(7.8, -3, "Basamaktaki")], tale=[(0, -9, "Sunak"), (-12.2, 3.6, "Adlar"), (12, -8, "Kuyu kapısı")])
+    p.carve([("oval", 0, 11.6, 3.6, 3.2, 0), ("way", 4, [(0, 10), (0.4, 7), (0, 4)]), ("poly", [(-6, 6.4), (6.4, 5.6), (7, -4), (4.6, -9), (-5, -9.6), (-7.2, -3)]), ("oval", 0, -10.4, 5, 3.6, 0),
+             ("way", 2.6, [(-5.6, 1), (-9, 1.6), (-11.6, 3.4)]), ("oval", -12, 3.8, 2.8, 3.4, 10), ("way", 3, [(5.6, -2), (9, -3.4), (11.4, -7)]), ("oval", 11.6, -7.6, 3.2, 3.6, -20)], rough=.3, t=1.4, seed=41, tol=.35)
+    p.box("altar", 0, -11.4, 2.4, 1.6, 0, 1.4); p.box("names", -14.3, 3.32, 2.2, .7, 82.2, 2.9); p.box("seal", 14.16, -9.33, 2, .4, -58.4, 3)
+    pillars(p, 1.1, (-3.8, 3.4), (3.9, 3), (-4.2, -1), (4, -1.2), (-3.6, -5.8), (3.4, -6)); p.d["mouth"] = {"look": "door", "w": 1.8, "d": .5, "h": 3.2}; out.append(p)
+
     p = Plan("kacakci", "Kaçakçı İni", 28, "İlk mağara: birbirine açılan üç salon ve bir arka çıkış. Peşindeki de girebilir; içeride köşeye sıkışmamak için arka çıkışı önceden öğren.")
     marks(p, entry=[(-9, 27)], exit=[(27, -5)], foe=[(3, 8), (-15, -8), (5, -17), (16, 1)], cache=[(11, -20, "Kaçak malı")])
     p.carve([("way", 4.4, [(-9, 31), (-11, 21), (-8, 14), (0, 9)]), ("oval", 3, 8, 8, 5, 22), ("way", 3.6, [(-2, 5), (-6, -1), (-13, -5)]), ("oval", -15, -9, 8, 6.4, -35), ("way", 3.4, [(-10, -13), (-5, -18), (3, -17)]), ("oval", 7, -17, 9, 5.4, 12),

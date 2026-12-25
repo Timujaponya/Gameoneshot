@@ -36,7 +36,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | Eski 480 m'lik harita (verilmezse büyük harita; adsız kaydedilmez) | `godot --path . -- --host --map=world` |
 | Editörü aç | `godot -e --path .` |
 | Ekransız ortamda ekran görüntüsü | `tools/screenshot.sh` → `out/ekran.png` (`apt-get install xvfb mesa-vulkan-drivers`) |
-| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn; `UI_PART=story` Inner Domain ve hikâye); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
+| Bütün ekranların görüntüsü (arayüze dokununca) | `tools/ui_shots.sh out/ui 1280x720 1.25` (yaklaşık 2,5 dk; başına `UI_PART=crafts` konursa yalnızca zanaat ve gölet, 40 sn; `UI_PART=story` Inner Domain ve hikâye, `UI_PART=halls` hikâye mekânları); `out/ui/sheets/` içine 3x3 kolajlar da çıkar |
 | Windows derlemesi | `tools/install_godot.sh --templates`, sonra `tools/export_windows.sh 0.24` (ana menüdeki sürüm; `project.godot`'a yazılır, commit edilir) → `build/windows/Gameoneshot.exe` |
 
 ## Klasörler

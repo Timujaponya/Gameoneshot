@@ -206,6 +206,7 @@ Yeni model, doku, hareket ya da ses kod değiştirmeden girer (V-137). Süre, is
 | Ahşap, taş gibi bir yüzey | Dokular `tex_<ad>_albedo/_normal/_rough` olarak konur, `data/look/surfaces.json` içinde türe `"maps": "tex_<ad>"` yazılır |
 | Tek modelin kendi dokusu | GLB'ye gömülür; oyun o malzemeyi kendi fırçasıyla boyamaz |
 | Hareket | İskeletli modelin GLB'sine hareket adlarıyla klip konur ya da `data/look/rigs.json` `animations` ile başka GLB'den alınır; türün kendi saldırısının klibi `attack_<combat.json moves adı>` |
+| Kapalı zindan ve hikâye mekânı | `data/look/halls.json` (duvar, zemin, meşale, basamak, kapı, ad taşı, alev ve ışık rengi) |
 | Yerden kabaran kök, buz, taş | `data/look/effects.json` `eruptions` (model ya da renk, sayı, boy) |
 | Ses | `sfx_<ad>.wav` ya da `.ogg`; birden çok kayıt `sfx_<ad>_1`, `_2` diye artırılır |
 
