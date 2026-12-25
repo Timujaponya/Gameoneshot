@@ -28,7 +28,8 @@ func test_foes_carry_the_nodes_the_motion_needs() -> void:
 
 func test_outfits_hang_on_the_body() -> void:
 	# Adı bedende olmayan ağın üst düğümü bedende bulunmalı, yoksa giydirme hata verir.
-	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard"]:
+	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard",
+			"folk_elder", "folk_trader", "folk_smith", "folk_healer", "folk_hunter", "folk_innkeeper"]:
 		var model: Node3D = FighterView.BODY_MODEL.instantiate()
 		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
 		for part in _parts(clothes):
