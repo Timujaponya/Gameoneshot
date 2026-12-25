@@ -40,8 +40,18 @@
 | S.A3 Karakter ve yaratık hareketleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-131 |
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
 | S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
+| v0.26 Windows paketi | 25 Aralık 2026; Inner Domain, hareketler, biyom evleri, büyü efektleri, müzik, yeni yaratıklar (PR 120–125) ve omuz kamerası düzeltmesi | v0.26, bu satırı ekleyen PR |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## v0.26 Windows paketi (25 Aralık 2026)
+
+- Denendi (bulut, yazılım çizici, yüksek kalite, gerçek sunucu ve istemci tek pencerede): menü, Akçapınar, Tozluhan, Donuk Karakol,
+  Dörtyol Hanı, Inner Domain; yedi sınıfın iki ortak yeteneği ve kılıç vuruşu; aç, ayaz ve kül gulyabanisi, Kor Bekçisi, boss ve ölüm;
+  menü, şehir, bozkır, gece, Inner Domain, dövüş, boss ve ölüm müziğinin seçimi. 112 arayüz karesine de bakıldı.
+- Düzeldi: arkada duvar ya da ruh taşı varken üçüncü şahıs kamerası karakterin kafasına giriyordu; şimdi omzun yanına çekilir (B2 Kamera).
+- Bilinen: yargıcın adı bölge başlığının altında kalabiliyor; Inner Domain'de "Yankı" yazısı sağ üstteki bilgi satırına değebiliyor.
+- Denenmedi: Windows'ta açılış, gerçek ekran kartında hız, sesin kulakla dinlenmesi, internet üzerinden oyun.
 
 ## Biyoma göre yapı biçimleri (25 Aralık 2026)
 
