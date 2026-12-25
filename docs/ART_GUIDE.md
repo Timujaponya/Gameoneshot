@@ -50,19 +50,19 @@ Roughness ailesi: kumaş 0,9 · deri 0,75 · taş ve toprak 0,95 · zırh demiri
 | Tür | Biçim | Yer |
 |---|---|---|
 | Doku | PNG, 1024×1024, 8 bit RGB, 4 kenardan kesintisiz | `assets/textures/` |
-| Model | GLB, tek dosya, doku gömülü değil | `assets/models/` |
+| Model | GLB, tek dosya; dokusu varsa içine gömülür, en çok 2048 px | `assets/models/` |
 | Müzik | OGG Vorbis, 44,1 kHz iki kanal, en çok 5 MB; ekseni re, dolaşma −24, dövüş −19 LUFS dolayında | `assets/audio/` |
 | Model kaynağı | Modeli üreten Blender Python betiği, aynı adla. Claude'unkiler konuya göre toplu: `claude_*.py`, ortak şekiller `kit.py` | `assets/models/source/` |
 
-- Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. İlk aşamada yalnızca `_albedo` istenir.
+- Doku haritaları: `_albedo` (zorunlu), `_normal` (OpenGL, +Y yukarı), `_rough`. Son ikisi konursa kullanılır.
 - PNG ve GLB Git LFS'e gider. Tek dosya 5 MB'ı geçmez.
 - 3D'de kullanılan dokunun `.import` ayarı: `compress/mode=2` (VRAM), `mipmaps/generate=true`, `detect_3d/compress_to=0`. Varsayılan ayar uzakta titreme yapar.
 - Codex yalnızca `assets/` altına yazar. Godot'nun ürettiği `.import` dosyası da commit edilir.
 
 ## Modeller
 
-- Üçgen sınırı: karakter 8.000, silah 1.500, küçük nesne 1.000.
-- Malzemeler düz renkli Principled BSDF olur, adı paletten gelir (`mat_steel`, `mat_leather`). Renk paletteki sRGB değerinden doğrusal değere çevrilir.
+- Üçgen sınırı: karakter ve takım 8.000, silah 1.500, küçük nesne 1.000. Bundan büyük olan şimdiki parçaların sınırı `data/look/specs.json` içindedir.
+- Dokusuz modelde malzemeler düz renkli Principled BSDF olur, adı paletten gelir (`mat_steel`, `mat_leather`). Renk paletteki sRGB değerinden doğrusal değere çevrilir.
 - Kenarlarda küçük pah (bevel) olur; yüzler dışa bakar; görünmeyen iç yüz bırakılmaz.
 - Işık, kamera ve boş koleksiyon dışa aktarılmaz.
 - Betik rastgelelik kullanmaz; tekrar çalıştırınca aynı modeli verir.
@@ -73,7 +73,7 @@ Pivot elin kavradığı noktadır, silah oyunda -Z yönüne uzanır. Tek el kıl
 
 ### Karakter
 
-Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yapılır; iskelet ve animasyon istenmez. Bacak tek parça verilir; oyun onu dizinden (kalçanın 0,42 m altı) keser, dizin çevresinde geniş parça olmasın. Model ayrı, sert parçalardan oluşur. Düğüm adları ve pivotlar oyunun eksenindedir:
+Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. İki biçim kabul edilir: aşağıdaki ayrı parçalı model (hareketi kod üretir) ya da "İskeletli karakter". Ayrı parçalıda bacak tek parça verilir; oyun onu dizinden (kalçanın 0,42 m altı) keser, dizin çevresinde geniş parça olmasın. Model ayrı, sert parçalardan oluşur. Düğüm adları ve pivotlar oyunun eksenindedir:
 
 | Düğüm | Üst düğüm | Pivot (x, y, z) | İçerik |
 |---|---|---|---|
@@ -156,6 +156,47 @@ Basılan parça (`MeshKit.STAMPED`) şehir parçası gibidir: +Z yüzü, `Far` e
 - Heykel `prop_essence_statue_<sınıf anahtarı>`: 2×2 m kaideyle birlikte, en çok 4,1 m, önü -Z. Işıyan yeri `mat_essence_accent`; oyun sınıfın rengine boyar.
 - `prop_echo_light`: pivot alevin ortası; `Flame`, `Ribs`, `Crumbs` düğümlerini oyun ayrı döndürür.
 
+## Asset değiştirme
+
+Yeni model, doku, hareket ya da ses kod değiştirmeden girer (V-137). Süre, isabet, nişan ve silahın vuruştaki yolu her zaman kuraldan gelir; asset bunları değiştiremez.
+
+| Ne değişecek | Ne yapılır |
+|---|---|
+| Model | Aynı adla `assets/models/` içine konur |
+| Bir türün modeli ya da rengi | `data/look/fighters.json` içindeki kaydı değişir; yeni model de burada adıyla yazılır |
+| Biyomun zemini | `tex_ground_*_albedo` değişir, istenirse yanına `_normal` konur. `tone` satırı silinirse ortalama renk ölçülür |
+| Ahşap, taş gibi bir yüzey | Dokular `tex_<ad>_albedo/_normal/_rough` olarak konur, `data/look/surfaces.json` içinde türe `"maps": "tex_<ad>"` yazılır |
+| Tek modelin kendi dokusu | GLB'ye gömülür; oyun o malzemeyi kendi fırçasıyla boyamaz |
+| Hareket | İskeletli modelin GLB'sine hareket adlarıyla klip konur ya da `data/look/rigs.json` `animations` ile başka GLB'den alınır |
+| Ses | `sfx_<ad>.wav` ya da `.ogg`; birden çok kayıt `sfx_<ad>_1`, `_2` diye artırılır |
+
+Önce denetlenir, sonra konur:
+
+```
+tools/check_asset.sh ~/yeni.glb chr_wanderer      # ölçü, yön, parça, kemik, üçgen, doku
+xvfb-run -a godot --path . --resolution 1600x900 res://tools/motion_sheet.tscn -- --body=/tam/yol/yeni.glb   # bütün hareketlerde görünüşü
+tools/check_asset.sh --write prop_yeni            # depoya eklenen yeni modelin (ya da bilerek değişen ölçünün) kaydı
+```
+
+"hata" satırı olan dosya konmaz, "uyarı" gözle bakılacak yerdir. `test_assets.gd` depodaki bütün modelleri aynı ölçüyle denetler.
+
+Kod isteyen kalanlar: oyunda hiç olmayan yeni bir hareket ya da ses anı, zemin örtüsünün renkleri (`ground.gdshaderinc`), yüz ve saç parçalarının
+iskeletle oynaması (başa sert takılırlar). Tek başına konan nesnelerin adı onu çizen koddadır; aynı adla değiştirilir.
+
+### İskeletli karakter
+
+Tek GLB, bir iskelet. Boy 1,85 m, kök iki ayağın arasında yerde; kollar yana açık (T), avuç yere, başparmak öne, eller kapalı.
+
+- Zorunlu kemikler: `Hips`, `Head` ve iki yanda `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`. İsteğe bağlı: `Spine`, `Chest`,
+  `UpperChest`, `Neck`, omuz, parmak. Godot, Mixamo, Meshy, Blender ve Unreal adları tanınır; başka adlar `rigs.json` `bones` ile eşlenir.
+- Klip zorunlu değildir: klibi olmayan hareketi kod kemiklere uygular. Klip adları `rigs.json` `_hareketler` satırındadır; hepsi yerinde oynar, yol almaz.
+- Vuruş klibi kuralın süresine uydurulur. Klibin hangi anında vurduğu `marks` ile söylenir (yazılmazsa 0,4–0,6).
+- Silah modele konmaz; oyun eli silahın kabzasına uzatır, yetişmezse kolu uzatır. Dirsek ve bilekte köşe ağırlıkları yumuşak geçer, yoksa kol orada kopar.
+- İskelete dikili pelerin ancak klibiyle dalgalanır; koddaki savrulma ayrı parça pelerindedir (takım).
+- Zırh ayrı ağdır, adı `Armor_Head`, `Armor_Torso`, `Armor_Arms_L/R`, `Armor_Legs_L/R`, `Shoulder_L/R`, `Cape`. Oyuncu bedeninde baş `Head` adlı ayrı ağdır.
+- Bedenin malzemeleri bölgelidir (`mat_head_`, `mat_torso_`, `mat_arms_`, `mat_legs_`); oyuncunun rengini alacak yer `_skin` ya da `_cloth` ile biter, dokusu açık gridir.
+- Dört ayaklıda `Leg_1`–`Leg_4` (ön sağ, ön sol, arka sağ, arka sol), `Neck` ve binekte `Saddle` kemiği bulunur.
+
 ## Dokular
 
 - Zemin dokusu 4×4 m alanı kaplar. En büyük şekil karonun dörtte birini geçmez; göze batan tek leke tekrar edince desen yapar.
@@ -189,6 +230,6 @@ Yalnızca assets/ altına yaz. Başka dosyayı değiştirme, git komutu çalış
 
 1. `git status`: yalnızca `assets/` değişmiş.
 2. Doku: boyut ve biçim doğru, 2×2 yan yana dizilince dikiş görünmüyor, parlaklık sınırları tutuyor.
-3. Model: düğüm adları, pivotlar, ölçüler ve üçgen sayısı tutuyor; Godot hatasız içe aktarıyor.
+3. Model: `tools/check_asset.sh yeni.glb <yerine geçeceği>` hata vermiyor (düğüm, pivot, ölçü, üçgen); Godot hatasız içe aktarıyor.
 4. Oyunda iki kamerada da ekran görüntüsü alınır: karakter ve silah zeminden ayrılıyor mu?
 5. `tools/test.sh` geçiyor.

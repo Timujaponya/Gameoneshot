@@ -1,8 +1,8 @@
 class_name MeshKit
 extends RefCounted
 ## Yan yana dizilen hazır parçalardan (prop_city_*, Inner Domain'in prop_domain_* ve prop_isle_* parçaları) ve koddan kurulan
-## kutu ile üçgenlerden tek ağ toplar, malzemesine göre ayırır. Rengi parçanın kendisi değil COLORS verir; LookPaint yüzeyi
-## malzemenin adından seçer.
+## kutu ile üçgenlerden tek ağ toplar, malzemesine göre ayırır. Rengi parçanın kendisi değil COLORS verir (dokulu parça ve
+## COLORS'ta olmayan ad kendi malzemesiyle basılır); LookPaint yüzeyi malzemenin adından seçer.
 
 const COLORS: Dictionary[String, Color] = {
 	"mat_wood": Color(0.2, 0.145, 0.1), "mat_wood_dark": Color(0.115, 0.085, 0.062), "mat_stone": Color(0.27, 0.275, 0.27),
@@ -41,6 +41,8 @@ class Heap:
 	var points: PackedVector3Array = []
 	var normals: PackedVector3Array = []
 	var colors: PackedColorArray = []
+	## Yalnızca dokulu modelin köşelerinde; ötekilerde boş.
+	var uvs: PackedVector2Array = []
 	## Uzaktan çizilen seyrek hâl.
 	var far: Heap
 	## Tek tek eklenen üçgenler; hangileri bitişik, build'de bulunur.
@@ -53,6 +55,7 @@ class Stamp:
 	var is_far := false
 	var points: PackedVector3Array = []
 	var normals: PackedVector3Array = []
+	var uvs: PackedVector2Array = []
 	## Önce ton, sonra parça yan dönükse x ve z'si yer değişmiş eksen.
 	var colors: Array[PackedColorArray] = []
 
@@ -110,6 +113,7 @@ func stamp(name: String, at: Transform3D) -> void:
 			heap = heap.far
 		heap.points.append_array(at * part.points)
 		heap.normals.append_array(turned * part.normals)
+		heap.uvs.append_array(part.uvs)
 		heap.colors.append_array(part.colors[shade * 2 + int(is_across)])
 
 
@@ -146,16 +150,25 @@ static func _stamps_of(name: String) -> Array:
 			var colors := ModelIslands.colors_of(points, indices)
 			var part := Stamp.new()
 			part.is_far = node.name == &"Far"
-			part.material = node.mesh.surface_get_material(i).resource_name
+			var own: StandardMaterial3D = node.mesh.surface_get_material(i)
+			part.material = own.resource_name
+			if own.albedo_texture:
+				# Dokulu parça kendi malzemesiyle basılır; iki modelin dokusu aynı adda karışmasın.
+				part.material = "%s:%s" % [name, own.resource_name]
+				_materials[part.material] = own
+				for index in indices:
+					part.uvs.append(arrays[Mesh.ARRAY_TEX_UV][index])
+			elif not COLORS.has(part.material) and not _materials.has(part.material):
+				_materials[part.material] = own
 			for index in indices:
 				part.points.append(points[index])
 				part.normals.append(normals[index])
 			for k in SHADES * 2:
-				var own: PackedColorArray = []
+				var tones: PackedColorArray = []
 				for index in indices:
 					var axis := colors[index].g
-					own.append(Color(fposmod(colors[index].r + (k / 2) * 0.27, 1.0), 1.0 - axis if k % 2 else axis, 0.0))
-				part.colors.append(own)
+					tones.append(Color(fposmod(colors[index].r + (k / 2) * 0.27, 1.0), 1.0 - axis if k % 2 else axis, 0.0))
+				part.colors.append(tones)
 			made.append(part)
 	model.free()
 	_stamps[name] = made
@@ -224,6 +237,8 @@ func build() -> MeshInstance3D:
 		arrays[Mesh.ARRAY_NORMAL] = heap.normals + heap.loose_normals + far.normals
 		arrays[Mesh.ARRAY_COLOR] = heap.colors + ModelIslands.colors_of(heap.loose, PackedInt32Array(range(heap.loose.size()))) + far.colors
 		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(range(full))
+		if not heap.uvs.is_empty() or not far.uvs.is_empty():
+			arrays[Mesh.ARRAY_TEX_UV] = _padded(heap.uvs, solid) + _padded(PackedVector2Array(), heap.loose.size()) + _padded(far.uvs, far.points.size())
 		var lods := {}
 		if solid > 0:
 			# Boş sıra kabul edilmez: seyrek eşi olmayan malzeme uzakta tek noktaya iner.
@@ -239,6 +254,11 @@ func build() -> MeshInstance3D:
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.add_child(_build_shade())
 	return part
+
+
+static func _padded(uvs: PackedVector2Array, size: int) -> PackedVector2Array:
+	uvs.resize(size)
+	return uvs
 
 
 ## Gölgeyi atan ağ: bütün malzemelerin seyrek eşi tek yüzeyde, yalnızca köşe yerleriyle. Gölge haritası dört kez çizildiğinden

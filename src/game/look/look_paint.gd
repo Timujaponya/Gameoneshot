@@ -5,7 +5,9 @@ extends RefCounted
 
 const SURFACE := preload("res://src/game/look/surface.gdshader")
 const SURFACE_SWAY := preload("res://src/game/look/surface_sway.gdshader")
+const SURFACE_MAPPED := preload("res://src/game/look/surface_mapped.gdshader")
 const GROUND := preload("res://src/game/look/ground.gdshader")
+const GROUND_MAPPED := preload("res://src/game/look/ground_mapped.gdshader")
 const VEIL := preload("res://src/game/look/veil.gdshader")
 const WATER := preload("res://src/game/look/water.gdshader")
 ## Akarsuyun hızı, m/sn; gölet durgundur.
@@ -16,16 +18,8 @@ const GROUP := &"look_part"
 ## Parçanın kendi hâli: [mesh, yüzey malzemeleri] ya da [malzeme].
 const PLAIN := &"look_plain"
 
-## Malzeme adındaki söz -> [roughness, metallic, damar, kabartma, yosun]. İlk uyan geçer.
-const KINDS: Dictionary[String, Array] = {
-	"wood": [0.86, 0.0, 1.0, 1.0, 0.25], "bark": [0.95, 0.0, 1.0, 1.4, 0.5], "handle": [0.8, 0.0, 1.0, 0.6, 0.0],
-	"straw": [0.95, 0.0, 1.0, 1.2, 0.25], "shingle": [0.82, 0.0, 0.6, 1.0, 0.25],
-	"roof": [0.8, 0.0, 0.6, 1.0, 0.75], "needles": [0.9, 0.0, 0.0, 0.6, 0.0], "stone": [0.88, 0.0, 0.0, 1.5, 0.7], "slab": [0.9, 0.0, 0.0, 1.4, 0.0],
-	"adobe": [0.95, 0.0, 0.0, 1.1, 0.2], "sand": [0.92, 0.0, 0.0, 1.5, 0.3], "log": [0.9, 0.0, 1.0, 1.2, 0.35], "slate": [0.75, 0.0, 0.3, 1.2, 0.3],
-	"crag": [0.88, 0.0, 0.0, 1.5, 0.5], "ice": [0.25, 0.0, 0.0, 0.4, 0.0], "snow": [0.95, 0.0, 0.0, 0.5, 0.0],
-	"iron": [0.5, 0.7, 0.0, 0.5, 0.0], "steel": [0.35, 0.7, 0.0, 0.3, 0.0], "cloth": [0.95, 0.0, 0.5, 0.5, 0.0],
-	"": [0.9, 0.0, 0.0, 0.7, 0.0],
-}
+## Malzeme türünün gölgelendiriciye geçen sayıları (data/look/surfaces.json).
+const TRAITS: Array[String] = ["rough", "metal", "streak", "relief", "moss"]
 ## Rüzgârda sallanan malzemeler.
 const SWAYING: Array[String] = ["mat_needles", "mat_bark"]
 ## Işıyan malzeme, yeni ışık dengesinde aynı parlaklıkta görünsün diye.
@@ -151,20 +145,17 @@ static func surface(material: Material, source: String) -> Material:
 	var key := [old.resource_name, old.albedo_color, is_fence]
 	if _materials.has(key):
 		return _materials[key]
-	var kind: Array = KINDS[""]
-	for word in KINDS:
-		if old.resource_name.contains(word):
-			kind = KINDS[word]
-			break
+	var kind := kind_of(old.resource_name)
 	var made := ShaderMaterial.new()
 	_materials[key] = made
 	made.resource_name = old.resource_name
 	made.shader = SURFACE_SWAY if old.resource_name in SWAYING else SURFACE
+	if kind.has("maps") and made.shader == SURFACE:
+		lay_maps(made, kind)
 	made.set_shader_parameter("tone", old.albedo_color)
 	made.set_shader_parameter("paint", paint())
-	var names: Array[String] = ["rough", "metal", "streak", "relief", "moss"]
-	for i in names.size():
-		made.set_shader_parameter(names[i], kind[i])
+	for name in TRAITS:
+		made.set_shader_parameter(name, kind[name])
 	made.set_shader_parameter("patchy", 0.15 if old.resource_name.contains("adobe") else 1.0)
 	made.set_shader_parameter("cling", 0.0 if old.resource_name.contains("log") else 1.0)
 	if is_fence:
@@ -174,13 +165,67 @@ static func surface(material: Material, source: String) -> Material:
 	return made
 
 
+## Malzeme adının türü: adında geçen ilk söz.
+static func kind_of(name: String) -> Dictionary:
+	var kinds := LookBook.section("surfaces", "kinds")
+	for word: String in kinds:
+		if name.contains(word):
+			return kinds[word]
+	return kinds[""]
+
+
+## Türün hazır dokusu: deseni ve kabartısı dokudan, rengi own_color kadar dokudan, gerisi malzemeden gelir.
+static func lay_maps(made: ShaderMaterial, kind: Dictionary) -> void:
+	var albedo := LookBook.texture(kind["maps"], "albedo")
+	if albedo == null:
+		push_error("Yüzey dokusu yok: %s_albedo" % kind["maps"])
+		return
+	made.shader = SURFACE_MAPPED
+	made.set_shader_parameter("map_albedo", albedo)
+	made.set_shader_parameter("map_mean", LookBook.mean(albedo))
+	made.set_shader_parameter("map_size", kind.get("size", 2.0))
+	made.set_shader_parameter("own_color", kind.get("own_color", 0.0))
+	made.set_shader_parameter("map_normal", LookBook.texture(kind["maps"], "normal"))
+	var rough := LookBook.texture(kind["maps"], "rough")
+	made.set_shader_parameter("map_rough", rough)
+	made.set_shader_parameter("has_rough", rough != null)
+
+
+## Biyomların zemin dokuları ve ortalama renkleri, RegionView.BIOMES sırasıyla.
+static func ground_maps() -> Array[Texture2D]:
+	var maps: Array[Texture2D] = []
+	for one: Dictionary in LookBook.section("surfaces", "grounds").values():
+		maps.append(LookBook.texture(one["map"], "albedo"))
+	return maps
+
+
+static func ground_tones() -> PackedColorArray:
+	var tones: PackedColorArray = []
+	var maps := ground_maps()
+	for one: Dictionary in LookBook.section("surfaces", "grounds").values():
+		var tone: Array = one.get("tone", [])
+		tones.append(LookBook.mean(maps[tones.size()]) if tone.is_empty() else Color(tone[0], tone[1], tone[2]))
+	return tones
+
+
 static func ground() -> ShaderMaterial:
 	var key := ["ground"]
 	if not _materials.has(key):
 		var made := ShaderMaterial.new()
 		made.shader = GROUND
-		made.set_shader_parameter("maps", RegionView.GROUNDS.values().map(func(one: Array) -> Texture2D: return one[0]))
-		made.set_shader_parameter("tones", PackedColorArray(RegionView.GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
+		made.set_shader_parameter("maps", ground_maps())
+		made.set_shader_parameter("tones", ground_tones())
+		var bumps: Array[Texture2D] = []
+		for one: Dictionary in LookBook.section("surfaces", "grounds").values():
+			bumps.append(LookBook.texture(one["map"], "normal"))
+		if bumps.any(func(one: Texture2D) -> bool: return one != null):
+			made.shader = GROUND_MAPPED
+			var flat := Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+			flat.fill(Color(0.5, 0.5, 1.0))
+			for i in bumps.size():
+				if bumps[i] == null:
+					bumps[i] = ImageTexture.create_from_image(flat)
+			made.set_shader_parameter("bumps", bumps)
 		made.set_shader_parameter("paint", paint())
 		_materials[key] = made
 	return _materials[key]
@@ -221,11 +266,13 @@ static func touch_up(fighter: Node3D) -> void:
 			var material := part.get_active_material(i) as StandardMaterial3D
 			if material == null or material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 				continue
-			material.detail_enabled = is_rich
-			material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-			material.detail_albedo = _paint_soft
-			material.uv1_triplanar = is_rich
-			material.uv1_scale = Vector3.ONE * (1.3 if is_rich else 1.0)
+			# Dokulu modelin kendi açılımı vardır; fırça izi yalnızca düz renkliye eklenir.
+			if material.albedo_texture == null:
+				material.detail_enabled = is_rich
+				material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+				material.detail_albedo = _paint_soft
+				material.uv1_triplanar = is_rich
+				material.uv1_scale = Vector3.ONE * (1.3 if is_rich else 1.0)
 			material.rim_enabled = is_rich
 			material.rim = 0.2
 			material.rim_tint = 0.6

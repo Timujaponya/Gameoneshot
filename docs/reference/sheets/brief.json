@@ -32,33 +32,33 @@
  "rig": {
   "person": [
    "Preferred: one skinned mesh set on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck, shoulders and fingers are optional. Common auto-rig bone names are recognised.",
-   "Rest pose: T-pose or light A-pose, palms down, thumbs forward, fingers closed as if round a grip.",
+   "Rest pose of the skeleton: T-pose, arms straight out to the sides, palms down, thumbs forward, fingers closed as if round a grip. (The pictures show the arms lowered.)",
    "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Removable armour as separate meshes with these names: Armor_Head, Armor_Torso, Armor_Arms_L, Armor_Arms_R, Armor_Legs_L, Armor_Legs_R, Shoulder_L, Shoulder_R, Cape. The body under them must be finished, because players lose armour pieces in play.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
-   "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body.",
+   "No rig possible? Send the model unrigged, in the T-pose or as in the pictures, with arms and legs clear of the body.",
    "Weapons and shields are separate models. Do not attach them."
   ],
   "robed": [
    "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot, also under the skirt: the hem has to follow the steps.",
-   "Rest pose: T-pose or light A-pose, palms down.",
+   "Rest pose of the skeleton: T-pose, arms straight out to the sides, palms down, thumbs forward. (The pictures show the arms lowered.)",
    "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
-   "No rig possible? Send the model unrigged in the same pose, with the arms clear of the body."
+   "No rig possible? Send the model unrigged, in the T-pose or as in the pictures, with the arms clear of the body."
   ],
   "creature": [
    "Preferred: one skinned mesh on one humanoid skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Spine, Chest, Neck and fingers are optional.",
-   "Rest pose: T-pose or light A-pose, palms down.",
+   "Rest pose of the skeleton: T-pose, arms straight out to the sides, palms down, thumbs forward. (The pictures show the arms lowered.)",
    "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_…, mat_arms_…, mat_legs_…. The game flashes the zone that was hit, so one material must not cover two zones.",
-   "No rig possible? Send the model unrigged in the same pose, with arms and legs clear of the body."
+   "No rig possible? Send the model unrigged, in the T-pose or as in the pictures, with arms and legs clear of the body."
   ],
   "winged": [
    "Preferred: one skinned mesh on one skeleton. Required bones: Hips, Head and left/right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot. Wing and tail bones are welcome as extras.",
-   "Rest pose: light A-pose with the wings half open, clear of the arms.",
+   "Rest pose of the skeleton: T-pose, palms down, thumbs forward, with the wings half open and clear of the arms. (The pictures show the arms lowered.)",
    "Blend the skin weights softly at elbows and wrists: the game stretches the arms a little to reach the weapon.",
    "Name materials by body zone: mat_head_…, mat_torso_… (wings and tail too), mat_arms_…, mat_legs_…. One material must not cover two zones.",
-   "No rig possible? Send the model unrigged in the same pose."
+   "No rig possible? Send the model unrigged, in the T-pose or as in the pictures."
   ],
   "quadruped": [
    "Either rigid parts or a skeleton, with these names: Leg_1 front right, Leg_2 front left, Leg_3 back right, Leg_4 back left (pivot at the top of the leg) and Neck (pivot at the base of the neck, carries the head).",

@@ -195,3 +195,9 @@ V-91 NPC işçi · V-92 Inner Domain tarımı
 
 - GDD ne giydiklerini söylemez. Asker sırtında lonca flaması, yol muhafızı battaniye rulosu ve işaret boynuzu taşır; ikisi de süstür, savaş değeri değişmez.
 - Bütün loncaların flaması aynı renktir, çünkü loncanın rengi ya da arması kuralda yoktur. Hangi loncanın askeri olduğu görünüşten okunmaz.
+
+## V-137 Asset yenileme ve iskeletli model (B20, 9.11, 9.23)
+
+- GDD modelin iskeletli olup olmayacağını söylemez. İkisi de kabul edilir; hareketi klip ya da kod verir, süreyi, yolu ve isabeti kural.
+- Klip bedeni kuralın yerinden en çok 0,35 m ayırabilir. Ayrılan kısım görüntüdür, isabet bölgesi yerinde kalır.
+- Yeni modelin kutusu eskisinden en çok %15 (en az 5 cm) sapabilir; yan yana dizilen parçada 5 cm, silahın ucunda 3 cm (ÖNERİ, `tools/asset_check.gd`).

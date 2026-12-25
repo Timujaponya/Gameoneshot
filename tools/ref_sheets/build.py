@@ -71,7 +71,7 @@ def facts(asset, measure):
 
 
 def rig_lines(asset, brief, measure):
-    lines = list(brief["rig"][asset["rig"]])
+    lines = brief["rig"][asset["rig"]] + asset.get("tech", [])
     if measure["weapon"] == "claws" and asset["rig"] != "quadruped":
         lines.append(brief["claws"])
     return lines

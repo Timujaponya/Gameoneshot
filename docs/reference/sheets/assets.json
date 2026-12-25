@@ -30,6 +30,10 @@
    "prompt": "Lean medieval wanderer in a dark blue-grey padded suit and close hood, brown leather vest with central buckles, leather shoulder caps, strapped bracers and greaves, thick rust-red cowl and knee-length torn rust-red cape, short dark beard",
    "faults": [
     "The hood sits on the head like a ball. It should fall from the head to the shoulders."
+   ],
+   "tech": [
+    "The head is its own mesh named Head, because the game swaps faces and hair.",
+    "The player picks the colour of skin and cloth: end those material names in _skin or _cloth and paint their textures in light grey, without colour."
    ]
   },
   {

@@ -41,6 +41,7 @@
 | S.A1 Büyü ve yetenek efektleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-132 |
 | S.A2 Müzik | Bitti (25 Aralık 2026), kulakla denenmesi Arda'da | V-133 |
 | S.A4 Düşman çeşitliliği | Bitti (25 Aralık 2026), zorluk ve his denemesi Arda'da | V-135 |
+| Asset altyapısı | Bitti (25 Aralık 2026); dışarıdan gelmiş gerçek bir iskeletli modelle deneme, model gelince | V-137 |
 | v0.26 Windows paketi | 25 Aralık 2026; Inner Domain, hareketler, biyom evleri, büyü efektleri, müzik, yeni yaratıklar, muhafız takımı (PR 120–126) ve omuz kamerası düzeltmesi | v0.26, bu satırı ekleyen PR |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |

@@ -49,7 +49,7 @@ func test_the_atlas_agrees_with_the_ground() -> void:
 				check(false, "yol zeminde değil: %s-%s %s" % [road.from, road.to, point])
 				break
 	for i in ground.biomes.size():
-		check_eq(ground.biomes[i], RegionView.GROUNDS.keys()[i], "biyom sırası")
+		check_eq(ground.biomes[i], LookBook.section("surfaces", "grounds").keys()[i], "biyom sırası")
 
 
 func test_zones_and_biomes_may_have_any_shape() -> void:
