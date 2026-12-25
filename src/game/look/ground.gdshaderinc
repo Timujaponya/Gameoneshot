@@ -4,8 +4,8 @@
 uniform sampler2D maps[5] : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tones[5] : source_color;
 #ifdef MAPPED
-// Zemin dokularının kabartı haritaları (tex_ground_*_normal).
-uniform sampler2D bumps[5] : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+// Zemin dokularının kabartı haritaları (tex_ground_*_normal). Dizide hint_normal olmaz; haritası olmayan biyoma düz doku verilir.
+uniform sampler2D bumps[5] : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
 uniform sampler2D paint : filter_linear_mipmap_anisotropic, repeat_enable;
 // Mağaranın üstündeki örtü: altındaki basılmış zemin ona geçmez.

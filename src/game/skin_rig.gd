@@ -195,10 +195,13 @@ func step(motion: BodyMotion, body: Node3D, s: FighterState, def: FighterDef, ru
 	if is_clip:
 		clips.show(cue)
 		_leash(1.0 if s.is_down() else LEASH)
-		_read_back(motion, body)
 	else:
 		follow(body.transform, motion.chest.basis, motion.neck.basis, motion.leg_turns(), motion.shin_turns())
+	# Geçiş sürerken kemikler koddaki yerinde değildir; sert zırh yine kemiklerle gider.
+	var is_fading := _faded < 1.0
 	_fade(delta)
+	if is_clip or is_fading:
+		_read_back(motion)
 
 
 ## Dört ayaklının adımı; klibi yoksa HoofGait'in oynattığı düğümler geçer.
@@ -248,6 +251,19 @@ func follow(body: Transform3D, chest: Basis, head: Basis, legs: Array[Basis], sh
 		turns["LowerLeg_" + side] = turns["UpperLeg_" + side] * shins[i]
 	var rest := rest_place("Hips") / _tall
 	_pose(turns, (body * (rest / Vector3(body.basis.x.length(), 1.0, body.basis.z.length()))) * _tall)
+	_seat_head(body, chest)
+
+
+## Kod gövdeyi tek yerden, belden büker; omurga daha yukarıdan. Fark omurganın köküne verilir ki baş isabet bölgesinin yanında kalsın.
+func _seat_head(body: Transform3D, chest: Basis) -> void:
+	var job := "Spine" if _bones.has("Spine") else "Chest"
+	if not _bones.has(job) or not _bones.has("Head"):
+		return
+	var waist := Vector3.UP * BodyMotion.WAIST
+	var want := body * (waist + chest * (rest_place("Head") / _tall - waist)) * _tall
+	var above := _globals[skeleton.get_bone_parent(_bones[job])]
+	var off := _in * want - _globals[_bones["Head"]].origin
+	skeleton.set_bone_pose_position(_bones[job], skeleton.get_bone_rest(_bones[job]).origin + above.basis.inverse() * off)
 
 
 ## Dört ayaklının düğümlerinden kemiklere.
@@ -352,7 +368,7 @@ static func _limb_frame(along: Vector3, hinge: Vector3) -> Basis:
 
 
 ## Klibin verdiği duruşu hareketin düğümlerine yazar ki zırh, saç, pelerin ve omuz kemiklerle gitsin.
-func _read_back(motion: BodyMotion, body: Node3D) -> void:
+func _read_back(motion: BodyMotion) -> void:
 	var hips := _turn_of("Hips")
 	var chest := _turn_of("Chest") if _bones.has("Chest") else (_turn_of("Spine") if _bones.has("Spine") else hips)
 	var legs: Array[Basis] = []

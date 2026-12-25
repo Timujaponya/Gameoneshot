@@ -2,10 +2,7 @@ class_name MountShape
 extends Node3D
 ## Bineğin ve arabanın koşum hayvanının modeli. Ayakları kökün hizasındadır, -Z'ye bakar.
 
-const MODELS: Array[PackedScene] = [
-	preload("res://assets/models/chr_horse.glb"), preload("res://assets/models/chr_mule.glb"),
-	preload("res://assets/models/chr_mountain_goat.glb"), preload("res://assets/models/chr_marsh_strider.glb"),
-]
+static var MODELS := LookBook.models_of("fighters", "kinds", "mount")
 
 const SADDLE_HEIGHT := 1.15
 
@@ -17,7 +14,7 @@ var _rig: SkinRig
 
 ## kind: Mounts.KEYS sırası.
 func _init(kind: int, has_saddle: bool = true) -> void:
-	var model: Node3D = BodyFrame.open_hoofed(MODELS[kind])
+	var model: Node3D = BodyFrame.open_hoofed(MODELS[Mounts.KEYS[kind]])
 	add_child(model)
 	_gait = HoofGait.new(model)
 	_model = model

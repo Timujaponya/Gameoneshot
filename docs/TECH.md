@@ -67,7 +67,7 @@ GDScript ek SDK kurdurmaz. Ağır bir hesap darboğazı ölçülürse o parça a
   doğuş. Sunucu bunu çalıştırır. İstemci yalnızca kendi hareketini tahmin eder.
 - Düşmanın davranışı veridir: `creatures.json` huyları ve sırayı, `combat.json` `fighters.<tür>.heavy`/`special` vuruşu verir; `CreatureBrain`
   bunları `CombatInput`'a çevirir ve modeli bilmez. Görünüm türün adından (`FighterView.for_name`), efekt hasar türünden (`MagicViews.show_slam`),
-  hareket `AttackDef.pose_at`'tan çıkar. Model, doku ya da animasyon değişince kural değişmez; yeni tür, veriye bir kayıt ve bir görünüm satırıdır.
+  hareket `AttackDef.pose_at`'tan çıkar. Model, doku ya da animasyon değişince kural değişmez; yeni tür, denge dosyasına ve `data/look/fighters.json`'a birer kayıttır.
 - `RiskZones` kayıp ve dost ateşi oranını konumdan verir. Dünya kesintisiz tek haritadır (`RegionLayouts.world()`, 480 m);
   Inner Domain odaları her haritada aynı yerde, x 4.000 m'de (`CombatArena.ROOMS_AT`) durur, yükleme gerekmez. Kapalı zindanlar onların ardındaki odalardır
   (`arena.rooms`): `is_in_room` ikisini, `is_haven` yalnızca güvenli olan Inner Domain'i söyler. `Dungeons` özleri ve açık zindanı tutar.

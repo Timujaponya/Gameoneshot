@@ -220,6 +220,11 @@ static func ground() -> ShaderMaterial:
 			bumps.append(LookBook.texture(one["map"], "normal"))
 		if bumps.any(func(one: Texture2D) -> bool: return one != null):
 			made.shader = GROUND_MAPPED
+			var flat := Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+			flat.fill(Color(0.5, 0.5, 1.0))
+			for i in bumps.size():
+				if bumps[i] == null:
+					bumps[i] = ImageTexture.create_from_image(flat)
 			made.set_shader_parameter("bumps", bumps)
 		made.set_shader_parameter("paint", paint())
 		_materials[key] = made

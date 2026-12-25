@@ -137,6 +137,11 @@ func shin_turns() -> Array[Basis]:
 	return [_shins[0].basis, _shins[1].basis]
 
 
+## Yerden kalkışın neresinde (0–1); kalkmıyorsa -1.
+func rising() -> float:
+	return 1.0 - _rise if _rise > 0.0 else -1.0
+
+
 ## Bu karenin duruşunu klip verdi: düğümler onun yerine gelir, sonraki kare yine buradaki hesaptan başlar.
 func take(body: Transform3D, chest_turn: Basis, head_turn: Basis, legs: Array[Basis], shins: Array[Basis]) -> void:
 	_body.transform = Transform3D(body.basis * Basis.from_scale(_width), body.origin)

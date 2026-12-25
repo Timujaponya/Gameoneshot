@@ -128,6 +128,28 @@ func test_clip_follows_the_rule_and_not_the_other_way() -> void:
 	view.queue_free()
 
 
+func test_rising_without_a_clip_is_drawn_by_code() -> void:
+	# Düşme klibi olup kalkışı olmayan modelde beden birden ayağa dikilmez.
+	var view := _view(_model("clips"))
+	var s := _state(view)
+	s.action = Action.DOWN
+	for tick in 60:
+		s.action_tick = tick
+		_show(view, s)
+	s.action = Action.FREE
+	for tick in 3:
+		s.action_tick = tick
+		_show(view, s)
+		# Geçiş boyunca sert zırhın asıldığı baldır düğümü kemikle aynı yerdedir.
+		var ankle: Vector3 = view._body.transform * (view._motion._legs[0].transform * (view._motion._shins[0].transform * Vector3(0, -0.72, 0)))
+		check(ankle.distance_to(_bone(view, "Foot_L")) < 0.05, "zırh kemikten %.2f m ayrı" % ankle.distance_to(_bone(view, "Foot_L")))
+	check(not view._rig.is_clip, "kalkarken durma klibi oynadı")
+	for tick in 120:
+		_show(view, s)
+	check(view._rig.is_clip, "kalktıktan sonra klibe dönmedi")
+	view.queue_free()
+
+
 func test_clip_carries_armour_with_the_body() -> void:
 	var view := _view(_model("clips"))
 	var s := _state(view)

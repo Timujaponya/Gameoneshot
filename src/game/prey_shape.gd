@@ -2,13 +2,7 @@ class_name PreyShape
 extends Node3D
 ## Av hayvanının ve dört ayaklı bossun modeli. -Z'ye bakar, ayakları kökün hizasındadır; duruşu yalnızca görüntüdür.
 
-const MODELS: Dictionary[String, PackedScene] = {
-	"deer": preload("res://assets/models/chr_deer.glb"), "hare": preload("res://assets/models/chr_hare.glb"),
-	"boar": preload("res://assets/models/chr_boar.glb"), "wolf": preload("res://assets/models/chr_wolf.glb"),
-	"stone_bull": preload("res://assets/models/chr_stone_bull.glb"),
-}
-## Otlarken boynun eğildiği açı; avcı yalnızca yeri koklar.
-const GRAZE: Dictionary[String, float] = {"deer": -1.45, "hare": -0.45, "boar": -0.4, "wolf": -0.35, "stone_bull": -0.3}
+static var MODELS := LookBook.models_of("fighters", "kinds", "prey")
 ## Başın yerde ve yukarıda geçirdiği sürenin toplamı, sn.
 const GRAZE_S := 9.0
 
@@ -23,7 +17,8 @@ var _time := randf() * GRAZE_S
 
 
 func _init(kind: String) -> void:
-	_dip = GRAZE[kind]
+	# Otlarken boynun eğildiği açı; avcı yalnızca yeri koklar.
+	_dip = LookBook.section("fighters", "kinds")[kind]["graze"]
 	_model = BodyFrame.open_hoofed(MODELS[kind])
 	add_child(_model)
 	_gait = HoofGait.new(_model)

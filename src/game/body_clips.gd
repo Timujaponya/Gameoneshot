@@ -106,6 +106,8 @@ func _roam(s: FighterState, motion: BodyMotion, delta: float) -> Cue:
 	var local := s.velocity.rotated(Vector3.UP, -s.yaw)
 	var speed := Vector2(local.x, local.z).length()
 	_time += delta
+	if motion.rising() >= 0.0:
+		return _at("get_up", motion.rising() * _length("get_up"))
 	if s.mount != 0:
 		return _at("ride", fposmod(_time, maxf(0.01, _length("ride"))))
 	if not s.grounded:

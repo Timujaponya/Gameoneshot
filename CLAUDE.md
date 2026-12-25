@@ -26,6 +26,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 | 32 oyuncu, 2 kapı süreci; başına `OLDUR=1` konursa kapı öldürme | `tools/crowd_try.sh 32 25 2` |
 | Üretici botlar, sunucuyu öldürüp kayıttan açma | `tools/economy_try.sh` (yaklaşık 9 dk; büyük haritada bir tur 7 dk) |
 | Müziği yeniden üret (numpy, scipy, ffmpeg; 1 dk; ada göre tek parça) | `python3 assets/audio/source/claude_music.py fight` |
+| Yeni gelen modeli, yerine geçeceğiyle karşılaştır; depoya eklenen modelin kaydını yaz: `--write ad` | `tools/check_asset.sh yeni.glb chr_wanderer` |
 | Çanta simgelerini eşya modellerinden yeniden çiz | `tools/bake_item_icons.sh` |
 | Görünümü sunucusuz gez (F1 kalite, F2 saat, F4 yer, F5 hava, F6 mevsim); ölçüm için sonuna `-- --shots=klasör`, süzmek için `--only=zindan --quality=2` | `godot --path . res://scenes/look_lab.tscn` |
 | Ortak fırça dokusunu yeniden üret | `godot --headless --path . -s res://tools/bake_look_paint.gd` |
@@ -49,6 +50,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
 - Hareket: `BodyMotion` (kalça, bel, baş, bacak), `FighterView` (silah ve eller), `HoofGait` (dört ayaklı). Aktif evrede silah `AttackDef.pose_at` yolundan ayrılmaz.
+- Asset bağı: `LookBook` ve `data/look/` (`fighters` tür-model-renk, `surfaces` yüzey dokusu, `rigs` iskelet ve klip, `specs` ölçü kaydı). `BodyFrame` ve `SkinRig` iskeletli modeli ayrı parçalı gibi gösterir, `BodyClips` klibi kuralın süresine uydurur; `FighterView` farkı bilmez.
 - Büyü efekti: `MagicViews` (ne zaman, nerede), `src/game/magic/` (`MagicLook` renk ve element, `MagicKit` parçalar, `StatusViews` bedendeki etki). Ölçüsü kuraldan gelir; yeni yeteneğin elementi `MagicLook`'a yazılır.
 - Müzik: `MusicMood` parçayı seçer (yalnızca oyuncunun bildiğinden), `MusicBox` (autoload `Music`) geçişi yapar; `data/balance/music.json`.
 - Şehir ve girilebilen yapı `prop_city_*` parçalarından dizilir: `HouseParts` (yüz, dam), `TownKit` (şehir), `EnclosureView` (içerisi), `MeshKit.stamp`.
@@ -66,6 +68,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - Her savaş kuralının birim testi olsun. Oyunda çalışan motor hatası testi başarısız sayar.
 - Nişan karakterin baktığı yönden hesaplanır (4.1-4); kurallar kamera bilgisi almaz.
 - İstemci yalnızca girdi yollar; yeni her kural sunucuda (`CombatWorld`, `MatchServer`) karar bulur. Paket biçimi değişince `NetCodec.VERSION`, kayıt biçimi değişince `WorldStore.VERSION` artar.
+- Her geliştirme ilerideki model, doku, animasyon ve ses yenilemesini gözetir: kural modele bakmaz, hangi dosyanın çizileceği koda değil `data/look/`'a yazılır, ad ve ölçü `docs/ART_GUIDE.md` "Asset değiştirme"ye uyar.
 - Yeni ekran `GameWindow` ve `UiKit` ile kurulur; renk ve yazı boyu koda değil `scenes/ui_theme.tres`'e yazılır (`docs/UI.md`).
 - Rastgele kritik, hedef kilidi, otomatik nişan, günlük görev, satın alınabilir güç eklenmez.
 - `.gd.uid` ve `.import` dosyalarını commit et; `.godot/`, `build/`, `out/` commit edilmez.

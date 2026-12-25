@@ -26,6 +26,22 @@ static func model(name: String) -> PackedScene:
 	return load(MODELS % name)
 
 
+## Bölümdeki kayıtların field alanında adı yazan modeller; beside verilirse [model, o alan] çifti.
+static func models_of(file: String, name: String, field: String, beside: String = "") -> Dictionary[String, Variant]:
+	var found: Dictionary[String, Variant] = {}
+	var entries := section(file, name)
+	for key: String in entries:
+		if (entries[key] as Dictionary).has(field):
+			var scene := model(entries[key][field])
+			found[key] = [scene, entries[key][beside]] if beside else scene
+	return found
+
+
+## "5a4c3e" ya da [r, g, b].
+static func color(value: Variant) -> Color:
+	return Color(value as String) if value is String else Color(value[0], value[1], value[2])
+
+
 ## Depoya konmamış aday model (tools/check_asset.sh, motion_sheet --body): GLB içe aktarılmadan okunur.
 static func open_file(path: String) -> PackedScene:
 	if path.begins_with("res://"):
@@ -58,5 +74,9 @@ static func mean(image: Texture2D) -> Color:
 	var pixels := image.get_image()
 	if pixels.is_compressed():
 		pixels.decompress()
-	pixels.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
-	return pixels.get_pixel(0, 0)
+	# En küçük mipmap bütün pikselleri toplar; resize(1, 1) tek noktaya bakardı.
+	pixels.clear_mipmaps()
+	pixels.convert(Image.FORMAT_RGB8)
+	pixels.generate_mipmaps()
+	var bytes := pixels.get_data().slice(-3)
+	return Color8(bytes[0], bytes[1], bytes[2])

@@ -24,7 +24,7 @@ Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, teras
 2. Takımdaki aynı adlı ağı, bedendeki aynı adlı üst düğümün (`Head`, `Torso`, `Body`, `Leg_*`, `Forearm_*`) altına yerel dönüşümüyle ekle.
 3. Takımın malzeme rengini koru; Parlama ve yara için malzemeyi yine kopyala.
 
-Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `FighterView.OUTFITS`.
+Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `data/look/fighters.json` `outfit`.
 
 Kiralık lonca binasının muhafızının takımı `gear_house_guard` 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_foes.py`).
 Lonca askerinin (`gear_guild_soldier`) ve yol muhafızının (`gear_road_guard`) takımı 25 Aralık 2026'da üretildi (`Claude`, kaynak
@@ -55,7 +55,7 @@ Dünyada olmayanın türü yoktur: `FighterDef.KINDS` ve `combat.json`'a aynı a
 (`FighterView.for_name`). Boyu tanımdaki `scale` verir. Kıyafetli olanların zırhı, o bölgede zırh değeri varsa görünür: Kül Neferi'ne
 kol zırhı ver; Karataş Naibi'ne kalkan verme, cüppesini örter.
 
-Okçu yağmacı (`raider_archer`, 25 Aralık 2026) yağmacının renkleri ve deri takımıyla çizilir; yağmacı kıyafeti üretilirken `OUTFITS` içine
+Okçu yağmacı (`raider_archer`, 25 Aralık 2026) yağmacının renkleri ve deri takımıyla çizilir; yağmacı kıyafeti üretilirken `data/look/fighters.json` içine
 onun için de bir satır eklenmeli (yayı görünsün, omzunda sadak olsun).
 
 ## Şehir ve yapı parçaları (D.3, D.4)
