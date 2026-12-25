@@ -13,6 +13,13 @@ const INK := Color(0.9, 0.84, 0.68)
 const ROUTE := Color(0.62, 0.8, 0.55)
 const PARCHMENT := Color(0.62, 0.52, 0.36, 0.5)
 const SIGHT_NAMES: Array[String] = ["yapı", "kamp", "yuva"]
+## Yazının çakışmadan durabileceği yerler, denenme sırasıyla: x yazının genişliği, y yüksekliği cinsinden yön.
+const SPOTS: Array[Vector2] = [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(1, -1), Vector2(-1, -1),
+		Vector2(1, 1), Vector2(-1, 1), Vector2(0, -2), Vector2(0, 2)]
+## Yazıların biri ötekine yer bırakırken öncelik sırası: küçük olan önce yerleşir.
+enum Rank { PERSON, PLACE, MARK, HEARSAY, UNKNOWN, NOTE }
+## Sığmayan yazı imleç bu kadar yakına gelince okunur.
+const HOVER := 10.0
 const STAGES: Array[String] = ["", "uzaktan görüldü", "ulaşıldı", "araştırıldı", "sırrı bulundu"]
 
 ## Büyük haritada tıklanan yer, dünya düzleminde (x, z).
@@ -44,6 +51,24 @@ var _fogged: PackedByteArray = []
 var _sheet_ink: ImageTexture
 var _stroke: PackedVector2Array = []
 var _navigation := Navigation.new(Balance)
+## Bu karede yazılacaklar ve yazıların örtmemesi gereken işaretler; her çizimde yeniden toplanır.
+var _labels: Array[Note] = []
+var _marks_at: Array[Rect2] = []
+
+
+class Note:
+	var at: Vector2
+	var text: String
+	var color: Color
+	var font_size: int
+	var rank: Rank
+
+	func _init(where: Vector2, what: String, tint: Color, height: int, order: Rank) -> void:
+		at = where
+		text = what
+		color = tint
+		font_size = height
+		rank = order
 
 
 func _init(big: bool) -> void:
@@ -131,6 +156,8 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), FOG)
+	_labels.clear()
+	_marks_at.clear()
 	if _client == null or _fog == null or not _client.shown.has(_client.id):
 		return
 	var me := _client.shown[_client.id]
@@ -163,8 +190,9 @@ func _draw() -> void:
 		var at: Vector2 = to_map.call(near.position if near else _ground(_client.guild_mates[number]))
 		# Renk dışında biçimi de ayrı: baklava lonca, daire grup.
 		draw_colored_polygon([at + Vector2(0, -4.5), at + Vector2(4.5, 0), at + Vector2(0, 4.5), at + Vector2(-4.5, 0)], GUILD)
+		_block(at, 4.5)
 		if is_big:
-			_write(at, People.name_of(number), GUILD)
+			_write(at, People.name_of(number), GUILD, Rank.PERSON)
 	if _client.party != 0:
 		for one in _client.companions:
 			if one.number == _client.id or one.seen_tick < 0:
@@ -176,10 +204,12 @@ func _draw() -> void:
 				draw_circle(at, 3.5, PARTY)
 			else:
 				draw_arc(at, 3.5, 0, TAU, 12, Color(PARTY, 0.75), 1.3)
+			_block(at, 3.5)
 			if is_big:
-				_write(at, People.name_of(one.number) + ("" if one.is_live else ", %d dk önce" % maxi(1, one.age / 60)), Color(PARTY, 1.0 if one.is_live else 0.75))
+				_write(at, People.name_of(one.number) + ("" if one.is_live else ", %d dk önce" % maxi(1, one.age / 60)), Color(PARTY, 1.0 if one.is_live else 0.75), Rank.PERSON)
 	if is_outside:
 		_draw_me(me, to_map)
+	_draw_labels()
 	draw_rect(Rect2(Vector2.ZERO, size), UiKit.FRAME, false, 1.5)
 
 
@@ -229,7 +259,9 @@ func _draw_places(to_map: Callable) -> void:
 			draw_circle(at, 3.5, color)
 		else:
 			draw_arc(at, 3.5, 0, TAU, 12, color, 1.2)
-		_write(at, place.name if stage >= Chart.Stage.REACHED else "?", color)
+		_block(at, 3.5)
+		var is_known := stage >= Chart.Stage.REACHED
+		_write(at, place.name if is_known else "?", color, Rank.PLACE if is_known else Rank.UNKNOWN)
 
 
 ## Yalnızca okunan haritanın bildiği yerler; karakterin kendi kaydına girmez.
@@ -239,7 +271,9 @@ func _draw_sheet_places(to_map: Callable) -> void:
 		if sheet.places.has(place.name) and _client.chart.stages[i] < Chart.Stage.REACHED:
 			var at: Vector2 = to_map.call(place.position)
 			draw_arc(at, 3.5, 0, TAU, 12, Color(INK, 0.7), 1.2)
-			_write(at, place.name if sheet.places[place.name] >= Chart.Stage.REACHED else "?", Color(INK, 0.75))
+			_block(at, 3.5)
+			var is_named := sheet.places[place.name] >= Chart.Stage.REACHED
+			_write(at, place.name if is_named else "?", Color(INK, 0.75), Rank.HEARSAY if is_named else Rank.UNKNOWN)
 
 
 func _draw_ink(ink: MapInk, to_map: Callable, strength: float) -> void:
@@ -260,12 +294,15 @@ func _draw_ink(ink: MapInk, to_map: Callable, strength: float) -> void:
 			MapInk.Sort.NEST:
 				draw_line(at + Vector2(-3, -3), at + Vector2(3, 3), color, 1.5)
 				draw_line(at + Vector2(-3, 3), at + Vector2(3, -3), color, 1.5)
-		_write(at + Vector2(0, 20), "%s%d. gün" % ["duyum, " if sight.is_hearsay else "", sight.day + 1], Color(color, 0.8 * strength), 10)
+		_block(at, 4.0)
+		# Gün yazısı işaretin altında durmayı yeğler.
+		_write(at + Vector2(0, 20), "%s%d. gün" % ["duyum, " if sight.is_hearsay else "", sight.day + 1], Color(color, 0.8 * strength), Rank.NOTE, 10)
 	for mark in ink.marks:
 		var at: Vector2 = to_map.call(_ground(mark.at))
 		draw_icon(self, mark.icon, at, 6.0, Color(INK, strength))
+		_block(at, 6.0)
 		if mark.text:
-			_write(at, mark.text, Color(INK, strength))
+			_write(at, mark.text, Color(INK, strength), Rank.MARK)
 
 
 ## İşaret simgeleri çizgiyle çizilir; 8 simge MapInk.Icon sırasındadır.
@@ -307,12 +344,72 @@ func _draw_line(points: PackedVector2Array, to_map: Callable, color: Color, widt
 		draw_polyline(line, color, width, true)
 
 
-func _write(at: Vector2, text: String, color: Color, font_size: int = 12) -> void:
+func _write(at: Vector2, text: String, color: Color, rank: Rank, font_size: int = 12) -> void:
+	_labels.append(Note.new(at, text, color, font_size, rank))
+
+
+func _block(at: Vector2, radius: float) -> void:
+	_marks_at.append(Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
+
+
+## Yazılar en son ve birbirine binmeden basılır; sığmayan, imleç işaretinin üstüne gelince okunur.
+func _draw_labels() -> void:
+	# Aynı sıradakiler geliş sırasını korusun: yazılar kareden kareye yer değiştirmez.
+	var ordered: Array[Note] = []
+	for rank in Rank.size():
+		ordered.append_array(_labels.filter(func(one: Note) -> bool: return one.rank == rank))
 	var font := get_theme_default_font()
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var start := Vector2(clampf(at.x - width * 0.5, 4, maxf(4, size.x - width - 4)), at.y - 8)
-	draw_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0, 0, 0, 0.8))
-	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	var anchors: PackedVector2Array = []
+	var sizes: PackedVector2Array = []
+	for one in ordered:
+		anchors.append(one.at)
+		sizes.append(Vector2(font.get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, one.font_size).x, font.get_height(one.font_size)))
+	var spots := placed(anchors, sizes, size, _marks_at)
+	for i in ordered.size():
+		if spots[i].has_area():
+			_print(ordered[i], spots[i])
+	if not is_big:
+		return
+	var mouse := get_local_mouse_position()
+	for i in ordered.size():
+		if not spots[i].has_area() and mouse.distance_to(anchors[i]) <= HOVER:
+			var rect := _spot(anchors[i], sizes[i], SPOTS[0], size)
+			draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.85))
+			_print(ordered[i], rect)
+			return
+
+
+func _print(one: Note, rect: Rect2) -> void:
+	var font := get_theme_default_font()
+	var start := rect.position + Vector2(0, font.get_ascent(one.font_size))
+	draw_string_outline(font, start, one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, one.font_size, 4, Color(0, 0, 0, 0.8))
+	draw_string(font, start, one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, one.font_size, one.color)
+
+
+## Her yazı için, öncelik sırasıyla, ne ötekilere ne işaretlere binen ilk yer; yer yoksa alanı olmayan Rect2.
+static func placed(anchors: PackedVector2Array, sizes: PackedVector2Array, within: Vector2, marks: Array[Rect2] = []) -> Array[Rect2]:
+	var taken := marks.duplicate()
+	var out: Array[Rect2] = []
+	for i in anchors.size():
+		var found := Rect2()
+		for way in SPOTS:
+			var rect := _spot(anchors[i], sizes[i], way, within)
+			if not taken.any(func(other: Rect2) -> bool: return rect.intersects(other)):
+				found = rect
+				taken.append(rect)
+				break
+		out.append(found)
+	return out
+
+
+## Noktanın verilen yanındaki yazı kutusu; haritanın içinde tutulur.
+static func _spot(at: Vector2, text: Vector2, way: Vector2, within: Vector2) -> Rect2:
+	var gap := 5.0
+	var middle := at + Vector2(way.x * (text.x * 0.5 + gap), way.y * (text.y * 0.5 + gap))
+	var from := middle - text * 0.5
+	from.x = clampf(from.x, 4.0, maxf(4.0, within.x - text.x - 4.0))
+	from.y = clampf(from.y, 2.0, maxf(2.0, within.y - text.y - 2.0))
+	return Rect2(from.round(), text)
 
 
 static func _ground(at: Vector2) -> Vector3:

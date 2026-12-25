@@ -95,6 +95,11 @@ func _shoot_hud() -> void:
 	await _order(Admin.Order.FIRST_STEPS)
 	await _wait(0.4)
 	await _shoot("ilk-adimlar")
+	# Hikâye anı "İlk adımlar" kutusu açıkken gelirse ikisi de okunmalı.
+	hud.story_card.tell("Kuyunun dibindeki ses", "Uzun bir hikâye anı birkaç satıra yayılır ve ekranın üstünde bir süre durur. Günlükte de kalır, sonra açıp okuyabilirsin.")
+	await _wait(0.2)
+	await _shoot("ilk-adimlar-hikaye")
+	hud.story_card._left = 0.0
 	hud.show_help(true)
 	await _shoot("tuslar")
 	hud.show_help(false)
