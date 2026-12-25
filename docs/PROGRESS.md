@@ -32,7 +32,18 @@
 | S.4 D.4 Birinci açılış, S.5 kiralık bina | Bitti (24 Aralık 2026), insan eliyle deneme Arda'da | V-125–V-127 |
 | S.4 D.8 Kişisel hikâye, büyüyen Inner Domain | Bitti (25 Aralık 2026), insan eliyle deneme Arda'da | V-117, V-128 |
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
+| Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## Şehir ve yapı parçaları (25 Aralık 2026)
+
+- Şehir evleri, sur, burç, tezgâh, çadır, kuyu, mezar ve girilebilen yapıların duvarı, damı, eşyası, mağara kayaları kutu yerine 57 hazır
+  modelden dizilir (`Claude`, `claude_city.py`); kiralık binanın kendi sandığı var. Kurallar, çarpışma ve paket değişmedi.
+- İki burç arasındaki kapıya ahşap geçit asıldı; yalnızca görünüştür, ok ve büyü içinden geçer (en az 3 m yukarıda).
+- Uzakta parçanın seyrek eşi çizilir; ev yakında yaklaşık 14.000, uzakta 4.000 üçgendir.
+- Yaklaşılan şehir karesi ve yapı arka planda dizilir, yürürken oyunu bekletmez; ışınlanınca hepsi hemen kurulur. 1064 test geçti.
+
+**Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eskisinden yaklaşık 2 kat yavaş.
 
 ## S.4 D.8 Kişisel hikâye ve büyüyen Inner Domain (25 Aralık 2026)
 

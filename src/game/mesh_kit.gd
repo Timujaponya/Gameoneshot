@@ -46,6 +46,15 @@ static var _stamps: Dictionary[String, Array] = {}
 var _heaps: Dictionary[String, Heap] = {}
 
 
+## Ortak önbellekleri baştan doldurur: sonra ayrı iş parçacıkları aynı anda yalnızca okur.
+static func warm() -> void:
+	for name in COLORS:
+		material(name)
+	for file in ResourceLoader.list_directory("res://assets/models"):
+		if file.begins_with("prop_city_") and file.ends_with(".glb"):
+			_stamps_of(file.trim_suffix(".glb"))
+
+
 static func material(name: String) -> StandardMaterial3D:
 	if not _materials.has(name):
 		var made := StandardMaterial3D.new()

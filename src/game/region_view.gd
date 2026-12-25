@@ -145,6 +145,8 @@ var _town: Dictionary[Vector2i, Array] = {}
 var _paving: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
+## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, tek elemanlı dizi (çıkan ağ)].
+var _jobs: Array[Array] = []
 var _is_laid := true
 var _home: HomeView
 var _is_followed := false
@@ -173,6 +175,9 @@ func build(layout: RegionLayout, is_waiting: bool = true) -> void:
 			_add_to_crowd(box)
 		else:
 			_build_box(box)
+	if layout.stage > 0:
+		MeshKit.warm()
+		Blaze.frame_at(0.0, 0)
 	_span_gates(layout.arena)
 	for field in layout.fields:
 		_sow(field)
@@ -225,7 +230,11 @@ func follow(at: Vector3) -> void:
 	if _ground:
 		_ground.follow(at, is_whole)
 	_woods.follow(at, is_whole)
-	if _houses.follow(at, is_whole):
+	var waiting := _jobs.size()
+	var is_built := _houses.follow(at, is_whole)
+	# Çevresi bir kerede kurulan yerde (giriş, ışınlanma) boş arsa görünmez.
+	_finish_town(is_whole or _jobs.size() - waiting > Patches.PER_FRAME)
+	if is_built:
 		enclosures.lit.emit()
 	enclosures.follow(at, is_whole)
 
@@ -281,6 +290,7 @@ func _build_town(cell: Vector2i) -> Node3D:
 	var town := TownKit.new(kit)
 	for slab: Transform3D in _paving.get(cell, []):
 		kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+	var stamped: Array[CombatArena.Box] = []
 	for box: CombatArena.Box in _town.get(cell, []):
 		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
 		match box.look:
@@ -290,17 +300,46 @@ func _build_town(cell: Vector2i) -> Node3D:
 			"wagon":
 				_place(WAGON, ground, box.yaw, root)
 			"bastion":
-				town.add(box)
+				stamped.append(box)
 				_add_light(ground + Vector3.UP * (box.size.y + 0.4), Color(1.0, 0.65, 0.35), 2.2, 14.0, root)
 			_:
 				if TOWN_MODELS.has(box.look):
 					_build_box(box, root)
 				else:
-					town.add(box)
-	if not kit.is_empty():
-		root.add_child(kit.build())
+					stamped.append(box)
 	LookPaint.dress(root)
+	var made: Array[MeshInstance3D] = []
+	var work := func() -> void:
+		for box in stamped:
+			town.add(box)
+		if not kit.is_empty():
+			made.append(kit.build())
+	_jobs.append([WorkerThreadPool.add_task(work, false, "town"), root, made])
 	return root
+
+
+## Dizilmiş kareleri yerine koyar; is_waiting ise bitmeyenleri de bekler.
+func _finish_town(is_waiting: bool) -> void:
+	for job: Array in _jobs.duplicate():
+		if not is_waiting and not WorkerThreadPool.is_task_completed(job[0]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(job[0])
+		_jobs.erase(job)
+		for part: MeshInstance3D in job[2]:
+			if is_instance_valid(job[1]) and not (job[1] as Node).is_queued_for_deletion():
+				(job[1] as Node).add_child(part)
+				LookPaint.dress(job[1])
+			else:
+				part.free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for job in _jobs:
+			WorkerThreadPool.wait_for_task_completion(job[0])
+			for part: MeshInstance3D in job[2]:
+				part.free()
+		_jobs.clear()
 
 
 ## Tarlanın başakları; sıraları tarlanın yönündedir.

@@ -234,3 +234,29 @@ func test_town_shapes_stay_near_their_rule_boxes() -> void:
 		check(drawn.size.x > box.size.x * 0.85 and drawn.size.z > minf(box.size.z, 1.0) * 0.8, "%s: kutudan küçük (%s)" % [look, drawn.size])
 		check(drawn.size.x < box.size.x + 3.6 and drawn.size.z < box.size.z + 3.6, "%s: kutudan çok taşıyor (%s)" % [look, drawn.size])
 		node.free()
+
+
+## Yürürken şehir ve yapılar arka planda dizilir; ışınlanınca hepsi hemen yerindedir, yarıda bırakmak iş sızdırmaz.
+func test_the_town_is_stamped_behind_the_scenes_while_walking() -> void:
+	var layout := AtlasLayout.build()
+	var view := RegionView.new()
+	tree.root.add_child(view)
+	view.build(layout)
+	var town := layout.places[0].position
+	view.follow(town + Vector3(400, 0, 0))
+	check_eq(view._jobs.size(), 0, "girişte bekleyen iş")
+	view.follow(town)
+	check_eq(view._jobs.size(), 0, "ışınlanınca bekleyen iş")
+	var has_town := func() -> bool: return view._houses.get_children().any(func(one: Node) -> bool:
+		return one.get_children().any(func(part: Node) -> bool: return part is MeshInstance3D and (part as MeshInstance3D).mesh is ArrayMesh))
+	check(has_town.call(), "şehir yok")
+	for i in 40:
+		view.follow(town + Vector3(-i * 6.0, 0, 0))
+	for i in 400:
+		if view._jobs.is_empty() and view.enclosures._coming == null:
+			break
+		OS.delay_msec(5)
+		view.follow(town + Vector3(-240.0, 0, 0))
+	check(view._jobs.is_empty() and view.enclosures._coming == null, "iş bitmedi")
+	view.follow(town + Vector3(-192.0, 0, 0))
+	view.free()
