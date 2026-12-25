@@ -1,4 +1,4 @@
-"""Summons, drake and mounts (B16, B17 Binekler). Two-legged ones share the node names and pivots of chr_ghoul:
+"""Summons, drake, mounts (B16, B17 Binekler) and game animals (B12 Toplama). Two-legged ones share the node names and pivots of chr_ghoul:
 arms are drawn along -Z from the shoulder and the elbow, legs hang from (+-0.135, 0.8, 0)."""
 from math import cos, pi, sin, tau
 
@@ -275,6 +275,7 @@ def hoofed(legs, tall, thick, hoof=.06, split=False, tuft=None):
         if tuft:
             leg.lathe([(hoof * 1.25, 0), (hoof * .9, .11)], (x, .045, z + bend * .3), tuft, 7, rough=.006)
         if split:
+            leg.tube([(x, .13, z + bend * .33), (x, .045, z)], [thick * .62, thick * .72], "dark", 6)
             for k in (-1, 1):
                 leg.box((hoof * .8, .08, hoof * 2), (x + k * hoof * .5, .04, z - .01), "charcoal", top=(.8, .7), bevel=.008)
         else:
@@ -404,6 +405,150 @@ def chr_marsh_strider(m):
         for k in range(3):
             neck.tube([(s * .12, hy, hz + .06), (s * (.22 + .02 * k), hy + .1 - .09 * k, hz + .17)], [.022, .003], "light", 4)
     tack(m, root, tall, long, wide, deep, .3)
+
+
+# Game animals (PreyShape): node names of the mounts, no saddle. Size is before the fighter's own scale.
+
+def eyes(neck, x, y, z, size=.02, mat="charcoal"):
+    for s in (-1, 1):
+        neck.ball((size * .8, size, size * 1.3), (s * x, y, z), mat)
+
+
+@model
+def chr_deer(m):
+    tall, long, wide, deep = .66, 1.05, .3, .36
+    root, legs, neck = quadruped(m, tall, long, wide, deep, "6E4A2E", "3D2A1E", "A8906C")
+    y = tall + deep * .4
+    root.tube([(0, y + .05, .56), (0, y + .04, .42), (0, y + .01, .16), (0, y - .01, -.12), (0, y + .01, -.38), (0, y + .05, -.54)],
+              [.07, .165, .165, .185, .185, .1], "coat", 9, flat=.84, rough=.005)
+    root.tube([(0, y - .1, .4), (0, y - .1, .16), (0, y - .1, -.12), (0, y - .1, -.38)], [.07, .115, .125, .09], "light", 8, flat=.95)
+    # Pale rump and a short flag of a tail: what is seen of a deer that runs away.
+    root.ball((.2, .2, .1), (0, y + .02, .535), "light")
+    root.tube([(0, y + .12, .54), (0, y + .03, .6), (0, y - .08, .6)], [.04, .045, 0], "coat", 5)
+    for s in (-1, 1):
+        root.ball((.13, .3, .3), (s * .09, y - .03, .4), "coat", (.25, 0, 0), rough=.004)
+        root.ball((.11, .26, .22), (s * .1, y - .04, -.36), "coat", (-.2, 0, 0), rough=.004)
+    hoofed(legs, tall, .042, .034, split=True)
+    hy, hz = tall + deep + .27, -.76
+    neck.tube([(0, y - .01, -.38), (0, y + .16, -.58), (0, hy - .04, hz + .07)], [.165, .115, .08], "coat", 8, flat=.78)
+    neck.tube([(0, y - .05, -.46), (0, y + .11, -.605), (0, hy - .07, hz + .06)], [.105, .09, .062], "light", 8, flat=.85)
+    neck.tube([(0, hy + .02, hz + .1), (0, hy + .015, hz), (0, hy - .035, hz - .14), (0, hy - .08, hz - .265)], [.06, .092, .066, .042], "coat", 8, flat=.86)
+    neck.tube([(0, hy - .062, hz - .2), (0, hy - .088, hz - .29)], [.047, .034], "dark", 7)
+    eyes(neck, .072, hy + .025, hz - .055, .025)
+    m.color("horn", "8F7F64", .7)
+    for s in (-1, 1):
+        neck.lathe([(.018, 0), (.042, .06), (.03, .12), (0, .17)], (s * .06, hy + .045, hz + .05), "coat", 5, (.25, 0, -s * 1.15), squash=.4)
+        base, fork, bend, tip = (s * .035, hy + .075, hz + .02), (s * .12, hy + .24, hz + .12), (s * .23, hy + .42, hz + .13), (s * .2, hy + .6, hz + .02)
+        neck.tube([base, fork, bend, tip], [.02, .017, .013, 0], "horn", 5)
+        neck.tube([(s * .06, hy + .12, hz + .045), (s * .1, hy + .17, hz - .06), (s * .1, hy + .25, hz - .12)], [.014, .011, 0], "horn", 4)
+        neck.tube([(s * .17, hy + .33, hz + .13), (s * .22, hy + .4, hz + .03), (s * .21, hy + .48, hz - .02)], [.013, .01, 0], "horn", 4)
+        neck.tube([bend, (s * .31, hy + .5, hz + .16), (s * .33, hy + .6, hz + .12)], [.012, .009, 0], "horn", 4)
+
+
+@model
+def chr_hare(m):
+    """Drawn at twice its size; the fighter's scale halves it."""
+    tall, long, wide = .22, .5, .24
+    root, legs, neck = quadruped(m, tall, long, wide, .24, "7A6A54", "4A3F33", "B5A88F")
+    root.tube([(0, .3, .33), (0, .33, .2), (0, .335, .04), (0, .3, -.14), (0, .31, -.26)], [.06, .155, .16, .12, .07], "coat", 9, flat=.86, rough=.005)
+    root.tube([(0, .25, .2), (0, .25, 0), (0, .25, -.18)], [.08, .1, .07], "light", 7)
+    root.ball((.12, .12, .12), (0, .34, .34), "light", rough=.01)
+    for leg, x, z, back in legs:
+        s = 1 if x > 0 else -1
+        if back:
+            # Folded spring of a hind leg on a long flat foot.
+            leg.ball((.12, .25, .27), (x + s * .025, .25, z - .03), "coat", (-.35, 0, 0), rough=.004)
+            leg.tube([(x + s * .03, .23, z + .03), (x + s * .03, .12, z + .08), (x + s * .03, .035, z + .1)], [.07, .05, .034], "coat", 6)
+            leg.tube([(x + s * .03, .035, z + .12), (x + s * .03, .035, z - .03), (x + s * .03, .022, z - .14)], [.032, .036, .02], "light", 6)
+        else:
+            leg.tube([(x * .8, .27, z), (x * .75, .13, z - .01), (x * .75, .04, z)], [.05, .032, .025], "coat", 6)
+            leg.tube([(x * .75, .03, z + .02), (x * .75, .02, z - .06)], [.028, .02], "light", 6)
+    neck.tube([(0, .31, -.12), (0, .37, -.24), (0, .44, -.33)], [.11, .1, .07], "coat", 9)
+    neck.ball((.15, .165, .21), (0, .47, -.35), "coat", (-.25, 0, 0), detail=2)
+    neck.ball((.1, .085, .09), (0, .43, -.435), "light")
+    neck.ball((.028, .02, .02), (0, .45, -.474), "charcoal")
+    eyes(neck, .068, .495, -.385, .03)
+    for s in (-1, 1):
+        neck.lathe([(.022, 0), (.045, .13), (.036, .26), (0, .34)], (s * .04, .53, -.3), "coat", 5, (.3, 0, -s * .16), squash=.4)
+        neck.lathe([(.012, 0), (.028, .12), (.02, .23), (0, .29)], (s * .04, .54, -.318), "light", 5, (.3, 0, -s * .16), squash=.3)
+        neck.lathe([(.034, 0), (.03, .03), (0, .1)], (s * .078, .765, -.228), "charcoal", 5, (.3, 0, -s * .16), squash=.5)
+
+
+@model
+def chr_boar(m):
+    tall, long, wide, deep = .4, 1.0, .44, .46
+    root, legs, neck = quadruped(m, tall, long, wide, deep, "3A2F27", "1F1A17", "6B5A48")
+    y = tall + deep * .36
+    # The weight is in the shoulders; the back falls away to the rump.
+    root.tube([(0, y - .02, .54), (0, y - .02, .4), (0, y + .0, .12), (0, y + .05, -.16), (0, y + .08, -.38), (0, y + .04, -.52)],
+              [.1, .195, .235, .27, .27, .18], "coat", 9, flat=.88, rough=.014)
+    root.tube([(0, y - .13, .34), (0, y - .15, 0), (0, y - .1, -.36)], [.09, .13, .12], "dark", 7)
+    for i in range(12):
+        z = .4 - i * .083
+        lift = .19 + .15 * sin(min(1, i / 9) * pi / 2)
+        root.slab([(-.075, -.05), (-.02, .1 + .035 * noise(i)), (.075, -.03)], .035, (.012 * noise(i, 1), y + lift - .02, z), "dark", (0, -pi / 2, .15 * noise(i, 2)))
+    root.tube([(0, y + .08, .53), (.03, y + .02, .61), (-.01, y - .1, .64)], [.02, .014, .012], "coat", 5)
+    root.ball((.045, .08, .045), (-.012, y - .14, .642), "dark")
+    hoofed(legs, tall, .062, .04, split=True)
+    hy, hz = tall + deep * .4, -.66
+    neck.tube([(0, y + .08, -.38), (0, hy + .08, hz + .02)], [.25, .185], "coat", 8, flat=.88, rough=.01)
+    neck.tube([(0, hy + .07, hz + .06), (0, hy + .03, hz - .08), (0, hy - .035, hz - .22), (0, hy - .07, hz - .32)], [.2, .175, .12, .088], "coat", 8, flat=.84, rough=.006)
+    neck.tube([(0, hy + .0, hz + .1), (0, hy - .045, hz - .06), (0, hy - .08, hz - .25)], [.16, .14, .08], "coat", 8)
+    m.color("snout", "6A4C42", .7)
+    neck.cyl(.08, .09, .045, (0, hy - .075, hz - .33), "snout", (pi / 2 - .25, 0, 0), 9, chamfer=.01)
+    m.color("eye", "A8642C", .3)
+    eyes(neck, .128, hy + .085, hz - .12, .026, "eye")
+    for s in (-1, 1):
+        neck.ball((.02, .026, .02), (s * .03, hy - .078, hz - .354), "charcoal")
+        neck.tube([(s * .06, hy - .1, hz - .21), (s * .125, hy - .1, hz - .25), (s * .15, hy - .03, hz - .27), (s * .13, hy + .055, hz - .25)], [.026, .025, .018, 0], "bone", 6)
+        neck.tube([(s * .07, hy - .06, hz - .19), (s * .125, hy - .045, hz - .21), (s * .13, hy + .01, hz - .2)], [.018, .015, 0], "bone", 5)
+        neck.lathe([(.05, 0), (.055, .06), (0, .17)], (s * .1, hy + .17, hz + .03), "coat", 5, (.1, 0, -s * .55), squash=.4)
+
+
+@model
+def chr_wolf(m):
+    tall, long, wide, deep = .5, .98, .28, .34
+    root, legs, neck = quadruped(m, tall, long, wide, deep, "50535A", "2B2D32", "8E8B84")
+    y = tall + deep * .4
+    root.tube([(0, y, .52), (0, y + .0, .38), (0, y + .015, .14), (0, y - .015, -.16), (0, y - .005, -.38), (0, y + .04, -.52)],
+              [.08, .135, .125, .175, .19, .12], "coat", 9, flat=.8, rough=.008)
+    root.tube([(0, y - .08, -.02), (0, y - .115, -.3), (0, y - .06, -.51)], [.07, .125, .11], "light", 7, flat=.85, rough=.008)
+    # Dark saddle of long guard hair, laid backwards.
+    for i in range(9):
+        z = -.44 + i * .1
+        root.shard(.17 - .006 * i, .055, (.03 * noise(i), y + .125 - .002 * i, z - .05), "dark", (1.32, 0, .3 * noise(i, 1)), 4)
+    root.tube([(0, y + .04, .5), (0, y - .02, .63), (.02, y - .15, .74), (0, y - .3, .79)], [.04, .07, .075, 0], "coat", 7, rough=.01)
+    root.tube([(.016, y - .2, .745), (0, y - .38, .8)], [.06, 0], "dark", 6)
+    for leg, x, z, back in legs:
+        if back:
+            leg.ball((.13, .3, .24), (x, tall + .0, z - .02), "coat", (.25, 0, 0), rough=.005)
+            leg.tube([(x, tall * .85, z - .02), (x, tall * .55, z - .03), (x, tall * .38, z + .08)], [.075, .055, .036], "coat", 7)
+            leg.tube([(x, tall * .4, z + .08), (x, .05, z + .03)], [.034, .028], "light", 6)
+        else:
+            leg.tube([(x, tall + .12, z), (x, tall * .72, z + .02), (x, tall * .42, z)], [.085, .06, .038], "coat", 7)
+            leg.tube([(x, tall * .44, z), (x, .05, z + .015)], [.036, .03], "light", 6)
+        leg.box((.075, .05, .12), (x, .025, z - .01), "light", top=(.8, .7), bevel=.012)
+        for k in (-1, 0, 1):
+            leg.rod((x + k * .023, .02, z - .06), (x + k * .025, .006, z - .09), .008, "charcoal", 0, 4)
+    hy, hz = tall + deep * .95, -.72
+    neck.tube([(0, y + .03, -.38), (0, y + .1, -.54), (0, hy, hz + .06)], [.17, .15, .1], "coat", 8, flat=.86, rough=.01)
+    # Ruff: thick fur that ends in a ragged edge behind the head.
+    neck.tube([(0, y + .0, -.22), (0, y + .03, -.36), (0, y + .08, -.5), (0, hy - .07, hz + .13), (0, hy - .02, hz + .06)], [.12, .19, .2, .165, .12], "coat", 11, flat=.84, rough=.022)
+    neck.tube([(0, y - .03, -.42), (0, y + .02, -.56), (0, hy - .09, hz + .08)], [.13, .15, .1], "light", 9, flat=.8, rough=.016)
+    for i in range(5):
+        neck.shard(.2, .055, (.02 * noise(i), hy + .02 - .05 * i, hz + .06 + .085 * i), "dark", (1.25, 0, .2 * noise(i, 1)), 4)
+    neck.ball((.2, .19, .21), (0, hy + .02, hz), "coat", rough=.006)
+    neck.tube([(0, hy + .015, hz - .05), (0, hy - .015, hz - .15), (0, hy - .025, hz - .235)], [.082, .06, .044], "coat", 7)
+    neck.tube([(0, hy - .045, hz - .02), (0, hy - .06, hz - .14), (0, hy - .062, hz - .205)], [.064, .045, .028], "light", 6)
+    neck.ball((.04, .032, .035), (0, hy - .01, hz - .25), "charcoal")
+    m.color("eye", "D8A43C", .3)
+    eyes(neck, .062, hy + .048, hz - .085, .02, "eye")
+    for s in (-1, 1):
+        neck.lathe([(.045, 0), (.04, .05), (0, .135)], (s * .066, hy + .085, hz + .02), "coat", 4, (.08, 0, -s * .2), squash=.5)
+        neck.lathe([(.026, 0), (.022, .04), (0, .095)], (s * .066, hy + .09, hz + .006), "charcoal", 4, (.08, 0, -s * .2), squash=.4)
+        neck.ball((.07, .13, .13), (s * .075, hy - .035, hz + .02), "light", rough=.006)
+        for z in (-.16, -.21):
+            neck.lathe([(.008, 0), (0, .03)], (s * .032, hy - .045, hz + z), "bone", 4, (pi, 0, 0))
 
 
 if __name__ == "__main__":

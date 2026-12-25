@@ -17,6 +17,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"dodge": [preload("res://assets/audio/sfx_dodge_1.wav"), preload("res://assets/audio/sfx_dodge_2.wav")],
 	&"down": [preload("res://assets/audio/sfx_down.wav")],
 	&"drink": [preload("res://assets/audio/sfx_drink.wav")],
+	&"fish_bite": [preload("res://assets/audio/sfx_fish_bite_1.wav"), preload("res://assets/audio/sfx_fish_bite_2.wav")],
+	&"fish_pull": [preload("res://assets/audio/sfx_fish_pull.wav")],
 	&"growl": [
 		preload("res://assets/audio/sfx_growl_1.wav"),
 		preload("res://assets/audio/sfx_growl_2.wav"),
@@ -34,7 +36,14 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"loot": [preload("res://assets/audio/sfx_loot_1.wav"), preload("res://assets/audio/sfx_loot_2.wav")],
 	&"parry": [preload("res://assets/audio/sfx_parry_1.wav"), preload("res://assets/audio/sfx_parry_2.wav")],
 	&"ram": [preload("res://assets/audio/sfx_ram.wav")],
+	&"rod_cast": [preload("res://assets/audio/sfx_rod_cast.wav")],
+	&"rod_reel": [preload("res://assets/audio/sfx_rod_reel.wav")],
 	&"shot": [preload("res://assets/audio/sfx_shot_1.wav"), preload("res://assets/audio/sfx_shot_2.wav")],
+	&"skin": [
+		preload("res://assets/audio/sfx_skin_1.wav"),
+		preload("res://assets/audio/sfx_skin_2.wav"),
+		preload("res://assets/audio/sfx_skin_3.wav"),
+	],
 	&"stagger": [preload("res://assets/audio/sfx_stagger.wav")],
 	&"step": [
 		preload("res://assets/audio/sfx_step_1.wav"),

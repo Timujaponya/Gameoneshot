@@ -103,3 +103,24 @@ func test_ponds_lie_in_open_reachable_ground() -> void:
 				check(layout.arena.push_out(rim, 0.4, 1.8).distance_to(rim) < 0.01, "kıyısı kapalı: %s" % rim)
 			for point in layout.bind_points:
 				check(point.position.distance_to(at) > pond.radius + 8.0, "yerleşimin içinde")
+
+
+func test_the_float_lands_where_the_fish_are() -> void:
+	# Kural sırtı dönük atmaya izin verir; görüntüde beden suya döner, şamandıra halkaya iner.
+	var rules := CombatRules.load_from(balance)
+	var def := FighterDef.load_from(balance, "player")
+	var view := FighterView.for_kind(def.kind, Color.WHITE)
+	tree.root.add_child(view)
+	view.setup(def)
+	var s := FighterState.new()
+	s.line = Line.WAITING
+	var spot := Vector3(2.4, -0.3, 0.5)
+	view.water_at = spot
+	for i in 90:
+		view.show_state(s.to_array(), s, def, rules, 1.0, 1.0 / 60.0)
+	check(view._float.global_position.distance_to(spot) < 0.1, "şamandıra %s" % view._float.global_position)
+	check((-view.global_basis.z).dot(Vector3(spot.x, 0, spot.z).normalized()) > 0.99, "beden suya dönmedi")
+	s.line = Line.IN
+	view.show_state(s.to_array(), s, def, rules, 1.0, 1.0 / 60.0)
+	check(view._rod == null and not view._line.visible, "olta elde kaldı")
+	view.queue_free()

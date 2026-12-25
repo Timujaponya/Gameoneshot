@@ -344,13 +344,13 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `audio/sfx_wall_2.wav` | Claude | İstenirse |
 | `audio/sfx_wheel.wav` | Claude | İstenirse |
 | `audio/sfx_wind.wav` | Claude | İstenirse |
-| `icons/item_meat.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_fish.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_beast_heart.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_moon_scale.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_hunting_knife.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_fishing_rod.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
-| `icons/item_grilled_meat.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
+| `icons/item_meat.png` | Claude | İstenirse |
+| `icons/item_fish.png` | Claude | İstenirse |
+| `icons/item_beast_heart.png` | Claude | İstenirse |
+| `icons/item_moon_scale.png` | Claude | İstenirse |
+| `icons/item_hunting_knife.png` | Claude | İstenirse |
+| `icons/item_fishing_rod.png` | Claude | İstenirse |
+| `icons/item_grilled_meat.png` | Claude | İstenirse |
 | `icons/item_fish_stew.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
 | `icons/item_strong_tonic.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
 | `icons/item_scale_vest.png` (geçici şekilden) | Claude | Model gelince yeniden çizilir |
@@ -415,3 +415,25 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/prop_city_window_plain.glb` | Claude | İstenirse |
 | `models/prop_city_wreck.glb` | Claude | İstenirse |
 | `models/prop_lease_chest.glb` | Claude | İstenirse |
+| `models/chr_deer.glb` | Claude | İstenirse |
+| `models/chr_hare.glb` | Claude | İstenirse |
+| `models/chr_boar.glb` | Claude | İstenirse |
+| `models/chr_wolf.glb` | Claude | İstenirse |
+| `models/prop_meat.glb` | Claude | İstenirse |
+| `models/prop_grilled_meat.glb` | Claude | İstenirse |
+| `models/prop_fish.glb` | Claude | İstenirse |
+| `models/prop_beast_heart.glb` | Claude | İstenirse |
+| `models/prop_moon_scale.glb` | Claude | İstenirse |
+| `models/prop_mint_water.glb` | Claude | İstenirse |
+| `models/prop_fishing_float.glb` | Claude | İstenirse |
+| `models/wpn_hunting_knife.glb` | Claude | İstenirse |
+| `models/wpn_fishing_rod.glb` | Claude | İstenirse |
+| `icons/item_mint_water.png` | Claude | İstenirse |
+| `audio/sfx_rod_cast.wav` | Claude | İstenirse |
+| `audio/sfx_rod_reel.wav` | Claude | İstenirse |
+| `audio/sfx_fish_bite_1.wav` | Claude | İstenirse |
+| `audio/sfx_fish_bite_2.wav` | Claude | İstenirse |
+| `audio/sfx_fish_pull.wav` | Claude | İstenirse |
+| `audio/sfx_skin_1.wav` | Claude | İstenirse |
+| `audio/sfx_skin_2.wav` | Claude | İstenirse |
+| `audio/sfx_skin_3.wav` | Claude | İstenirse |

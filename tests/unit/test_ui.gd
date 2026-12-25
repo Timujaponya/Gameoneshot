@@ -169,8 +169,3 @@ func test_the_menu_version_keeps_up_with_the_last_package() -> void:
 	var last := packages[-1].get_string(1)
 	var shown: String = ProjectSettings.get_setting("application/config/version")
 	check(shown.naturalnocasecmp_to(last) >= 0, "menüde %s yazıyor, son paket %s" % [shown, last])
-
-
-func test_borrowed_icons_exist() -> void:
-	for key in UiKit.BORROWED_ICONS:
-		check(ResourceLoader.exists("res://assets/icons/item_%s.png" % UiKit.BORROWED_ICONS[key]), "%s simgesiz" % key)

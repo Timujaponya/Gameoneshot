@@ -118,3 +118,25 @@ func test_dead_ones_return_elsewhere_later() -> void:
 	for id: int in world.wildlife.all:
 		if not known.has(id):
 			check(world.wildlife.all[id].home.distance_to(last) > balance.num("wildlife.absence"), "aynı yerde (B17)")
+
+
+func test_every_animal_has_a_body_that_walks_and_stands_on_the_ground() -> void:
+	for kind in Wildlife.kinds(balance):
+		var shape := PreyShape.new(kind)
+		tree.root.add_child(shape)
+		var bounds := AABB()
+		for part: MeshInstance3D in shape.find_children("*", "MeshInstance3D", true, false):
+			bounds = bounds.merge(part.global_transform * part.get_aabb())
+		check_near(bounds.position.y, 0.0, "%s yere basmıyor" % kind, 0.02)
+		check(bounds.position.z < -0.4, "%s -Z'ye bakmıyor" % kind)
+		for i in 9:
+			shape.stride(4.0, 1.0 / 60.0)
+		check(absf(shape._legs[0].rotation.x) > 0.05 and signf(shape._legs[0].rotation.x) == -signf(shape._legs[1].rotation.x), "%s yürümüyor" % kind)
+		shape.free()
+
+
+func test_only_work_beside_a_carcass_sounds_like_skinning() -> void:
+	var deer := _call("deer", Vector3(0, 0, -1.2))
+	check(not CombatFeedback._is_skinning(a, world.combat.fighters, 2.0), "canlı hayvan yüzülmez")
+	_kill(deer)
+	check(CombatFeedback._is_skinning(a, world.combat.fighters, 2.0), "leş yanındaki iş yüzmedir")

@@ -27,11 +27,21 @@ func show_veins(veins: Dictionary[int, ResourceNodes.Vein], sites: Array[RegionL
 			_views[site].position = sites[site].position
 
 
+## Oltanın atıldığı balık yeri: en yakın açık olan; yoksa INF.
+func fish_near(at: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for site in _views:
+		if _views[site].has_meta(&"fish") and at.distance_squared_to(_views[site].position) < at.distance_squared_to(best):
+			best = _views[site].position
+	return best
+
+
 func _build(kind: String, is_rich: bool, variant: int) -> Node3D:
 	var root := Node3D.new()
 	root.rotation.y = variant * 1.7
 	if kind == ResourceNodes.FISH:
 		root.add_child(WaterViews.ripple(is_rich))
+		root.set_meta(&"fish", true)
 		return root
 	var model: Node3D = (MODELS[kind][0] as PackedScene).instantiate()
 	if is_rich or kind == "essence":

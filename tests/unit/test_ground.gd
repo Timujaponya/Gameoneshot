@@ -209,12 +209,13 @@ func test_running_downhill_on_a_road_keeps_the_feet_down() -> void:
 		check(airborne < 5, "%.2f eğimde %d adım havada" % [steep[k][0], airborne])
 
 
-func test_the_river_is_seen_from_above() -> void:
+func test_water_is_seen_from_above() -> void:
 	# Godot'da ön yüz saat yönündedir; ters sarılan şerit yalnızca alttan görünür.
 	var layout := AtlasLayout.build(3)
 	check(not layout.streams.is_empty(), "atlasta akarsu yok")
+	check(not layout.ponds.is_empty(), "atlasta gölet yok")
 	var view := WaterViews.new()
-	view.build([], layout.streams)
+	view.build(layout.ponds, layout.streams)
 	for part: MeshInstance3D in view.get_children():
 		var arrays := part.mesh.surface_get_arrays(0)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

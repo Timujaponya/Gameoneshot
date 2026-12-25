@@ -275,13 +275,21 @@ func _shoot_crafts() -> void:
 	await _order(Admin.Order.GO, 0, Admin.Spot.POND)
 	for animal in Wildlife.kinds(Balance):
 		await _order(Admin.Order.ANIMAL, 1, 0, animal)
-	await _wait(0.4)
+	await _wait(1.0)
+	var me := _server().combat.fighters[_game.player_id].position
+	var shore := me - _game._veins.fish_near(me)
+	await _stand(me, atan2(shore.x, shore.z))
 	await _shoot("golet")
 	Input.action_press("interact")
 	await _wait(0.2)
 	Input.action_release("interact")
 	await _wait(1.0)
 	await _shoot("olta")
+	_game._camera.toggle(me)
+	await _wait(0.6)
+	await _shoot("olta-oteki-kamera")
+	_game._camera.toggle(me)
+	await _wait(0.4)
 	for i in 700:
 		if _game.client.world.fighters[_game.player_id].line == Fishing.Line.BITING:
 			break
@@ -295,8 +303,10 @@ func _shoot_crafts() -> void:
 	# Panel hayvanı kadrajın dışına koyar; burada yan yana görülsünler.
 	var world := _server()
 	var kinds := Wildlife.kinds(Balance)
+	shore = Vector3(shore.x, 0, shore.z).normalized()
+	await _stand(me + shore * 3.0, atan2(-shore.x, -shore.z))
 	for i in kinds.size():
-		world.wildlife.place(world, kinds[i], world.combat.fighters[_game.player_id].position + Vector3(2.5 * i - 4.0, 0, -3.5))
+		world.wildlife.place(world, kinds[i], me + shore * 7.0 + shore.cross(Vector3.UP) * (2.2 * i - 3.3))
 	await _wait(0.35)
 	await _shoot("av-hayvanlari")
 	_game._toggle_admin(true)
