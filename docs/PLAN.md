@@ -185,6 +185,6 @@ v0.17'de GDD 4.1 kodla karşılaştırıldı; aşağıdakiler eksik ya da yarım
 
 - [ ] S.A1 Büyü efektleri: `magic_views.gd` çoğunu basit şekille çizer
 - [ ] S.A2 Müzik
-- [ ] S.A3 Hareketler: şu an kodla verilen pozlar, hazır animasyon yok
+- [x] S.A3 Hareketler: kodla canlandırılan bel, diz, boyun ve adım döngüsü (V-131)
 - [ ] S.A4 Sıradan düşman çeşitliliği: çoğu aynı gulyabaninin boyanmış hâli
 - [ ] S.A5 Seslerin kulakla denenmesi ve düzeltilmesi (S.2 ile birlikte)

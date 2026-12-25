@@ -35,8 +35,24 @@
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
+| S.A3 Karakter ve yaratık hareketleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | V-131 |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## Karakter ve yaratık hareketleri (25 Aralık 2026)
+
+- Beden artık belden, boyundan ve dizden bükülür (`BodyMotion`, `KneeCut`); model dosyaları, düğüm adları ve pivotlar aynıdır. Basan ayak yerde
+  kaymaz, adımın uzunluğu hızdan çıkar; yan ve geri yürüyüş ayrıdır, koşan silahını yanına alır.
+- Vuruşta beden savuruşun yönüne kurulur, silahla birlikte açılır, silah yolun sonunda çöküp toplanır. İz, isabetin kullandığı yoldan çizilir.
+  Aktif evrede silah yine kuraldaki yolu birebir izler (9.11, testli); süre, isabet ve paket değişmedi.
+- Vurulan darbenin geldiği yönün tersine savrulur ve duraksarken titrer; düşen devrilir, kalkan önce oturur. Canı azalan kambur durur ve topallar.
+- Gulyabani iki pençesini ayrı kullanır; kurt, geyik ve binek hızlanınca dörtnala geçer (`HoofGait`).
+- Ölçüm (`tests/view_bench.tscn`, 64 savaşçı, hepsi yakında ve kameranın önünde): savaşçı başına betik süresi 47 µs'den 50 µs'ye, çizim çağrısı %3 arttı,
+  üçgen %9 azaldı. 26 m'den uzaktakinin ve kameranın arkasındakinin duruşu iki karede bir hesaplanır.
+- Bakmak için: `tools/motion_sheet.tscn` her hareketi film şeridi olarak çizer.
+
+**Bilinen:** binicinin ayağı üzengiye tam oturmaz; ısıran kurdun patileri biraz kayar; düşerken pelerin bir an yere girer.
+**Denenmedi:** gerçek ekran kartı ve insan eliyle dövüş.
 
 ## Işınlanınca donma giderildi (25 Aralık 2026)
 
