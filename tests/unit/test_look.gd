@@ -293,6 +293,7 @@ func test_the_town_is_stamped_behind_the_scenes_while_walking() -> void:
 		OS.delay_msec(5)
 		view.follow(town + Vector3(-240.0, 0, 0))
 	check(view._jobs.is_empty() and view.enclosures._coming.is_empty(), "iş bitmedi")
-	view.follow(town + Vector3(-192.0, 0, 0))
-	check(not view.is_settled, "geri ışınlanınca")
+	# Bitmeden bırakılan varış.
+	view.follow(town + Vector3(400, 0, 0))
+	check(not view.is_settled, "uzağa ışınlanınca tek karede kuruldu")
 	view.free()
