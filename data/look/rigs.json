@@ -1,0 +1,5 @@
+{
+	"_kural": "İskeletli modellerin notları (SkinRig, BodyClips); anahtar modelin dosya adıdır (uzantısız). Hiçbiri zorunlu değildir: yaygın kemik adları ve aşağıdaki hareket adlarını taşıyan klipler kendiliğinden bulunur. bones: {\"Hips\": \"kemik adı\"}; palm: avucun bilekten uzaklığı (m); animations: klipleri başka GLB'den al, [\"anim_human\"] (assets/models, kemik adları aynı olmalı); clips: {\"hareket\": {\"clip\": \"klip adı\", \"marks\": [vuruşun başladığı, bittiği yer, 0-1], \"hands\": true}}.",
+	"_hareketler": "idle, walk, walk_back, run, jump, ride, climb, attack (attack_1, attack_2 ... ya da attack_heavy, attack_special, attack_kick, attack_shove), cast (cast_<yetenek anahtarı>), block, parry, dodge, stagger, draw, loose, reload, throw, swap, grab, hold, held, down, get_up. Olmayan hareketi kod çizer. Vuruşun süresi kliple değişmez: klip kuralın süresine uydurulur, marks vuruşun kuraldaki etkin anına denk gelir.",
+	"models": {}
+}

@@ -24,14 +24,6 @@ const LEAP := 20.0
 ## Kapının iki burcu arasındaki en büyük açıklık.
 const GATE_SPAN := 15.0
 const PERSON := preload("res://assets/models/chr_wanderer.glb")
-## Biyomun zemin dokusu ve dokunun ortalama rengi. İlki varsayılandır, ötekiler köşe payıyla karışır.
-const GROUNDS: Dictionary[String, Array] = {
-	"forest": [preload("res://assets/textures/tex_ground_moss_dirt_albedo.png"), Color(0.267, 0.224, 0.188)],
-	"swamp": [preload("res://assets/textures/tex_ground_swamp_albedo.png"), Color(0.222, 0.239, 0.173)],
-	"steppe": [preload("res://assets/textures/tex_ground_steppe_albedo.png"), Color(0.335, 0.281, 0.205)],
-	"mountain": [preload("res://assets/textures/tex_ground_snow_albedo.png"), Color(0.374, 0.403, 0.422)],
-	"volcanic": [preload("res://assets/textures/tex_ground_volcanic_albedo.png"), Color(0.229, 0.206, 0.202)],
-}
 ## Pivotu çarpışma kutusunun merkezinde olan modeller ve hangi kutu ölçüsü için yapıldıkları.
 const MODELS: Dictionary[String, Array] = {
 	"house": [preload("res://assets/models/prop_house_vale.glb"), Vector3(5, 3.4, 4)],
@@ -567,7 +559,7 @@ func _place(scene: PackedScene, at: Vector3, yaw: float, parent: Node3D = self) 
 
 ## Tezgâhın arkasında, meydana bakar.
 func _add_merchant(holder: Node3D, ground: float, is_master: bool) -> void:
-	var person: Node3D = PERSON.instantiate()
+	var person := BodyFrame.open(PERSON)
 	person.position = Vector3(0, ground, -0.85)
 	person.rotation.y = PI
 	if is_master:

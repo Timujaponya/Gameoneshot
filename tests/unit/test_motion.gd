@@ -191,7 +191,7 @@ func test_a_blow_rocks_the_body_and_it_settles() -> void:
 
 
 func test_knee_cut_keeps_the_leg_whole() -> void:
-	for scene: PackedScene in [FighterView.BODY_MODEL, FighterView.BEAST_MODEL, FighterView.HOUND_MODEL, FighterView.DEMON_MODEL, FighterView.DRAKE_MODEL]:
+	for scene: PackedScene in [FighterView.BODY_MODEL, FighterView.BEAST_MODEL, FighterView.FOES["hound"], FighterView.FOES["demon"], FighterView.FOES["drake"]]:
 		var model: Node3D = scene.instantiate()
 		var leg: MeshInstance3D = model.get_node("Body/Leg_L")
 		var whole := leg.get_aabb()

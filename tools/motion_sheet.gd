@@ -1,6 +1,7 @@
 extends Node3D
 ## Hareketlerin film şeridi: her satır bir hareket, soldan sağa zaman. Kural çalışmaz; durum elle kurulur, görünüm oyundakidir.
 ##   xvfb-run -a godot --path . --resolution 1600x900 res://tools/motion_sheet.tscn -- --out=out/motion [--only=ghoul]
+## --body=yeni.glb aday modeli (iskeletli ya da ayrı parçalı) dener: oyuncu, sakin ve gulyabani satırlarında onun bedeni görünür.
 ## "bak-" satırları modeli döndürür; adı FighterDef.KINDS'ta olmayan, türü henüz eklenmemiş yaratıktır.
 ## Karakterler sağa bakar, kamera sağ yanlarından ve biraz önden görür.
 
@@ -69,6 +70,7 @@ const FOES: Dictionary[String, String] = {
 	"folk_elder": "townsman", "folk_trader": "townsman", "folk_smith": "townsman", "folk_healer": "townsman", "folk_hunter": "townsman", "folk_innkeeper": "townsman",
 }
 var _rules: CombatRules
+var _body: PackedScene
 var _holder: Node3D
 
 
@@ -80,8 +82,12 @@ func _ready() -> void:
 			folder = argument.get_slice("=", 1)
 		elif argument.begins_with("--only="):
 			only = argument.get_slice("=", 1)
+		elif argument.begins_with("--body="):
+			_body = LookBook.open_file(argument.get_slice("=", 1))
 	DirAccess.make_dir_recursive_absolute(folder)
 	_rules = CombatRules.load_from(Balance)
+	# Soluğun yeri rastgeledir; iki koşu piksel piksel karşılaştırılabilsin.
+	seed(7)
 	_build_stage()
 	for foe: String in FOES:
 		_strips.append(["bak-" + foe, foe, "", Action.FREE, -1, Vector3.ZERO, 20, 20, {"spin": true}])
@@ -166,6 +172,10 @@ func _add_strip(strip: Array, row: int) -> void:
 func _act(def: FighterDef, strip: Array, attack: int, last: int, stop: int, at: Vector3, column: int) -> void:
 	var view := FighterView.for_resident((strip[1] as String).trim_prefix("folk_"), column) if (strip[1] as String).begins_with("folk_") \
 			else FighterView.for_name(strip[1], Color(0.42, 0.2, 0.13))
+	if _body:
+		view.body_model = _body
+		if view.beast_model == FighterView.BEAST_MODEL:
+			view.beast_model = _body
 	_holder.add_child(view)
 	view.setup(def)
 	if FOES.has(strip[1]):

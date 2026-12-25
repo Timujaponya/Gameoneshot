@@ -104,7 +104,7 @@ func _build(object: WorldObject) -> Node3D:
 
 ## Yere düşen savaşçıyla aynı duruş: sırtüstü, ayaklar düştüğü yerde.
 static func _lying_body(is_beast: bool) -> Node3D:
-	var model: Node3D = (FighterView.BEAST_MODEL if is_beast else FighterView.BODY_MODEL).instantiate()
+	var model := BodyFrame.open(FighterView.BEAST_MODEL if is_beast else FighterView.BODY_MODEL)
 	for part in model.find_children("Armor_*", "MeshInstance3D") + model.find_children("Shoulder_*", "MeshInstance3D"):
 		part.visible = false
 	FighterView.hang_arms(model)
@@ -157,7 +157,7 @@ static func model_of(def: ItemDef) -> Node3D:
 	var root := Node3D.new()
 	for path: String in FighterView.GEAR_PARTS[def.slot - ItemDef.Slot.HEAD]:
 		var part := MeshInstance3D.new()
-		part.mesh = (gear.get_node("Body").get_node(path) as MeshInstance3D).mesh
+		part.mesh = BodyFrame.gear_mesh(gear, path)
 		var bounds := part.mesh.get_aabb()
 		var side := -0.16 if path.ends_with("_L") else (0.16 if path.ends_with("_R") else 0.0)
 		part.position = Vector3(side, 0.02, 0.0) - Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)

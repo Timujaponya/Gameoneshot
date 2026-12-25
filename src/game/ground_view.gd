@@ -54,7 +54,7 @@ var _edge := 0.0
 ## Bir kenardaki nokta sayısı; ilk nokta (-_edge, -_edge).
 var _side := 0
 var _heights: PackedFloat32Array = []
-## Nokta başına dört bayt: RegionView.GROUNDS'un ikincisinden başlayarak paylar.
+## Nokta başına dört bayt: surfaces.json grounds'un ikincisinden başlayarak paylar.
 var _shares: PackedByteArray = []
 var _tones: Array[Color] = []
 var _material := ShaderMaterial.new()
@@ -73,9 +73,9 @@ func start(layout: RegionLayout) -> void:
 	_side = roundi(_edge * 2.0 / STEP) + 1
 	_material.shader = Shader.new()
 	_material.shader.code = SHADER
-	_material.set_shader_parameter("maps", RegionView.GROUNDS.values().map(func(one: Array) -> Texture2D: return one[0]))
-	_material.set_shader_parameter("tones", PackedColorArray(RegionView.GROUNDS.values().map(func(one: Array) -> Color: return one[1])))
-	for kind in RegionView.GROUNDS:
+	_material.set_shader_parameter("maps", LookPaint.ground_maps())
+	_material.set_shader_parameter("tones", LookPaint.ground_tones())
+	for kind: String in LookBook.section("surfaces", "grounds"):
 		_tones.append(RegionView.BIOMES[kind][0])
 	_survey_task = WorkerThreadPool.add_task(_survey, true, "zemin")
 
@@ -266,7 +266,7 @@ func _measure() -> void:
 	_shares.resize(_side * _side * 4)
 	picture = Image.create_empty(_side, _side, false, Image.FORMAT_RGB8)
 	picture_across = _side * STEP
-	var kinds := RegionView.GROUNDS.keys()
+	var kinds := LookBook.section("surfaces", "grounds").keys()
 	var places := _layout.places
 	for iz in _side:
 		if _is_abandoned:
