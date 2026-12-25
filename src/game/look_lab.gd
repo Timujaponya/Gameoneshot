@@ -311,10 +311,22 @@ func _take_shots(folder: String, only: PackedStringArray, wanted: PackedStringAr
 				await get_tree().process_frame
 				spent += RenderingServer.viewport_get_measured_render_time_gpu(screen)
 			var seconds := (Time.get_ticks_usec() - from) / 1000000.0
-			lines.append("%s %s: %.0f kare/sn, ekran kartı %.2f ms" % [shot[0], QUALITIES[int(quality)], count / seconds, spent / count])
+			lines.append("%s %s: %.0f kare/sn, ekran kartı %.2f ms, %s" % [shot[0], QUALITIES[int(quality)], count / seconds, spent / count, _load_of(screen)])
 			print(lines[-1])
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(folder.path_join("%s-%s.png" % [shot[0], quality]))
 	var report := FileAccess.open(folder.path_join("olcum.txt"), FileAccess.WRITE)
 	report.store_string("\n".join(lines) + "\n")
 	get_tree().quit()
+
+
+## Karenin yükü: görünen ve gölgeye çizilen bin üçgen ile çizim çağrısı. Yazılım çizicide de geçerli bir ölçüdür.
+func _load_of(screen: RID) -> String:
+	var texts: PackedStringArray = []
+	var passes: Dictionary[String, RenderingServer.ViewportRenderInfoType] = {
+		"görünen": RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, "gölge": RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW}
+	for name in passes:
+		texts.append("%s %d bin üçgen %d çağrı" % [name,
+				RenderingServer.viewport_get_render_info(screen, passes[name], RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000,
+				RenderingServer.viewport_get_render_info(screen, passes[name], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+	return ", ".join(texts)

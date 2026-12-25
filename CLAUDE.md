@@ -43,6 +43,7 @@ Hepsi depo kökünden, Linux'ta (Windows'ta Git Bash) çalışır. `GODOT` deği
 - `src/core/admin/`: test dünyasının paneli (`Admin`); yalnızca `GameWorld.admin` kuruluysa vardır. Yeni bir sistem ekleyince denemesini buraya da ekle.
 - `src/net/`: sunucu, istemci, paket biçimi, kapı süreçlerinin hattı (`Gate*`). Sahne bilmez; test tabanı `tests/net_case.gd`.
 - `src/game/`: sahne düğümleri (karakter, kamera, dünya). Ekrana yazılan tuş `[interact]` gibi iş adıyla yazılır, `Keybinds.fill` oyuncunun tuşunu koyar.
+- Şehir ve girilebilen yapı `prop_city_*` parçalarından dizilir: `HouseParts` (yüz, dam), `TownKit` (şehir), `EnclosureView` (içerisi), `MeshKit.stamp`.
 - `src/game/look/`: orta ve üstü kalitenin gölgelendiricileri, ışığı, otu (V-114); sahne `CombatStage._look` ile kullanır. Sade kalite `RegionView` ve `DaySky`'dır. Yeni model `LookPaint.dress`'ten geçer; görüş uzaklığı kaliteye göre değişmez.
 - `scenes/`: `.tscn` dosyaları.
 - `data/balance/`: denge değerleri. ÖNERİ etiketli her sayı burada durur, koda gömülmez.

@@ -89,6 +89,16 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Gövde, `src/core/combat/body_zones.gd` içindeki isabet kapsüllerine oturur. Görünen beden kapsülden en fazla 5 cm taşar; pelerin ve omuz parçası serbesttir.
 - Vurulma parlaması ve yara rengi bölgeye göre verilir. Bu yüzden bir malzeme iki farklı bölgede paylaşılmaz: `mat_head_skin`, `mat_torso_cloth`, `mat_arms_cloth`, `mat_legs_cloth`.
 
+### Şehir parçası
+
+`prop_city_*` yan yana dizilip ölçeklenir, o yüzden ölçüsü ve yönü sabittir.
+
+- Yüz parçası (duvar, pencere, sur): x duvar boyunca, altı y = 0, yüzü z = 0'da ve **+Z**'ye bakar; arkası boş kalabilir. Duvar 2×2 m, taş dip 2×1 m, sur 3×2,5 m.
+- Dam parçası: x mahya boyunca 2 m, +Z eğim aşağı 1 m, y damın dışına.
+- Bütün duran parça (kuyu, çadır, burç): pivot yerde, önü +Z. Yapıldığı kutu ölçüsü `TownKit.WHOLE` içindedir.
+- Malzeme adı ve rengi `MeshKit.COLORS`'takidir; oyun rengi oradan alır.
+- GLB'de ikinci ağ `Far`: aynı biçim, en çok üçte biri kadar üçgen, pahsız. Yaklaşık 28 m'den sonra bu çizilir, gölgeyi de her uzaklıkta bu atar. Yükseklik ve siluet aynı kalır.
+
 ## Dokular
 
 - Zemin dokusu 4×4 m alanı kaplar. En büyük şekil karonun dörtte birini geçmez; göze batan tek leke tekrar edince desen yapar.
