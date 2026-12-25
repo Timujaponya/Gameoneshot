@@ -10,6 +10,10 @@ uniform float streak = 0.0;
 uniform float axis = -1.0;
 uniform float relief = 1.0;
 uniform float moss = 0.0;
+// Parçadan parçaya ton farkı: sıva tek elden çıkmış görünsün diye kısılır.
+uniform float patchy = 1.0;
+// Üstünde kar tutması: yan yana dizilen kütüklerin sırtı tutmaz.
+uniform float cling = 1.0;
 #ifdef SWAY
 uniform float sway = 0.09;
 #endif
@@ -61,7 +65,7 @@ float rise(vec3 p, vec3 stretch, vec3 n) {
 void fragment() {
 	vec3 w = pow(abs(normalize(facing)), vec3(4.0));
 	w /= w.x + w.y + w.z;
-	float piece = COLOR.r;
+	float piece = mix(0.5, COLOR.r, patchy);
 	vec3 p = at + piece * vec3(3.1, 5.7, 1.9);
 	float lengthwise = axis < 0.0 ? COLOR.g : axis;
 	vec3 along = lengthwise < 0.25 ? vec3(0.08, 1.0, 1.0) : (lengthwise < 0.75 ? vec3(1.0, 0.08, 1.0) : vec3(1.0, 1.0, 0.08));
@@ -79,7 +83,7 @@ void fragment() {
 	cap = mix(cap, vec3(0.140, 0.108, 0.066), share.g);
 	cap = mix(cap, vec3(0.062, 0.060, 0.060), share.a);
 	color = mix(color, cap * mix(0.6, 1.6, fine.g), grown * (1.0 - share.b));
-	float white = share.b * open_sky * smoothstep(0.45, 0.8, up.y + (broad.g - 0.5) * 0.5) * smoothstep(0.0, 0.35, look_snow * 1.2 - 0.25 + (broad.g - 0.5) * 0.8);
+	float white = share.b * open_sky * cling * smoothstep(0.45, 0.8, up.y + (broad.g - 0.5) * 0.5) * smoothstep(0.0, 0.35, look_snow * 1.2 - 0.25 + (broad.g - 0.5) * 0.8);
 	color = mix(color, vec3(0.44, 0.47, 0.51) * mix(0.85, 1.1, fine.g), white);
 	worn = mix(worn, 0.95, max(grown, white));
 	float soaked = look_wet * open_sky * (1.0 - white) * smoothstep(-0.3, 0.6, up.y);

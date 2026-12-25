@@ -13,10 +13,14 @@ const WHOLE: Dictionary[String, Array] = {
 const GOODS: Array[String] = ["prop_city_goods_a", "prop_city_goods_b", "prop_city_goods_c"]
 ## Evin duvarının kutu boyuna payı; üstü damdır.
 const EAVES := 0.68
+## Düz damın korkuluğu ve üstteki odanın duvarı, m.
+const PARAPET := 0.62
+const UPPER := 2.35
 ## Geçidin altının burç boyuna payı.
 const GATE_CLEAR := 0.74
 
 var kit: MeshKit
+var style: HouseStyle
 
 ## Çizilen kutu: ortası zeminde, kendi ekseninde.
 var _frame := Transform3D.IDENTITY
@@ -24,17 +28,19 @@ var _size := Vector3.ZERO
 var _seed := 0
 
 
-func _init(into: MeshKit) -> void:
+func _init(into: MeshKit, built_as: HouseStyle = HouseStyle.of("")) -> void:
 	kit = into
+	style = built_as
 
 
 func add(box: CombatArena.Box) -> void:
 	_frame = Transform3D(Basis(Vector3.UP, box.yaw), Vector3(box.center.x, box.bottom() + RegionView.SUNK, box.center.z))
 	_size = box.size
+	kit.paints = style.paints
 	_seed = absi(int(box.center.x * 13.0) * 31 + int(box.center.z * 17.0))
 	if WHOLE.has(box.look):
 		var made: Vector3 = WHOLE[box.look][1]
-		var name: String = WHOLE[box.look][0]
+		var name: String = style.whole.get(box.look, WHOLE[box.look][0])
 		if box.look == "stall":
 			name += "_food" if _dice(1, 0.0, 1.0) < 0.5 else "_goods"
 		_put(name, Vector3.ZERO, Vector3(_size.x / made.x, _tall() / made.y if made.y > 0.0 else 1.0, _size.z / made.z))
@@ -110,7 +116,7 @@ func _rampart() -> void:
 		for i in merlons:
 			var fate := _dice(i + turn * 50 + 200, 0.0, 1.0)
 			if fate > 0.1:
-				HouseParts.put(kit, "prop_city_merlon_b" if fate < 0.3 else "prop_city_merlon_a", face, Vector3(((i + 0.5) / merlons - 0.5) * plan.x, tall - 0.01, -0.05))
+				HouseParts.put(kit, style.merlons[1 if fate < 0.3 else 0], face, Vector3(((i + 0.5) / merlons - 0.5) * plan.x, tall - 0.01, -0.05))
 
 
 ## İnce avlu duvarı: iki taş yüz, ayaklar ve harpuşta.
@@ -147,31 +153,93 @@ func _broken_wall() -> void:
 	HouseParts.put(kit, "prop_city_merlon_b", pier, Vector3(0, -0.04, 0), Vector3(1.5, 0.8, 3.6))
 
 
-## Yaşanan ama girilmeyen ev: taş dip, çatkılı duvar, beşik dam. Damın mahyası uzun yandadır.
+## Yaşanan ama girilmeyen ev. Beşik damlıda mahya uzun yandadır; düz damlının üstünde bazen ikinci bir oda durur.
 func _house() -> void:
 	var plan := _lay_along()
-	var long := plan.x
-	var deep := plan.y
+	var is_plank := _dice(1, 0.0, 1.0) < style.planks
+	_core("mat_stone_dark", Vector3(0, -0.45, 0), Vector3(plan.x - 0.2, 0.9, plan.y - 0.2))
+	if style.is_flat:
+		_flat_house(plan)
+		return
 	var eaves := maxf(2.1, _tall() * EAVES)
-	var is_plank := _dice(1, 0.0, 1.0) > 0.72
-	var skin := "mat_wood" if is_plank else "mat_plaster"
-	_core("mat_stone_dark", Vector3(0, -0.45, 0), Vector3(long - 0.2, 0.9, deep - 0.2))
-	_core(skin, Vector3(0, eaves * 0.5, 0), Vector3(long - 0.4, eaves, deep - 0.4))
+	_storey(Vector3.ZERO, plan, 0.0, eaves, is_plank, true)
+	_gable(eaves, plan.x * 0.5 + 0.35, plan.y * 0.5 + 0.4, plan.y * _dice(6, style.pitch.x, style.pitch.y), style.roofs[0 if _dice(7, 0.0, 1.0) < 0.6 else -1],
+			"mat_wood" if is_plank else style.skin)
+	if _dice(8, 0.0, 1.0) < 0.7:
+		_put("prop_city_chimney", Vector3(_dice(9, -0.32, 0.32) * plan.x, eaves + 0.1, plan.y * 0.16), Vector3(0.9, (plan.y * 0.6 + 0.5) / 2.0, 0.9))
+
+
+## Dört yüz ve köşeleri; middle katın ortası, plan eni ve derinliği. Yerdeki katın taş dibi, kapısı ve duvarına dayanan süsleri vardır.
+func _storey(middle: Vector3, plan: Vector2, low: float, high: float, is_plank: bool, is_ground: bool) -> void:
+	var salt := 0 if is_ground else 900
+	_core("mat_wood" if is_plank else style.skin, middle + Vector3.UP * (low + high) * 0.5, Vector3(plan.x - 0.4, high - low, plan.y - 0.4))
 	for turn in 4:
-		var wide := long if turn % 2 == 0 else deep
-		var face := _face(turn, (deep if turn % 2 == 0 else long) * 0.5 - 0.1)
+		var wide := plan.x if turn % 2 == 0 else plan.y
+		var face := _face(turn, (plan.y if turn % 2 == 0 else plan.x) * 0.5 - 0.1)
+		face.origin += _frame.basis * middle
 		var bays := HouseParts.bays_of(wide)
-		var door := int(_dice(3, 0.0, bays - 0.01)) if turn == 0 else -1
+		var door := int(_dice(3, 0.0, bays - 0.01)) if turn == 0 and is_ground else -1
 		var windows: Array[int] = []
 		for i in bays:
-			if _dice(i + turn * 7 + 20, 0.0, 1.0) < 0.55:
+			if _dice(i + turn * 7 + 20 + salt, 0.0, 1.0) < 0.55:
 				windows.append(i)
-		HouseParts.footing(kit, face, wide, HouseParts.FOOT, _seed + turn)
-		HouseParts.wall(kit, face, wide, HouseParts.FOOT - 0.06, eaves, _seed + turn, is_plank,
-				"prop_city_window_lit" if _dice(turn + 40, 0.0, 1.0) < 0.6 else "prop_city_window_dark", windows, door)
-	_gable(eaves, long * 0.5 + 0.35, deep * 0.5 + 0.4, deep * _dice(6, 0.42, 0.56), "shingle" if _dice(7, 0.0, 1.0) < 0.6 else "straw", skin)
-	if _dice(8, 0.0, 1.0) < 0.7:
-		_put("prop_city_chimney", Vector3(_dice(9, -0.32, 0.32) * long, eaves + 0.1, deep * 0.16), Vector3(0.9, (deep * 0.6 + 0.5) / 2.0, 0.9))
+		if is_ground:
+			HouseParts.footing(kit, face, wide, style.foot, _seed + turn)
+		HouseParts.wall(kit, face, wide, low + (style.foot - 0.06 if is_ground else 0.0), high, _seed + turn + salt, style, is_plank,
+				"lit" if not is_ground or _dice(turn + 40, 0.0, 1.0) < 0.6 else "dark", windows, door)
+		if is_ground:
+			_lean_props(face, wide, bays, turn, windows, door)
+		if style.corner:
+			HouseParts.corner(kit, style, face, Vector3(wide * 0.5 - 0.12, 0, -0.12), low + (style.foot - 0.06 if is_ground and style.is_corner_stacked else 0.0), high, 1.0)
+		if style.is_flat and door >= 0 and _dice(44, 0.0, 1.0) < 0.6:
+			HouseParts.put(kit, "prop_city_awning", face, Vector3(((door + 0.5) / bays - 0.5) * wide, 2.42, 0.08), Vector3(minf(1.0, wide / bays / 2.0), 1, 1))
+
+
+## Kapısız, penceresiz göze dayanan süs: sıra, sarmaşık, küp, odun istifi.
+func _lean_props(face: Transform3D, wide: float, bays: int, turn: int, windows: Array[int], door: int) -> void:
+	for i in bays:
+		if i == door or i in windows or wide / bays < 1.6 or _dice(i + turn * 11 + 600, 0.0, 1.0) > 0.42:
+			continue
+		var name := style.props[int(_dice(i + turn * 11 + 700, 0.0, style.props.size() - 0.01))]
+		HouseParts.put(kit, name, face, Vector3(((i + 0.5) / bays - 0.5) * wide, 0, 0.1), Vector3.ONE * minf(1.0, wide / bays / 2.1))
+
+
+## Kerpiç ev: korkuluklu düz dam. Uzun evin bir ucunda ikinci kat vardır; boyu, beşik damlı evin mahyasını geçmez.
+func _flat_house(plan: Vector2) -> void:
+	var top := maxf(2.7, _tall() * _dice(5, 0.72, 0.86))
+	_storey(Vector3.ZERO, plan, 0.0, top, false, true)
+	_flat_roof(Vector3.ZERO, plan, top)
+	var side := -1.0 if _dice(6, 0.0, 1.0) < 0.5 else 1.0
+	# Damın yaşanan ucu: yalnız katlı evde yarısı, ötekinde tamamı boştur.
+	var free := Vector2(-plan.x * 0.5, plan.x * 0.5)
+	if plan.x > 6.0 and _dice(7, 0.0, 1.0) < 0.6:
+		var room := Vector2(plan.x * _dice(10, 0.38, 0.48), plan.y * _dice(11, 0.72, 0.9))
+		var middle := Vector3(side * (plan.x - room.x) * 0.5 - side * 0.02, 0, (room.y - plan.y) * 0.5 + 0.02)
+		_storey(middle, room, top - 0.05, top + UPPER, false, false)
+		_flat_roof(middle, room, top + UPPER)
+		if side > 0.0:
+			free.y -= room.x
+		else:
+			free.x += room.x
+	elif _dice(8, 0.0, 1.0) < 0.55:
+		_put("prop_city_windcatcher", Vector3(side * (plan.x * 0.5 - 0.85), top - 0.02, 0.85 - plan.y * 0.5), Vector3(0.95, _dice(9, 0.8, 1.1), 0.95))
+		if side > 0.0:
+			free.y -= 1.3
+		else:
+			free.x += 1.3
+	if free.y - free.x > 3.2 and plan.y > 3.0:
+		_put("prop_city_rooftop_" + ["a", "b", "c"][int(_dice(12, 0.0, 2.99))], Vector3((free.x + free.y) * 0.5 + _dice(13, -0.2, 0.2), top + 0.01, _dice(14, -0.3, 0.3)),
+				Vector3.ONE * minf(1.0, (plan.y - 1.0) / 2.0), Basis(Vector3.UP, _dice(15, -0.15, 0.15) + (PI if _dice(16, 0.0, 1.0) < 0.5 else 0.0)))
+
+
+## Sıkıştırılmış toprak dam ve çevresindeki korkuluk.
+func _flat_roof(middle: Vector3, plan: Vector2, top: float) -> void:
+	_core("mat_adobe_dark", middle + Vector3.UP * (top - 0.09), Vector3(plan.x - 0.3, 0.2, plan.y - 0.3))
+	for turn in 4:
+		var wide := (plan.x if turn % 2 == 0 else plan.y) - 0.2
+		var edge := _face(turn, (plan.y if turn % 2 == 0 else plan.x) * 0.5 - 0.26)
+		edge.origin += _frame.basis * (middle + Vector3.UP * top)
+		HouseParts.parapet(kit, edge, wide, _seed + turn)
 
 
 ## Beşik dam: iki yüzde kiremit ya da saz sıraları, alında çatkı ve havalandırma.
@@ -193,13 +261,25 @@ func _gable(from: float, half_long: float, half_deep: float, rise: float, name: 
 		for i in cols:
 			var x := ((i + 0.5) / cols - 0.5) * half_long * 2.0
 			var top: Vector3 = crest.call(x)
-			HouseParts.slope(kit, "prop_city_roof_" + name, _frame * top, point.call(x, from, side * (half_deep + 0.02)), _frame.basis.x, half_long * 2.0 / cols + 0.02, _seed + i * 3 + int(side))
-		HouseParts.beam(kit, _face(0 if side > 0.0 else 2, half_deep - 0.12), half_long * 2.0, from - 0.05, _seed, 0.8)
+			HouseParts.slope(kit, "prop_city_roof_" + name, _frame * top, point.call(x, from, side * (half_deep + 0.02)), _frame.basis.x, half_long * 2.0 / cols + 0.02, _seed + i * 3 + int(side), style.is_snowy)
+		var eave := _face(0 if side > 0.0 else 2, half_deep - 0.12)
+		HouseParts.beam(kit, eave, half_long * 2.0, from - 0.05, _seed, 0.8)
+		if style.fringe:
+			for i in cols:
+				if _dice(i + 60 + int(side) * 9, 0.0, 1.0) < 0.7:
+					HouseParts.put(kit, style.fringe, eave, Vector3(((i + 0.5) / cols - 0.5) * half_long * 2.0, from - 0.02, 0.15), Vector3(half_long / cols, _dice(i + 80, 0.7, 1.3), 1))
 		var end := side * (half_long - 0.42)
 		kit.tri(skin, point.call(end, from, -half_deep), point.call(end, from, half_deep), point.call(end, from + rise - 0.05, 0.0), _frame.basis.x * side)
 		var gable := _face(1 if side > 0.0 else 3, half_long - 0.42)
-		HouseParts.put(kit, "prop_city_stud", gable, Vector3(0, from, 0), Vector3(0.9, rise * 0.48, 0.8))
-		HouseParts.put(kit, "prop_city_beam", gable, Vector3(0, from + rise * 0.42, 0), Vector3(half_deep * 0.56, 0.8, 0.8))
+		if style.gable:
+			var rows := maxi(1, roundi((rise - 0.3) / 0.28))
+			for row in rows:
+				HouseParts.put(kit, style.gable, gable, Vector3(0, from + (row + 0.5) * 0.28, 0), Vector3(half_deep * (1.0 - (row + 1.0) * 0.28 / rise), 1, 1))
+		else:
+			HouseParts.put(kit, "prop_city_stud", gable, Vector3(0, from, 0), Vector3(0.9, rise * 0.48, 0.8))
+			HouseParts.put(kit, "prop_city_beam", gable, Vector3(0, from + rise * 0.42, 0), Vector3(half_deep * 0.56, 0.8, 0.8))
+		if style.crest:
+			HouseParts.put(kit, style.crest, _face(1 if side > 0.0 else 3, half_long + 0.02), Vector3(0, from + rise - sag, 0))
 		if rise > 1.7:
 			HouseParts.put(kit, "prop_city_vent", gable, Vector3(0, from + rise * 0.6, 0.06), Vector3.ONE * 0.85)
 		# Alın tahtası damın kenarını kapatır.
