@@ -5,7 +5,6 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
 | yağmacı ve yağmacı başı takımı | köy baskını (açık haritada) | oyuncu bedeni, koyu kumaş rengi | S.A4 |
-| yol muhafızı ve lonca askeri takımı | yük arabası, sancak nöbeti | oyuncu bedeni, kumaş rengi | S.5 |
 | ganimet bırakan cesedin bedeni (`ObjectViews._lying_body`) | açık haritanın her yeri | oyuncu olmayan herkes sıradan gulyabani | S.A4 |
 | avlu ve pazar süsleri | şehir meydanları | yalnızca duvar önü süslü, meydanın ortası boş | S.4 D.4 |
 | sazlık (kazıklı ev) ve volkanik biçim | Kamışlı ve sonraki açılışların yerleri | orman biçimi | S.4 D.5 |
@@ -28,6 +27,8 @@ Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, teras
 Takımda olup bedende olmayan ağ (sırt çantası, kürk yakası gibi) üst düğümüne eklenir. Takım hangi türün üstünde: `FighterView.OUTFITS`.
 
 Kiralık lonca binasının muhafızının takımı `gear_house_guard` 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_foes.py`).
+Lonca askerinin (`gear_guild_soldier`) ve yol muhafızının (`gear_road_guard`) takımı 25 Aralık 2026'da üretildi (`Claude`, kaynak
+`claude_hirelings.py`); kural `docs/ART_GUIDE.md` "Muhafız takımı". Bilinen: sırtüstü düşünce askerin flaması, yol muhafızının battaniyesi zemine girer.
 Sakinlerin kıyafetleri `gear_folk_<meslek>` (altı meslek) 25 Aralık 2026'da üretildi (`Claude`, kaynak `claude_folk.py`); kural `docs/ART_GUIDE.md` "Sakin kıyafeti".
 Bilinen: yere düşünce balyoz, yay ve muhtarın pelerini zemine biraz girer.
 Mahzen Bekçisi de bir takımdır (`gear_crypt_keeper`), ayrı karakter modeli değildir. Kor Bekçisi, Kül Neferi, Kale Beyi ve Karataş Naibi de öyledir. Çağrılan gulyabani, gulyabaninin kodda boyanmış hâlidir.
@@ -95,5 +96,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 482 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 484 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

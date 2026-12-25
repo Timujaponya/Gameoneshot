@@ -32,6 +32,7 @@ const CLAW_COLORS: Dictionary[String, Array] = {
 const OUTFITS: Dictionary[String, PackedScene] = {
 	"guard": preload("res://assets/models/gear_guard.glb"), "holy_guard": preload("res://assets/models/gear_holy_guard.glb"),
 	"house_guard": preload("res://assets/models/gear_house_guard.glb"),
+	"soldier": preload("res://assets/models/gear_guild_soldier.glb"), "escort": preload("res://assets/models/gear_road_guard.glb"),
 	"guide": preload("res://assets/models/gear_guide.glb"), "crewman": preload("res://assets/models/gear_crew.glb"),
 	"laborer": preload("res://assets/models/gear_worker_apron.glb"), "crypt_keeper": preload("res://assets/models/gear_crypt_keeper.glb"),
 	"ember_warden": preload("res://assets/models/gear_ember_warden.glb"), "ash_soldier": preload("res://assets/models/gear_ash_soldier.glb"),

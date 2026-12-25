@@ -28,7 +28,7 @@ func test_foes_carry_the_nodes_the_motion_needs() -> void:
 
 func test_outfits_hang_on_the_body() -> void:
 	# Adı bedende olmayan ağın üst düğümü bedende bulunmalı, yoksa giydirme hata verir.
-	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard",
+	for key: String in ["ember_warden", "ash_soldier", "keep_lord", "black_regent", "house_guard", "soldier", "escort",
 			"folk_elder", "folk_trader", "folk_smith", "folk_healer", "folk_hunter", "folk_innkeeper"]:
 		var model: Node3D = FighterView.BODY_MODEL.instantiate()
 		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
@@ -49,16 +49,38 @@ func test_foes_of_each_land_have_their_own_body() -> void:
 		view.free()
 
 
-func test_the_house_guard_is_told_from_the_town_guard() -> void:
-	# Kiralık binanın muhafızı kendi takımını giyer; çıkarılabilir zırhı dört bölgede de vardır (B15, B2 Fiziksel isabet).
+func test_every_kind_of_guard_is_told_from_the_others() -> void:
+	# Yerleşimin, tapınağın, kiralık binanın muhafızı, lonca askeri ve yol muhafızı aynı takımı giymez (B14, B15, B17, B20 Siluet).
+	var seen: Array[PackedScene] = []
+	for key: String in ["guard", "holy_guard", "house_guard", Soldiers.KIND, Escorts.KIND]:
+		var view := FighterView.for_kind(FighterDef.KINDS.find(key), Color.WHITE)
+		check(view.outfit != null and view.outfit not in seen, key + " başkasının takımında")
+		seen.append(view.outfit)
+		view.free()
+
+
+func test_guards_for_hire_wear_armour_on_every_zone() -> void:
+	# Çıkarılabilir zırhı dört bölgede de vardır, kırılınca o bölge açılır (B2 Fiziksel isabet).
 	var balance := tree.root.get_node("Balance")
-	check(FighterView.OUTFITS["house_guard"] != FighterView.OUTFITS["guard"], "yerleşim muhafızının takımını giyiyor")
-	var clothes: Node3D = FighterView.OUTFITS["house_guard"].instantiate()
-	var def := FighterDef.load_from(balance, "house_guard")
-	for zone in FighterView.GEAR_PARTS:
-		check(def.armor[zone] > 0, "%d. bölge zırhsız, takımı görünmez" % zone)
-		for path: String in FighterView.GEAR_PARTS[zone]:
-			check(clothes.get_node("Body").has_node(path), path + " takımda yok")
+	for key: String in ["house_guard", Soldiers.KIND, Escorts.KIND]:
+		var clothes: Node3D = FighterView.OUTFITS[key].instantiate()
+		var def := FighterDef.load_from(balance, key)
+		for zone in FighterView.GEAR_PARTS:
+			check(def.armor[zone] > 0, "%s: %d. bölge zırhsız, takımı görünmez" % [key, zone])
+			for path: String in FighterView.GEAR_PARTS[zone]:
+				check(clothes.get_node("Body").has_node(path), "%s: %s takımda yok" % [key, path])
+		clothes.free()
+
+
+func test_the_banner_cloth_can_be_painted_alone() -> void:
+	# Flamanın kumaşı ayrı malzemedir: lonca rengi gelince model değişmeden boyanır (ART_GUIDE "Muhafız takımı").
+	var clothes: Node3D = FighterView.OUTFITS[Soldiers.KIND].instantiate()
+	var painted: Array[String] = []
+	for part: MeshInstance3D in _parts(clothes):
+		for i in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(i).resource_name == "mat_guild":
+				painted.append(part.name)
+	check_eq(painted, ["Banner"] as Array[String], "mat_guild yalnızca flamada olmalı")
 	clothes.free()
 
 
