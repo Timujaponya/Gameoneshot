@@ -355,8 +355,13 @@
     "_kural": "9.47, 9.49 (ÖNERİ). Fırlatılan silah düştüğü yerden geri alınır. release_s: elden çıktığı an; rise: atış eğimi, derece. stow_small: küçük silahı bırakmanın, stow_large: büyük silahı boş yere saklamanın süre payı (swap_s ile çarpılır)",
     "length_s": 0.75, "release_s": 0.38, "life_s": 3.0, "rise": 4.0, "stow_small": 0.55, "stow_large": 1.6
   },
+  "giants": {
+    "_kural": "B2 Fiziksel isabet, 9.11 (ÖNERİ), metre. Boyu 1'den büyük türün silahının ucu, önündeyken head_height üstünden geçiyorsa vuruş reach_height yüksekliğine iner; tür ya da model için ayrıca ayar istemez",
+    "head_height": 1.85,
+    "reach_height": 1.45
+  },
   "fighters": {
-    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. swing_height: iri bedenin silah vuruşlarında elin indiği pay; verilmezse vuruş insanın başı üstünden geçebilir. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). moves: yaratığın sırasında (creatures.json pattern) adıyla geçen öteki saldırıları; casts: hazırlık bitince salınan foe_abilities, hasarı ve poise hasarı 0 olan yalnızca salar; crash_s: hücumda engele çarpınca sersemlediği süre. damage_factor: kendi vuruşlarının hasar payı; yaratık gücü risk bölgesine göre türle değişir (B17, B18). armor_poise: en ağır zırhın poise katkısı (9.17). essence: öz enerjisi; yalnızca yetenek kullananda. control_taken: sert kontrolün işleyen payı (9.2). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
+    "_kural": "B2 zırh bölgeleri, 9.7, 9.17 (ÖNERİ). windup_factor > 1: hazırlığı yavaşlatır, okumayı kolaylaştırır. gear: items.json; yoksa weapon ve armor kendi bedenidir. scale: beden boyu. body: önü arkası uzun bedenin isabet bölgeleri, [bölge, alt uç, üst uç, yarıçap], ölçeksiz, ileri -Z; itişme ve vuruşun başladığı yer de bundan bulunur, verilmezse beden insana benzer. special: yalnız yaratıkların yer işaretli alan saldırısı (9.23). moves: yaratığın sırasında (creatures.json pattern) adıyla geçen öteki saldırıları; casts: hazırlık bitince salınan foe_abilities, hasarı ve poise hasarı 0 olan yalnızca salar; crash_s: hücumda engele çarpınca sersemlediği süre. damage_factor: kendi vuruşlarının hasar payı; yaratık gücü risk bölgesine göre türle değişir (B17, B18). armor_poise: en ağır zırhın poise katkısı (9.17). essence: öz enerjisi; yalnızca yetenek kullananda. control_taken: sert kontrolün işleyen payı (9.2). Oyuncunun gear'ı ücretsiz başlangıç takımıdır (B9)",
     "player": { "unarmed": "fists",
       "health": 100, "stamina": 100, "poise": 50, "mass": 1.0, "windup_factor": 1.0, "bleeds": true, "armor_poise": 30, "essence": 100,
       "gear": ["worn_sword", "leather_vest", "leather_bracers", "leather_greaves"]
@@ -596,7 +601,7 @@
       }
     },
     "root_mother": {
-      "health": 240, "stamina": 160, "poise": 90, "armor_weight": 0.0, "mass": 4.0, "control_taken": 0.5, "windup_factor": 1.35, "damage_factor": 0.9, "swing_height": 0.65, "scale": 1.9, "speed": 0.65, "weapon": "claws", "armor_material": "wood", "armor": {"head": 4, "torso": 8, "arms": 4, "legs": 4},
+      "health": 240, "stamina": 160, "poise": 90, "armor_weight": 0.0, "mass": 4.0, "control_taken": 0.5, "windup_factor": 1.35, "damage_factor": 0.9, "scale": 1.9, "speed": 0.65, "weapon": "claws", "armor_material": "wood", "armor": {"head": 4, "torso": 8, "arms": 4, "legs": 4},
       "heavy": {"windup_s": 1.0, "active_s": 0.14, "recovery_s": 0.95, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "blunt", "damage": 20, "penetration": 6, "poise_damage": 40, "knockback": 5, "stamina_cost": 24, "block_cost": 34, "lunge": 0.0, "area_radius": 1.9, "area_offset": 2.2, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40},
       "moves": {
         "root_line": {"windup_s": 0.8, "active_s": 0.1, "recovery_s": 0.7, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "blunt", "damage": 0, "penetration": 0, "poise_damage": 0, "knockback": 0, "stamina_cost": 18, "block_cost": 0, "lunge": 0.0, "casts": ["root_line"], "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 60, "turn_active": 0, "turn_recovery": 40},
@@ -604,7 +609,13 @@
       }
     },
     "stone_bull": {
-      "health": 380, "stamina": 200, "poise": 150, "armor_weight": 0.0, "mass": 6.0, "control_taken": 0.3, "windup_factor": 1.2, "damage_factor": 1.4, "swing_height": 0.8, "scale": 1.7, "speed": 1.0, "weapon": "claws", "armor_material": "plate", "armor": {"head": 14, "torso": 18, "arms": 10, "legs": 10},
+      "health": 540, "stamina": 200, "poise": 150, "armor_weight": 0.0, "mass": 6.0, "control_taken": 0.3, "windup_factor": 1.2, "damage_factor": 1.8, "scale": 1.7, "speed": 1.0, "weapon": "claws", "armor_material": "plate", "armor": {"head": 14, "torso": 18, "arms": 10, "legs": 10},
+      "body": {"zones": [
+        ["head", [0, 0.85, -0.95], [0, 0.85, -1.05], 0.2],
+        ["torso", [0, 0.95, -0.35], [0, 0.88, 0.35], 0.38],
+        ["arms", [-0.2, 0.12, -0.5], [-0.2, 0.6, -0.5], 0.12], ["arms", [0.2, 0.12, -0.5], [0.2, 0.6, -0.5], 0.12],
+        ["legs", [-0.2, 0.12, 0.5], [-0.2, 0.6, 0.5], 0.12], ["legs", [0.2, 0.12, 0.5], [0.2, 0.6, 0.5], 0.12]
+      ]},
       "heavy": {"windup_s": 0.95, "active_s": 0.14, "recovery_s": 0.9, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "blunt", "damage": 18, "penetration": 8, "poise_damage": 45, "knockback": 6, "stamina_cost": 24, "block_cost": 40, "lunge": 0.0, "area_radius": 3.2, "area_offset": 0.4, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40},
       "moves": {
         "charge": {"windup_s": 1.05, "active_s": 1.1, "recovery_s": 0.9, "from": [14, -6, 0.55, 0.5], "to": [-14, -6, 0.6, 0.5], "type": "blunt", "damage": 25, "penetration": 10, "poise_damage": 70, "knockback": 9, "stamina_cost": 30, "block_cost": 70, "lunge": 12.0, "crash_s": 2.8, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 130, "turn_active": 6, "turn_recovery": 30}
@@ -640,7 +651,7 @@
       }
     },
     "sleeping_forge": {
-      "health": 1800, "stamina": 250, "poise": 240, "armor_weight": 0.0, "mass": 9.0, "control_taken": 0.15, "windup_factor": 1.45, "damage_factor": 2.0, "swing_height": 0.6, "scale": 2.1, "speed": 0.6, "weapon": "claws", "armor_material": "plate", "armor": {"head": 22, "torso": 32, "arms": 26, "legs": 26},
+      "health": 1800, "stamina": 250, "poise": 240, "armor_weight": 0.0, "mass": 9.0, "control_taken": 0.15, "windup_factor": 1.45, "damage_factor": 2.0, "scale": 2.1, "speed": 0.6, "weapon": "claws", "armor_material": "plate", "armor": {"head": 22, "torso": 32, "arms": 26, "legs": 26},
       "heavy": {"windup_s": 1.1, "active_s": 0.14, "recovery_s": 1.0, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "blunt", "damage": 20, "penetration": 14, "poise_damage": 60, "knockback": 7, "stamina_cost": 28, "block_cost": 60, "lunge": 0.0, "area_radius": 2.8, "area_offset": 3.0, "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40},
       "special": {"windup_s": 1.5, "active_s": 0.16, "recovery_s": 1.6, "from": [0, 105, 1.7, 0.3], "to": [0, -45, 1.0, 0.6], "type": "fire", "damage": 19, "penetration": 12, "poise_damage": 60, "knockback": 7, "stamina_cost": 32, "block_cost": 60, "lunge": 0.0, "area_radius": 5.5, "area_offset": 0.0, "effects": {"burn": 3.0}, "casts": ["forge_crack"], "cancel_windup_until": 0.0, "cancel_recovery_from": 1.0, "turn_windup": 50, "turn_active": 0, "turn_recovery": 40},
       "moves": {

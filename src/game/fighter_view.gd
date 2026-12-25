@@ -256,6 +256,8 @@ func setup(new_def: FighterDef) -> void:
 	if prey:
 		_prey = PreyShape.new(prey)
 		_body.add_child(_prey)
+		if def.shape:
+			_prey.fit(def.shape.front / def.scale)
 		return
 	if is_machine:
 		_add_machine(machine)

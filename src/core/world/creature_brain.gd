@@ -316,7 +316,7 @@ func _stroll(input: CombatInput, me: FighterState, arena: CombatArena) -> void:
 
 func _fight(input: CombatInput, me: FighterState, def: FighterDef, target: FighterState, arena: CombatArena,
 		may_strike: bool) -> void:
-	var offset := target.position - me.position
+	var offset := BodyShape.nearest(target, me.position) - me.position
 	var distance := Vector2(offset.x, offset.z).length()
 	var pattern := _pattern
 	var pause := _pause_ticks

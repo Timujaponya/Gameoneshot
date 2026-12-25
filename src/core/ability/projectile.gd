@@ -57,7 +57,7 @@ static func touch(from: Vector3, to: Vector3, thickness: float, target: FighterS
 	var best: BladeSweep.Contact = null
 	var nearest := INF
 	var way := to - from
-	for capsule in BodyZones.CAPSULES:
+	for capsule in BodyShape.zones_of(target):
 		var bottom := target.to_world(capsule[1] * scale) + target.perch()
 		var top := target.to_world(capsule[2] * scale) + target.perch()
 		var pair := Geometry3D.get_closest_points_between_segments(from, to, bottom, top)

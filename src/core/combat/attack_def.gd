@@ -3,6 +3,10 @@ extends RefCounted
 ## Tek bir saldırının değişmeyen değerleri. Süreler adım (tick) cinsindendir.
 
 enum Phase { WINDUP, ACTIVE, RECOVERY }
+## Vuruşun yoluna yükseklik için kaç yerinde bakıldığı.
+const SAMPLES := 20
+## Uzun bedenli yaratığın vuruşunun burnundan öteye geçen payı (ölçeksiz).
+const PAST_NOSE := 0.3
 
 var name := ""
 var windup := 0
@@ -83,6 +87,35 @@ func is_area() -> bool:
 ## Kendisi vurmaz, yalnızca yeteneğini salar.
 func is_gesture() -> bool:
 	return not casts.is_empty() and damage <= 0.0 and poise_damage <= 0.0
+
+
+## Uzun bedenli yaratık başıyla vurur: yol öne kayar, en ileri ucu burnun PAST_NOSE ötesine varır; görülen baş ile isabet ayrılmaz (ölçeksiz).
+func start_from(nose: float, blade_length: float) -> void:
+	var by := nose + PAST_NOSE - maxf(from_pose.w, to_pose.w) - blade_length
+	from_pose = _ahead(from_pose, by, blade_length)
+	to_pose = _ahead(to_pose, by, blade_length)
+
+
+static func _ahead(pose: Vector4, by: float, blade_length: float) -> Vector4:
+	var reach := pose.w + blade_length
+	var tip := Vector2(sin(pose.x) * reach, cos(pose.x) * reach + by)
+	return Vector4(atan2(tip.x, tip.y), pose.y, pose.z, tip.length() - blade_length)
+
+
+## İri bedenin silahı da büyür; ucu öne geldiği anda head üstünden geçen vuruş, o an height yüksekliğinde olacak kadar aşağıdan savrulur (ölçeksiz).
+func aim_down(height: float, head: float, blade_length: float) -> void:
+	var ahead := INF
+	var lowest := INF
+	for i in SAMPLES + 1:
+		var pose := pose_at(float(i) / SAMPLES)
+		var tip := pose.z + sin(pose.y) * blade_length
+		# Önünden geçişi; dikine vuruşta en alçak anı.
+		if absf(pose.x) < ahead - 0.01 or (absf(pose.x) < ahead + 0.01 and tip < lowest):
+			ahead = absf(pose.x)
+			lowest = tip
+	if lowest > head:
+		from_pose.z -= lowest - height
+		to_pose.z -= lowest - height
 
 
 ## Hücumun süpürdüğü yol: x yarı en, y boy.

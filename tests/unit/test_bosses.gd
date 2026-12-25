@@ -78,6 +78,32 @@ func test_swings_do_not_pass_over_a_standing_player() -> void:
 			check(_harm() > 0, "%s: %s boşa geçti" % [creature, def.attacks[swing].name])
 
 
+func test_no_creature_swings_over_a_standing_player() -> void:
+	# Yeni iri tür de kendiliğinden sınanır: değecek kadar yakından, vurmaya durduğu yere kadar (B2 Fiziksel isabet, 9.11).
+	var human := FighterDef.load_from(balance, "player")
+	for creature in Admin.creatures(balance):
+		var one := FighterDef.load_from(balance, creature)
+		if one.scale <= 1.0:
+			continue
+		var near := one.front() + BodyZones.RADIUS + 0.02
+		# Yaratık vuruş uzaklığının onda dokuzuna kadar yürür (CreatureBrain).
+		var far: float = maxf(near, balance.num("creatures.%s.strike_range" % creature) * 0.9)
+		for index in one.attacks.size():
+			var attack := one.attacks[index]
+			if attack.is_area() or attack.is_gesture() or one.is_brawl(index):
+				continue
+			for distance: float in [near, (near + far) * 0.5, far]:
+				var ring := CombatWorld.new(world.combat.rules, CombatArena.new())
+				var beast := ring.add_fighter(A, one, Vector3.ZERO, 0.0)
+				ring.add_fighter(B, human, Vector3(0, 0, -distance), PI)
+				beast.start(Action.ATTACK, attack.total())
+				beast.attack_index = index
+				var hits := 0
+				for i in attack.windup + attack.active + 1:
+					hits += ring.step({}).filter(func(e: CombatEvent) -> bool: return e.type == Type.HIT).size()
+				check(hits > 0, "%s: %s %.1f m'de boşa geçti" % [creature, attack.name, distance])
+
+
 func test_foe_abilities_are_out_of_players_reach() -> void:
 	var book := world.combat.rules.book
 	var naturals := book.all.filter(func(one: AbilityDef) -> bool: return one != null and one.is_natural)
@@ -198,6 +224,69 @@ func test_the_charge_is_marked_and_can_be_sidestepped() -> void:
 		run(attack.windup + attack.active + 1)
 		check_eq(_harm() > 0, case[1], "%.1f m yanda" % case[0])
 	check(foe.position.z > 10.0, "boşa giden hücum kısa kaldı: %.1f" % foe.position.z)
+
+
+func test_the_bull_pushes_its_victim_ahead_of_its_nose() -> void:
+	_meet("stone_bull", 8.0)
+	var attack := _start("charge")
+	var gap := def.front() + BodyZones.RADIUS
+	for i in attack.windup + attack.active:
+		_refresh_a()
+		run(1)
+		var ahead := a.position - BodyShape.nearest(foe, a.position)
+		check(Vector2(ahead.x, ahead.z).length() > def.radius() + BodyZones.RADIUS - 0.03, "%d. adımda bedenin içinde" % i)
+	check(_harm() > 0, "hücum değmedi")
+	check(def.front() > def.radius() * 2.0 and gap > 2.0, "bedenin önü kısa")
+
+
+func test_a_long_body_keeps_everyone_out_and_can_be_struck_along_it() -> void:
+	# Burnuna, böğrüne ve arkasına yürüyen içine giremez; değdiği yerden vurabilir (9.12, B2 Fiziksel isabet).
+	for case: Array in [[Vector3(0, 0, 6), "ön"], [Vector3(5, 0, 0), "yan"], [Vector3(0, 0, -5), "arka"], [Vector3(4, 0, 4), "çapraz"]]:
+		_meet("stone_bull", 40.0)
+		_start("charge")
+		foe.start(Action.FREE, 0)
+		foe.yaw = PI
+		a.position = case[0]
+		var way := -(case[0] as Vector3).normalized()
+		var aim := atan2(-way.x, -way.z)
+		a.yaw = aim
+		run(120, command(0, Vector2(way.x, way.z), aim))
+		var gap := a.position - BodyShape.nearest(foe, a.position)
+		check(Vector2(gap.x, gap.z).length() > def.radius() + BodyZones.RADIUS - 0.03, case[1] + ": bedenin içinde")
+		run(1, command(Press.LIGHT, Vector2.ZERO, aim))
+		run(60, command(0, Vector2.ZERO, aim))
+		check(_harm() > 0, case[1] + ": vuruş değmedi")
+
+
+func test_the_bulls_model_ends_where_the_rule_says() -> void:
+	# Burnu uzun ya da kısa bir model de aynı yere oturur; yeni model ayar istemez.
+	var shape := PreyShape.new("stone_bull")
+	tree.root.add_child(shape)
+	var bull := FighterDef.load_from(balance, "stone_bull")
+	for front: float in [bull.front() / bull.scale, 0.9, 1.6]:
+		shape.fit(front)
+		check_near(_nose(shape), -front, "burun", 0.01)
+	shape.fit(bull.front() / bull.scale)
+	for name: String in ["swipe_right", "pounce"]:
+		_check_thrust(shape, bull, bull.attacks.filter(func(one: AttackDef) -> bool: return one.name == name)[0])
+	_check_thrust(shape, bull, bull.attacks[bull.moves["charge"]])
+	shape.queue_free()
+
+
+func _check_thrust(shape: PreyShape, bull: FighterDef, attack: AttackDef) -> void:
+	for i in attack.windup + attack.active + 1:
+		shape.stride(0.0, 1.0 / 60.0, true, true)
+		shape.lunge(attack, i)
+		check(_nose(shape) > -bull.front() / bull.scale - 0.12, "%s: burun %.2f ileri" % [attack.name, -_nose(shape)])
+
+
+func _nose(shape: PreyShape) -> float:
+	var nose := INF
+	for part: MeshInstance3D in shape.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			for point: Vector3 in part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				nose = minf(nose, (part.global_transform * point).z)
+	return nose
 
 
 # ---- Kırağı Anası

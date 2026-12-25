@@ -212,6 +212,9 @@ Yeni model, doku, hareket ya da ses kod değiştirmeden girer (V-137). Süre, is
 Yere düşen için ayar gerekmez: oyun gövdenin, miğferin ve sırttaki yükün kalınlığını modelden ölçer, yükü bedenin altında yassıltır
 (`BodyMotion`). `Torso` ve `Shoulder_*` dışında göğse bağlı her parça yük sayılır; iskelete dikili ağ ölçülmez.
 
+Vuruş için de ayar gerekmez: iri yaratığın silahı insana yetişecek yüksekliğe kuralda iner, uzun bedenli yaratığın modeli burnu kuraldaki yere
+gelecek biçimde kayar (V-141). Boyu çok değişen uzun modelde `combat.json` `body` bölgeleri de yenilenir.
+
 Önce denetlenir, sonra konur:
 
 ```

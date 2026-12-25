@@ -490,7 +490,7 @@ static func _burst(world: CombatWorld, source: int, center: Vector3, radius: flo
 	var eye := center + Vector3.UP * 0.4
 	var spell := world.rules.book.by_id(ability)
 	for target: FighterState in world.fighters.values():
-		var chest := target.position + Vector3.UP
+		var chest := BodyShape.nearest(target, center) + Vector3.UP
 		if target.is_down() or Vector2(chest.x - center.x, chest.z - center.z).length() > radius \
 				or absf(chest.y - center.y) > radius + 1.0 or world.arena.first_hit(eye, chest) != null:
 			continue

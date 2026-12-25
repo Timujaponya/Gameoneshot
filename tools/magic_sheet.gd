@@ -1,7 +1,8 @@
 extends Node
 ## Büyülerin film şeridi: her satır bir yetenek, soldan sağa zaman. Antrenman alanında kuralın kendisi çalışır.
 ##   xvfb-run -a godot --path . --resolution 480x320 res://tools/magic_sheet.tscn -- --out=out/magic [--only=frost,flame] [--quality=2] [--part=1/3]
-## Yaratıkların kendi hareketleri "tür-hareket" adıyla gelir (--only=rime_mother); hedef orada oyuncudur.
+## Yaratıkların kendi hareketleri "tür-hareket" adıyla gelir (--only=rime_mother); hedef orada oyuncudur. --only verilince iri
+## yaratıkların silah vuruşları da gelir (--only=drake); onlar yandan ve yakından çekilir, silahın nereye değdiği görülür.
 ## Kullanan sağa dönük durur; önünde bir kukla vardır. Kare başına yaklaşık 0,2 sn.
 
 const MAIN := preload("res://scenes/main.tscn")
@@ -15,6 +16,8 @@ const FOE := 3
 
 var _stage: TrainingGround
 var _eye := Camera3D.new()
+## Kameranın yandan izlediği yaratık; yoksa null.
+var _followed: FighterState
 var _sheet: Image
 var _names: PackedStringArray = []
 var _page := 0
@@ -57,10 +60,14 @@ func _ready() -> void:
 			wanted.append(_film_effects.bind(pair))
 	for creature in FighterDef.KINDS:
 		var def := FighterDef.load_from(Balance, creature)
-		if def.moves.is_empty():
+		var is_big := def.scale > 1.2 and not only.is_empty()
+		if def.moves.is_empty() and not is_big:
 			continue
 		var moves := def.moves.duplicate()
 		moves["special"] = def.special_index
+		for i in def.attacks.size() if is_big else 0:
+			if not def.attacks[i].is_area() and not def.is_brawl(i) and i not in moves.values():
+				moves[def.attacks[i].name] = i
 		for move: String in moves:
 			if moves[move] >= 0 and _is_wanted("%s-%s" % [creature, move], only):
 				wanted.append(_film_foe.bind(def, "%s-%s" % [creature, move], moves[move]))
@@ -120,7 +127,8 @@ func _film_foe(def: FighterDef, title: String, index: int) -> void:
 	_reset()
 	var world := _stage.world
 	var attack := def.attacks[index]
-	var far := 7.0 if attack.is_gesture() or attack.lunge > 5.0 else 3.6
+	var is_swing := not attack.is_area() and not attack.is_gesture()
+	var far := 7.0 if attack.is_gesture() or attack.lunge > 5.0 else (def.front() + 0.75 if is_swing else 3.6)
 	world.reset_fighter(TrainingGround.PLAYER, Vector3(far, 0, 0), PI / 2)
 	world.reset_fighter(TrainingGround.DUMMY, Vector3(-20, 0, 0), PI / 2)
 	var foe := world.add_fighter(FOE, def, Vector3.ZERO, -PI / 2)
@@ -131,6 +139,11 @@ func _film_foe(def: FighterDef, title: String, index: int) -> void:
 	foe.attack_index = index
 	_eye.look_at_from_position(Vector3(3.5, 9.0, 11.0), Vector3(3.5, 0.5, 0))
 	var hit := attack.windup
+	if is_swing:
+		_followed = foe
+		await _shoot(title, [hit / 2, hit - 1, hit + attack.active / 4, hit + attack.active / 2, hit + attack.active * 3 / 4, hit + attack.active])
+		_followed = null
+		return
 	await _shoot(title, [hit / 2, hit - 3, hit + 8, hit + 30, hit + 60, hit + 95])
 
 
@@ -154,6 +167,9 @@ func _shoot(title: String, stops: Array) -> void:
 		while tick < stops[column]:
 			_step()
 			tick += 1
+		if _followed:
+			var middle := _followed.position + Vector3(1.4, 1.3, 0)
+			_eye.look_at_from_position(middle + Vector3(0.6, 1.2, 7.2), middle)
 		for i in 2:
 			await RenderingServer.frame_post_draw
 		var shot := get_viewport().get_texture().get_image()
