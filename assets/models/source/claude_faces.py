@@ -3,7 +3,7 @@ Colours come from code by material name: skin, skin_dark, skin_light, lip, white
 Nodes the code moves: Jaw (width), Nose (size), Brow_L, Brow_R (height)."""
 from math import cos, pi, sin, tau
 
-from kit import main, model, noise
+from kit import Vector, main, model, noise
 
 LEVELS = (-.02, .02, .055, .09, .115, .128)
 SKULL = ((.085, -.099, .085), (.091, -.098, .1), (.092, -.094, .106), (.08, -.078, .1), (.054, -.048, .072), (.018, -.015, .03))
@@ -176,26 +176,55 @@ def chr_hair_crest(m):
         n.tube([base, tuple((p + q) / 2 for p, q in zip(base, tip)), tip], [.026, .024, .003], "hair" if i % 2 else "hair_dark", 5, flat=.8)
 
 
+def plait(n, path, wide, center=None):
+    """Braid along a path: strands cross over from both edges in turn. It faces away from center, or backwards if there is none."""
+    path = [Vector(p) for p in path]
+    for i in range(len(path) - 1):
+        along = (path[i + 1] - path[i]).normalized()
+        out = (path[i] - Vector(center)).normalized() if center else Vector((0, 0, 1))
+        side = along.cross(out).normalized() * (1 if i % 2 else -1)
+        out = side.cross(along) * (1 if i % 2 else -1)
+        w, step = wide[0] + (wide[1] - wide[0]) * i / (len(path) - 1), (path[i + 1] - path[i]).length
+        at = path[i]
+        n.tube([at + side * w * .8 - along * step * .55, at + side * w * .5 + along * step * .3 + out * w * .25, at - side * w * .4 + along * step * 1.35],
+               [w * .34, w * .7, w * .36], "hair" if i % 2 else "hair_dark", 5)
+
+
 @model
 def chr_hair_braid(m):
     paints(m)
     n = m.node()
-    scalp(n, .011, front=.066, side=-.015, back=-.06)
-    # Two flat plaits start at the brow, lie on the skull over the ears and meet in the hanging braid.
+    over = .011
+    scalp(n, over, front=.066, side=-.015, back=-.06)
+
+    def on(a, y, out=0.0):
+        """Point on the cap: a = 0 is the right side, pi / 2 the back."""
+        k = max(0, 1 - max(0, (y - .03) / (.098 + over)) ** 2.3) ** .5
+        c, s = cos(a), sin(a)
+        return ((.093 + over + out) * k * abs(c) ** .85 * (1 if c > 0 else -1), y + out * (1 - k), .007 + (.101 + over + out) * k * abs(s) ** .85 * (1 if s > 0 else -1))
+
+    def smooth(keys, count):
+        out = []
+        for i in range(count):
+            t = i / (count - 1) * (len(keys) - 1)
+            k = min(int(t), len(keys) - 2)
+            f = t - k
+            out.append([p + (q - p) * f for p, q in zip(keys[k], keys[k + 1])])
+        return out
+
+    # Hair is parted down the middle and combed into two plaits; they run above the ears and meet in one at the nape.
+    n.tube([on(-pi / 2, .075, .001), on(-pi / 2, .105, .001), on(-pi / 2, .125, .001), (0, .1405, .0), on(pi / 2, .125, .001), on(pi / 2, .1, .001)], [.002, .004, .004, .004, .003, 0], "hair_dark", 4)
     for s in (-1, 1):
-        for i in range(12):
-            k = i / 11
-            a = pi * (k - .5)
-            y = .098 - .02 * k - .1 * k ** 2.4
-            low = max(0, 1 - max(0, (y - .03) / .109) ** 2.3) ** .5
-            x, z = .106 * low * cos(a) ** .85, .004 + .114 * low * abs(sin(a)) ** .85 * (1 if a > 0 else -1)
-            n.ball((.03, .026, .032), (s * max(x, .008), y, z), "hair_dark" if i % 2 else "hair", (0, s * a, .5 * (-1) ** i))
-    for i in range(9):
-        s = -1 if i % 2 else 1
-        k = 1 - .055 * i
-        n.ball((.042 * k, .046, .034 * k), (s * .011 * k, -.02 - i * .034, .124 + .008 * sin(i * .6)), "hair" if i % 2 else "hair_dark", (0, 0, s * .55))
-    n.cyl(.014, .014, .016, (0, -.325, .125), "hair_dark", sides=6)
-    n.lathe([(.015, 0), (0, .05)], (0, -.33, .125), "hair", 5, (pi, 0, 0))
+        run = [on(a, y, -.001) for a, y in smooth(((-1.12, .098), (-.6, .083), (0, .062), (.6, .03), (1.15, -.012), (1.5, -.045)), 18)]
+        plait(n, [(s * x, y, z) for x, y, z in run], (.0165, .0185), (0, .01, .007))
+        for a, y0, lean in ((-.7, .128, -.25), (-.2, .129, -.1), (.35, .127, .1), (.85, .12, .2)):
+            low = max(.0, .075 - .045 * (a + .7))
+            n.tube([(s * x, y, z) for x, y, z in (on(a + lean, y0, .0), on(a + lean * .5, (y0 + low) / 2 + .02, .0015), on(a, low, .0))], [.001, .0045, .003], "hair_dark", 4)
+    tail = [(.0, -.036 - .0205 * i, .121 + .004 * sin(i * .45)) for i in range(15)]
+    plait(n, tail, (.022, .0135))
+    x, y, z = tail[-1]
+    n.cyl(.0135, .0125, .016, (0, y - .002, z), "hair_dark", sides=7)
+    n.lathe([(.009, 0), (.0155, .02), (.012, .042), (0, .062)], (0, y - .008, z), "hair", 6, (pi, 0, 0))
 
 
 def beard(n, over, mat, low, top=-.045):

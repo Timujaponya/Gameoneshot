@@ -87,6 +87,8 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Sol -X, sağ +X tarafıdır.
 - Zırh ayrı düğümdür, çünkü zırhı eksik bölge modelde görünür olmalıdır (B2 Fiziksel isabet). Zırh gizlenince altta delik görünmez.
 - Gövde, `src/core/combat/body_zones.gd` içindeki isabet kapsüllerine oturur. Görünen beden kapsülden en fazla 5 cm taşar; pelerin ve omuz parçası serbesttir.
+- Adı `glow` ile biten malzeme gölgesiz, kendi renginde çizilir (köz, göz); küçük kullanılır.
+- `Armor_Legs_*` ağı baldırla döner: içinde yalnızca diz ve baldır zırhı olur, uyluk ve etek `Leg_*` ağındadır.
 - Vurulma parlaması ve yara rengi bölgeye göre verilir. Bu yüzden bir malzeme iki farklı bölgede paylaşılmaz: `mat_head_skin`, `mat_torso_cloth`, `mat_arms_cloth`, `mat_legs_cloth`.
 
 ### Şehir parçası

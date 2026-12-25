@@ -507,3 +507,14 @@ Hangi dosyayı kimin ürettiği. Kurallar [ASSETS_TODO.md](../ASSETS_TODO.md) "�
 | `models/prop_city_window_log_dark.glb` | Claude | İstenirse |
 | `models/prop_city_window_log_lit.glb` | Claude | İstenirse |
 | `models/prop_city_window_log_plain.glb` | Claude | İstenirse |
+| `models/chr_ghoul_starved.glb` | Claude | İstenirse |
+| `models/chr_ghoul_frost.glb` | Claude | İstenirse |
+| `models/chr_ghoul_ash.glb` | Claude | İstenirse |
+| `models/gear_ember_warden.glb` | Claude | İstenirse |
+| `models/gear_ash_soldier.glb` | Claude | İstenirse |
+| `models/gear_keep_lord.glb` | Claude | İstenirse |
+| `models/gear_black_regent.glb` | Claude | İstenirse |
+| `models/chr_root_mother.glb` | Claude | İstenirse |
+| `models/chr_rime_mother.glb` | Claude | İstenirse |
+| `models/chr_sleeping_forge.glb` | Claude | İstenirse |
+| `models/chr_stone_bull.glb` | Claude | İstenirse |

@@ -22,6 +22,12 @@ const FOES: Dictionary[String, PackedScene] = {
 	"rime_mother": preload("res://assets/models/chr_rime_mother.glb"), "sleeping_forge": preload("res://assets/models/chr_sleeping_forge.glb"),
 }
 const FUR_GEAR := preload("res://assets/models/gear_fur.glb")
+## Pençesi kemik renginde olmayanlar: [dibi, ucu].
+const CLAW_COLORS: Dictionary[String, Array] = {
+	"starved_ghoul": [Color("5a4c3e"), Color("a69c82")], "frost_ghoul": [Color("66798a"), Color("a9d4e6")],
+	"ash_ghoul": [Color("2b2523"), Color("5c534d")], "root_mother": [Color("2c231c"), Color("4e3d2e")],
+	"rime_mother": [Color("6f8898"), Color("b4dcec")], "sleeping_forge": [Color("38363a"), Color("1c1a1c")],
+}
 ## Bedenin üstüne giyilen kıyafetler (docs/ASSETS_TODO.md, Takım bağlama).
 const OUTFITS: Dictionary[String, PackedScene] = {
 	"guard": preload("res://assets/models/gear_guard.glb"), "holy_guard": preload("res://assets/models/gear_holy_guard.glb"),
@@ -99,6 +105,7 @@ var outfit: PackedScene
 ## Pelerinsiz, zırhsız, öne eğik yaratık.
 var is_beast := false
 var beast_model := BEAST_MODEL
+var claw_colors: Array = []
 ## Etekli model: iki yarım etek tek parça gibi birlikte savrulur, adım atınca ortadan ayrılmaz.
 var has_skirt := false
 ## Bacaksız, kolsuz, yerinde duran taret ya da barikat.
@@ -191,6 +198,7 @@ static func for_name(key: String, cloak: Color) -> FighterView:
 	if FOES.has(key):
 		view.is_beast = true
 		view.beast_model = FOES[key]
+	view.claw_colors = CLAW_COLORS.get(key, [])
 	match key:
 		"ghoul":
 			view.is_beast = true
@@ -1137,6 +1145,10 @@ func _build_weapon(def: FighterDef) -> void:
 	_sword.add_child(model)
 	if def.weapon == "claws" and is_beast:
 		_spare_claw = WeaponProps.weapon(def.weapon)
+		if claw_colors:
+			for claw: Node3D in [model, _spare_claw]:
+				ModelPaint.paint(claw, "mat_bone_root", claw_colors[0])
+				ModelPaint.paint(claw, "mat_bone", claw_colors[1])
 		_spare_claw.scale = model.scale
 		var holder := Node3D.new()
 		holder.add_child(_spare_claw)

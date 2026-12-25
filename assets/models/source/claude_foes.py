@@ -2,7 +2,7 @@
 chr_* two-legged models share the nodes and pivots of chr_ghoul, chr_stone_bull those of chr_horse; gear_* are worn
 over chr_wanderer. Every one is told apart by its outline first, its colour second.
 A material whose name ends in "glow" is drawn unshaded by FighterView."""
-from math import cos, pi, sin, tau
+from math import atan2, cos, pi, sin, tau
 
 from kit import BUILDERS, main, model, noise
 from claude_creatures import body, both, claws, quadruped
@@ -43,7 +43,25 @@ def ribs(y, a, low=1.08, high=1.4, count=4, deep=.075):
     """Costal ridges on the front and the sides."""
     if not low < y < high:
         return 1.0
+    a = (a + pi) % tau - pi
     return 1 + deep * sin((y - low) / (high - low) * count * tau) * max(0, cos(a * .62)) * min(1, abs(sin(a)) * 3)
+
+
+def slots(n, hull, mat, low, high, count, wide=.011, back=2.0):
+    """Dark hollows lying in the valleys that ribs() leaves."""
+    for i in range(count):
+        y = low + (high - low) * (i + .75) / count
+        for s in (-1, 1):
+            n.tube([hull.point(s * (.3 + (back - .3) * k / 5), y - .012 * (1 - k / 5), -.002) for k in range(6)], [0, wide, wide, wide, wide * .8, 0], mat, 4)
+
+
+def paw(hand, s, mat, k=1.0):
+    """Palm and fingers over the root of the claws, which the game adds as the weapon."""
+    hand.tube([(0, 0, -.24), (0, .025, -.31), (0, .045, -.4)], [.04 * k, .066 * k, .074 * k], mat, 8)
+    for i in (-1, 0, 1):
+        x, fat = i * .058, 1.12 * k if i else k
+        hand.tube([(x * .8, .045, -.33), (x, .06, -.39), (x * 1.08, .058, -.45), (x * 1.12, .054, -.485)], [.032 * fat, .04 * fat, .037 * fat, .029 * fat], mat, 6)
+    hand.tube([(-s * .04, .01, -.3), (-s * .085, -.01, -.36), (-s * .08, -.035, -.42), (-s * .06, -.05, -.46)], [.026 * k, .025 * k, .019 * k, 0], mat, 5)
 
 
 def rag(n, hull, y, long, mat, count=9, wide=.09, out=.012, skip=(), key=0):
@@ -75,16 +93,13 @@ def ghoul_legs(m, n, thigh, shin, mat, dark, toe, knee=1.0, foot=1.0):
             leg.tube([(x + k * .03 * foot, .035, -.07), (x + k * .042 * foot, .034, -.13), (x + k * .046 * foot, .012, -.185)], [.02, .018, 0], toe, 4)
 
 
-def ghoul_arms(m, n, up, fore, mat, dark, knob=1.0):
+def ghoul_arms(m, n, up, fore, mat, dark, knob=1.0, hand=None, palm=1.0):
     for s, a in both(n, "UpperArm"):
         a.tube([(0, 0, .035), (0, 0, -.05), (0, 0, -.2), (0, 0, -.35)], [up * .8, up, up * .8, fore], mat, 8, rough=.005)
     for s, a in both(n, "Forearm"):
         a.ball((fore * 2.2 * knob,) * 3, (0, 0, 0), dark, rough=.003)
         a.tube([(0, 0, .0), (0, 0, -.09), (0, 0, -.22), (0, 0, -.29)], [fore * .95, fore * 1.12, fore * .78, fore * .72], mat, 8, rough=.004)
-        a.box((.085, .045, .1), (0, 0, -.33), mat, bevel=.013)
-        for k in range(4):
-            x = (k - 1.5) * .024
-            a.tube([(x, .0, -.37), (x * 1.25, .008, -.41), (x * 1.3, -.022, -.435)], [.013, .012, .006], dark, 4)
+        paw(a, s, hand or mat, palm)
 
 
 @model
@@ -93,6 +108,7 @@ def chr_ghoul_starved(m):
     n = body(m)
     m.color("hide", "9C8C74", .85)
     m.color("sunk", "4A3E34", .95)
+    m.color("grime", "6B5D4B", .95)
     m.color("rags", "4F4334", .95)
     m.color("hair", "2B2622", .95)
     m.color("eye_glow", "E8D9A0", .5)
@@ -101,7 +117,9 @@ def chr_ghoul_starved(m):
              + [(1.1 + .04 * i, .15 + .009 * i, -.13 - .004 * i, .105 + .004 * i) for i in range(8)]
              + [(1.42, .2, -.115, .115), (1.47, .13, -.075, .095), (1.52, .062, -.055, .06), (1.6, .055, -.07, .04)], "hide", 16, lambda y, a: ribs(y, a, 1.08, 1.4, 4, .11))
     # The hollow under the ribs, the hip bones, the backbone.
-    t.ball((.15, .13, .05), (0, 1.0, -.035), "sunk", rough=.004)
+    slots(t, h, "sunk", 1.08, 1.4, 4, .013)
+    t.tube([(0, 1.4, -.125), (0, 1.28, -.155), (0, 1.12, -.13)], [.016, .02, .014], "hide", 5)
+    t.ball((.16, .15, .05), (0, 1.0, -.03), "sunk", rough=.004)
     for s in (-1, 1):
         t.ball((.09, .12, .1), (s * .125, .89, -.05), "hide", (0, 0, s * .4), rough=.004)
         t.tube([(s * .03, 1.43, -.12), (s * .15, 1.45, -.09), (s * .28, 1.41, -.01)], [.018, .021, .026], "hide", 5)
@@ -127,31 +145,35 @@ def chr_ghoul_starved(m):
         x = -.034 + .017 * i
         e.lathe([(.007, 0), (0, .026)], (x, 1.63, -.112), "bone", 4, (pi, 0, 0))
         e.lathe([(.007, 0), (0, .024)], (x, 1.535, -.145), "bone", 4)
-    for i in range(9):
-        a = .5 + i * .66
-        x, z = .1 * sin(a), .02 - .1 * cos(a)
-        if z < -.04:
-            continue
-        strand(e, [(x * .6, 1.85, z * .6), (x * 1.22, 1.76, z * 1.2 + .015), (x * 1.3, 1.62 - .03 * noise(i), z * 1.3 + .03), (x * 1.15, 1.47 - .05 * noise(i, 2), z * 1.3 + .02)], .014, "hair")
-    ghoul_legs(m, n, .062, .036, "hide", "hide", "sunk", 1.25, .92)
-    ghoul_arms(m, n, .04, .031, "hide", "hide", 1.15)
+    e.ball((.15, .05, .17), (0, 1.856, .03), "hair", rough=.006)
+    for i in range(10):
+        a = pi * (.4 + 1.2 * i / 9)
+        x, z = sin(a), .015 - cos(a)
+        long = .3 + .09 * noise(i)
+        strand(e, [(x * .04, 1.868, z * .04 + .02), (x * .1, 1.835, z * .1 + .015), (x * .135, 1.74, z * .138 + .01), (x * .14, 1.74 - long * .5, z * .15 + .02), (x * .11, 1.74 - long, z * .15 + .015)], .021, "hair", 5, .5)
+    ghoul_legs(m, n, .062, .036, "hide", "grime", "sunk", 1.15, .92)
+    ghoul_arms(m, n, .04, .031, "hide", "grime", 1.15, "grime", .92)
 
 
 @model
 def chr_ghoul_frost(m):
     """Heavy corpse frozen where it fell: a ridge of ice grows out of its back and one arm is a block of it."""
     n = body(m)
-    m.color("hide", "66798A", .8)
-    m.color("pale", "9DB2BF", .8)
-    m.color("deep", "2C3A47", .95)
+    m.color("hide", "525E68", .85)
+    m.color("pale", "8298A6", .8)
+    m.color("deep", "26313B", .95)
     m.color("pelt", "4C4A48", .95)
     m.color("clear", "A9D4E6", .15)
     m.color("eye_glow", "C9F4FF", .4)
     t = n["Torso"]
     h = Hull(t, [(.79, .13, -.09, .1), (.85, .185, -.125, .135), (.95, .175, -.125, .13), (1.05, .185, -.14, .14), (1.12, .205, -.16, .155), (1.2, .225, -.175, .17), (1.29, .245, -.18, .185), (1.38, .27, -.155, .185), (1.45, .235, -.105, .165), (1.51, .13, -.08, .12), (1.58, .09, -.08, .07)],
              "hide", 14, lambda y, a: ribs(y, a, 1.04, 1.36, 3, .045), rough=.006)
-    t.ball((.2, .13, .1), (.1, 1.33, -.14), "pale", rough=.008)
-    t.ball((.2, .13, .1), (-.1, 1.33, -.14), "pale", rough=.008)
+    slots(t, h, "deep", 1.04, 1.36, 3, .011, 1.7)
+    for s in (-1, 1):
+        t.ball((.25, .16, .12), (s * .115, 1.355, -.115), "hide", (0, 0, s * .12), rough=.006)
+        # Rime crept over the chest from the shoulders.
+        t.ball((.2, .1, .08), (s * .16, 1.425, -.105), "pale", (0, 0, -s * .35), rough=.014)
+        t.tube([(s * .05, 1.44, .02), (s * .16, 1.49, .03), (s * .27, 1.45, .02)], [.085, .08, .06], "hide", 7, rough=.006)
     # Ice: tallest between the shoulder blades, leaning back and outwards.
     for i, (x, y, z, long, wide, lean, side) in enumerate((
             (.02, 1.42, .1, .46, .085, .75, .04), (-.13, 1.42, .08, .36, .07, .62, .42), (.15, 1.4, .09, .33, .066, .7, -.38), (.05, 1.3, .14, .34, .07, 1.05, -.12),
@@ -159,16 +181,15 @@ def chr_ghoul_frost(m):
         t.shard(long, wide, (x, y, z), "clear" if i % 3 else "pale", (lean, 0, side), 5)
     for s in (-1, 1):
         t.ball((.2, .2, .22), (s * .285, 1.4, .0), "hide", rough=.01)
-    t.ball((.27, .09, .25), (-.27, 1.475, .01), "snow", (0, 0, .3), rough=.012)
-    t.ball((.2, .06, .2), (.27, 1.475, .02), "snow", (0, 0, -.3), rough=.01)
-    for i in range(5):
-        t.lathe([(.017, 0), (0, .1 + .05 * abs(noise(i)))], (-.36 + .035 * i, 1.4 - .012 * (i % 2), -.09 - .018 * i), "clear", 4, (pi, 0, 0))
+    t.ball((.26, .075, .25), (-.27, 1.485, .01), "snow", (0, 0, .32), 2, .012)
+    t.ball((.22, .06, .22), (.27, 1.485, .02), "snow", (0, 0, -.32), 2, .01)
     rag(t, h, .96, .36, "pelt", 8, .15, .02, key=1)
     t.tube(ring(.965, .19, .145, 12), .03, "pelt", 6, rough=.006)
     e = n["Head"]
     e.tube([(0, 1.48, .0), (0, 1.62, -.01)], [.1, .085], "hide", 8)
     Hull(e, [(1.545, .055, -.1, .02), (1.58, .09, -.128, .07), (1.63, .105, -.13, .1), (1.68, .108, -.11, .115), (1.715, .128, -.148, .12), (1.76, .125, -.13, .12), (1.81, .1, -.09, .095), (1.84, .05, -.04, .05)], "hide", 12, rough=.005)
-    e.box((.22, .04, .06), (0, 1.727, -.128), "pale", (.1, 0, 0), top=(.9, .7), bevel=.012)
+    e.box((.22, .04, .06), (0, 1.73, -.122), "hide", (.1, 0, 0), top=(.9, .6), bevel=.014)
+    e.ball((.2, .07, .2), (0, 1.832, .0), "snow", rough=.012)
     e.box((.12, .03, .03), (0, 1.605, -.122), "deep", bevel=.006)
     for s in (-1, 1):
         e.ball((.066, .044, .045), (s * .05, 1.693, -.112), "deep")
@@ -180,15 +201,17 @@ def chr_ghoul_frost(m):
         e.lathe([(.019, 0), (.013, .05), (0, .17 - 1.1 * abs(x) + .03 * noise(i))], (x, 1.575 + .25 * abs(x), -.1 + abs(x) * .4), "clear", 4, (pi + .12, 0, 0))
     for i in range(5):
         e.shard(.17 - .022 * i, .032, (.012 * noise(i), 1.8 - .025 * i, -.06 + .05 * i), "clear", (.35 + .3 * i, 0, .16 * noise(i, 1)), 4)
-    ghoul_legs(m, n, .1, .06, "hide", "pale", "deep", 1.0, 1.15)
+    ghoul_legs(m, n, .1, .06, "hide", "hide", "deep", 1.0, 1.15)
     for s, leg in both(n, "Leg"):
         leg.shard(.17, .035, (s * .175, .24, .02), "clear", (.1, 0, -s * .3), 4)
         leg.ball((.13, .05, .17), (s * .135, .06, -.02), "snow", rough=.008)
-    ghoul_arms(m, n, .075, .056, "hide", "pale")
+    ghoul_arms(m, n, .075, .056, "hide", "hide", palm=1.12)
     ice = n["Forearm_L"]
     ice.tube([(0, 0, .01), (0, .005, -.1), (0, .0, -.24), (0, 0, -.33)], [.07, .105, .092, .06], "clear", 6, rough=.014)
     for i in range(5):
         ice.shard(.16 - .014 * i, .032, (.05 * cos(i * 1.5), .05 * sin(i * 1.5 + .6), -.03 - .045 * i), "clear" if i % 2 else "pale", (.75, 0, -1.2 * cos(i * 1.5)), 4)
+    for i in range(4):
+        ice.lathe([(.022, 0), (.016, .05), (0, .15 - .02 * i)], (-.05, -.06, -.08 - .06 * i), "clear", 4, (pi, 0, 0))
     n["Forearm_R"].shard(.13, .03, (.02, .04, -.05), "clear", (.8, 0, -.2), 4)
 
 
@@ -196,7 +219,7 @@ def chr_ghoul_frost(m):
 def chr_ghoul_ash(m):
     """Burnt from within: black crust split by embers, ribs open on a live coal, cinder spikes down the back."""
     n = body(m)
-    m.color("crust", "2B2523", .95)
+    m.color("crust", "393130", .95)
     m.color("cinder", "5C534D", .98)
     m.color("coal_glow", "F2702A", .5)
     m.color("heart_glow", "FFB04A", .5)
@@ -214,14 +237,13 @@ def chr_ghoul_ash(m):
                  ((2.5, 1.4), (2.8, 1.28), (2.55, 1.16), (2.9, 1.02)), ((-2.4, 1.42), (-2.7, 1.33), (-2.5, 1.2), (-2.75, 1.1))):
         h.crack(t, path, .016, "coal_glow")
     for i in range(6):
-        t.shard(.27 - .028 * i, .042, (.035 * noise(i), 1.46 - .085 * i, .11 + .03 * sin(i * .8)), "cinder" if i % 2 else "crust", (.95 + .07 * i, 0, .25 * noise(i, 1)), 4)
+        t.shard(.27 - .028 * i, .042, (.035 * noise(i), 1.46 - .085 * i, .11 + .03 * sin(i * .8)), "cinder" if i % 2 else "crust", (.62 + .06 * i, 0, .3 * noise(i, 1)), 5)
     for s in (-1, 1):
         t.ball((.18, .17, .19), (s * .275, 1.395, .0), "crust", rough=.014)
         # Shoulders end in burnt stumps like a charred tree.
         for i in range(3):
             t.shard(.2 - .04 * i + (.07 if s > 0 else 0), .038, (s * (.25 + .035 * i), 1.45 - .02 * i, .03 - .05 * i), "crust" if i != 1 else "cinder", (.25 - .25 * i, 0, -s * (.35 + .3 * i)), 4)
-        t.box((.13, .03, .012), (s * .285, 1.42, -.092), "coal_glow", (0, 0, s * .6))
-    rag(t, h, .9, .24, "cinder", 9, .1, key=7, skip=(0, 4))
+    rag(t, h, .9, .27, "cinder", 9, .1, key=7)
     e = n["Head"]
     e.tube([(0, 1.49, .0), (0, 1.62, -.01)], [.078, .07], "crust", 7)
     Hull(e, [(1.6, .07, -.09, .06), (1.63, .098, -.128, .09), (1.68, .1, -.112, .115), (1.715, .12, -.142, .12), (1.76, .118, -.125, .125), (1.81, .09, -.08, .1), (1.84, .04, -.03, .06)], "crust", 12, rough=.006)
@@ -242,11 +264,12 @@ def chr_ghoul_ash(m):
         x = s * .135
         leg.tube([(x + s * .03, .76, -.07), (x + s * .05, .68, -.06), (x + s * .015, .6, -.068), (x + s * .03, .52, -.05)], [.006, .013, .012, 0], "coal_glow", 4)
         leg.tube([(x, .32, -.04), (x + s * .025, .24, -.03), (x, .16, -.022)], [.005, .012, 0], "coal_glow", 4)
-    ghoul_arms(m, n, .066, .05, "crust", "cinder")
+    ghoul_arms(m, n, .066, .05, "crust", "cinder", palm=1.05)
     for s, a in both(n, "Forearm"):
         a.tube([(.0, .045, -.03), (.02, .056, -.1), (-.015, .046, -.17), (.01, .034, -.25)], [.006, .015, .013, 0], "coal_glow", 4)
         a.shard(.15, .03, (0, .02, .02), "crust", (1.0, 0, 0), 4)
-        a.box((.088, .012, .02), (0, .02, -.355), "coal_glow")
+        for k in (-.5, .5):
+            a.tube([(k * .05, .085, -.33), (k * .056, .1, -.38), (k * .06, .09, -.44)], [0, .01, 0], "coal_glow", 4)
     for s, a in both(n, "UpperArm"):
         a.tube([(.02, .06, -.05), (-.01, .064, -.13), (.015, .056, -.22)], [.006, .014, 0], "coal_glow", 4)
 
@@ -259,20 +282,80 @@ def plate(n, mat, trim, rows=((1.48, .15, .105), (1.42, .235, .175), (1.3, .255,
     n.sheet([ring(y + .035, w + .008, d + .008, 12), ring(y - .02, w + .014, d + .014, 12)], trim, -.018)
 
 
-def leg_plate(n, s, mat, trim, spike=0.0):
+def lames(n, rows, cuts, mat, under, dip=.03, gap=.012, seam=0.0):
+    """Breastplate of overlapping bands; what is under them shows as thin lines between.
+    rows: (y, half width, half depth) top to bottom; cuts: heights where one band ends and the next begins."""
+    def at(y, out=0.0):
+        for (y0, w0, d0), (y1, w1, d1) in zip(rows, rows[1:]):
+            if y >= y1:
+                break
+        k = (y0 - y) / (y0 - y1)
+        return w0 + (w1 - w0) * k + out, d0 + (d1 - d0) * k + out
+
+    top, low = rows[0][0], rows[-1][0]
+    lit = sorted({top - dip - .02, *cuts, *(y for y, _, _ in rows[1:-1] if y < top - dip - .03), low + .03}, reverse=True)
+    shell(n, [(y, *at(y, -.01 if y in cuts else -.028)) for y in lit], under, .006)
+    edges = [top, *cuts, low]
+    for i, (y0, y1) in enumerate(zip(edges, edges[1:])):
+        y0 -= gap if i else 0
+        heights = [y0] + [y for y, _, _ in rows if y1 + .02 < y < y0 - .02] + [y1]
+        sheet = []
+        for j, y in enumerate(heights):
+            line = []
+            for x, _, z in ring(y, 1, 1, 12, open_front=seam if i else 0):
+                # The band sinks at the front; its width is that of the height it sinks to.
+                drop = y - dip * max(0, -z)
+                w, d = at(max(low, drop), .006 if j == len(heights) - 1 else 0)
+                line.append((x * w, drop, z * d))
+            sheet.append(line)
+        n.sheet(sheet, mat, -.018)
+
+
+def trunk(n, mat):
+    """Chest and hips under the kit, in the kit's own colour."""
+    Hull(n["Torso"], [(.79, .165, -.12, .125), (.95, .185, -.135, .14), (1.1, .19, -.14, .145), (1.3, .215, -.15, .15), (1.42, .2, -.12, .135), (1.5, .095, -.075, .1), (1.56, .08, -.06, .09)], mat, 10)
+
+
+def leg_suit(n, s, mat, boot, thigh=.112, shin=.09):
+    """The whole leg: the game bends it at the knee. What is worn as Armor_Legs turns with the shin, so thighs belong here."""
     x = s * .135
-    n.tube([(x, .78, -.005), (x, .62, -.012), (x, .52, -.012)], [.12, .115, .1], mat, 8)
-    n.tube([(x, .4, -.01), (x, .28, -.008), (x, .12, -.0)], [.095, .102, .08], mat, 8)
-    n.ball((.13, .12, .08), (x, .46, -.085), trim)
+    n.tube([(x, .87, 0), (x, .76, 0), (x, .6, -.006), (x, .47, -.01), (x, .42, -.01)], [thigh * .9, thigh, thigh * .95, thigh * .78, thigh * .74], mat, 9)
+    n.tube([(x, .42, -.01), (x, .34, .0), (x, .2, .004), (x, .1, 0)], [shin * .92, shin, shin * .82, shin * .8], mat, 8)
+    n.tube([(x, .17, .003), (x, .05, .003), (x, .0, .003)], [shin * .95, shin * .98, shin * 1.02], boot, 8)
+    n.box((.125, .075, .2), (x, .038, -.09), boot, top=(.75, .55), bevel=.018, shift=(0, .02))
+
+
+def leg_plate(n, s, mat, trim, spike=0.0):
+    """Knee cop, greave and foot plate."""
+    x = s * .135
+    n.tube([(x, .405, -.012), (x, .3, -.01), (x, .14, -.0)], [.1, .106, .088], mat, 8)
+    n.tube([(x, .165, -.0), (x, .135, .0)], [.096, .1], trim, 8)
+    n.ball((.15, .15, .1), (x, .445, -.07), trim)
     if spike:
-        n.lathe([(.03, 0), (0, spike)], (x, .47, -.11), trim, 4, (-pi / 2 + .5, 0, 0))
-    n.box((.12, .07, .22), (x, .05, -.05), mat, top=(.8, .75), bevel=.015)
+        n.lathe([(.032, 0), (0, spike)], (x, .46, -.105), trim, 4, (-pi / 2 + .5, 0, 0))
+    n.box((.142, .072, .2), (x, .047, -.1), mat, top=(.74, .55), bevel=.016, shift=(0, .02))
+
+
+def arm_suit(n, side, mat, glove, up=.09, fore=.072):
+    """Upper arm, sleeve and a closed fist."""
+    n["UpperArm_" + side].tube([(0, 0, .04), (0, 0, -.06), (0, 0, -.2), (0, 0, -.35)], [up * .8, up, up * .92, up * .8], mat, 8)
+    a = n["Forearm_" + side]
+    a.ball((fore * 2.1,) * 3, (0, 0, 0), mat)
+    a.tube([(0, 0, .0), (0, 0, -.12), (0, 0, -.27)], [fore, fore, fore * .78], mat, 8)
+    a.box((.09, .085, .11), (0, 0, -.315), glove, bevel=.02)
+    a.box((.035, .05, .08), (.04 if side == "L" else -.04, .025, -.33), glove, bevel=.012)
 
 
 def arm_plate(n, mat, trim):
-    n.tube([(0, 0, -.0), (0, 0, -.08), (0, 0, -.24)], [.092, .09, .068], mat, 8)
-    n.tube([(0, 0, -.225), (0, 0, -.26)], [.078, .084], trim, 8)
-    n.box((.1, .035, .11), (0, .035, -.32), mat, bevel=.01)
+    n.tube([(0, 0, .02), (0, 0, -.08), (0, 0, -.23)], [.092, .092, .07], mat, 8)
+    n.tube([(0, 0, -.215), (0, 0, -.25)], [.08, .088], trim, 8)
+    n.lathe([(.05, 0), (0, .09)], (0, .05, .0), trim, 5, (.6, 0, 0), squash=.7)
+    n.box((.1, .035, .1), (0, .045, -.31), mat, bevel=.01)
+
+
+def hood(n, mat):
+    """Neck and skull small enough to stay inside a closed helm."""
+    n["Head"].tube([(0, 1.46, .015), (0, 1.56, .01), (0, 1.7, .0), (0, 1.8, .0)], [.1, .09, .105, .07], mat, 8)
 
 
 def tattered(n, rows, mat, tear, key=0, thick=.02):
@@ -285,11 +368,12 @@ def tattered(n, rows, mat, tear, key=0, thick=.02):
 def gear_ember_warden(m):
     """The Warden's dead brother: black plate over live coals, a broken ring of flame-shaped horns round the helm."""
     n = rig(m)
-    m.color("plate", "2C2A2C", .6, .5)
+    m.color("plate", "413D3E", .65, .25)
     m.color("scorch", "4A342A", .85, .2)
     m.color("burnt", "241A18", .95)
     m.color("coal_glow", "F2702A", .5)
     m.color("heart_glow", "FFB04A", .5)
+    hood(n, "burnt")
     h = part(m, n, "Armor_Head", "Head")
     h.lathe([(.125, 0), (.158, .05), (.166, .17), (.135, .28), (.06, .34), (0, .345)], (0, 1.52, 0), "plate", 10)
     h.box((.032, .3, .05), (0, 1.7, -.15), "scorch", (-.06, 0, 0), bevel=.008)
@@ -302,14 +386,13 @@ def gear_ember_warden(m):
         long = (.14, .24, .3, .2, .32, .07, .17)[i]
         x, z = .145 * sin(a + pi), .145 * cos(a + pi)
         h.tube([(x, 1.76, -z * .95), (x * 1.35, 1.8 + long * .4, -z * 1.3), (x * 1.1, 1.78 + long, -z * 1.15 + .04)], [.034, .027, 0], "plate" if i % 2 else "scorch", 5)
+    trunk(n, "burnt")
     t = part(m, n, "Armor_Torso", "Torso")
-    plate(t, "plate", "scorch")
-    # Seams between the plates show the fire.
-    t.box((.026, .26, .02), (0, 1.27, -.217), "heart_glow", (.05, 0, 0))
+    # Bands of plate; the fire inside shows where they part.
+    lames(t, ((1.5, .14, .1), (1.42, .235, .175), (1.3, .255, .21), (1.16, .24, .2), (1.03, .24, .19)), (1.37, 1.27, 1.17), "plate", "coal_glow", .045, .019, .12)
+    t.slab([(-.075, .0), (0, .09), (.075, 0), (0, -.12)], .03, (0, 1.375, -.2), "scorch", (.2, 0, 0), bevel=.01)
+    t.tube(ring(1.485, .15, .115, 12), .022, "scorch", 5)
     for s in (-1, 1):
-        for i in range(3):
-            t.box((.15, .02, .02), (s * .1, 1.18 + .085 * i, -.205 + .002 * i), "coal_glow", (0, -s * .35, s * .3))
-        t.tube([(s * .12, 1.42, .165), (s * .06, 1.3, .21), (s * .1, 1.16, .197)], [.008, .016, 0], "coal_glow", 4)
         t.box((.1, .3, .022), (s * .1, .9, -.18), "plate", (.1, -s * .25, s * .06), top=(1, 1), bevel=.008)
         t.box((.09, .26, .022), (s * .215, .91, -.02), "scorch", (0, s * pi / 2, 0), bevel=.008)
         t.box((.11, .28, .022), (s * .1, .9, .18), "plate", (-.1, s * .2, 0), bevel=.008)
@@ -320,15 +403,18 @@ def gear_ember_warden(m):
         sh = part(m, n, "Shoulder_" + side, "Body")
         big = 1.18 if s < 0 else 1.0
         pauldron(sh, s, "plate", "scorch", big)
-        sh.tube([(s * .19, 1.5, -.13 * big), (s * .3, 1.475, -.15 * big), (s * .39, 1.4, -.13 * big)], [.008, .016, 0], "coal_glow", 4)
+        # A rim of fire under the top plate.
+        sh.ball((.222 * big, .108, .252 * big), (s * .292, 1.448, 0), "coal_glow", (0, 0, -s * .5))
         for i in range(3 if s < 0 else 1):
             sh.tube([(s * (.24 + .07 * i), 1.52 - .025 * i, .03), (s * (.3 + .1 * i), 1.64 - .04 * i, .05), (s * (.29 + .13 * i), 1.76 - .08 * i, .02)], [.034, .024, 0], "scorch", 5)
+        arm_suit(n, side, "burnt", "burnt")
         a = part(m, n, "Armor_Arms_" + side, "Forearm_" + side)
         arm_plate(a, "plate", "scorch")
         a.box((.016, .016, .15), (0, .088, -.11), "coal_glow")
+        leg_suit(n["Leg_" + side], s, "plate", "burnt")
         g = part(m, n, "Armor_Legs_" + side, "Leg_" + side)
         leg_plate(g, s, "plate", "scorch", .1)
-        g.box((.014, .13, .02), (s * .135, .24, -.105), "coal_glow", (.05, 0, 0))
+        g.box((.014, .13, .02), (s * .135, .26, -.106), "coal_glow", (.05, 0, 0))
 
 
 def husk(m, n, skin, eye):
@@ -349,17 +435,19 @@ def husk(m, n, skin, eye):
 def gear_ash_soldier(m):
     """Soldier of the routed army, still on watch under a crust of ash: broken standard on his back, an arrow in his side."""
     n = rig(m)
-    m.color("ashen", "77706A", .98)
+    m.color("ashen", "746D66", .98)
     m.color("dead", "5E5148", .95)
-    m.color("coat", "3B3336", .95)
-    m.color("crest", "6E2A20", .95)
+    m.color("coat", "472A26", .95)
+    m.color("crest", "5A211B", .95)
+    m.color("trousers", "3D3935", .95)
     m.color("eye_glow", "F2702A", .5)
     husk(m, n, "dead", "eye_glow")
     h = part(m, n, "Armor_Head", "Head")
     h.lathe([(.2, 0), (.16, .03), (.15, .09), (.1, .16), (0, .19)], (0, 1.735, .005), "iron_dark", 11, (.05, 0, .06), rough=.006)
-    h.box((.03, .13, .025), (0, 1.71, -.155), "iron_dark", bevel=.005)
+    h.box((.03, .13, .025), (0, 1.705, -.137), "iron_dark", bevel=.005)
     h.box((.022, .1, .26), (0, 1.9, .01), "crest", (.05, 0, .06), top=(1, .65), rough=.012)
     h.lathe([(.12, .1), (.09, .165), (0, .2)], (0, 1.735, .02), "ashen", 9, (.12, 0, .06), rough=.01)
+    trunk(n, "trousers")
     t = part(m, n, "Armor_Torso", "Torso")
     shell(t, [(1.5, .14, .1), (1.43, .232, .168), (1.28, .248, .198), (1.1, .236, .188), (.95, .24, .19)], "iron_dark", .018)
     # Tabard, torn off below on one side.
@@ -367,29 +455,34 @@ def gear_ash_soldier(m):
         rows = [[(x * w, y - (.16 * abs(noise(i, f)) + (.16 if x > 0 else 0) if y < .5 else 0), f * (d + .012 * cos(x * 2))) for i, x in enumerate((-1, -.5, 0, .5, 1))]
                 for y, w, d in ((1.46, .12, .15), (1.3, .15, .215), (1.05, .155, .208), (.8, .17, .212), (.45, .19, .235))]
         t.sheet(rows if f < 0 else [r[::-1] for r in rows], "coat", -.016)
-    t.slab([(-.07, .0), (0, .075), (.07, 0), (0, -.1)], .012, (0, 1.29, -.24), "crest")
+    t.slab([(-.07, .0), (0, .075), (.07, 0), (0, -.1)], .012, (0, 1.29, -.243), "ashen")
     belt(t, 1.0, "leather", "iron", .252, .208)
-    t.tube([(.15, 1.22, -.17), (.27, 1.3, -.34), (.32, 1.33, -.41)], [.01, .01, .009], "wood", 5)
+    # The arrow that did not kill him.
+    t.tube([(.12, 1.33, -.17), (.19, 1.4, -.3), (.24, 1.45, -.4)], [.011, .01, .009], "wood", 5)
     for k in (0, 1):
-        t.slab([(-.03, 0), (.03, 0), (.03, .09), (-.03, .07)], .006, (.3, 1.318, -.38), "ashen", (-1.0, 2.35, k * pi / 2))
+        t.slab([(-.02, 0), (.02, 0), (.02, .08), (0, .06), (-.02, .08)], .006, (.225, 1.435, -.37), "ashen", (-1.05, -.45, k * pi / 2))
     t.box((.2, .26, .1), (0, 1.22, .24), "leather", bevel=.03, rough=.006)
     p = part(m, n, "Standard", "Body")
-    p.rod((-.1, .82, .27), (-.17, 2.18, .3), .016, "wood_dark", .013)
-    p.rod((-.3, 2.06, .3), (.12, 2.1, .3), .012, "wood_dark")
-    p.sheet([[(-.28 + .37 * k - .02 * r, 2.05 + .04 * k - .14 * r - (.2 * abs(noise(i, 4)) if r == 3 else 0), .3 + .03 * sin(r * 1.4 + i)) for i, k in enumerate((0, .25, .5, .75, 1))] for r in range(4)], "crest", .012)
+    # The pole is snapped below the crossbar; the cloth hangs from what is left.
+    p.rod((-.08, .82, .27), (-.15, 2.0, .3), .017, "wood_dark", .014)
+    p.rod((-.15, 2.0, .3), (-.03, 2.17, .32), .014, "wood_dark", .004)
+    p.rod((-.33, 1.93, .3), (.13, 2.03, .3), .012, "wood_dark")
+    p.sheet([[(-.3 + .4 * k - .03 * r, 1.935 + .085 * k - .13 * r - ((.03 + .22 * abs(noise(i, 4))) if r == 3 else 0), .305 + .035 * sin(r * 1.4 + i * 1.1)) for i, k in enumerate((0, .2, .4, .6, .8, 1))] for r in range(4)], "crest", .012)
     c = part(m, n, "Cape", "Body")
-    tattered(c, ((1.5, .2, .15), (1.4, .27, .19), (1.2, .29, .235), (1.0, .27, .27)), "coat", .3, 9)
+    tattered(c, ((1.5, .2, .15), (1.4, .28, .19), (1.2, .29, .235), (1.0, .27, .27)), "coat", .3, 9)
+    c.sheet([[(k * w, y - (.05 * abs(noise(i, 6)) if r == 2 else 0) - .02 * k * k, z - .05 * k * k) for i, k in enumerate((-1, -.6, -.2, .2, .6, 1))] for r, (y, w, z) in enumerate(((1.525, .19, .155), (1.44, .285, .205), (1.36, .29, .228)))], "ashen", .014)
     for s, side in SIDES:
+        arm_suit(n, side, "trousers", "dead")
+        leg_suit(n["Leg_" + side], s, "trousers", "leather")
         sh = part(m, n, "Shoulder_" + side, "Body")
         pauldron(sh, s, "iron_dark", "iron", .95)
         sh.ball((.2, .05, .2), (s * .285, 1.525, .01), "ashen", (0, 0, -s * .5), rough=.012)
         a = part(m, n, "Armor_Arms_" + side, "Forearm_" + side)
-        a.tube([(0, 0, -.02), (0, 0, -.12), (0, 0, -.24)], [.084, .08, .066], "leather" if s > 0 else "iron_dark", 7)
+        a.tube([(0, 0, .01), (0, 0, -.1), (0, 0, -.25)], [.084, .084, .07], "leather" if s > 0 else "iron_dark", 7)
         g = part(m, n, "Armor_Legs_" + side, "Leg_" + side)
         x = s * .135
-        g.tube([(x, .5, -.01), (x, .3, -.01), (x, .1, 0)], [.1, .1, .084], "iron_dark", 8)
-        g.box((.13, .08, .26), (x, .045, -.05), "leather", top=(.75, .7), bevel=.018)
-        g.ball((.15, .05, .24), (x, .03, -.045), "ashen", rough=.012)
+        g.tube([(x, .4, -.01), (x, .3, -.01), (x, .15, 0)], [.099, .1, .084], "iron_dark", 8)
+        g.ball((.15, .13, .09), (x, .44, -.07), "iron_dark")
 
 
 @model
@@ -401,6 +494,7 @@ def gear_keep_lord(m):
     m.color("mantle", "3A1C22", .95)
     m.color("pelt", "8A8378", .98)
     m.color("eye_glow", "BFE0F0", .4)
+    hood(n, "wall_dark")
     h = part(m, n, "Armor_Head", "Head")
     h.lathe([(.15, 0), (.17, .04), (.165, .28), (.19, .3), (.19, .36), (0, .36)], (0, 1.52, 0), "wall", 8, phase=.5)
     for i in range(8):
@@ -409,25 +503,35 @@ def gear_keep_lord(m):
     h.box((.17, .23, .05), (0, 1.64, -.142), "charcoal", bevel=.01)
     for s in (-1, 1):
         h.ball((.035, .024, .02), (s * .042, 1.7, -.168), "eye_glow")
+    # Jambs and lintel stand proud of the gate.
+    for s in (-1, 1):
+        h.box((.034, .25, .06), (s * .098, 1.645, -.158), "wall_dark", (0, -s * .3, 0), bevel=.008)
+    h.box((.235, .045, .065), (0, 1.79, -.16), "wall_dark", top=(.8, 1), bevel=.01)
     for i in range(5):
         x = -.068 + .034 * i
         h.box((.013, .24, .014), (x, 1.645, -.178), "gold" if i == 2 else "wall_dark")
         h.lathe([(.012, 0), (0, .035)], (x, 1.527, -.178), "wall_dark", 4, (pi, 0, 0))
     for y in (1.59, 1.66, 1.735):
         h.box((.17, .012, .012), (0, y, -.174), "wall_dark")
+    trunk(n, "wall_dark")
     t = part(m, n, "Armor_Torso", "Torso")
-    plate(t, "wall", "gold")
-    for r in range(4):
-        for i in range(4 - r % 2):
-            t.box((.085, .055, .02), (-.128 + .043 * (r % 2) + .085 * i, 1.14 + .066 * r, -.2 + .003 * r), "wall" if (r + i) % 3 else "wall_dark", (0, -(-.128 + .043 * (r % 2) + .085 * i) * 1.6, 0), bevel=.007)
+    # Coursed like a wall: five rows of blocks, joints staggered.
+    rows = ((1.5, .14, .1), (1.42, .235, .175), (1.3, .255, .21), (1.16, .245, .2), (1.03, .24, .19))
+    lames(t, rows, (1.405, 1.31, 1.22, 1.13), "wall", "charcoal", 0, .009)
+    for r, y in enumerate((1.355, 1.26, 1.17, 1.08)):
+        for i in range(5):
+            a = (i - 2 + .5 * (r % 2)) * .5
+            t.box((.01, .078, .02), ((.25 - .002 * r) * sin(a), y, -(.194, .207, .2, .194)[r] * cos(a)), "charcoal", (0, -a, 0))
+    t.sheet([ring(1.065, .25, .2, 12), ring(1.02, .256, .206, 12)], "gold", -.018)
     # Chain of office with the keys of the keep.
     chain = [(-.2, 1.47, -.1), (-.13, 1.36, -.225), (0, 1.29, -.245), (.13, 1.36, -.225), (.2, 1.47, -.1)]
     t.tube(chain, .015, "gold", 5)
     t.cyl(.045, .045, .02, (0, 1.265, -.25), "gold", (pi / 2, 0, 0), 8)
     belt(t, 1.0, "leather", "gold", .252, .208, .07)
-    for i in range(3):
-        t.rod((.17 + .035 * i, .97, -.17 + .03 * i), (.175 + .04 * i, .8 - .02 * i, -.18 + .03 * i), .009, "gold", sides=4)
-        t.box((.03, .03, .008), (.185 + .04 * i, .82 - .02 * i, -.18 + .03 * i), "gold")
+    t.tube([(.2 + .035 * cos(i * tau / 8), .93 + .035 * sin(i * tau / 8), -.155) for i in range(9)], .008, "gold", 4)
+    for i, x in enumerate((.175, .225)):
+        t.rod((x, .91, -.165), (x + .01, .75 - .03 * i, -.17), .011, "gold", sides=5)
+        t.box((.045, .035, .012), (x + .028, .775 - .03 * i, -.17), "gold")
     for s in (-1, 1):
         t.box((.16, .36, .025), (s * .1, .85, -.18), "mantle", (.12, -s * .2, 0), top=(.85, 1))
         t.box((.15, .34, .025), (s * .22, .86, 0), "mantle", (0, s * pi / 2, 0), top=(.85, 1))
@@ -444,10 +548,12 @@ def gear_keep_lord(m):
         for i in range(6):
             a = i * tau / 6
             x, z = .135 * cos(a), .135 * sin(a)
-            sh.box((.055, .07, .055), (s * (.385 + x * .93), 1.605 - x * .37, z), "wall", (0, -a, -s * .38), bevel=.007)
+            sh.box((.055, .07, .055), (s * (.385 + x * .93), 1.605 - x * .37, z), "wall", (0, -a, -s * .38))
         a = part(m, n, "Armor_Arms_" + side, "Forearm_" + side)
+        arm_suit(n, side, "wall_dark", "leather")
         arm_plate(a, "wall", "gold")
         g = part(m, n, "Armor_Legs_" + side, "Leg_" + side)
+        leg_suit(n["Leg_" + side], s, "wall_dark", "leather")
         leg_plate(g, s, "wall", "wall_dark")
 
 
@@ -457,7 +563,7 @@ def gear_black_regent(m):
     n = rig(m)
     m.color("robe", "26222B", .92)
     m.color("lining", "5A1F26", .92)
-    m.color("basalt", "17181C", .35, .1)
+    m.color("basalt", "1B1D24", .6, 0)
     m.color("mask", "8E887C", .8)
     m.color("eye_glow", "E0523A", .5)
     e = n["Head"]
@@ -477,28 +583,31 @@ def gear_black_regent(m):
         h.lathe([(.024, 0), (.018, .06), (0, .2 - .018 * abs(i - 2))], (-.148 * sin(a), 1.8, -.148 * cos(a)), "gold", 4, (.1 * -cos(a), a, .1 * sin(a)), squash=.45)
     for i in range(3):
         h.shard(.24 - .05 * i, .035, (.09 + .025 * i, 1.79 - .03 * i, -.04 + .06 * i), "basalt", (.15 * i, 0, -.3 - .25 * i), 4)
+    trunk(n, "robe")
     t = part(m, n, "Armor_Torso", "Torso")
     shell(t, [(1.5, .13, .1), (1.43, .225, .16), (1.28, .235, .19), (1.1, .205, .17), (.98, .2, .165)], "robe", .02)
     # High collar that frames the mask, open at the front.
-    for k, mat, grow in ((0, "robe", 0), (1, "lining", -.012)):
-        t.sheet([ring(y, w + grow, d + grow, 12, 0, b, 1.5) for y, w, d, b in ((1.44, .19, .14, 0), (1.62, .21, .16, .03), (1.8, .26, .19, .07))], mat, -.01 if k else .01)
-    t.tube([p for p in ring(1.8, .262, .192, 12, 0, .07, 1.5)], .012, "gold", 4)
+    for k, mat, grow in ((0, "robe", 0), (1, "lining", -.014)):
+        # Highest behind the head, falling to the shoulders at the front.
+        t.sheet([[(x, y + rise * z / d, z) for x, _, z in ring(y, w + grow, d + grow, 12, 0, b, 1.5)] for y, w, d, b, rise in ((1.45, .19, .14, 0, 0), (1.56, .215, .165, .03, .04), (1.655, .275, .2, .08, .1))], mat, -.005 if k else -.008)
+    t.tube([(x, 1.655 + .1 * z / .2, z) for x, _, z in ring(1.655, .277, .202, 12, 0, .08, 1.5)], .012, "gold", 4)
     t.box((.15, .95, .02), (0, .85, -.215), "lining", (.045, 0, 0), top=(.75, 1))
     for i in range(4):
         t.slab([(-.028, 0), (0, .035), (.028, 0), (0, -.035)], .012, (0, 1.2 - .19 * i, -.215 - .009 * i), "gold")
     t.tube([(-.2, 1.46, -.09), (-.1, 1.3, -.215), (0, 1.22, -.235), (.1, 1.3, -.215), (.2, 1.46, -.09)], .014, "gold", 5)
     belt(t, 1.0, "lining", "gold", .215, .18, .08)
-    for i, (x, y, z, long, wide, a, b) in enumerate(((.17, 1.38, .1, .34, .06, .7, -.5), (.08, 1.28, .15, .28, .055, 1.0, -.2), (.2, 1.2, .06, .22, .05, .6, -1.1), (-.1, 1.2, .14, .18, .04, 1.2, .3), (.13, 1.08, .12, .2, .045, 1.2, -.5))):
+    for i, (x, y, z, long, wide, a, b) in enumerate(((.17, 1.38, .1, .42, .065, .5, -.45), (.06, 1.34, .16, .36, .058, .62, -.12), (.2, 1.2, .06, .24, .05, .45, -.9), (-.07, 1.28, .16, .24, .045, .75, .25), (.14, 1.12, .15, .26, .05, .8, -.4))):
         t.shard(long, wide, (x, y, z), "basalt", (a, 0, b), 5)
     c = part(m, n, "Cape", "Body")
     tattered(c, ((1.46, .22, .15), (1.2, .3, .23), (.8, .35, .3), (.35, .4, .37), (.04, .43, .43)), "robe", .03, 1)
     for s, side in SIDES:
-        g = part(m, n, "Armor_Legs_" + side, "Leg_" + side)
-        x = s * .135
-        # Robe in panels, one leg each, so it opens when he walks.
-        g.tube([(x, .86, 0), (x + s * .01, .5, 0), (x + s * .02, .42, 0)], [.135, .125, .12], "robe", 8)
-        g.tube([(x + s * .01, .4, 0), (x + s * .02, .2, .0), (x + s * .025, .05, .01)], [.118, .13, .15], "robe", 8, rough=.006)
-        g.tube([(x + s * .024, .07, .01), (x + s * .025, .035, .01)], [.153, .157], "gold", 8)
+        # Robe in halves, one for each leg, so it opens when he walks. The knee bends inside it.
+        g = n["Leg_" + side]
+        g.tube([(s * .075, .93, 0), (s * .1, .8, 0), (s * .12, .55, 0), (s * .13, .42, 0)], [.105, .138, .15, .152], "robe", 10)
+        g.tube([(s * .13, .42, 0), (s * .145, .2, .0), (s * .15, .035, .005)], [.152, .175, .2], "robe", 10, rough=.004)
+        g.tube([(s * .149, .065, .005), (s * .15, .03, .005)], [.2, .206], "gold", 10)
+        # Hides the greaves of the body beneath.
+        part(m, n, "Armor_Legs_" + side, "Leg_" + side).box((.1, .1, .1), (s * .135, .3, 0), "robe")
         sh = part(m, n, "Shoulder_" + side, "Body")
         if s < 0:
             sh.ball((.24, .13, .26), (s * .27, 1.46, 0), "robe", (0, 0, -s * .45))
@@ -506,6 +615,7 @@ def gear_black_regent(m):
         else:
             for i in range(5):
                 sh.shard(.3 - .035 * i, .06, (s * (.21 + .045 * i), 1.42 - .02 * i, .05 - .045 * (i % 3)), "basalt", (.25 - .2 * (i % 3), 0, -s * (.15 + .28 * i)), 5)
+        arm_suit(n, side, "robe", "charcoal", .082, .066)
         a = part(m, n, "Armor_Arms_" + side, "Forearm_" + side)
         a.tube([(0, 0, .01), (0, -.01, -.12), (0, -.035, -.25)], [.075, .088, .115], "robe", 8, flat=.8)
         a.tube([(0, -.033, -.24), (0, -.036, -.265)], [.119, .122], "gold", 8, flat=.8)
@@ -526,8 +636,13 @@ def chr_root_mother(m):
     t = n["Torso"]
     h = Hull(t, [(.78, .19, -.16, .17), (.88, .16, -.13, .14), (1.0, .14, -.12, .12), (1.12, .165, -.145, .14), (1.25, .2, -.165, .165), (1.36, .23, -.15, .165), (1.44, .2, -.11, .14), (1.52, .1, -.08, .09), (1.6, .07, -.07, .06)],
              "bark", 11, lambda y, a: 1 + .07 * sin(a * 5 + y * 9), rough=.008)
-    t.ball((.17, .27, .06), (.01, 1.19, -.148), "bark_dark", rough=.008)
-    t.ball((.1, .18, .05), (.01, 1.18, -.168), "sap_glow", rough=.008)
+    # A split in the trunk, sap burning at the bottom of it.
+    t.slab([(-.045, .2), (.02, .13), (.075, .03), (.06, -.1), (.015, -.21), (-.05, -.14), (-.095, -.03), (-.06, .09)], .06, (.01, 1.2, -.15), "bark_dark", bevel=.01)
+    t.slab([(-.03, .14), (.01, .08), (.044, .02), (.034, -.08), (.008, -.16), (-.026, -.09), (-.058, -.03), (-.036, .06)], .03, (.01, 1.2, -.172), "sap_glow")
+    for path in (((-.05, 1.0), (.2, .95), (.02, .89), (.14, .82)), ((.5, 1.3), (.75, 1.36), (.65, 1.42)), ((-.75, 1.1), (-1.0, 1.02), (-.85, .95))):
+        h.crack(t, path, .011, "sap_glow", .002)
+    for y, tilt in ((1.265, .5), (1.135, -.45)):
+        t.tube([(-.13, y - .13 * tilt, -.13), (-.04, y - .03 * tilt, -.19), (.05, y + .04 * tilt, -.192), (.14, y + .13 * tilt, -.13)], [.013, .017, .015, .012], "bark", 5, rough=.004)
     # Roots wound round the trunk; two of them close over the hollow.
     for k, (a0, turn, low, high, r) in enumerate(((-.9, 2.6, .8, 1.42, .03), (.7, -2.3, .82, 1.4, .034), (2.4, 2.2, .8, 1.45, .03), (-2.4, -2.0, .85, 1.38, .026), (1.9, 1.6, .9, 1.46, .024))):
         t.tube([h.point(a0 + turn * i / 6, low + (high - low) * i / 6, .008) for i in range(7)], [r * .7, r, r * .8, r, r * .85, r, 0], "bark_dark" if k % 2 else "bark", 5, rough=.005)
@@ -561,14 +676,19 @@ def chr_root_mother(m):
     e.tube([(0, 1.82, .02), (.03, 1.97, .05), (-.02, 2.1, .05)], [.034, .022, 0], "bark_dark", 5)
     # Skirt of roots: they run down and out, then crawl along the ground.
     for s, leg in both(n, "Leg"):
-        leg.tube([(s * .07, .86, 0), (s * .08, .45, 0), (s * .09, .03, 0)], [.13, .12, .15], "bark_dark", 7, rough=.012)
+        leg.tube([(s * .05, .96, 0), (s * .07, .84, 0), (s * .08, .45, 0), (s * .09, .03, 0)], [.08, .12, .12, .15], "bark_dark", 7, rough=.012)
         for i in range(6):
             a = .12 + i * (pi - .24) / 5
             out = .3 + .1 * noise(i, s) + .05 * sin(a)
             x, z = s * sin(a), -cos(a)
             r = .05 - .006 * (i % 3)
-            leg.tube([(x * .13, .87, z * .13), (x * .2, .6, z * .19), (x * .2, .3, z * .2), (x * (out * .85), .07, z * out * .85), (x * (out + .16), .02, z * (out + .14))],
-                     [r, r * 1.05, r, r * .85, 0], "bark" if i % 2 else "bark_dark", 6, rough=.006)
+            leg.tube([(x * .115, .97, z * .105), (x * .165, .82, z * .155), (x * .2, .6, z * .19), (x * .2, .3, z * .2), (x * (out * .85), .07, z * out * .85), (x * (out + .16), .02, z * (out + .14))],
+                     [r * .5, r, r * 1.05, r, r * .85, 0], "bark" if i % 2 else "bark_dark", 6, rough=.006)
+        # Shelf fungus and moss where the roots leave the trunk.
+        leg.ball((.12, .05, .12), (s * .2, .74, -.06), "moss", (0, 0, -s * .5), rough=.012)
+        leg.ball((.13, .05, .13), (s * .13, .5, -.21), "moss", (.5, 0, 0), rough=.012)
+        for i in range(3):
+            leg.lathe([(.055 - .01 * i, 0), (.045 - .01 * i, .018), (0, .026)], (s * (.225 + .004 * i), .62 - .07 * i, .03 + .03 * (i % 2)), "face", 7)
     for s, a in both(n, "UpperArm"):
         a.tube([(0, 0, .04), (.01, .01, -.1), (-.01, 0, -.22), (0, 0, -.35)], [.075, .07, .055, .05], "bark", 7, rough=.008)
         a.tube([(.05, .04, .0), (-.02, .07, -.1), (-.055, 0, -.2), (.0, -.05, -.33)], [.018, .022, .02, .012], "bark_dark", 4)
@@ -576,29 +696,33 @@ def chr_root_mother(m):
         a.tube([(0, 0, .02), (0, .01, -.1), (0, 0, -.24), (0, 0, -.33)], [.052, .06, .045, .052], "bark", 7, rough=.007)
         a.tube([(.04, .02, -.02), (0, .06, -.1), (-.045, .02, -.19), (0, -.04, -.28)], [.014, .018, .016, .01], "bark_dark", 4)
         a.tube([(0, .03, -.06), (s * .04, .13, -.06), (s * .05, .2, -.02)], [.02, .014, 0], "bark_dark", 4)
-        for k in range(4):
-            x = (k - 1.5) * .028
-            a.tube([(x, 0, -.32), (x * 1.7, .02, -.42), (x * 1.6, -.015, -.52)], [.016, .013, 0], "bark_dark", 4)
+        paw(a, s, "bark_dark", 1.0)
+        a.tube([(s * .05, .06, -.3), (s * .09, .1, -.36), (s * .1, .16, -.38)], [.018, .013, 0], "bark_dark", 4)
 
 
 @model
 def chr_rime_mother(m):
     """Queen of the frozen fall: gown of icicles, a fan of ice behind the head, hair frozen as it blew."""
     n = body(m)
-    m.color("flesh", "A8BCC8", .7)
-    m.color("gown", "50687C", .85)
+    m.color("flesh", "8399A8", .7)
+    m.color("gown", "3F566B", .85)
     m.color("gown_dark", "2E3F50", .9)
     m.color("clear", "B4DCEC", .12)
-    m.color("white", "DDE6EA", .8)
+    m.color("white", "C9D6DE", .8)
     m.color("eye_glow", "D6F6FF", .4)
     t = n["Torso"]
     h = Hull(t, [(.78, .17, -.14, .15), (.88, .145, -.12, .125), (.98, .115, -.095, .105), (1.08, .13, -.11, .11), (1.2, .165, -.15, .125), (1.3, .185, -.165, .135), (1.38, .2, -.13, .135), (1.44, .17, -.09, .11), (1.5, .075, -.055, .065), (1.6, .05, -.06, .045)], "gown", 13)
     t.tube([(0, 1.42, -.01), (0, 1.5, -.005), (0, 1.6, -.005)], [.105, .066, .054], "flesh", 9)
     for s in (-1, 1):
         t.ball((.15, .14, .16), (s * .265, 1.39, 0), "flesh", rough=.004)
-        t.tube([h.point(s * 1.2, 1.4, .004), h.point(s * .5, 1.2, .006), h.point(s * .1, 1.0, .006)], [.014, .018, .012], "white", 5)
+        t.tube([h.point(s * (1.15 - 1.1 * k / 6), 1.4 - .38 * k / 6, .006) for k in range(7)], [.012, .016, .016, .016, .015, .014, .012], "white", 5)
     t.lathe([(0, -.06), (.035, 0), (0, .06)], (0, 1.02, -.115), "clear", 5)
     t.tube(ring(1.0, .125, .108, 12), .017, "white", 5)
+    # Peplum: icicles hang from the belt over the gown, longest at the sides.
+    for i in range(14):
+        a = (i + .5) * tau / 14
+        x, z = sin(a), -cos(a)
+        t.lathe([(.034, 0), (.03, .07), (0, .2 + .1 * abs(x) + .04 * noise(i, 3))], (x * .128, .995, z * .112), "clear" if i % 2 else "white", 5, (pi - .5 * z, 0, -.5 * x), squash=.55)
     # Mantle of ice: hangs in points round the shoulders, stands behind the neck.
     for i in range(15):
         a = .75 + i * (tau - 1.5) / 14
@@ -628,12 +752,13 @@ def chr_rime_mother(m):
     e.tube([(.1 * sin(a), 1.785, .01 - .098 * cos(a)) for a in [(i - 5) * .3 for i in range(11)]], .012, "white", 4)
     # Gown: each half hangs from its own leg and ends in icicles.
     for s, leg in both(n, "Leg"):
-        leg.tube([(s * .07, .88, .0), (s * .09, .55, .0), (s * .12, .2, .0), (s * .13, .03, .0)], [.13, .155, .2, .235], "gown", 9, rough=.006)
+        leg.tube([(s * .04, .96, .0), (s * .06, .84, .0), (s * .09, .55, .0), (s * .12, .2, .0), (s * .13, .03, .0)], [.075, .13, .165, .205, .24], "gown", 9, rough=.006)
         for i in range(6):
             a = .15 + i * (pi - .3) / 5
             x, z = s * sin(a), -cos(a)
-            long = .36 + .12 * noise(i, s)
-            leg.lathe([(.05, 0), (.042, .12), (0, long)], (s * .08 + x * .1, .68 - .06 * (i % 2), z * .16), "clear" if i % 2 else "white", 5, (pi - .16 * z, 0, .16 * x), squash=.5)
+            # Frost climbs the hem in tongues.
+            top = .3 + .12 * noise(i, s)
+            leg.slab([(-.05, 0), (.05, 0), (.03, top * .55), (0, top), (-.026, top * .5)], .02, (s * .13 + x * .232, .02, z * .232), "white" if i % 2 else "clear", (.14, atan2(-x, -z), 0))
             leg.shard(.16 + .05 * noise(i, 4), .04, (s * .13 + x * .2, .0, z * .22), "clear", (z * .4, 0, -x * .4), 4)
     for s, a in both(n, "UpperArm"):
         a.tube([(0, 0, .035), (0, 0, -.1), (0, 0, -.35)], [.055, .05, .036], "flesh", 8)
@@ -641,8 +766,7 @@ def chr_rime_mother(m):
         a.tube([(0, 0, .01), (0, 0, -.1), (0, 0, -.28)], [.038, .04, .027], "flesh", 8)
         for i in range(5):
             a.lathe([(.024, 0), (.018, .06), (0, .2 - .025 * i)], (0, -.02, .0 - .05 * i), "clear" if i % 2 else "white", 4, (pi - .15, 0, 0), squash=.6)
-        a.box((.065, .034, .085), (0, 0, -.32), "flesh", bevel=.01)
-        claws(a, -.355, .15, "clear", 4, .019)
+        paw(a, s, "flesh", .88)
 
 
 @model
@@ -674,14 +798,14 @@ def chr_sleeping_forge(m):
     for s in (-1, 1):
         t.ball((.3, .28, .3), (s * .33, 1.44, 0), "rock", rough=.03)
         t.box((.28, .1, .3), (s * .35, 1.56, .0), "slab", (0, .2 * s, -s * .32), top=(.75, .75), bevel=.022, rough=.014)
-        t.tube([(s * .24, 1.47, -.14), (s * .33, 1.42, -.158), (s * .42, 1.46, -.13)], [.01, .02, 0], "lava_glow", 4)
         # Chimneys lean back and out; fire stands in their mouths.
         long = .52 if s < 0 else .38
         x, z = s * .2, .17
         top = (x + s * .1, 1.46 + long, z + .12)
         t.tube([(x, 1.36, z), tuple((a + b) / 2 for a, b in zip((x, 1.36, z), top)), top], [.115, .092, .085], "rock", 8, rough=.012)
         t.tube([(top[0] - s * .012, top[1] - .06, top[2] - .014), (top[0] + s * .002, top[1] + .012, top[2] + .002)], [.106, .11], "slab", 8, rough=.006)
-        t.tube([(top[0], top[1] - .01, top[2]), (top[0] + s * .005, top[1] + .022, top[2] + .004)], [.078, .072], "heart_glow", 8)
+        t.tube([(top[0], top[1] - .01, top[2]), (top[0] + s * .005, top[1] + .022, top[2] + .004)], [.082, .076], "lava_glow", 8)
+        t.tube([(top[0], top[1], top[2]), (top[0] + s * .006, top[1] + .03, top[2] + .006)], [.05, .036], "heart_glow", 6)
     e = n["Head"]
     e.tube([(0, 1.5, .01), (0, 1.62, -.005)], [.12, .115], "rock", 8, rough=.008)
     e.box((.25, .2, .24), (0, 1.7, -.015), "rock", top=(.8, .8), bevel=.04, rough=.012)
@@ -692,13 +816,13 @@ def chr_sleeping_forge(m):
         # Lids nearly shut.
         e.box((.075, .013, .03), (s * .06, 1.695, -.137), "heart_glow", (0, -s * .15, -s * .16))
         e.box((.09, .035, .04), (s * .06, 1.718, -.135), "rock", (0, -s * .15, -s * .16), bevel=.008)
-        e.shard(.2, .045, (s * .1, 1.76, .03), "slab", (.55, 0, -s * .55), 5)
-    e.shard(.16, .045, (0, 1.78, .05), "rock", (.8, 0, 0), 5)
+        e.box((.06, .15, .16), (s * .125, 1.675, .0), "slab", (0, 0, s * .1), top=(.7, .7), bevel=.014, rough=.008)
+    e.box((.17, .06, .17), (0, 1.825, .01), "slab", (.1, 0, 0), top=(.6, .6), bevel=.016, rough=.01)
     for s, leg in both(n, "Leg"):
         x = s * .135
         leg.tube([(x, .88, 0), (x, .7, .0), (x, .5, -.01), (x, .42, -.01)], [.14, .145, .115, .095], "rock", 8, rough=.012)
         leg.box((.17, .17, .06), (x + s * .01, .67, -.125), "slab", (.08, 0, s * .08), top=(.8, .7), bevel=.018, rough=.01)
-        leg.tube([(x, .43, -.01), (x, .3, .0), (x, .12, .0)], [.095, .13, .12], "rock", 8, rough=.012)
+        leg.tube([(x, .43, -.01), (x, .3, .0), (x, .05, .0)], [.095, .13, .115], "rock", 8, rough=.012)
         leg.box((.17, .2, .06), (x, .25, -.115), "slab", (0, 0, -s * .06), top=(.75, .7), bevel=.018, rough=.01)
         leg.box((.24, .09, .33), (x + s * .01, .045, -.045), "slab", top=(.8, .75), bevel=.022, rough=.008)
         leg.tube([(x - s * .06, .78, -.12), (x - s * .08, .66, -.12), (x - s * .05, .56, -.105)], [.008, .016, 0], "lava_glow", 4)
@@ -714,30 +838,35 @@ def chr_sleeping_forge(m):
         a.tube([(.115, .0, -.05), (.118, .02, -.14), (.1, -.01, -.23)], [.008, .018, 0], "lava_glow", 4)
         a.tube([(-.115, .0, -.05), (-.118, -.02, -.14), (-.1, .01, -.23)], [.008, .018, 0], "lava_glow", 4)
         # Fists like hammer heads.
-        a.box((.2, .16, .17), (0, 0, -.34), "slab", bevel=.03, rough=.012)
-        a.box((.205, .02, .02), (0, .0, -.43), "lava_glow")
+        a.box((.21, .17, .2), (0, .035, -.35), "slab", bevel=.03, rough=.012)
+        for k in (-1, 0, 1):
+            a.box((.06, .075, .06), (k * .064, .062, -.45), "rock", bevel=.012, rough=.006)
+            if k:
+                a.box((.012, .06, .02), (k * .032, .065, -.452), "lava_glow")
 
 
 @model
 def chr_stone_bull(m):
     """A standing stone that got up: all weight in the hump, short legs, horns as wide as the beast is long."""
     tall, long, wide, deep = .56, 1.24, .58, .6
-    root, legs, neck = quadruped(m, tall, long, wide, deep, "5F625F", "3A3D3E", "7C7E76")
+    root, legs, neck = quadruped(m, tall, long, wide, deep, "565A58", "34383A", "77796F")
     m.color("lichen", "5D6A3C", .95)
     m.color("horn", "B5AA90", .7)
     m.color("eye_glow", "F0A23A", .4)
     y = tall + deep * .4
-    root.tube([(0, y - .02, .62), (0, y - .02, .44), (0, y - .0, .14), (0, y + .09, -.18), (0, y + .13, -.42), (0, y + .06, -.6)],
-              [.14, .23, .27, .36, .37, .22], "coat", 10, flat=.86, rough=.022)
-    root.tube([(0, y - .17, .4), (0, y - .2, .05), (0, y - .13, -.4)], [.12, .18, .2], "dark", 8, rough=.014)
+    root.tube([(0, y - .03, .64), (0, y - .04, .46), (0, y - .02, .14), (0, y + .1, -.16), (0, y + .15, -.4), (0, y + .07, -.62)],
+              [.13, .235, .26, .36, .4, .23], "coat", 11, flat=.84, rough=.02)
+    root.tube([(0, y - .17, .4), (0, y - .2, .05), (0, y - .13, -.4)], [.12, .18, .22], "dark", 8, rough=.014)
     # Plates of rock shingled along the back, biggest on the hump.
     for i in range(6):
-        z = -.5 + i * .19
-        lift = y + .13 + .33 * max(.42, cos((z + .35) * 1.3))
-        size = .36 - .035 * i
-        root.box((size, .12, .25), (.02 * noise(i), lift, z), "light" if i % 2 else "coat", (.22, .2 * noise(i, 3), .12 * noise(i, 1)), top=(.7, .7), bevel=.028, rough=.02)
-        for s in (-1, 1):
-            root.box((.09, .24 - .015 * i, .21), (s * (.31 - .022 * i), y + .1 - .02 * i, z + .02), "coat" if (i + s) % 3 else "light", (.1 * noise(i, s), 0, s * .3), top=(.8, .7), bevel=.024, rough=.018)
+        z = -.52 + i * .2
+        lift = y + .1 + .4 * max(.36, cos((z + .38) * 1.45))
+        size = .38 - .04 * i
+        root.box((size, .13, .27), (.02 * noise(i), lift, z), "light" if i % 2 else "coat", (.24, .2 * noise(i, 3), .12 * noise(i, 1)), top=(.7, .7), bevel=.028, rough=.02)
+    # Slabs over the shoulder and the ribs, like stones of a dry wall.
+    for s in (-1, 1):
+        for i, (dy, z, out, tall_, long_) in enumerate(((.2, -.42, .345, .34, .3), (.02, -.24, .335, .28, .24), (.2, -.12, .3, .26, .28), (.03, .06, .27, .24, .27), (.15, .22, .23, .22, .27), (.0, .34, .235, .22, .25))):
+            root.box((.1, tall_, long_), (s * out, y + dy, z), "light" if (i + (s > 0)) % 3 == 0 else "coat", (.16 * noise(i, s), 0, s * (.1 + dy * 1.3)), top=(.8, .75), bevel=.028, rough=.018)
     for i, (x, dy, z) in enumerate(((.06, .47, -.36), (-.12, .42, -.18), (.1, .35, .1), (-.05, .28, .38), (.24, .3, -.4), (-.27, .25, -.05))):
         root.ball((.22, .06, .2), (x, y + dy, z), "lichen", (0, i, -x * 1.3), rough=.018)
     root.shard(.34, .09, (.03, y + .4, -.33), "coat", (.35, 0, .12), 5)
@@ -745,25 +874,25 @@ def chr_stone_bull(m):
     root.tube([(0, y + .08, .62), (0, y - .08, .74), (.02, y - .32, .72)], [.05, .04, .032], "dark", 6)
     root.ball((.12, .15, .12), (.02, y - .38, .72), "light", rough=.02)
     for leg, x, z, back in legs:
-        leg.tube([(x, tall + .12, z), (x, tall * .72, z), (x, tall * .45, z + (.03 if back else 0))], [.155 if back else .165, .14, .095], "coat", 7, rough=.014)
+        leg.tube([(x * .75, tall + .3, z), (x * .95, tall + .12, z), (x, tall * .72, z), (x, tall * .45, z + (.03 if back else 0))], [.09, .16 if back else .175, .145, .1], "coat", 7, rough=.014)
         leg.tube([(x, tall * .5, z + (.03 if back else 0)), (x, .16, z), (x, .06, z)], [.09, .085, .105], "dark", 7, rough=.01)
         leg.box((.19, .17, .07), (x, tall * .78, z - .12), "light", (.12, 0, .1 * noise(x, z)), top=(.8, .7), bevel=.02, rough=.012)
         leg.box((.21, .1, .23), (x, .05, z - .015), "coat", top=(.8, .8), bevel=.022, rough=.01)
-    hy, hz = y + .02, -.86
-    neck.tube([(0, y + .07, -.44), (0, y + .06, -.64), (0, hy + .02, hz + .04)], [.31, .27, .19], "coat", 9, rough=.02)
-    neck.box((.32, .28, .28), (0, hy + .03, hz), "coat", (.25, 0, 0), top=(.95, .8), bevel=.05, rough=.014)
-    neck.box((.24, .2, .24), (0, hy - .1, hz - .14), "light", (.3, 0, 0), top=(1.05, .9), bevel=.04, rough=.01)
-    neck.box((.34, .11, .17), (0, hy + .15, hz - .06), "light", (.35, 0, 0), top=(.85, .7), bevel=.03, rough=.012)
-    neck.box((.17, .05, .16), (0, hy - .22, hz - .12), "dark", (.25, 0, 0), bevel=.015)
+    hy, hz = y + .0, -.9
+    neck.tube([(0, y + .1, -.42), (0, y + .08, -.64), (0, hy + .05, hz + .04)], [.33, .3, .215], "coat", 9, rough=.02)
+    neck.box((.36, .32, .32), (0, hy + .03, hz), "coat", (.25, 0, 0), top=(.95, .8), bevel=.05, rough=.014)
+    neck.box((.27, .24, .28), (0, hy - .11, hz - .15), "light", (.35, 0, 0), top=(1.05, .9), bevel=.045, rough=.01)
+    neck.box((.4, .13, .2), (0, hy + .16, hz - .06), "light", (.35, 0, 0), top=(.85, .7), bevel=.034, rough=.012)
+    neck.box((.19, .06, .19), (0, hy - .25, hz - .1), "dark", (.25, 0, 0), bevel=.015)
     for s in (-1, 1):
-        neck.ball((.045, .035, .04), (s * .065, hy - .1, hz - .275), "charcoal")
-        neck.ball((.05, .036, .05), (s * .135, hy + .06, hz - .13), "charcoal")
-        neck.ball((.03, .026, .035), (s * .142, hy + .06, hz - .146), "eye_glow")
-        neck.tube([(s * .11, hy + .17, hz + .0), (s * .3, hy + .2, hz + .01), (s * .5, hy + .23, hz - .08), (s * .6, hy + .33, hz - .24), (s * .58, hy + .46, hz - .36)], [.085, .078, .062, .04, 0], "horn", 7, rough=.006)
-        neck.tube([(s * .17, hy + .175, hz), (s * .23, hy + .185, hz + .004)], [.098, .094], "dark", 7)
+        neck.ball((.045, .035, .04), (s * .07, hy - .1, hz - .293), "charcoal")
+        neck.ball((.05, .036, .05), (s * .16, hy + .065, hz - .14), "charcoal")
+        neck.ball((.034, .028, .04), (s * .167, hy + .062, hz - .157), "eye_glow")
+        neck.tube([(s * .11, hy + .17, hz + .0), (s * .3, hy + .2, hz + .01), (s * .5, hy + .23, hz - .08), (s * .6, hy + .33, hz - .24), (s * .58, hy + .46, hz - .36)], [.1, .092, .072, .046, 0], "horn", 7, rough=.006)
+        neck.tube([(s * .17, hy + .175, hz), (s * .23, hy + .185, hz + .004)], [.114, .11], "dark", 7)
         neck.lathe([(.035, 0), (.045, .06), (0, .17)], (s * .15, hy + .07, hz + .06), "dark", 4, (.3, 0, -s * 1.9), squash=.5)
         neck.box((.1, .2, .17), (s * .24, y + .12, -.6), "light", (.2, 0, s * .35), top=(.8, .7), bevel=.024, rough=.014)
-    neck.tube([(.052 * cos(i * tau / 10), hy - .19 + .055 * sin(i * tau / 10), hz - .262 - .012 * sin(i * tau / 10)) for i in range(11)], .013, "iron", 5)
+    neck.tube([(.052 * cos(i * tau / 10), hy - .225 + .055 * sin(i * tau / 10), hz - .29 - .012 * sin(i * tau / 10)) for i in range(11)], .013, "iron", 5)
 
 
 if __name__ == "__main__":
