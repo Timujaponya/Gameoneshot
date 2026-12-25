@@ -4,19 +4,15 @@ Geçici şekille duran her asset burada listelenir. Kurallar: `docs/ART_GUIDE.md
 
 | Asset | Kullanıldığı yer | Şu anki geçici hâli | Aşama |
 |---|---|---|---|
-| `prop_isle_edge`, `prop_isle_core` | Inner Domain'in altındaki yüzen ada: kıyı ve orta parçası | `home_view.gd` `_island`, kodla örülen kaya | S.4 D.8 |
-| `prop_memory_wall` | Anı Duvarı levhası, 1,5 m'lik parça | `home_view.gd` `_raise_wall`, kutu ve ışıyan satır | S.4 D.8 |
-| `prop_guest_circle` | konukların belirdiği taş çember | `home_view.gd` `_lay_circle` | S.4 D.8 |
-| `prop_domain_pillar` | sarayın revak sütunu | `home_view.gd` `_raise_pillar` | S.4 D.8 |
-| `prop_domain_deck` | seyir terasının döşemesi | `home_view.gd` `_lay_deck` | S.4 D.8 |
-| `prop_essence_statue_<sınıf>` | özün heykeli, sınıf başına bir | `home_view.gd` `_raise_statue`, taş boyalı `chr_wanderer` | S.4 D.8 |
-| Yankı ışığı | kişisel hikâyenin Yankısı | `essence_spark.gd` | S.4 D.8 |
 | `gear_house_guard` | kiralık lonca binasının muhafızı | `gear_guard` | S.4 D.4 |
 | biyoma göre ev parçaları, avlu ve pazar süsleri | şehirler | bütün şehirler aynı parçalarla | S.4 D.4 |
 
 Av hayvanları, et ve balık, avcı bıçağı, olta, Nane suyu, göl yüzü, balık halkası ve sesleri 25 Aralık 2026'da üretildi (`Claude`).
 Kaynak: `claude_creatures.py`, `claude_items.py`, `claude_sounds.py`; su `src/game/look/water.gdshader`, halka `src/game/ripple.gdshader`.
 Av hayvanı `chr_horse` ile aynı düğümleri taşır (`Leg_1`–`Leg_4`, `Neck`); boyu, savaşçının `scale` değeriyle çarpılmadan öncekidir.
+
+Inner Domain'in adası, döşemesi, Anı Duvarı, konuk çemberi, revakı, terası, sekiz heykeli (yedi sınıf ve sınıfsız) ve Yankı'nın feneri
+25 Aralık 2026'da üretildi (`Claude`). Kaynak `claude_domain.py`; ölçü kuralı `docs/ART_GUIDE.md` "Inner Domain parçası".
 
 ## Takım bağlama
 
@@ -53,5 +49,5 @@ Assetleri Codex üretir. Claude yalnızca iki şart birden sağlanınca devralı
 
 `Meshy` (2026-12-24, örnek olarak oyunda): `prop_stall_meshy.glb` (tüccar tezgâhı), `wpn_greatsword_meshy.glb` (büyük kılıç). Kaynak `docs/reference/meshy/`, CC BY 4.0, atıf ana menüde. Geri almak için `region_view.gd` ve `fighter_view.gd` içindeki yolu `prop_stall.glb` / `wpn_greatsword_warden.glb` yap.
 
-Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 389 dosya `Claude`). Codex ile yenilenebilecekler
+Satır satır kayıt: [archive/ASSETS_LOG.md](archive/ASSETS_LOG.md) (44 dosya `Codex`, 417 dosya `Claude`). Codex ile yenilenebilecekler
 orada `Claude` diye işaretlidir; `Grep "Claude"` ile bulunur.

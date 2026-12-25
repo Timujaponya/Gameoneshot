@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dceo7d2bb08x2"
-path="res://.godot/imported/prop_domain_floor.glb-c7bad94dfd28dfe0ea17cea92fa4d977.scn"
+uid="uid://sq83pl85ciy1"
+path="res://.godot/imported/prop_isle_core.glb-c4b2cb566b8c9a4b4dd6c18022c7d0ba.scn"
 
 [deps]
 
-source_file="res://assets/models/prop_domain_floor.glb"
-dest_files=["res://.godot/imported/prop_domain_floor.glb-c7bad94dfd28dfe0ea17cea92fa4d977.scn"]
+source_file="res://assets/models/prop_isle_core.glb"
+dest_files=["res://.godot/imported/prop_isle_core.glb-c4b2cb566b8c9a4b4dd6c18022c7d0ba.scn"]
 
 [params]
 

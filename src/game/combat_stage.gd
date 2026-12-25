@@ -203,6 +203,8 @@ func _draw_fighters(states: Dictionary[int, FighterState], defs: Dictionary[int,
 	if _region:
 		_region.follow(body)
 		_region.enclosures.show_from(_camera.eye(), body, _camera.mode == CameraRig.Mode.ISOMETRIC, delta)
+		if _region.home:
+			_region.home.show_from(_camera.eye(), body, delta)
 	_facing.global_position = body + Vector3.UP * 0.03
 	_facing.rotation.y = _views[player_id].rotation.y
 	# Yayda ok, işaretin gösterdiği yere gider (9.33).

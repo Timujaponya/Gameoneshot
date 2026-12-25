@@ -419,35 +419,6 @@ def prop_herb_sprout(m):
 
 
 @model
-def prop_domain_floor(m):
-    """Floating 16.6 m island of the Inner Domain room, top at y = 0."""
-    n = m.node()
-    m.color("slab", "3B3A45", .95)
-    m.color("slab_dark", "302F3A", .95)
-    m.color("inlay", "6A5C80", .7)
-    n.box((16.6, .5, 16.6), (0, -.3, 0), "slab_dark", bevel=.1)
-    n.lathe([(1.2, -5.6), (3.5, -4.2), (6.6, -2.2), (10.2, -.9), (11.3, -.5)], (0, 0, 0), "slab_dark", 8, phase=.5, rough=.35)
-    for ix in range(6):
-        for iz in range(6):
-            n.box((2.66, .1, 2.66), (-6.9 + ix * 2.76, -.05 - .01 * abs(noise(ix, iz)), -6.9 + iz * 2.76), "slab", top=(.98, .98))
-    for r, wide in ((3.2, .1), (4.4, .16)):
-        for i in range(24):
-            a = i * tau / 24
-            n.box((r * tau / 24 * .92, .012, wide), (r * sin(a), .002, r * cos(a)), "inlay", (0, a, 0))
-    for i in range(8):
-        a = i * tau / 8
-        n.box((.1, .012, 1.0), (3.8 * sin(a), .002, 3.8 * cos(a)), "inlay", (0, a, 0))
-    for i in range(4):
-        for k in range(6):
-            if k in (2, 3):
-                continue
-            c, s = round(cos(i * tau / 4)), round(sin(i * tau / 4))
-            x = -6.9 + k * 2.76
-            tall = .5 + .18 * noise(i, k)
-            n.box((2.5, tall, .4) if c else (.4, tall, 2.5), (c * x + s * 8.15, tall / 2 - .02, s * x + c * 8.15), "slab_dark", bevel=.05, rough=.03)
-
-
-@model
 def prop_domain_crystal(m):
     """Floating shard, pivot in the middle."""
     n = m.node()

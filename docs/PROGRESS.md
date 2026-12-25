@@ -35,8 +35,19 @@
 | S.6 Büyük ölçek | Bitti (25 Aralık 2026), gerçek sunucuda deneme Arda'da | V-124 |
 | Şehir ve yapı parçaları | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B20, D.3, D.4 |
 | Av hayvanı ve balık assetleri | Bitti (25 Aralık 2026), beğeni ve sesler Arda'da | B12, B20 |
+| Inner Domain assetleri | Bitti (25 Aralık 2026), beğeni ve gerçek kartta hız Arda'da | B7, B18, B20 |
 | v0.25.1 Windows paketi | 25 Aralık 2026; ışınlanma ve girişteki donma düzeltmeleri (PR 117, 119) | v0.25.1, PR 119 |
 | v0.23 Windows paketi | 24 Aralık 2026; paket Linux üzerinde açılıp iki haritaya da girildi, Windows’ta Arda’da | v0.23, commit `f505d7d` |
+
+## Inner Domain assetleri (25 Aralık 2026)
+
+- Ada, döşeme, Anı Duvarı, konuk çemberi, revak, teras ve Yankı geçici kutular yerine 29 modelle kurulur (`Claude`, `claude_domain.py`; B7, B18,
+  B20). İlk oda da aynı adanın küçüğüdür; eski `prop_domain_floor` silindi. Çevresinde kopmuş kayalar yüzer.
+- Özün heykeli sınıfa göre değişir: yedi sınıf ve sınıfsız gezgin. Işıyan yerleri sınıfın rengindedir.
+- Yankı, sönmüş bir fenerin iskeletinde yanan alevdir; hikâyenin dışarıdaki izleri de aynı modeldir.
+- Sütunların arası kirişle bağlandı; kamerayla oyuncunun arasına giren kiriş saydamlaşır. Kural, çarpışma ve paket değişmedi.
+- Çizim yükü (yüksek kalite, saray, oyuncu kamerası): görünen 22 binden 108 bin üçgene çıktı, gölgeyle toplamı eski kasaba meydanının dörtte biri
+  kadardır; zemin artık gölge atmaz. Gerçek ekran kartında ölçülmedi.
 
 ## Işınlanınca donma giderildi (25 Aralık 2026)
 
