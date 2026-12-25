@@ -194,6 +194,27 @@ func test_city_parts_are_stamped_with_a_lighter_far_twin() -> void:
 		check(far > 0 and far <= near, "%s: seyrek eşi ağır (%d / %d)" % [file, far, near])
 
 
+## Kesilen dam ve duvar görünmez olur ama gölgesi kalır.
+func test_a_cut_away_part_keeps_its_shadow() -> void:
+	var layout := AtlasLayout.build()
+	var shell: Enclosure = layout.arena.enclosures.filter(func(one: Enclosure) -> bool: return not one.is_cave())[0]
+	var view := EnclosureView.new(layout, shell, null)
+	tree.root.add_child(view)
+	var roof: EnclosureView.Part = view._parts.filter(func(one: EnclosureView.Part) -> bool: return one.is_roof)[0]
+	var body := shell.doors[0].position
+	for ring in shell.rings:
+		for point in ring:
+			var probe := Vector2(body.x, body.z).lerp(point, 0.5)
+			if shell.covers(probe):
+				body = Vector3(probe.x, shell.level, probe.y)
+	view.show_from(body + Vector3(0, 14, 8), body, true, 1.0)
+	check_eq(roof.node.layers, 0, "dam kalkmadı")
+	check((roof.node.get_node(NodePath(MeshKit.SHADE)) as MeshInstance3D).layers == 1, "gölgesi de gitti")
+	view.show_from(body + Vector3(0, 14, 8), body, false, 1.0)
+	check_eq(roof.node.layers, 1, "dam geri gelmedi")
+	view.free()
+
+
 ## Açık ağın yüzü ters çıkarsa duvarın yerinde arkasındaki taş görünür.
 func test_wall_panels_face_outwards() -> void:
 	for name: String in ["plaster_a", "plaster_b", "plaster_c", "plank"]:
@@ -212,6 +233,10 @@ func test_a_stamped_part_fills_the_measure_it_is_given() -> void:
 	var size := node.mesh.get_aabb()
 	check_near(size.size.x, 4.0, "en", 0.05)
 	check_near(size.get_center().x, 10.0, "yer", 0.05)
+	var shade: MeshInstance3D = node.get_node(NodePath(MeshKit.SHADE))
+	check_near(shade.mesh.get_aabb().size.x, 4.0, "gölgenin eni", 0.1)
+	check(shade.mesh.get_surface_count() == 1 and shade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "gölge tek yüzeyden atılır")
+	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "ayrıntılı ağ ayrıca gölge atmaz")
 	check(ModelIslands.marked(node.mesh) == node.mesh, "rengi yazılmış ağ yeniden boyanmasın")
 	node.free()
 

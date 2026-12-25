@@ -38,13 +38,15 @@
 
 ## Şehir ve yapı parçaları (25 Aralık 2026)
 
-- Şehir evleri, sur, burç, tezgâh, çadır, kuyu, mezar ve girilebilen yapıların duvarı, damı, eşyası, mağara kayaları kutu yerine 57 hazır
+- Şehir evleri, sur, burç, tezgâh, çadır, kuyu, mezar ve girilebilen yapıların duvarı, damı, eşyası, mağara kayaları kutu yerine 58 hazır
   modelden dizilir (`Claude`, `claude_city.py`); kiralık binanın kendi sandığı var. Kurallar, çarpışma ve paket değişmedi.
 - İki burç arasındaki kapıya ahşap geçit asıldı; yalnızca görünüştür, ok ve büyü içinden geçer (en az 3 m yukarıda).
-- Uzakta parçanın seyrek eşi çizilir; ev yakında yaklaşık 14.000, uzakta 4.000 üçgendir.
+- Uzakta (1080p'de 28 m'den sonra) parçanın seyrek eşi çizilir; ev yakında yaklaşık 12.000, uzakta 3.500 üçgendir.
+- Çizim yükü birleştirmeden önce indirildi: gölgeyi tek yüzeyli seyrek ağ atar, kare dörde bölünüp ayrı ayrı sadeleşir, duvara gömülü yüzler
+  silindi. Meydanda gölge 1,79 milyon üçgenden 0,59'a, çizim çağrısı 767'den 222'ye indi. look_lab ölçümü artık bunları da yazar.
 - Yaklaşılan şehir karesi ve yapı arka planda dizilir, yürürken oyunu bekletmez; ışınlanınca hepsi hemen kurulur. 1064 test geçti.
 
-**Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eskisinden yaklaşık 2 kat yavaş.
+**Denenmedi:** gerçek ekran kartında kare hızı. Bulutun yazılım çiziminde şehir kareleri eski kutu binalarınkinin 0,9–1,2 katı sürer.
 
 ## S.4 D.7 Yaşayan dünya, ilk kısım (25 Aralık 2026)
 

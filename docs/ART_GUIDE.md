@@ -97,7 +97,7 @@ Boy 1,85 m, ayak tabanı y = 0, yüz -Z'ye bakar. Oyunda canlandırma kodla yap�
 - Dam parçası: x mahya boyunca 2 m, +Z eğim aşağı 1 m, y damın dışına.
 - Bütün duran parça (kuyu, çadır, burç): pivot yerde, önü +Z. Yapıldığı kutu ölçüsü `TownKit.WHOLE` içindedir.
 - Malzeme adı ve rengi `MeshKit.COLORS`'takidir; oyun rengi oradan alır.
-- GLB'de ikinci ağ `Far`: aynı biçim, en çok üçte biri kadar üçgen, pahsız. Yaklaşık 35 m'den sonra bu çizilir. Yükseklik ve siluet aynı kalır.
+- GLB'de ikinci ağ `Far`: aynı biçim, en çok üçte biri kadar üçgen, pahsız. Yaklaşık 28 m'den sonra bu çizilir, gölgeyi de her uzaklıkta bu atar. Yükseklik ve siluet aynı kalır.
 
 ## Dokular
 

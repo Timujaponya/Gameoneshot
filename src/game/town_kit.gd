@@ -198,7 +198,7 @@ func _gable(from: float, half_long: float, half_deep: float, rise: float, name: 
 		var end := side * (half_long - 0.42)
 		kit.tri(skin, point.call(end, from, -half_deep), point.call(end, from, half_deep), point.call(end, from + rise - 0.05, 0.0), _frame.basis.x * side)
 		var gable := _face(1 if side > 0.0 else 3, half_long - 0.42)
-		HouseParts.put(kit, "prop_city_post", gable, Vector3(0, from, 0), Vector3(0.9, rise * 0.48, 0.8))
+		HouseParts.put(kit, "prop_city_stud", gable, Vector3(0, from, 0), Vector3(0.9, rise * 0.48, 0.8))
 		HouseParts.put(kit, "prop_city_beam", gable, Vector3(0, from + rise * 0.42, 0), Vector3(half_deep * 0.56, 0.8, 0.8))
 		if rise > 1.7:
 			HouseParts.put(kit, "prop_city_vent", gable, Vector3(0, from + rise * 0.6, 0.06), Vector3.ONE * 0.85)

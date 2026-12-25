@@ -18,8 +18,11 @@ const GLOWS: Dictionary[String, float] = {"mat_glow": 1.1, "mat_pane": 0.35, "ma
 ## Aynı parça her basışta aynı tonda görünmesin diye hazırlanan renk takımı sayısı.
 const SHADES := 4
 
-## Parçaların seyrek eşi (Far ağı) bu kadar metrelik ayrıntı bir piksele inince çizilir: 1080p'de yaklaşık 35 m.
-const FAR_DETAIL := 0.045
+## Parçaların seyrek eşi (Far ağı) bu kadar metrelik ayrıntı bir piksele inince çizilir: 1080p'de yaklaşık 28 m.
+const FAR_DETAIL := 0.036
+
+## build'in çıkardığı düğümün altındaki, yalnızca gölge atan ağın adı.
+const SHADE := &"Shade"
 
 class Heap:
 	var points: PackedVector3Array = []
@@ -41,6 +44,7 @@ class Stamp:
 	var colors: Array[PackedColorArray] = []
 
 static var _materials: Dictionary[String, StandardMaterial3D] = {}
+static var _shade: StandardMaterial3D
 static var _stamps: Dictionary[String, Array] = {}
 
 var _heaps: Dictionary[String, Heap] = {}
@@ -50,6 +54,7 @@ var _heaps: Dictionary[String, Heap] = {}
 static func warm() -> void:
 	for name in COLORS:
 		material(name)
+	shade_material()
 	for file in ResourceLoader.list_directory("res://assets/models"):
 		if file.begins_with("prop_city_") and file.ends_with(".glb"):
 			_stamps_of(file.trim_suffix(".glb"))
@@ -67,6 +72,13 @@ static func material(name: String) -> StandardMaterial3D:
 			made.emission_energy_multiplier = GLOWS[name]
 		_materials[name] = made
 	return _materials[name]
+
+
+static func shade_material() -> StandardMaterial3D:
+	if _shade == null:
+		_shade = StandardMaterial3D.new()
+		_shade.resource_name = "mat_shade"
+	return _shade
 
 
 ## Hazır parçayı (assets/models/<name>.glb) yerine basar; at ölçek de taşır.
@@ -180,7 +192,7 @@ func is_empty() -> bool:
 	return _heaps.is_empty()
 
 
-## Toplananın düğümü. Seyrek eş aynı ağın uzaklık sırasıdır (LOD): köşeleri sona eklenir, yalnızca uzakta dizilir.
+## Toplananın düğümü; gölgesini altındaki SHADE atar. Seyrek eş aynı ağın uzaklık sırasıdır (LOD): köşeleri sona eklenir, yalnızca uzakta dizilir.
 func build() -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	for name in _heaps:
@@ -208,4 +220,27 @@ func build() -> MeshInstance3D:
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(name))
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.add_child(_build_shade())
 	return part
+
+
+## Gölgeyi atan ağ: bütün malzemelerin seyrek eşi tek yüzeyde, yalnızca köşe yerleriyle. Gölge haritası dört kez çizildiğinden
+## asıl ağın bütün ayrıntısını ve malzemelerini oraya taşımak karenin en pahalı işi olurdu.
+func _build_shade() -> MeshInstance3D:
+	var points: PackedVector3Array = []
+	for heap: Heap in _heaps.values():
+		points.append_array(heap.far.points if heap.far else heap.points)
+		points.append_array(heap.loose)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var tool := SurfaceTool.new()
+	tool.create_from_arrays(arrays)
+	tool.index()
+	var shade := MeshInstance3D.new()
+	shade.name = SHADE
+	shade.mesh = tool.commit()
+	shade.material_override = shade_material()
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return shade

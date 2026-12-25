@@ -76,7 +76,10 @@ func show_from(camera: Vector3, body: Vector3, is_above: bool, delta: float) -> 
 			part.stub.visible = part.fade > 0.0
 		part.node.transparency = part.fade if part.fade < 1.0 else 0.0
 		# Kalkan parça gölgesini bırakır: içerisi üstten bakınca da kapalı yer gibi aydınlanır.
-		part.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if part.fade == 1.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if part.node.has_node(NodePath(MeshKit.SHADE)):
+			part.node.layers = 0 if part.fade == 1.0 else 1
+		else:
+			part.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if part.fade == 1.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _keep(kit: MeshKit, out: Vector3 = Vector3.ZERO, is_roof: bool = false) -> void:

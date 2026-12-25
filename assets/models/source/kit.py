@@ -50,6 +50,8 @@ class Node:
     def __init__(self, name, parent, pivot):
         self.name, self.parent, self.pivot = name, parent, pivot
         self.verts, self.faces, self.paints, self.mats = [], [], [], []
+        # Faces looking this way are dropped on save; with hide_until, only among the first so many.
+        self.hidden, self.hide_until = [], 0
 
     def add(self, verts, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), rough=0.0):
         """rough moves every corner a little; equal corners move together."""
@@ -253,7 +255,13 @@ class Model:
                 mesh.polygons.foreach_set("material_index", node.paints)
                 bm = bmesh.new()
                 bm.from_mesh(mesh)
-                bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+                # A lone face has no inside to turn away from; it keeps the order it was given.
+                bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if any(len(e.link_faces) > 1 for e in f.edges)])
+                # Hidden faces go only now: on an open sheet the call above could turn the rest inside out.
+                bm.faces.ensure_lookup_table()
+                hidden = [f for f in bm.faces if f.index < (node.hide_until or 1e9) and any(
+                    f.normal.x * x - f.normal.y * z + f.normal.z * y > .3 for x, y, z in node.hidden)]
+                bmesh.ops.delete(bm, geom=hidden, context="FACES")
                 bmesh.ops.triangulate(bm, faces=list(bm.faces))
                 count += len(bm.faces)
                 bm.to_mesh(mesh)

@@ -22,6 +22,10 @@ PAINT.update({
 STONES = ("stone", "stone_light", "stone")
 
 
+# Directions whose faces nobody sees once the part is in place (Node.hidden).
+BACK = (0, 0, -1)
+
+
 def pick(options, *key):
     return options[int((noise(*key) + 1) * .4999 * len(options))]
 
@@ -157,6 +161,7 @@ def prop_city_wall_plank(m):
 
 def brace(m, way):
     n, tilt = m.node(), way * atan2(1.7, 1.62)
+    n.hidden = [BACK]
     n.box((2.3, .16, .1), (0, 1, .035), "wood", (0, 0, tilt), bevel=.018, rough=.01)
     for x, y in ((-.62, -.68), (.62, .68)):
         n.box((.05, .05, .03), (x * way, 1 + y, .09), "wood_dark", (0, 0, .5))
@@ -190,6 +195,13 @@ def prop_city_post(m):
 
 
 @model
+def prop_city_stud(m):
+    """The same timber set in a wall: no back, no ends."""
+    prop_city_post(m)
+    m.nodes[0].hidden = [BACK, (0, 1, 0), (0, -1, 0)]
+
+
+@model
 def prop_city_beam(m):
     """Lying timber, 2 m, 0.2 tall; its middle is at y = 0."""
     n = m.node()
@@ -205,6 +217,7 @@ def prop_city_joist(m):
 
 def casement(n, pane):
     """0.7 x 0.84 opening around the pivot."""
+    n.hidden = [BACK]
     n.box((.72, .84, .05), (0, 0, .02), pane)
     for s in (-1, 1):
         beam(n, s * .4 - .06, s * .4 + .06, -.46, .46, -.02, .1, "wood", s)
@@ -213,6 +226,8 @@ def casement(n, pane):
     n.box((.05, .84, .05), (0, 0, .05), "wood_dark")
     for y in (-.16, .16):
         n.box((.7, .035, .04), (0, y, .05), "wood_dark")
+    # Shutters are seen from behind too.
+    n.hide_until = len(n.faces)
 
 
 def shutter(n, side, open_by):
@@ -251,6 +266,7 @@ def prop_city_window_plain(m):
 def prop_city_door(m):
     """Closed door with its frame and step, 1.2 x 2.1."""
     n = m.node()
+    n.hidden = [BACK]
     x = -.44
     for i in range(5):
         block(n, x + .005, x + .171, 0, 1.92 - .012 * (i % 2), -.02, .05 + .012 * noise(i, 3), "wood_light" if i == 3 else "wood", .012)
@@ -280,6 +296,7 @@ def prop_city_door_side(m):
 def prop_city_vent(m):
     """Small attic opening for a gable."""
     n = m.node()
+    n.hidden = [BACK]
     n.box((.42, .5, .04), (0, 0, .0), "iron")
     for s in (-1, 1):
         beam(n, s * .24 - .05, s * .24 + .05, -.3, .3, -.02, .08, "wood_dark")
@@ -447,6 +464,7 @@ def prop_city_merlon_b(m):
 def prop_city_buttress(m):
     """Pier of a yard wall, 0.8 wide, 5 m tall, 0.4 proud."""
     n = m.node()
+    n.hidden = [BACK]
     y = -.4
     for i, high in enumerate((.9, .75, .85, .8, .75, .8)):
         proud = .46 - .05 * i
@@ -471,7 +489,8 @@ def prop_city_bastion(m):
             verts = []
             for rr, yy, pad in ((1.55, y, 0), (1.55, up, 0), (far, up - .035, .02), (far, y + .035, .02)):
                 verts += [(rr * sin(a0 + pad), yy, rr * cos(a0 + pad)), (rr * sin(a1 - pad), yy, rr * cos(a1 - pad))]
-            n.add(verts, [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 1, 0), (0, 2, 4, 6), (1, 7, 5, 3)], pick(STONES, r, i, 73))
+            faces = [(6, 7, 5, 4)] if FAR[0] else [(2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 1, 0), (0, 2, 4, 6), (1, 7, 5, 3)]
+            n.add(verts, faces, pick(STONES, r, i, 73))
         y += high
     # Arrow slits.
     for k in range(4):
@@ -498,6 +517,9 @@ def prop_city_bastion(m):
             n.box((.17, 1.75, .17), (2.2 * sin(b), 6.85, 2.2 * cos(b)), "wood_dark", (0, b, 0))
     n.lathe([(.12, 6.0), (.17, 6.15), (.17, 6.5), (.05, 6.6)], (0, 0, 0), "glow", 6)
     # Spire of overlapping courses, open below.
+    if FAR[0]:
+        # Backs the single-faced shingles of the light twin.
+        n.lathe([(2.55, 7.6), (.05, 10.8)], (0, 0, 0), "shingle", 6)
     rows = 7
     for r in range(rows):
         r0, r1 = 2.72 * (1 - r / rows), 2.72 * (1 - (r + 1) / rows)
@@ -509,7 +531,7 @@ def prop_city_bastion(m):
             top = max(r1 - .02, .02)
             n.add([(out * sin(a0), drop, out * cos(a0)), (out * sin(a1), drop, out * cos(a1)), (top * sin(a1), y1, top * cos(a1)), (top * sin(a0), y1, top * cos(a0)),
                    ((out - .12) * sin(a1), drop - .05, (out - .12) * cos(a1)), ((out - .12) * sin(a0), drop - .05, (out - .12) * cos(a0))],
-                  [(0, 1, 2, 3), (5, 4, 1, 0), (5, 0, 3), (1, 4, 2), (3, 2, 4, 5)], "wood_dark" if noise(r, i, 79) > .55 else "shingle")
+                  [(0, 1, 2, 3)] if FAR[0] else [(0, 1, 2, 3), (5, 4, 1, 0), (5, 0, 3), (1, 4, 2), (3, 2, 4, 5)], "wood_dark" if noise(r, i, 79) > .55 else "shingle")
     n.lathe([(2.5, 7.58), (2.5, 7.62)], (0, 0, 0), "wood_dark", sides)
     n.lathe([(.09, 10.7), (.06, 11.4), (.13, 11.46), (0, 11.75)], (0, 0, 0), "iron", 6)
 

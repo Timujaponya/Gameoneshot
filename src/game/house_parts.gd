@@ -55,7 +55,7 @@ static func wall(kit: MeshKit, frame: Transform3D, long: float, low: float, high
 				put(kit, BRACES[int(dice(seed_of, salt + 500, 0.0, 2.99))], frame, at, fit)
 		for i in bays + 1:
 			var x := clampf((float(i) / bays - 0.5) * long, -long * 0.5 + 0.11, long * 0.5 - 0.11)
-			put(kit, "prop_city_post", frame, Vector3(x, y, 0), Vector3(1.0, tall * 0.5, 1.0))
+			put(kit, "prop_city_stud", frame, Vector3(x, y, 0), Vector3(1.0, tall * 0.5, 1.0))
 		beam(kit, frame, long, y + (0.09 if row == 0 else 0.0), seed_of)
 	beam(kit, frame, long, high - 0.1, seed_of)
 

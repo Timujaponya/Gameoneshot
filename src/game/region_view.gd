@@ -145,7 +145,7 @@ var _town: Dictionary[Vector2i, Array] = {}
 var _paving: Dictionary[Vector2i, Array] = {}
 var _houses: Patches
 var _ground: GroundView
-## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, tek elemanlı dizi (çıkan ağ)].
+## Arka planda dizilen şehir kareleri: [iş, karenin düğümü, çıkan ağlar].
 var _jobs: Array[Array] = []
 var _is_laid := true
 var _home: HomeView
@@ -281,15 +281,15 @@ func _span_gates(arena: CombatArena) -> void:
 			_town.get_or_add(Patches.cell_of(middle, CHUNK), []).append(span)
 
 
-## Şehrin bir karesi: parçalardan kurulanlar tek ağ, hazır modeller ayrı düğüm.
+## Şehrin bir karesi: parçalardan kurulanlar çeyrek başına tek ağ, hazır modeller ayrı düğüm.
 func _build_town(cell: Vector2i) -> Node3D:
 	if not _town.has(cell) and not _paving.has(cell):
 		return null
 	var root := Node3D.new()
-	var kit := MeshKit.new()
-	var town := TownKit.new(kit)
+	# Seyrek eş ağın tamamı uzaklaşınca çizilir; kare dörde bölünür ki yanı başındaki ev bütün mahalleyi ayrıntılı tutmasın.
+	var kits: Dictionary[Vector2i, MeshKit] = {}
 	for slab: Transform3D in _paving.get(cell, []):
-		kit.box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
+		kits.get_or_add(Patches.cell_of(slab.origin, CHUNK * 0.5), MeshKit.new()).box("mat_stone", slab.origin, slab.basis.get_scale(), slab.basis.orthonormalized())
 	var stamped: Array[CombatArena.Box] = []
 	for box: CombatArena.Box in _town.get(cell, []):
 		var ground := Vector3(box.center.x, box.bottom() + SUNK, box.center.z)
@@ -311,8 +311,8 @@ func _build_town(cell: Vector2i) -> Node3D:
 	var made: Array[MeshInstance3D] = []
 	var work := func() -> void:
 		for box in stamped:
-			town.add(box)
-		if not kit.is_empty():
+			TownKit.new(kits.get_or_add(Patches.cell_of(box.center, CHUNK * 0.5), MeshKit.new())).add(box)
+		for kit: MeshKit in kits.values():
 			made.append(kit.build())
 	_jobs.append([WorkerThreadPool.add_task(work, false, "town"), root, made])
 	return root
