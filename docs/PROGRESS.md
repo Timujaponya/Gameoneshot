@@ -47,7 +47,7 @@
   Ormandaki Akçapınar, Külkapı ve Değirmenli eskisi gibi çatkılıdır, duvar önlerine sıra, fıçı ve sarmaşık eklendi (B17, B20).
 - 42 yeni model (`Claude`, `claude_homes.py`); seçim `HouseStyle`'dadır. Kural, çarpışma ve paket değişmedi.
 - Kapalı yapının içindeki iş yerine artık kar yağmaz; zemin taşlarının enine derzleri görünür.
-- Yük eskisi kadardır: Tozluhan karelerinde görünen üçgen %2–7 az, çizim çağrısı en çok %13 fazla; ışınlanınca en uzun kare 0,46 sn (eskisi
+- Yük eskisi kadardır: Tozluhan karelerinde görünen üçgen %2–5 az, çizim çağrısı yaklaşık %13 fazla; ışınlanınca en uzun kare 0,46 sn (eskisi
   0,57). Gerçek ekran kartında ölçülmedi.
 - Kalan: sazlık ve volkanik biçim, ilk yerleşimleri açılınca (D.5). Dağ evi bugün yalnızca Donuk Karakol'dadır; alın süsü, odun istifi ve
   gerili post oyunda ancak D.5'in dağ yerleşimleriyle görünür.
